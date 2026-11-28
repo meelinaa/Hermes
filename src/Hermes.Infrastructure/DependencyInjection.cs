@@ -1,0 +1,127 @@
+using System.Threading.RateLimiting;
+using Hermes.Application.Options.External;
+using Hermes.Application.Ports.Outbound.External;
+using Hermes.Application.Ports.Outbound.Messaging;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Security;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.Messaging;
+using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
+using Hermes.Infrastructure.Adapters.Outbound.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Polly;
+
+namespace Hermes.Infrastructure;
+
+/// <summary>
+/// Registers the infrastructure adapters that implement the application's outbound ports.
+/// Hosts call these modules instead of wiring concrete adapter types themselves.
+/// </summary>
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registers MySQL persistence: EF Core <see cref="HermesDbContext"/>, Dapper read queries, repositories (one instance
+    /// per scope exposed through all of its store interfaces), the transactional outbox, and the domain event dispatcher.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">The MySQL connection string.</param>
+    /// <param name="serverVersion">
+    /// A pinned server version. When <see langword="null"/>, the version is auto-detected (opens a connection at registration time).
+    /// </param>
+    /// <returns>The same service collection for chaining.</returns>
+    public static IServiceCollection AddHermesPersistence(this IServiceCollection services, string connectionString, ServerVersion? serverVersion = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ServerVersion version = serverVersion ?? ServerVersion.AutoDetect(connectionString);
+
+        services.AddDbContext<HermesDbContext>(options => options.UseMySql(connectionString, version));
+
+        services.TryAddSingleton<ISqlConnectionFactory>(new MySqlConnectionFactory(connectionString));
+        services.TryAddScoped<IUserReadQueries, UserDapperQueries>();
+        services.TryAddScoped<INewsletterReadQueries, NewsletterDapperQueries>();
+
+        services.TryAddScoped<UserRepository>();
+        services.TryAddScoped<IUserRepository>(sp => sp.GetRequiredService<UserRepository>());
+        services.TryAddScoped<IUserStore>(sp => sp.GetRequiredService<UserRepository>());
+        services.TryAddScoped<IUserAuthStore>(sp => sp.GetRequiredService<UserRepository>());
+        services.TryAddScoped<IUserVerificationStore>(sp => sp.GetRequiredService<UserRepository>());
+
+        services.TryAddScoped<NewsletterSubscriptionRepository>();
+        services.TryAddScoped<INewsletterSubscriptionRepository>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
+        services.TryAddScoped<INewsletterSubscriptionStore>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
+        services.TryAddScoped<INewsletterSchedulerStore>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
+
+        services.TryAddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.TryAddScoped<INotificationLogRepository, NotificationLogRepository>();
+
+        services.TryAddScoped<IOutboxStore, EfOutboxStore>();
+        services.TryAddSingleton<IDomainEventSerializer, JsonDomainEventSerializer>();
+        services.TryAddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers security adapters: BCrypt password hashing and JWT access token issuing.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection for chaining.</returns>
+    public static IServiceCollection AddHermesSecurityAdapters(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.TryAddSingleton<IJwtTokenProvider, JwtTokenProvider>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the Hangfire adapters for the background job ports (verification mail, digest delivery, scheduler trigger).
+    /// Requires Hangfire itself (<c>JobStorage</c>, <c>IBackgroundJobClient</c>) to be configured by the host.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection for chaining.</returns>
+    public static IServiceCollection AddHermesHangfireJobAdapters(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IVerificationMailJobService, VerificationMailJobWrapper>();
+        services.TryAddSingleton<INewsDigestJobService, NewsDigestJobWrapper>();
+        services.TryAddSingleton<INewsletterSchedulerJobService, NewsletterSchedulerJobWrapper>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the NewsData.io adapter for <see cref="INewsArticleProvider"/> with the standard HTTP resilience pipeline.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="resilience">Retry, timeout, and circuit breaker settings.</param>
+    /// <param name="globalRateLimiter">Optional limiter shared across instances (e.g. Redis-backed) applied to every request.</param>
+    /// <returns>The HTTP client builder for further customization.</returns>
+    public static IHttpClientBuilder AddHermesNewsDataIoClient(
+        this IServiceCollection services,
+        HttpResilienceOptions resilience,
+        RateLimiter? globalRateLimiter = null)
+    {
+        ArgumentNullException.ThrowIfNull(resilience);
+
+        IHttpClientBuilder builder = services.AddHttpClient<INewsArticleProvider, NewsDataIoClient>();
+        builder.AddStandardResilienceHandler(options =>
+        {
+            options.Retry.MaxRetryAttempts = resilience.MaxRetryAttempts;
+            options.Retry.Delay = TimeSpan.FromMilliseconds(resilience.BaseDelayMilliseconds);
+            options.Retry.BackoffType = DelayBackoffType.Exponential;
+            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(resilience.AttemptTimeoutSeconds);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(resilience.TotalRequestTimeoutSeconds);
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(resilience.CircuitBreakerSamplingDurationSeconds);
+            options.CircuitBreaker.FailureRatio = resilience.CircuitBreakerFailureRatio;
+            options.CircuitBreaker.MinimumThroughput = resilience.CircuitBreakerMinimumThroughput;
+            if (globalRateLimiter is not null)
+                options.RateLimiter.RateLimiter = args => globalRateLimiter.AcquireAsync(1, args.Context.CancellationToken);
+        });
+
+        return builder;
+    }
+}

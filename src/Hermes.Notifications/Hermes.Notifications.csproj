@@ -8,10 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Sending\HtmlLayout\Templates\NewsletterHeader.html" />
-    <EmbeddedResource Include="Sending\HtmlLayout\Templates\NewsletterItem.html" />
-    <EmbeddedResource Include="Sending\HtmlLayout\Templates\NewsletterFooter.html" />
-    <EmbeddedResource Include="Sending\HtmlLayout\Templates\Verification.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterHeader.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItem.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterFooter.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\Verification.html" />
   </ItemGroup>
 
   <ItemGroup>

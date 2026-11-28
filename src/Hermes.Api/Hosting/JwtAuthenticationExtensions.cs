@@ -8,8 +8,6 @@ using Microsoft.IdentityModel.Tokens;
 using Hermes.Api.Authorization;
 using Hermes.Api.Constants;
 using Hermes.Application.Options.Auth;
-using Hermes.Application.Ports.Outbound;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
 
 namespace Hermes.Api.Hosting;
 
@@ -44,7 +42,6 @@ public static class JwtAuthenticationExtensions
                 $"{JwtOptions.SECTION_NAME}:Issuer and Audience must be set.");
         }
 
-        services.AddSingleton<IJwtTokenProvider, JwtTokenProvider>();
 
         services.AddSingleton<IAuthorizationHandler, RouteUserMatchesClaimHandler>();
 

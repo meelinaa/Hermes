@@ -3,7 +3,6 @@ using Hermes.Application.DTOs.Security;
 using Hermes.Application.Errors;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
@@ -12,6 +11,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.UnitTests.Application.Services.Security;
 

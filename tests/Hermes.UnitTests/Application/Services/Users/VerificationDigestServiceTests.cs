@@ -4,7 +4,6 @@ using Hermes.Application.DTOs.Email;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
@@ -12,6 +11,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Notifications;
 
 namespace Hermes.UnitTests.Application.Services.Users;
 

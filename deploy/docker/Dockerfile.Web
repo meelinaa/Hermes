@@ -1,9 +1,7 @@
 # Stage 1: Build
-FROM mcr.microsoft.com/dotnet/sdk:10.0-preview AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY ["src/Hermes.Domain/Hermes.Domain.csproj", "src/Hermes.Domain/"]
-COPY ["src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "src/Hermes.Infrastructure/"]
 COPY ["src/Hermes.WebFrontend/Hermes.WebFrontend.csproj", "src/Hermes.WebFrontend/"]
 COPY ["src/Hermes.WebFrontend.Client/Hermes.WebFrontend.Client.csproj", "src/Hermes.WebFrontend.Client/"]
 
@@ -19,7 +17,7 @@ RUN dotnet publish "src/Hermes.WebFrontend/Hermes.WebFrontend.csproj" \
     /p:PublishStaticWebAssets=true
 
 # Stage 2: Run
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-preview AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 

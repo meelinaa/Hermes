@@ -1,7 +1,7 @@
 using FluentResults;
 using Hermes.Api.Http;
 using Hermes.Application.Errors;
-using Hermes.Domain.Constants;
+using Hermes.Api.Constants;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;

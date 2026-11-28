@@ -4,10 +4,10 @@ using System.Security.Claims;
 using System.Text;
 using Hermes.Application.DTOs.Security;
 using Hermes.Application.Options.Auth;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Security;
 

@@ -1,7 +1,7 @@
 using System.Data;
 using Dapper;
 using Hermes.Application.DTOs.User;
-using Hermes.Application.Ports.Outbound;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;
 

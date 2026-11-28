@@ -1,8 +1,7 @@
-using Hermes.Application.Mapping;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.Application.Services.Newsletter;
 

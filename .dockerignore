@@ -1,14 +1,18 @@
-** [Bb]in/
-** [Oo]bj/
+**/[Bb]in/
+**/[Oo]bj/
 .vs/
 .git/
 .github/
 .vscode/
+.context/
 deploy/
 docs/
 tests/
 scripts/
 test-results/
 tools/
-*.user
+**/*.user
 *.sln.dotSettings
+**/appsettings.Development.json
+**/appsettings.Production.json
+**/.env

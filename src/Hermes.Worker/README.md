@@ -13,29 +13,32 @@
 | Due-time logic (weekdays, times, per-profile rows) | `Hermes.Application` (`INewsletterScheduleService`, `INewsletterDigestService`) |
 | Database & EF Core | `Hermes.Infrastructure` (`HermesDbContext`, repositories) |
 | News HTTP client (NewsData.io) | `Hermes.Infrastructure` (`NewsDataIoClient` implements `INewsArticleProvider`) |
-| Email HTML + SMTP abstraction | `Hermes.Notifications` (`NewsletterHtmlComposer`, `IEmailSender` / `SmtpEmailSender`) |
-| **When to run** (recurring tick + job queue) | **This project** (Hangfire + MySQL storage) |
+| Email HTML + SMTP abstraction | `Hermes.Notifications` (`NewsletterHtmlService`, `IEmailProvider` / `SmtpEmailClient`) |
+| Scheduler tick, stale-notification reaper, outbox processing | `Hermes.Application` (`INewsletterSchedulerRunner`, `IStaleNotificationReaper`, `IOutboxMessageProcessor`) |
+| **When to run** (recurring triggers + Hangfire server) | **This project** (Hangfire + MySQL storage) |
 
-The worker **reuses** the same application and infrastructure types as the API so business rules stay in one place.
+The worker is a thin **driving adapter**: it composes the adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, ...) and the background use cases (`AddHermesBackgroundUseCases`) and lets Hangfire call **Application inbound ports**. It contains no business logic of its own.
 
 ---
 
 ## Scheduling model (Hangfire)
 
-1. **Recurring job**  
-   On startup, `Program.cs` registers a recurring Hangfire job (`NewsletterSchedulerRecurringJob.Id` in `Hermes.Application`) that invokes `NewsletterScheduler.RunAsync` **every minute** (`Cron.Minutely()`), using the host’s **local** timezone for the recurring schedule.
+1. **Recurring jobs**  
+   On startup, `Program.cs` registers recurring Hangfire jobs against **Application inbound ports**:
+   - `INewsletterSchedulerRunner.RunAsync` every minute (`RecurringJobConstants.ID`), using the newsletter time zone.
+   - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute.
+   - `IStaleNotificationReaper.RunAsync` every five minutes.
 
 2. **Due detection**  
-   `NewsletterScheduler` calls `INewsletterScheduleService.GetDueItemsAsync` with the current time. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user.
+   `NewsletterSchedulerService` (Application) calls `INewsletterScheduleService.GetDueItemsAsync` for the current minute slot. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user.
 
 3. **Background jobs**  
-   For each due item, it **enqueues** `NotificationJobs.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC, as documented in configuration comments).
+   For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC).
 
 4. **Shared storage with the API**  
-   Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`) with a configurable connection string. By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker can share the **same** Hangfire tables. The API registers `JobStorage` and `HangfireNewsletterSchedulerRunTrigger` so that after **news profile mutations**, it can **trigger** the same recurring job early (useful for quicker feedback while developing).
+   Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. After subscription mutations, `NewsletterSubscriptionService` calls `INewsletterSchedulerJobService`, whose Hangfire adapter **triggers** the recurring scheduler job early. Because the recurring job targets an Application interface, the API can trigger it without referencing `Hermes.Worker`.
 
 ---
-
 ## Configuration
 
 Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and environment variables. The **NewsData.io API key is read from the `NewsDataIo:Key` configuration section.** Environment variables like `NewsDataIo__Key` are also supported.
@@ -45,7 +48,7 @@ Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and
 | `ConnectionStrings:DefaultConnection` | MySQL for Hermes app data (required). |
 | `ConnectionStrings:Hangfire` | Optional; if omitted, Hangfire uses `DefaultConnection`. |
 | `NewsDataIo:Key` | NewsData.io API key (required for newsletter article fetches). Can be set in `appsettings.json` or via environment variables (e.g., `NewsDataIo__Key`). |
-| `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailSettings`). |
+| `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailOptions`). |
 | `MailHog` | `BaseUrl` for logging the web UI hint; `SendSchedulerTestMailEachMinute` sends a tiny test mail each tick when `true` (local dev with [MailHog](https://github.com/mailhog/MailHog)). |
 
 Local development often uses **MailHog** on **SMTP port 1025** and the web UI on **8025** (see `appsettings.json` defaults).
@@ -85,7 +88,7 @@ dotnet test Hermes.slnx
 - **Tick frequency:** The code uses **every minute** so due times align with minute granularity. For production you might switch to a less aggressive cron or a dedicated queue strategy; the **due-selection logic** in application services should remain the source of truth.
 - **Time zones:** The scheduler uses the **host’s** `TimeZoneInfo.Local` for the recurring slot; ensure deployment machines or containers use the intended timezone, or evolve the design toward explicit user/timezone handling in the domain.
 - **Secrets:** Do not commit API keys or SMTP passwords; use **user secrets**, environment variables, or a secret manager.
-- **Observability:** Structured logs are emitted from `NewsletterScheduler` and `NotificationJobs`; notification outcomes are also persisted for auditing.
+- **Observability:** Structured logs are emitted from `NewsletterSchedulerService` and `NotificationJobService` (Application); notification outcomes are also persisted for auditing.
 
 ---
 
@@ -93,11 +96,10 @@ dotnet test Hermes.slnx
 
 | Path | Responsibility |
 |------|----------------|
-| `Program.cs` | Host builder, Hangfire `JobStorage.Current`, recurring job registration, `host.Run()`. |
-| `Hosting/WorkerServiceCollectionExtensions.cs` | DI: EF Core, email, NewsData.io HTTP client, digest/schedule services, Hangfire server + MySQL storage. |
-| `Hosting/WorkerServiceCollectionHelper.cs` | `.env` key loading, `EmailSettings` binding, MailHog hint logging. |
-| `Scheduling/NewsletterScheduler.cs` | Minutely entry point: resolve due items, enqueue digest jobs. |
-| `Jobs/NotificationJobs.cs` | Hangfire-invokable wrapper around `INewsletterDigestService`. |
-| `MailHog/MailHogSchedulerTestMail.cs` | Optional test message for SMTP/MailHog verification. |
+| `Program.cs` | Host builder, Hangfire `JobStorage.Current`, recurring job registration against Application inbound ports, `host.Run()`. |
+| `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsDataIoClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, Hangfire server + MySQL storage. |
+| `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/WorkerSerilog*.cs` | Tracing, metrics, and structured logging setup. |
+| `Filters/Hangfire/` | Server-side Hangfire filters (correlation id, trace context). |
+| `Logging/MailHogLogExtensions.cs` | SMTP/MailHog startup hints. |
 
 For REST routes and OpenAPI, see [`Hermes.Api/README.md`](../Hermes.Api/README.md). For the Blazor client, see [`Hermes.WebFrontend/README.md`](../Hermes.WebFrontend/README.md). For the overall product and repository map, see the [root `README.md`](../../README.md), including **[Documentation assets](../../README.md#documentation-assets-screenshots--diagrams)** covering MailHog/SMTP previews and Hangfire-oriented diagrams alongside `docs/assets/screenshots/` PNGs.

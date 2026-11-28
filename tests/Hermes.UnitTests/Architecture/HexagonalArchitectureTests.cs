@@ -6,18 +6,51 @@ using Xunit;
 namespace Hermes.UnitTests.Architecture;
 
 /// <summary>
-/// Verifies architectural constraints and dependency boundaries across the Hexagonal Architecture / Clean Architecture layers.
-/// Ensures that domain purity, inbound/outbound port segregation, and layer dependencies remain strictly enforced in CI/CD.
+/// Verifies architectural constraints and dependency boundaries across the Hexagonal Architecture (Ports and Adapters) layers.
+/// Ensures that domain purity, inbound/outbound port segregation, and adapter isolation remain strictly enforced in CI/CD.
 /// </summary>
 public sealed class HexagonalArchitectureTests
 {
+    private const string APPLICATION = "Hermes.Application";
+    private const string INFRASTRUCTURE = "Hermes.Infrastructure";
+    private const string NOTIFICATIONS = "Hermes.Notifications";
+    private const string API = "Hermes.Api";
+    private const string WORKER = "Hermes.Worker";
+    private const string WEB_FRONTEND = "Hermes.WebFrontend";
+    private const string INBOUND_PORTS = "Hermes.Application.Ports.Inbound";
+    private const string OUTBOUND_PORTS = "Hermes.Application.Ports.Outbound";
+
+    /// <summary>Technical frameworks that must never leak into the hexagon core (Domain + Application).</summary>
+    private static readonly string[] TechnicalFrameworks =
+    [
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.AspNetCore",
+        "Hangfire",
+        "Dapper",
+        "MySqlConnector",
+        "StackExchange.Redis",
+        "Serilog",
+        "MailKit",
+        "System.Data",
+    ];
+
     private static readonly Assembly DomainAssembly = typeof(User).Assembly;
     private static readonly Assembly ApplicationAssembly = typeof(Hermes.Application.Ports.Inbound.IUserService).Assembly;
     private static readonly Assembly InfrastructureAssembly = typeof(Hermes.Infrastructure.Adapters.Outbound.Persistence.Data.HermesDbContext).Assembly;
+    private static readonly Assembly NotificationsAssembly = typeof(Hermes.Notifications.Adapters.Outbound.Email.SmtpEmailClient).Assembly;
     private static readonly Assembly ApiAssembly = typeof(Hermes.Api.Controllers.Users.UsersController).Assembly;
+    private static readonly Assembly WorkerAssembly = typeof(Hermes.Worker.Hosting.WorkerServiceCollectionExtensions).Assembly;
+
+    private static readonly Assembly[] AdapterAssemblies =
+    [
+        InfrastructureAssembly,
+        NotificationsAssembly,
+        ApiAssembly,
+        WorkerAssembly,
+    ];
 
     /// <summary>
-    /// Tests that the <c>Hermes.Domain</c> layer does not reference any outer layers (Application, Infrastructure, Api, Worker, Presentation).
+    /// Tests that the <c>Hermes.Domain</c> layer does not reference any outer layer.
     /// Enforces absolute domain purity according to DDD and Hexagonal principles.
     /// </summary>
     [Fact]
@@ -26,56 +59,201 @@ public sealed class HexagonalArchitectureTests
         // Act
         TestResult result = Types.InAssembly(DomainAssembly)
             .ShouldNot()
-            .HaveDependencyOnAny(
-                "Hermes.Application",
-                "Hermes.Infrastructure",
-                "Hermes.Api",
-                "Hermes.Worker",
-                "Hermes.WebFrontend")
+            .HaveDependencyOnAny(APPLICATION, INFRASTRUCTURE, NOTIFICATIONS, API, WORKER, WEB_FRONTEND)
             .GetResult();
 
         // Assert
-        Assert.True(result.IsSuccessful, "Domain layer must remain pure and free from outer layer dependencies.");
+        AssertSuccessful(result, "Domain layer must remain pure and free from outer layer dependencies.");
     }
 
     /// <summary>
-    /// Tests that the <c>Hermes.Application</c> layer does not reference outer adapters (Infrastructure, Api, Worker, Presentation).
-    /// Enforces the Dependency Inversion Principle where Application depends only on Domain and its own Port abstractions.
+    /// Tests that the <c>Hermes.Domain</c> layer does not reference technical frameworks (ORM, web, jobs, logging).
     /// </summary>
     [Fact]
-    public void Application_Should_Not_Have_Dependency_On_Infrastructure_Or_Api()
+    public void Domain_Should_Not_Have_Dependency_On_Technical_Frameworks()
+    {
+        // Act
+        TestResult result = Types.InAssembly(DomainAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny([.. TechnicalFrameworks, "Microsoft.Extensions"])
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Domain layer must not depend on technical frameworks.");
+    }
+
+    /// <summary>
+    /// Tests that the <c>Hermes.Application</c> layer does not reference adapters or hosts.
+    /// Enforces the Dependency Inversion Principle: Application depends only on Domain and its own port abstractions.
+    /// </summary>
+    [Fact]
+    public void Application_Should_Not_Have_Dependency_On_Adapters()
     {
         // Act
         TestResult result = Types.InAssembly(ApplicationAssembly)
             .ShouldNot()
-            .HaveDependencyOnAny(
-                "Hermes.Infrastructure",
-                "Hermes.Api",
-                "Hermes.Worker",
-                "Hermes.WebFrontend")
+            .HaveDependencyOnAny(INFRASTRUCTURE, NOTIFICATIONS, API, WORKER, WEB_FRONTEND)
             .GetResult();
 
         // Assert
-        Assert.True(result.IsSuccessful, "Application layer must not depend on concrete infrastructure adapters or API presentations.");
+        AssertSuccessful(result, "Application layer must not depend on concrete adapters or hosts.");
     }
 
     /// <summary>
-    /// Tests that API controllers in <c>Hermes.Api</c> do not directly depend on EF Core <c>HermesDbContext</c> or repositories,
-    /// ensuring all interactions flow through Inbound application service ports.
+    /// Tests that the <c>Hermes.Application</c> layer does not reference technical frameworks.
+    /// Persistence, job scheduling, HTTP, and logging sinks belong behind outbound ports.
     /// </summary>
     [Fact]
-    public void Controllers_Should_Not_Depend_On_Infrastructure_Persistence_Directly()
+    public void Application_Should_Not_Have_Dependency_On_Technical_Frameworks()
+    {
+        // Act
+        TestResult result = Types.InAssembly(ApplicationAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(TechnicalFrameworks)
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Application layer must not depend on technical frameworks; use outbound ports instead.");
+    }
+
+    /// <summary>
+    /// Tests that <c>Hermes.Infrastructure</c> (outbound adapters) does not reference hosts or sibling adapters.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_Should_Not_Have_Dependency_On_Hosts_Or_Other_Adapters()
+    {
+        // Act
+        TestResult result = Types.InAssembly(InfrastructureAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(NOTIFICATIONS, API, WORKER, WEB_FRONTEND)
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Infrastructure adapters must only depend on Application and Domain.");
+    }
+
+    /// <summary>
+    /// Tests that <c>Hermes.Notifications</c> (outbound adapters) does not reference hosts or sibling adapters.
+    /// </summary>
+    [Fact]
+    public void Notifications_Should_Not_Have_Dependency_On_Hosts_Or_Other_Adapters()
+    {
+        // Act
+        TestResult result = Types.InAssembly(NotificationsAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(INFRASTRUCTURE, API, WORKER, WEB_FRONTEND)
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Notification adapters must only depend on Application and Domain.");
+    }
+
+    /// <summary>
+    /// Tests that the API host does not depend on the worker host or on adapters it does not compose.
+    /// Background jobs are triggered through Application ports, so no host-to-host coupling is needed.
+    /// </summary>
+    [Fact]
+    public void Api_Should_Not_Have_Dependency_On_Worker_Or_Notifications()
+    {
+        // Act
+        TestResult result = Types.InAssembly(ApiAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(WORKER, NOTIFICATIONS, WEB_FRONTEND)
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Hermes.Api must not depend on Hermes.Worker or Hermes.Notifications.");
+        Assert.DoesNotContain(ApiAssembly.GetReferencedAssemblies(), name => name.Name is WORKER or NOTIFICATIONS);
+    }
+
+    /// <summary>
+    /// Tests that the worker host does not depend on the API host.
+    /// </summary>
+    [Fact]
+    public void Worker_Should_Not_Have_Dependency_On_Api()
+    {
+        // Act
+        TestResult result = Types.InAssembly(WorkerAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(API, WEB_FRONTEND)
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Hermes.Worker must not depend on Hermes.Api.");
+    }
+
+    /// <summary>
+    /// Tests that API controllers only talk to the application through inbound ports:
+    /// no outbound ports, no concrete application services, no infrastructure.
+    /// </summary>
+    [Fact]
+    public void Controllers_Should_Only_Depend_On_Inbound_Ports()
     {
         // Act
         TestResult result = Types.InAssembly(ApiAssembly)
             .That()
             .ResideInNamespace("Hermes.Api.Controllers")
             .ShouldNot()
-            .HaveDependencyOn("Hermes.Infrastructure.Adapters.Outbound.Persistence.Data")
+            .HaveDependencyOnAny(OUTBOUND_PORTS, "Hermes.Application.Services", INFRASTRUCTURE)
             .GetResult();
 
         // Assert
-        Assert.True(result.IsSuccessful, "API Controllers must invoke Application Inbound Ports, never DbContext directly.");
+        AssertSuccessful(result, "API Controllers must invoke Application inbound ports only.");
+    }
+
+    /// <summary>
+    /// Tests that inbound ports are implemented exclusively by the application layer (use cases),
+    /// never by adapters or hosts.
+    /// </summary>
+    [Fact]
+    public void InboundPorts_Should_Only_Be_Implemented_In_Application()
+    {
+        // Act
+        string[] violations = AdapterAssemblies
+            .SelectMany(GetLoadableTypes)
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(contract => IsInNamespace(contract, INBOUND_PORTS))
+                .Select(contract => $"{type.FullName} implements {contract.Name}"))
+            .ToArray();
+
+        // Assert
+        Assert.True(violations.Length == 0, "Inbound ports must be implemented by Application use cases: " + string.Join("; ", violations));
+    }
+
+    /// <summary>
+    /// Tests that outbound ports are implemented by adapters only, never by the application layer itself.
+    /// </summary>
+    [Fact]
+    public void OutboundPorts_Should_Not_Be_Implemented_In_Application()
+    {
+        // Act
+        string[] violations = GetLoadableTypes(ApplicationAssembly)
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(contract => IsInNamespace(contract, OUTBOUND_PORTS))
+                .Select(contract => $"{type.FullName} implements {contract.Name}"))
+            .ToArray();
+
+        // Assert
+        Assert.True(violations.Length == 0, "Outbound ports must be implemented by adapters: " + string.Join("; ", violations));
+    }
+
+    /// <summary>
+    /// Tests that every interface under <c>Ports</c> lives in either the inbound or the outbound namespace.
+    /// </summary>
+    [Fact]
+    public void Ports_Should_Be_Classified_As_Inbound_Or_Outbound()
+    {
+        // Act
+        string[] unclassified = GetLoadableTypes(ApplicationAssembly)
+            .Where(type => type.IsInterface && IsInNamespace(type, "Hermes.Application.Ports"))
+            .Where(type => !IsInNamespace(type, INBOUND_PORTS) && !IsInNamespace(type, OUTBOUND_PORTS))
+            .Select(type => type.FullName!)
+            .ToArray();
+
+        // Assert
+        Assert.True(unclassified.Length == 0, "Ports must live in Ports.Inbound or Ports.Outbound: " + string.Join("; ", unclassified));
     }
 
     /// <summary>
@@ -95,7 +273,7 @@ public sealed class HexagonalArchitectureTests
             .GetResult();
 
         // Assert
-        Assert.True(result.IsSuccessful, "All domain events must end with 'Event' suffix.");
+        AssertSuccessful(result, "All domain events must end with 'Event' suffix.");
     }
 
     /// <summary>
@@ -113,6 +291,27 @@ public sealed class HexagonalArchitectureTests
             .GetResult();
 
         // Assert
-        Assert.True(result.IsSuccessful, "User aggregate root must inherit from AggregateRoot.");
+        AssertSuccessful(result, "User aggregate root must inherit from AggregateRoot.");
+    }
+
+    private static bool IsInNamespace(Type type, string ns) =>
+        type.Namespace is not null && (type.Namespace == ns || type.Namespace.StartsWith(ns + ".", StringComparison.Ordinal));
+
+    private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.Where(type => type is not null)!;
+        }
+    }
+
+    private static void AssertSuccessful(TestResult result, string message)
+    {
+        string offenders = result.FailingTypeNames is null ? string.Empty : string.Join(", ", result.FailingTypeNames);
+        Assert.True(result.IsSuccessful, $"{message} Offending types: {offenders}");
     }
 }

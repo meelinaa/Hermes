@@ -1,9 +1,8 @@
-using Hermes.Application.Ports;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.IntegrationTests.News;
 

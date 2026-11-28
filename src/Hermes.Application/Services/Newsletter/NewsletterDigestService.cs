@@ -5,12 +5,11 @@ using System.Web;
 using FluentResults;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Mapping;
-using Hermes.Application.Ports;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Notifications;
 
 namespace Hermes.Application.Services.Newsletter;
 

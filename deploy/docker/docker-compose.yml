@@ -104,6 +104,8 @@ services:
         condition: service_healthy
       hermes-migrate:
         condition: service_completed_successfully
+      hermes-redis:
+        condition: service_started
       hermes-mailhog:
         condition: service_started
       hermes-jaeger:

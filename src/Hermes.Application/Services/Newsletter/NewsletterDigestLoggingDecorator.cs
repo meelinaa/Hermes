@@ -1,13 +1,13 @@
 using FluentResults;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.Application.Services.Newsletter;
 

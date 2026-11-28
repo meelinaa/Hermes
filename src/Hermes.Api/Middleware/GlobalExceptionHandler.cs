@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Serilog;
 
-using Hermes.Domain.Constants;
+using Hermes.Api.Constants;
 using Hermes.Domain.Exceptions;
 
 namespace Hermes.Api.Middleware;

@@ -6,14 +6,15 @@ using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Mappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Hermes.Application.Ports.Outbound;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
+using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 
 /// <summary>
 /// EF Core database context for Hermes (MySQL via Pomelo): mappings and coordinated save semantics only.
 /// </summary>
-/// <remarks>Type-specific persistence lives in <see cref="Hermes.Infrastructure.Adapters.Outbound.Repositories.UserStore"/>, <see cref="Hermes.Infrastructure.Adapters.Outbound.Repositories.NewsStore"/>, and sibling types.</remarks>
+/// <remarks>Type-specific persistence lives in <see cref="Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories.UserStore"/>, <see cref="Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories.NewsStore"/>, and sibling types.</remarks>
 public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainEventDispatcher? dispatcher = null) : DbContext(options)
 {
     /// <inheritdoc />
@@ -255,8 +256,7 @@ public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainE
                             _ => domainEvent
                         };
 
-                        string typeName = eventToStore.GetType().AssemblyQualifiedName ?? eventToStore.GetType().FullName ?? eventToStore.GetType().Name;
-                        string contentJson = JsonSerializer.Serialize(eventToStore, eventToStore.GetType());
+                        (string typeName, string contentJson) = JsonDomainEventSerializer.Serialize(eventToStore);
 
                         outboxList.Add(OutboxMessage.Create(typeName, contentJson, nowUtc));
                         eventsToDispatch.Add(eventToStore);

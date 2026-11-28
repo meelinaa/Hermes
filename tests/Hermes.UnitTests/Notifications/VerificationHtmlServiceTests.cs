@@ -1,5 +1,5 @@
 using Hermes.Application.DTOs.Email;
-using Hermes.Notifications.Sending.HtmlLayout.Services;
+using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
 

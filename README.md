@@ -47,7 +47,7 @@ flowchart TD
     
     Worker["Hermes.Worker / Hangfire\n(Scheduled Background Jobs)"] -->|"Polls Due Jobs"| DB
     Worker -->|"Fetch Live News"| NewsAPI["NewsAPI.org & NewsData.io\n(Top Headlines & Everything)"]
-    Worker -->|"Render Digest"| Notif["Hermes.Notifications\n(NewsletterHtmlComposer)"]
+    Worker -->|"Render Digest"| Notif["Hermes.Notifications\n(NewsletterHtmlService, SmtpEmailClient)"]
     Notif -->|"Send Mail (SMTP)"| MailHog["MailHog / SMTP Server"]
 ```
 
@@ -88,13 +88,35 @@ Hermes/
 └── README.md
 ```
 
+### Hexagon Conventions
+
+```text
+Hermes.Domain/            Entities/ ValueObjects/ Events/ Exceptions/ Enums/ Services/ (pure domain logic, no packages)
+Hermes.Application/
+├── Ports/Inbound/        Use-case contracts called by driving adapters (controllers, Hangfire jobs)
+├── Ports/Outbound/       Persistence/ Messaging/ Notifications/ Security/ External/ - implemented by adapters
+├── Services/             Use cases implementing the inbound ports
+└── DependencyInjection   AddHermesInteractiveUseCases() / AddHermesBackgroundUseCases()
+Hermes.Infrastructure/
+├── Adapters/Outbound/    Persistence/ (EF Core, Dapper, Outbox, Repositories) Messaging/ (Hangfire, events) External/ Security/ RateLimiting/
+└── DependencyInjection   AddHermesPersistence() / AddHermesSecurityAdapters() / AddHermesHangfireJobAdapters() / AddHermesNewsDataIoClient()
+Hermes.Notifications/
+├── Adapters/Outbound/    Email/ (SMTP) Rendering/ (HTML templates)
+└── DependencyInjection   AddHermesNotifications()
+Hermes.Api / Hermes.Worker  Driving adapters + composition roots; they only call inbound ports and compose modules
+```
+
+These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest + DI composition checks): the core has no framework
+dependencies, controllers only use inbound ports, inbound ports are implemented only by Application use cases, and hosts do not
+reference each other.
+
 ### Project Structure
 - **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `EmailAddress`), and enums.
 - **`Hermes.Application`:** Use cases, service contracts (inbound/outbound ports), DTOs, and scheduling orchestration.
 - **`Hermes.Infrastructure`:** Persistence adapters (EF Core MySQL `HermesDbContext`, repositories), external news clients (NewsAPI.org / NewsData.io adapters), and BCrypt password hasher.
 - **`Hermes.Api`:** REST API endpoints, JWT token provider, authorization policies, FluentValidation, and OpenAPI specifications.
 - **`Hermes.Worker`:** Background host managing Hangfire queues, recurring jobs, and automated digest dispatching.
-- **`Hermes.Notifications`:** HTML email composition (`NewsletterHtmlComposer`, `VerificationHtmlComposer`) and SMTP email delivery.
+- **`Hermes.Notifications`:** HTML email rendering (`NewsletterHtmlService`, `VerificationHtmlService`) and SMTP delivery (`SmtpEmailClient`) as outbound adapters.
 - **`Hermes.WebFrontend`:** Blazor WebAssembly client application featuring the Swiss Poster design system, MVVM architecture, and live feed explorer.
 
 ---

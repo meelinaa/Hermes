@@ -1,6 +1,6 @@
-using Hermes.Application.Mapping;
 using Hermes.Domain.Enums;
 using Xunit;
+using Hermes.Application.Mapping;
 
 namespace Hermes.UnitTests.Application.Mapping;
 

@@ -1,6 +1,6 @@
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Options.Email;
-using Hermes.Notifications.Sending.Providers;
+using Hermes.Notifications.Adapters.Outbound.Email;
 using Polly;
 using Polly.Registry;
 using Polly.Retry;

@@ -1,11 +1,10 @@
-using Hermes.Application.Ports;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 

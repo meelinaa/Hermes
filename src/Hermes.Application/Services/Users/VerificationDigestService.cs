@@ -6,12 +6,12 @@ using Microsoft.Extensions.Options;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
-using Hermes.Application.Ports;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Notifications;
 
 namespace Hermes.Application.Services.Users;
 

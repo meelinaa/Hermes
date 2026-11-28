@@ -11,8 +11,6 @@ using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
-using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
@@ -28,7 +26,6 @@ namespace Hermes.Api.Controllers.Newsletter;
 [Route("api/v1/users")]
 public class NewsletterSubscriptionController(
     INewsletterSubscriptionService newsService,
-    INewsletterSchedulerJobService newsletterSchedulerRunTrigger,
     IOptions<PaginationOptions> paginationOptions) : ControllerBase
 {
     /// <summary>
@@ -166,7 +163,6 @@ public class NewsletterSubscriptionController(
             return this.BadRequestProblem(setNewsResult.Errors.First().Message);
             
         int newsId = setNewsResult.Value.Value;
-        newsletterSchedulerRunTrigger.RequestRunAfterNewsMutation();
         return CreatedAtAction(nameof(GetNewsById), new { userId, newsId }, new CreateNewsletterSubscriptionResponseDto(userId, newsId));
     }
 
@@ -201,7 +197,6 @@ public class NewsletterSubscriptionController(
         if (updateResult.IsFailed)
             return this.BadRequestProblem(updateResult.Errors.First().Message);
 
-        newsletterSchedulerRunTrigger.RequestRunAfterNewsMutation();
         return NoContent();
     }
 
@@ -240,7 +235,6 @@ public class NewsletterSubscriptionController(
             return this.NotFoundProblem();
 
         await newsService.DeleteNewsAsync(deleteResult.Value, cancellationToken).ConfigureAwait(false);
-        newsletterSchedulerRunTrigger.RequestRunAfterNewsMutation();
         return NoContent();
     }
 }

@@ -1,6 +1,5 @@
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -8,6 +7,7 @@ using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Outbound.External;
 
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 

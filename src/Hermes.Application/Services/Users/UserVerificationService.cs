@@ -5,11 +5,12 @@ using FluentResults;
 using Hermes.Application.Errors;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.Application.Services.Users;
 

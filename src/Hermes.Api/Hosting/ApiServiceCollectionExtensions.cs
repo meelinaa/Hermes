@@ -15,32 +15,20 @@ using Serilog.Enrichers.Span;
 
 using Hermes.Api.Filters;
 using Hermes.Api.Middleware;
-using Hermes.Infrastructure.Adapters.Outbound.Hangfire;
-using Hermes.Infrastructure.Adapters.Outbound.NewsDataIo.Providers;
 using Hermes.Api.Validators.Auth;
+using Hermes.Application;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Application.Services.Security;
-using Hermes.Application.Services.Users;
+using Hermes.Infrastructure;
+using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Repositories;
-using Hermes.Infrastructure.EventDispatching;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;
-using Hermes.Domain.Events;
-using Hermes.Application.EventHandlers;
 
 namespace Hermes.Api.Hosting;
 
 /// <summary>
-/// Extension methods for registering database context, repositories, application services, FluentValidation, and infrastructure components in DI.
+/// Composition root of the REST API: wires adapter modules, interactive use cases, configuration, and the HTTP pipeline services.
 /// </summary>
 public static class ApiServiceCollectionExtensions
 {
@@ -56,75 +44,40 @@ public static class ApiServiceCollectionExtensions
             ?? configuration["CONNECTION_STRING"]
             ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection or CONNECTION_STRING.");
 
-        ServerVersion serverVersion = string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase)
+        ServerVersion? pinnedServerVersion = string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase)
             ? HermesMySqlServerVersionConstants.PinnedMysql84
-            : ServerVersion.AutoDetect(connectionString);
+            : null;
 
-        services.AddDbContext<HermesDbContext>(options =>
-            options.UseMySql(connectionString, serverVersion));
-        services.AddSingleton<ISqlConnectionFactory>(new MySqlConnectionFactory(connectionString));
-        services.AddScoped<IUserReadQueries, UserDapperQueries>();
-        services.AddScoped<INewsletterReadQueries, NewsletterDapperQueries>();
-        services.AddScoped<UserRepository>();
-        services.AddScoped<IUserRepository>(sp => sp.GetRequiredService<UserRepository>());
-        services.AddScoped<IUserStore>(sp => sp.GetRequiredService<UserRepository>());
-        services.AddScoped<IUserAuthStore>(sp => sp.GetRequiredService<UserRepository>());
-        services.AddScoped<IUserVerificationStore>(sp => sp.GetRequiredService<UserRepository>());
-        services.AddScoped<NewsletterSubscriptionRepository>();
-        services.AddScoped<INewsletterSubscriptionRepository>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
-        services.AddScoped<INewsletterSubscriptionStore>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
-        services.AddScoped<INewsletterSchedulerStore>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
-        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
-        services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
-        services.AddSingleton<IPasswordHasher, Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher>();
-        Log.Information("Registered HermesDbContext, Dapper queries, and BCrypt password hasher");
+        // Outbound adapters (driven side)
+        services.AddHermesPersistence(connectionString, pinnedServerVersion);
+        services.AddHermesSecurityAdapters();
+        services.AddHermesHangfireJobAdapters();
+        var resilienceOptions = configuration.GetSection(HttpResilienceOptions.SECTION_NAME).Get<HttpResilienceOptions>() ?? new HttpResilienceOptions();
+        services.AddHermesNewsDataIoClient(resilienceOptions);
+        Log.Information("Registered infrastructure adapters: persistence, security, Hangfire job adapters, NewsData.io client");
 
-        services.AddDistributedMemoryCache();
-        services.AddScoped<IUserService, UserService>();
-        services.AddScoped<IUserAuthenticationService, UserAuthenticationService>();
-        services.AddScoped<IUserVerificationService, UserVerificationService>();
-        services.AddScoped<IAuthTokenService, AuthTokenService>();
-        services.AddScoped<INewsletterSubscriptionService, NewsletterSubscriptionService>();
-        services.AddScoped<INotificationLogService, NotificationLogService>();
+        // Use cases (inbound ports)
+        services.AddHermesInteractiveUseCases();
+        Log.Information("Registered interactive application use cases");
+
+        // Configuration
         services.AddOptions<NewsDataIoOptions>().BindConfiguration("NewsDataIo");
         services.AddOptions<HttpResilienceOptions>().BindConfiguration(HttpResilienceOptions.SECTION_NAME);
-
-        var resilienceOptions = configuration.GetSection(HttpResilienceOptions.SECTION_NAME).Get<HttpResilienceOptions>() ?? new HttpResilienceOptions();
-
-        services.AddHttpClient<INewsArticleProvider, NewsDataIoClient>()
-            .AddStandardResilienceHandler(options =>
-            {
-                options.Retry.MaxRetryAttempts = resilienceOptions.MaxRetryAttempts;
-                options.Retry.Delay = TimeSpan.FromMilliseconds(resilienceOptions.BaseDelayMilliseconds);
-                options.Retry.BackoffType = Polly.DelayBackoffType.Exponential;
-                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(resilienceOptions.AttemptTimeoutSeconds);
-                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(resilienceOptions.TotalRequestTimeoutSeconds);
-                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(resilienceOptions.CircuitBreakerSamplingDurationSeconds);
-                options.CircuitBreaker.FailureRatio = resilienceOptions.CircuitBreakerFailureRatio;
-                options.CircuitBreaker.MinimumThroughput = resilienceOptions.CircuitBreakerMinimumThroughput;
-            });
-        services.AddScoped<IArticleFetchingService, ArticleFetchingService>();
         services.AddOptions<HermesSiteUrlsOptions>().BindConfiguration(HermesSiteUrlsOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<PaginationOptions>().BindConfiguration(PaginationOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<NewsletterOptions>().BindConfiguration(NewsletterOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
+
+        services.AddDistributedMemoryCache();
         services.AddHttpContextAccessor();
-        services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<IVerificationMailJobService, VerificationMailJobWrapper>();
-        Log.Information("Registered application services: UserService, AuthTokenService, NewsletterSubscriptionService, NotificationLogService");
 
-        services.AddScoped<IDomainEventHandler<UserRegisteredEvent>, UserRegisteredEventHandler>();
-        services.AddScoped<IDomainEventHandler<UserEmailChangedEvent>, UserEmailChangedEventHandler>();
-        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
-        services.AddScoped<IOutboxMessageProcessor, OutboxMessageProcessor>();
-
+        // Hangfire client only: jobs are enqueued here and executed by Hermes.Worker against the same storage.
         services.AddHangfire((sp, config) => config
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UseStorage(CreateHangfireJobStorage(configuration))
             .UseFilter(new CorrelationIdClientFilter(sp.GetRequiredService<IHttpContextAccessor>()))
             .UseFilter(new HangfireTraceContextClientFilter()));
-        services.AddSingleton<INewsletterSchedulerJobService, NewsletterSchedulerJobWrapper>();
         Log.Information("Registered Hangfire JobStorage (MySQL) for newsletter scheduler triggers (same DB as Hermes.Worker).");
 
         services.AddControllers(options =>

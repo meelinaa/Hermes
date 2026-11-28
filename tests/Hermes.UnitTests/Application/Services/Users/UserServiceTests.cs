@@ -1,10 +1,10 @@
 using FluentResults;
 using Hermes.Application.DTOs.User;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.ValueObjects;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.UnitTests.Application.Services.Users;
 

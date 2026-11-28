@@ -4,12 +4,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Mapping;
 using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Microsoft.Extensions.Options;
+using Hermes.Application.Mapping;
+using Hermes.Application.Ports.Inbound;
+using Hermes.Application.Ports.Outbound.External;
 
 namespace Hermes.Application.Services.Newsletter;
 

@@ -1,20 +1,22 @@
 using FluentResults;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
 /// Service implementation for managing newsletter subscription domain entities, schedule window assignments, and persistence operations.
+/// Every successful create/update/delete requests an immediate scheduler run so the next delivery slot reflects the change.
 /// </summary>
 public sealed class NewsletterSubscriptionService(
     INewsletterSubscriptionRepository db,
+    INewsletterSchedulerJobService schedulerJobs,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterSubscriptionService
 {
@@ -29,6 +31,7 @@ public sealed class NewsletterSubscriptionService(
         news.AssignDigestSchedule(window);
         await db.SetNewsAsync(news, cancellationToken).ConfigureAwait(false);
         await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
+        schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok(news.Id);
     }
 
@@ -41,6 +44,7 @@ public sealed class NewsletterSubscriptionService(
         news.AssignDigestSchedule(window);
         await db.UpdateNewsAsync(news, cancellationToken).ConfigureAwait(false);
         await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
+        schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok();
     }
 
@@ -57,6 +61,7 @@ public sealed class NewsletterSubscriptionService(
             return Result.Fail("News subscription cannot be null.");
             
         await db.DeleteNewsAsync(news, cancellationToken).ConfigureAwait(false);
+        schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok();
     }
 

@@ -4,6 +4,7 @@ using Hermes.Application.Services.Newsletter;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Inbound;
 
 namespace Hermes.UnitTests.Api.Controllers;
 

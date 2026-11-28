@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Hermes.Api;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Microsoft.AspNetCore.Authentication;
@@ -15,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
+using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.UnitTests.Api.Integration;
 

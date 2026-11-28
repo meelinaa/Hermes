@@ -5,16 +5,14 @@ using Hangfire.States;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Repositories;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,6 +20,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
+using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Notifications;
 
 namespace Hermes.IntegrationTests.News;
 
@@ -34,8 +35,8 @@ namespace Hermes.IntegrationTests.News;
 public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
 {
     /// <summary>
-    /// Tests that <see cref="NewsletterSchedulerWorkerService"/> resolves due subscriptions from MySQL
-    /// and enqueues Hangfire jobs for execution.
+    /// Tests that <see cref="NewsletterSchedulerService"/> resolves due subscriptions
+    /// and enqueues Hangfire jobs for execution through the <see cref="NewsDigestJobWrapper"/> adapter.
     /// </summary>
     [Fact]
     public async Task Worker_NewsletterScheduler_Enqueues_Job_For_Due_Subscription()
@@ -70,10 +71,10 @@ public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
             .ReturnsAsync([(sub.Id, user.Id)]);
 
         var options = Options.Create(new NewsletterOptions { TimeZoneId = "UTC" });
-        var worker = new Hermes.Worker.Services.Scheduling.NewsletterSchedulerWorkerService(
+        var worker = new NewsletterSchedulerService(
             scheduleServiceMock.Object,
-            jobClientMock.Object,
-            NullLogger<Hermes.Worker.Services.Scheduling.NewsletterSchedulerWorkerService>.Instance,
+            new NewsDigestJobWrapper(jobClientMock.Object),
+            NullLogger<NewsletterSchedulerService>.Instance,
             options);
 
         // Act

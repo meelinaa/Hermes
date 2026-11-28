@@ -4,7 +4,7 @@ using Hangfire.Client;
 using Hangfire.Common;
 using Hangfire.Server;
 using Hangfire.Storage;
-using Hermes.Infrastructure.Adapters.Outbound.Hangfire;
+using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 using Hermes.Worker.Filters.Hangfire;
 using Moq;
 using Xunit;

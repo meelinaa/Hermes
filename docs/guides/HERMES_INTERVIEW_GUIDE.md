@@ -98,7 +98,7 @@ flowchart TD
     subgraph ApplicationCore ["Application Core (Ports & Use Cases)"]
         InPorts["Inbound Ports\n(IUserService, INewsletterSubscriptionService, etc.)"]
         AppServices["Application Services & Use Cases"]
-        OutPorts["Outbound Ports\n(IUserRepository, INewsArticleProvider, ISqlConnectionFactory)"]
+        OutPorts["Outbound Ports\n(IUserRepository, INewsArticleProvider, IUserReadQueries)"]
     end
 
     subgraph DomainCore ["Domain Core (Pure DDD)"]
@@ -385,7 +385,7 @@ if (affectedRows == 1)
 }
 ```
 
-3. **Autonomer Reaper-Worker (`NotificationReaperWorkerService`)**:
+3. **Autonomer Reaper-Use-Case (`StaleNotificationReaperService`, per Hangfire im Worker getriggert)**:
    Ein periodischer Hintergrund-Job durchsucht `notification_logs` nach verwaisten `Pending`-Zuständen (z. B. harte OOM-Kills des Pods) und setzt sie kontrolliert auf `Failed` mit geplanter Retry-Zeit zurück.
 
 ---
@@ -670,7 +670,7 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
   >    ```
   >    Nur wenn `affectedRows == 1` zurückkommt, hat dieser Worker das atomare CAS-Rennen gewonnen und darf den Job fortsetzen.
   > 
-  > 2. **Autonomer Reaper-Worker (`NotificationReaperWorkerService`)**:
+  > 2. **Autonomer Reaper-Use-Case (`StaleNotificationReaperService`, per Hangfire im Worker getriggert)**:
   >    Als zweite Verteidigungslinie läuft ein periodischer Reaper-Job, der verwaiste Einträge aufspürt, diagnostische Logs schreibt und den Status geordnet auf `Failed` setzt, damit Hangfire einen regulären Retry planen kann.“
 
 ---

@@ -6,7 +6,6 @@ using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Worker.Hosting;
-using Hermes.Worker.Services.Scheduling;
 
 WorkerSerilogBootstrapService.InitializeBootstrapLogger();
 
@@ -34,7 +33,9 @@ try
 
     host.LogSmtpDevHints();
 
-    RecurringJob.AddOrUpdate<NewsletterSchedulerWorkerService>(
+    // Recurring jobs target Application inbound ports, so any host referencing Hermes.Application
+    // (e.g. the API triggering an immediate scheduler run) can deserialize the stored job.
+    RecurringJob.AddOrUpdate<INewsletterSchedulerRunner>(
         RecurringJobConstants.ID,
         scheduler => scheduler.RunAsync(CancellationToken.None),
         Cron.Minutely(),
@@ -45,7 +46,7 @@ try
         processor => processor.ProcessPendingMessagesAsync(50, CancellationToken.None),
         Cron.Minutely());
 
-    RecurringJob.AddOrUpdate<NotificationReaperWorkerService>(
+    RecurringJob.AddOrUpdate<IStaleNotificationReaper>(
         "stale-notification-reaper",
         reaper => reaper.RunAsync(CancellationToken.None),
         "*/5 * * * *");

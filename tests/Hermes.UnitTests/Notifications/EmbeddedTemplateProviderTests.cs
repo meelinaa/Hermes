@@ -1,7 +1,7 @@
 using System.Reflection;
-using Hermes.Notifications.Sending.HtmlLayout.Builders;
-using Hermes.Notifications.Sending.HtmlLayout.DTOs;
-using Hermes.Notifications.Sending.HtmlLayout.Providers;
+using Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
+using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
+using Hermes.Notifications.Adapters.Outbound.Rendering.Providers;
 using Xunit;
 
 namespace Hermes.UnitTests.Notifications;

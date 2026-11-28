@@ -1,7 +1,7 @@
 using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Services.Newsletter;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Hermes.Application.Ports.Inbound;
 
 namespace Hermes.Api.Controllers.Newsletter;
 

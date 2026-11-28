@@ -86,7 +86,7 @@ _**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-acti
 
 ![Cropped preview of rendered HTML newsletter.](../../docs/assets/screenshots/NewsMailSneekPeek.png)
 
-*Output assembled by **`NewsletterHtmlComposer`**, usually inspected inside **MailHog** or dev tools—header, repeating article rows, and footer. Repo filename: **`NewsMailSneekPeek.png`** (*SneekPeek*).*
+*Output assembled by **`NewsletterHtmlService`**, usually inspected inside **MailHog** or dev tools—header, repeating article rows, and footer. Repo filename: **`NewsMailSneekPeek.png`** (*SneekPeek*).*
 
 ### Raw MIME sample (not a PNG)
 

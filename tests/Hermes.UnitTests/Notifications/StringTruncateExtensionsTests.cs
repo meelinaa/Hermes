@@ -1,4 +1,4 @@
-using Hermes.Notifications.Sending.Extensions;
+using Hermes.Notifications.Adapters.Outbound.Rendering.Extensions;
 using Xunit;
 
 namespace Hermes.UnitTests.Notifications;

@@ -4,7 +4,6 @@ using Hermes.Api.Controllers.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
@@ -23,12 +22,10 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
 {
     private static NewsletterSubscriptionController CreateController(
         INewsletterSubscriptionService newsService,
-        INewsletterSchedulerJobService? trigger = null,
         ClaimsPrincipal? user = null)
     {
         NewsletterSubscriptionController controller = new(
             newsService,
-            trigger ?? new Mock<INewsletterSchedulerJobService>().Object,
             Options.Create(new PaginationOptions { DefaultPageSize = 20, MaxPageSize = 100 }));
 
         controller.ControllerContext = new ControllerContext
@@ -101,9 +98,8 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         newsServiceMock.Setup(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());
 
-        Mock<INewsletterSchedulerJobService> triggerMock = new();
         ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
-        NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, trigger: triggerMock.Object, user: caller);
+        NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, user: caller);
 
         UpdateNewsletterSubscriptionRequestDto request = new()
         {
@@ -122,6 +118,5 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         // Assert
         Assert.IsType<NoContentResult>(result);
         newsServiceMock.Verify(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Once);
-        triggerMock.Verify(t => t.RequestRunAfterNewsMutation(), Times.Once);
     }
 }

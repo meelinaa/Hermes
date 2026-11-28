@@ -4,7 +4,6 @@ using Hermes.Api.Controllers.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
@@ -24,7 +23,6 @@ public sealed class NewsletterSubscriptionControllerTests
 {
     private static NewsletterSubscriptionController CreateController(
         INewsletterSubscriptionService? newsService = null,
-        INewsletterSchedulerJobService? jobService = null,
         PaginationOptions? paginationOptions = null,
         int? authenticatedUserId = null)
     {
@@ -36,7 +34,6 @@ public sealed class NewsletterSubscriptionControllerTests
 
         var controller = new NewsletterSubscriptionController(
             newsService ?? Mock.Of<INewsletterSubscriptionService>(),
-            jobService ?? Mock.Of<INewsletterSchedulerJobService>(),
             paginationMock);
 
         DefaultHttpContext httpContext = new();
@@ -163,22 +160,20 @@ public sealed class NewsletterSubscriptionControllerTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterSubscriptionController.SetNews"/> registers a new subscription,
-    /// triggers the scheduler evaluation, and returns HTTP 201 Created.
+    /// Tests that <see cref="NewsletterSubscriptionController.SetNews"/> registers a new subscription
+    /// through the inbound port and returns HTTP 201 Created. Triggering the scheduler is the use case's responsibility.
     /// </summary>
     [Fact]
-    public async Task SetNews_Should_CreateSubscriptionAndTriggerScheduler_When_Valid()
+    public async Task SetNews_Should_CreateSubscription_When_Valid()
     {
         // Arrange
         Mock<INewsletterSubscriptionService> newsService = new();
-        Mock<INewsletterSchedulerJobService> jobService = new();
 
         newsService.Setup(s => s.SetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(new NewsletterId(42)));
 
         NewsletterSubscriptionController sut = CreateController(
             newsService: newsService.Object,
-            jobService: jobService.Object,
             authenticatedUserId: 1);
 
         CreateNewsletterSubscriptionRequestDto request = new()
@@ -199,7 +194,7 @@ public sealed class NewsletterSubscriptionControllerTests
         CreateNewsletterSubscriptionResponseDto response = Assert.IsType<CreateNewsletterSubscriptionResponseDto>(created.Value);
         Assert.Equal(42, response.SubscriptionId);
         Assert.Equal(1, response.UserId);
-        jobService.Verify(j => j.RequestRunAfterNewsMutation(), Times.Once);
+        newsService.Verify(s => s.SetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>
@@ -238,17 +233,15 @@ public sealed class NewsletterSubscriptionControllerTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterSubscriptionController.DeleteNews"/> removes the subscription
-    /// and notifies the scheduler trigger.
+    /// Tests that <see cref="NewsletterSubscriptionController.DeleteNews"/> removes the subscription through the inbound port.
     /// </summary>
     [Fact]
-    public async Task DeleteNews_Should_DeleteSubscriptionAndTriggerScheduler_When_Exists()
+    public async Task DeleteNews_Should_DeleteSubscription_When_Exists()
     {
         // Arrange
         NewsletterSubscription existing = NewsletterSubscription.CreateForUser(new UserId(1));
 
         Mock<INewsletterSubscriptionService> newsService = new();
-        Mock<INewsletterSchedulerJobService> jobService = new();
 
         newsService.Setup(s => s.GetNewsByIdAsync(new UserId(1), new NewsletterId(10), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(existing));
@@ -258,7 +251,6 @@ public sealed class NewsletterSubscriptionControllerTests
 
         NewsletterSubscriptionController sut = CreateController(
             newsService: newsService.Object,
-            jobService: jobService.Object,
             authenticatedUserId: 1);
 
         // Act
@@ -267,7 +259,6 @@ public sealed class NewsletterSubscriptionControllerTests
         // Assert
         Assert.IsType<NoContentResult>(result);
         newsService.Verify(s => s.DeleteNewsAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
-        jobService.Verify(j => j.RequestRunAfterNewsMutation(), Times.Once);
     }
 
     /// <summary>

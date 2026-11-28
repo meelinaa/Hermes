@@ -1,7 +1,6 @@
 using FluentResults;
 using Hermes.Application.Errors;
 using Hermes.Application.Options.Auth;
-using Hermes.Application.Ports.Outbound;
 using Hermes.Application.Services.Security;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.Entities;
@@ -10,6 +9,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.UnitTests.Application.Services.Users;
 

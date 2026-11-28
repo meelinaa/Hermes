@@ -1,6 +1,6 @@
 ﻿namespace Hermes.Domain.Exceptions;
 
-/// <summary>Profile password change rejected â†’ map to HTTP 400 with <see cref="Hermes.Domain.Constants.HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD"/>.</summary>
+/// <summary>Raised when a profile password change is rejected because the supplied current password does not match.</summary>
 public sealed class WrongCurrentPasswordException : DomainException
 {
     public WrongCurrentPasswordException()

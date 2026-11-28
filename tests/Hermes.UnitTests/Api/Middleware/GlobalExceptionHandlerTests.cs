@@ -1,5 +1,5 @@
 using Hermes.Api.Middleware;
-using Hermes.Domain.Constants;
+using Hermes.Api.Constants;
 using Hermes.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;

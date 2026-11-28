@@ -1,6 +1,6 @@
-namespace Hermes.Application.Ports.Inbound;
-
 using Hermes.Domain.ValueObjects;
+
+namespace Hermes.Application.Ports.Inbound;
 
 public interface INewsletterScheduleService
 {

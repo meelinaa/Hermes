@@ -1,4 +1,4 @@
-using Hermes.Application.Ports.Outbound;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Security;
 

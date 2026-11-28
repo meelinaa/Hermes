@@ -1,5 +1,4 @@
 using System.Data;
-using Hermes.Application.Ports.Outbound;
 using MySqlConnector;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;

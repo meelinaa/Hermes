@@ -1,6 +1,6 @@
 using FluentResults;
 using Hermes.Application.Errors;
-using Hermes.Domain.Constants;
+using Hermes.Api.Constants;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hermes.Api.Http;
