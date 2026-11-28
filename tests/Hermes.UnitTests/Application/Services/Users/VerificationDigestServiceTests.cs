@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Services;
+namespace Hermes.UnitTests.Application.Services.Users;
 
 /// <summary>
 /// Contains unit tests for <see cref="VerificationDigestService"/> and its logging decorator,

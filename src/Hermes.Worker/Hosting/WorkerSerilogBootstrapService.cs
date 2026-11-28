@@ -1,6 +1,6 @@
 using Serilog;
 
-namespace Hermes.Worker.Services.Serilog;
+namespace Hermes.Worker.Hosting;
 
 /// <summary>
 /// Console Serilog bootstrap logger initialization service (same bootstrap pattern as Hermes.Api).

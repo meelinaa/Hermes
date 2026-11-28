@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Services;
+namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 public sealed class NewsletterSubscriptionServiceTests
 {

@@ -1,7 +1,7 @@
 using Hermes.Application.Errors;
 using Xunit;
 
-namespace Hermes.UnitTests.DomainErrors;
+namespace Hermes.UnitTests.Application.Errors;
 
 public sealed class DomainErrorsTests
 {

@@ -2,7 +2,7 @@ using Hermes.Application.Mapping;
 using Hermes.Domain.Enums;
 using Xunit;
 
-namespace Hermes.UnitTests.Mapping;
+namespace Hermes.UnitTests.Application.Mapping;
 
 public sealed class IsoCodeMapperFrozenTests
 {

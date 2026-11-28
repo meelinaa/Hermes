@@ -1,7 +1,7 @@
 using Hermes.Domain.Entities;
 using Xunit;
 
-namespace Hermes.UnitTests.Outbox;
+namespace Hermes.UnitTests.Domain.Entities;
 
 public sealed class OutboxMessageTests
 {

@@ -2,7 +2,7 @@ using Hermes.Api.Middleware;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 
-namespace Hermes.UnitTests.Security;
+namespace Hermes.UnitTests.Api.Middleware;
 
 public sealed class SecurityHeadersMiddlewareTests
 {

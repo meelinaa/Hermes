@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Routing;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Filters;
+namespace Hermes.UnitTests.Api.Filters;
 
 /// <summary>
 /// Contains unit tests for <see cref="AutoValidationFilter"/>,

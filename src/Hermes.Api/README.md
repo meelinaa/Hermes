@@ -140,7 +140,7 @@ Success: **204 No Content**.
 
 ### Users
 
-**Register** body is `[RegisterUserRequest](../Hermes.Hermes.Application/DTOs/User/RegisterUserRequest.cs)` (`name`, `email`, `password`; extra JSON properties are ignored). **Profile update** uses `[UserProfileUpdateRequest](../Hermes.Application/DTOs/User/UserProfileUpdateRequest.cs)` (`newPassword` / `currentPassword`, not the full `User` JSON). Success responses use `[UserResponse](../Hermes.Application/DTOs/User/UserResponse.cs)` for register, profile GET, profile PUT, and successful verification-code submission. Queued verification mail: `[SendVerificationMailResponse](../Hermes.Application/DTOs/User/SendVerificationMailResponse.cs)`.
+**Register** body is `[RegisterUserRequest](../Hermes.Application/DTOs/User/RegisterUserRequest.cs)` (`name`, `email`, `password`; extra JSON properties are ignored). **Profile update** uses `[UserProfileUpdateRequest](../Hermes.Application/DTOs/User/UserProfileUpdateRequest.cs)` (`newPassword` / `currentPassword`, not the full `User` JSON). Success responses use `[UserResponse](../Hermes.Application/DTOs/User/UserResponse.cs)` for register, profile GET, profile PUT, and successful verification-code submission. Queued verification mail: `[SendVerificationMailResponse](../Hermes.Application/DTOs/User/SendVerificationMailResponse.cs)`.
 
 **Register** (`POST /api/v1/users`): example (`password` is hashed server-side with BCrypt):
 

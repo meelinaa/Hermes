@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Outbox;
+namespace Hermes.UnitTests.Infrastructure.Outbox;
 
 /// <summary>
 /// Contains unit tests for <see cref="OutboxMessageProcessor"/>,

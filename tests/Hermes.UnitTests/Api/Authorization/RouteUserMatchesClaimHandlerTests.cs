@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Authorization;
+namespace Hermes.UnitTests.Api.Authorization;
 
 /// <summary>
 /// Contains unit tests for <see cref="RouteUserMatchesClaimHandler"/>,

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Middleware;
+namespace Hermes.UnitTests.Api.Middleware;
 
 /// <summary>
 /// Contains unit tests for <see cref="GlobalExceptionHandler"/>,

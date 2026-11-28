@@ -58,6 +58,36 @@ flowchart TD
 - **Decoupled Blazor WebAssembly Client:** The frontend runs client-side in the browser, using a dedicated MVVM pattern and communicating exclusively with the REST API.
 - **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry support.
 
+### Repository Layout
+
+```text
+Hermes/
+├── src/                          Production code (one folder per deployable / library)
+│   ├── Hermes.Domain/            Entities, value objects, domain events (no dependencies)
+│   ├── Hermes.Application/       Use cases, ports (inbound/outbound), DTOs
+│   ├── Hermes.Infrastructure/    EF Core, Dapper, repositories, external API adapters
+│   ├── Hermes.Notifications/     HTML e-mail rendering and SMTP delivery
+│   ├── Hermes.Api/               REST API host (composition root)
+│   ├── Hermes.Worker/            Hangfire background worker host
+│   ├── Hermes.WebFrontend/       Blazor server host
+│   └── Hermes.WebFrontend.Client/  Blazor WebAssembly client
+├── tests/                        All automated tests (mirrors src/)
+│   ├── Hermes.UnitTests/         Unit + architecture tests (Api, Application, Domain, Infrastructure, ...)
+│   ├── Hermes.IntegrationTests/  Testcontainers-based API/DB integration tests
+│   └── Hermes.WebFrontend.Client.Tests/  bUnit component tests
+├── deploy/
+│   └── docker/                   Dockerfiles, docker-compose (full stack + infra only), .env.example
+├── docs/
+│   ├── adr/                      Architecture Decision Records
+│   ├── api/postman-examples/     Example API requests/responses
+│   ├── assets/                   Screenshots and sample artifacts used by the READMEs
+│   └── guides/                   Longer-form guides (e.g. interview guide)
+├── scripts/                      Developer tooling (dev.ps1 / dev.cmd all-in-one runner)
+├── .github/workflows/            CI/CD pipeline
+├── Hermes.sln / Hermes.slnx      Solution files
+└── README.md
+```
+
 ### Project Structure
 - **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `EmailAddress`), and enums.
 - **`Hermes.Application`:** Use cases, service contracts (inbound/outbound ports), DTOs, and scheduling orchestration.
@@ -79,22 +109,22 @@ flowchart TD
 - **Email Verification:** Six-digit security codes with automated verification emails and resend cooldowns.
 - **Profile Security:** Password updates verified against current password hashes with BCrypt.
 
-![Hermes login page in the auth layout.](Documentation/LoginPage.png)
+![Hermes login page in the auth layout.](docs/assets/screenshots/LoginPage.png)
 
-![Registration page before submit.](Documentation/RestisterPage.png)
+![Registration page before submit.](docs/assets/screenshots/RestisterPage.png)
 
-![Registration page with fields filled.](Documentation/FilledOutRegisterPage.png)
+![Registration page with fields filled.](docs/assets/screenshots/FilledOutRegisterPage.png)
 
-![Modal for entering the e-mail verification code.](Documentation/VerificationPopup.png)
+![Modal for entering the e-mail verification code.](docs/assets/screenshots/VerificationPopup.png)
 
-![MailHog web UI showing a Hermes verification e-mail.](Documentation/MailHogVerificationCode.png)
+![MailHog web UI showing a Hermes verification e-mail.](docs/assets/screenshots/MailHogVerificationCode.png)
 
 ---
 
 ### 2. Home Dashboard (`/home`)
 - Authenticated dashboard featuring the Swiss Poster typography rail, top navigation with one-click **Light/Dark Mode** theme toggle, and personalized greetings.
 
-![Hermes home after sign-in.](Documentation/HomePage.png)
+![Hermes home after sign-in.](docs/assets/screenshots/HomePage.png)
 
 ---
 
@@ -108,24 +138,24 @@ flowchart TD
 - Overview of all active and inactive subscription profiles with pagination (10/20/50 items per page), keyword search, category sorting, and dark mode styling.
 - Form editor for configuring delivery schedules (weekdays and daily timeslots).
 
-![Empty /news-settings state before the first profile exists.](Documentation/EmptyNewsSettings.png)
+![Empty /news-settings state before the first profile exists.](docs/assets/screenshots/EmptyNewsSettings.png)
 
-![Overview of digest profile cards.](Documentation/NewsCardOverview.png)
+![Overview of digest profile cards.](docs/assets/screenshots/NewsCardOverview.png)
 
-![Overview with filters, search, and sort applied.](Documentation/NewsCardOverviewWithFilters.png)
+![Overview with filters, search, and sort applied.](docs/assets/screenshots/NewsCardOverviewWithFilters.png)
 
-![Create/edit digest profile form.](Documentation/NewsForm.png)
+![Create/edit digest profile form.](docs/assets/screenshots/NewsForm.png)
 
-![Profile form filled before save.](Documentation/NewsFormFilledOut.png)
+![Profile form filled before save.](docs/assets/screenshots/NewsFormFilledOut.png)
 
 ---
 
 ### 5. User Profile Settings (`/user-settings`)
 - Profile overview displaying account status, email verification badge, theme preferences, and password change form (supporting light and dark modes).
 
-![User settings with verified e-mail.](Documentation/UserSettingsVerifiedMail.png)
+![User settings with verified e-mail.](docs/assets/screenshots/UserSettingsVerifiedMail.png)
 
-![User settings while e-mail is not yet verified.](Documentation/UserSettingsNotVerfiedMail.png)
+![User settings while e-mail is not yet verified.](docs/assets/screenshots/UserSettingsNotVerfiedMail.png)
 
 ---
 
@@ -133,9 +163,9 @@ flowchart TD
 - Newsletters are compiled as responsive, modern HTML emails featuring publication headers, categories, summaries, and direct article links.
 - Local email delivery is captured and inspectable via MailHog.
 
-![Rendered newsletter HTML preview.](Documentation/NewsMailSneekPeek.png)
+![Rendered newsletter HTML preview.](docs/assets/screenshots/NewsMailSneekPeek.png)
 
-Sample raw MIME artifact: **[`Documentation/ExampleMail.eml`](Documentation/ExampleMail.eml)**.
+Sample raw MIME artifact: **[`docs/assets/ExampleMail.eml`](docs/assets/ExampleMail.eml)**.
 
 ---
 
@@ -156,17 +186,17 @@ The repository includes a single-command dev runner that starts Docker infrastru
 
 **PowerShell (Windows):**
 ```powershell
-./dev.ps1
+./scripts/dev.ps1
 ```
 
 **Command Prompt / Windows CMD:**
 ```cmd
-dev.cmd
+scripts\dev.cmd
 ```
 
 **Useful Runner Commands:**
-- `./dev.ps1 -Status` : Inspect health of all running containers and services.
-- `./dev.ps1 -Stop`   : Stop all local services and background processes.
+- `./scripts/dev.ps1 -Status` : Inspect health of all running containers and services.
+- `./scripts/dev.ps1 -Stop`   : Stop all local services and background processes.
 
 ---
 
@@ -180,7 +210,7 @@ dev.cmd
 
 2. **Configure environment variables**
    ```bash
-   cd Docker
+   cd deploy/docker
    cp .env.example .env
    # Edit .env and enter your News API key and JWT secret
    ```
@@ -192,7 +222,7 @@ dev.cmd
 
 4. **Start the Web Frontend (Blazor)**
    ```bash
-   cd ../Hermes.WebFrontend/Hermes.WebFrontend
+   cd ../../src/Hermes.WebFrontend
    dotnet run
    ```
 
@@ -228,9 +258,9 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 
 ### Local Secrets Setup (.NET User Secrets)
 ```bash
-dotnet user-secrets set "Jwt:SigningKey" "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET" --project Hermes.Api
-dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project Hermes.Api
-dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project Hermes.Worker
+dotnet user-secrets set "Jwt:SigningKey" "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET" --project src/Hermes.Api
+dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project src/Hermes.Api
+dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project src/Hermes.Worker
 ```
 
 ---
@@ -241,9 +271,9 @@ The solution includes comprehensive unit and integration test suites covering th
 
 ```bash
 # Run all unit and integration tests across backend and frontend
-dotnet test Hermes.UnitTests/Hermes.UnitTests.csproj
-dotnet test Hermes.WebFrontend/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj
-dotnet test Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
+dotnet test tests/Hermes.UnitTests/Hermes.UnitTests.csproj
+dotnet test tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj
+dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 ```
 
 **Test Suite Coverage (810 Tests Total):**

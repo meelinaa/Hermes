@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
-namespace Hermes.UnitTests.Security;
+namespace Hermes.UnitTests.Infrastructure.Security;
 
 /// <summary>
 /// Contains unit tests for <see cref="JwtTokenProvider"/>, validating symmetric key signing,

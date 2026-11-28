@@ -7,7 +7,7 @@ using Xunit;
 using StackExchange.Redis;
 using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
 
-namespace Hermes.IntegrationTests.Infrastructure;
+namespace Hermes.IntegrationTests.RateLimiting;
 
 /// <summary>
 /// Contains integration tests for <see cref="RedisRateLimiter"/> using a Testcontainers Redis instance,

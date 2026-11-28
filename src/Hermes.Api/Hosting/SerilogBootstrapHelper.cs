@@ -1,6 +1,6 @@
 using Serilog;
 
-namespace Hermes.Api.Services;
+namespace Hermes.Api.Hosting;
 
 /// <summary>
 /// Console Serilog bootstrap logger service initialized prior to full host/appsettings configuration.

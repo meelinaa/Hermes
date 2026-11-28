@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Hermes.Application.Options.External;
 using Xunit;
 
-namespace Hermes.UnitTests.ApplicationOptions;
+namespace Hermes.UnitTests.Application.Configuration;
 
 public sealed class HttpResilienceOptionsTests
 {

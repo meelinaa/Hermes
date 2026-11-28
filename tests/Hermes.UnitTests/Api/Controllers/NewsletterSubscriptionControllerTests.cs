@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Controllers;
+namespace Hermes.UnitTests.Api.Controllers;
 
 /// <summary>
 /// Contains unit tests for <see cref="NewsletterSubscriptionController"/>,

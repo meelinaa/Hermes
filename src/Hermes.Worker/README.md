@@ -59,7 +59,7 @@ Local development often uses **MailHog** on **SMTP port 1025** and the web UI on
 From the worker project directory:
 
 ```bash
-dotnet run --project Hermes.Worker/Hermes.Worker.csproj
+dotnet run --project src/Hermes.Worker/Hermes.Worker.csproj
 ```
 
 Ensure `ConnectionStrings:DefaultConnection` matches your database and run **EF migrations** if the schema is not up to date (same as for `Hermes.Api`). Hangfire will create its tables in MySQL when the worker starts.
@@ -100,4 +100,4 @@ dotnet test Hermes.slnx
 | `Jobs/NotificationJobs.cs` | Hangfire-invokable wrapper around `INewsletterDigestService`. |
 | `MailHog/MailHogSchedulerTestMail.cs` | Optional test message for SMTP/MailHog verification. |
 
-For REST routes and OpenAPI, see [`Hermes.Api/README.md`](../Hermes.Api/README.md). For the Blazor client, see [`Hermes.WebFrontend/README.md`](../Hermes.WebFrontend/README.md). For the overall product and repository map, see the [root `README.md`](../README.md), including **[Documentation assets](../README.md#documentation-assets-screenshots--diagrams)** covering MailHog/SMTP previews and Hangfire-oriented diagrams alongside `Documentation/` PNGs.
+For REST routes and OpenAPI, see [`Hermes.Api/README.md`](../Hermes.Api/README.md). For the Blazor client, see [`Hermes.WebFrontend/README.md`](../Hermes.WebFrontend/README.md). For the overall product and repository map, see the [root `README.md`](../../README.md), including **[Documentation assets](../../README.md#documentation-assets-screenshots--diagrams)** covering MailHog/SMTP previews and Hangfire-oriented diagrams alongside `docs/assets/screenshots/` PNGs.

@@ -1,7 +1,7 @@
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;
 using Xunit;
 
-namespace Hermes.UnitTests.Dapper;
+namespace Hermes.UnitTests.Infrastructure.Dapper;
 
 public sealed class MySqlConnectionFactoryTests
 {

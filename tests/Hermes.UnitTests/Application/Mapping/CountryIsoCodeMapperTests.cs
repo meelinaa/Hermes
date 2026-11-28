@@ -2,7 +2,7 @@ using Hermes.Application.Mapping;
 using Hermes.Domain.Enums;
 using Xunit;
 
-namespace Hermes.UnitTests.Domain.Mapping;
+namespace Hermes.UnitTests.Application.Mapping;
 
 /// <summary>
 /// Contains unit tests for <see cref="CountryIsoCodeMapper"/>, verifying two-way ISO 3166-1 alpha-2 mapping,

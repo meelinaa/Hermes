@@ -7,7 +7,6 @@ using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Worker.Hosting;
 using Hermes.Worker.Services.Scheduling;
-using Hermes.Worker.Services.Serilog;
 
 WorkerSerilogBootstrapService.InitializeBootstrapLogger();
 

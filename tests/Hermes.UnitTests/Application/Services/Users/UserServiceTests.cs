@@ -6,7 +6,7 @@ using Hermes.Domain.ValueObjects;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Services;
+namespace Hermes.UnitTests.Application.Services.Users;
 
 public sealed class UserServiceTests
 {

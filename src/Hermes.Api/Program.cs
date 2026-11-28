@@ -1,7 +1,6 @@
 using Serilog;
 
 using Hermes.Api.Hosting;
-using Hermes.Api.Services;
 
 SerilogBootstrapHelper.InitializeGlobalLogger();
 

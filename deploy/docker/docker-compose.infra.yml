@@ -1,5 +1,5 @@
 # Hermes Development Infrastructure (MySQL, Redis, MailHog, Jaeger)
-# Usage: docker compose -f Docker/docker-compose.infra.yml up -d
+# Usage: docker compose -f deploy/docker/docker-compose.infra.yml up -d
 services:
   hermes-jaeger:
     container_name: hermes-jaeger

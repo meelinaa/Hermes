@@ -1,7 +1,7 @@
 using Hermes.Application.Services.Newsletter;
 using Xunit;
 
-namespace Hermes.UnitTests.Services;
+namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
 /// Contains unit tests for <see cref="NewsletterSchedulingProvider"/>,

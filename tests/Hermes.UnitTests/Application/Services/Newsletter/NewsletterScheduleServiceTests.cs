@@ -7,7 +7,7 @@ using Hermes.Domain.ValueObjects;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Services;
+namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
 /// Unit tests for the <see cref="NewsletterScheduleService"/>.

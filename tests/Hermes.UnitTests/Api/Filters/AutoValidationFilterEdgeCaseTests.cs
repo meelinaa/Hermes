@@ -11,9 +11,9 @@ using Xunit;
 using Hermes.Api.Filters;
 using Hermes.Api.Validators.Auth;
 
-namespace Hermes.UnitTests.Api.Validation;
+namespace Hermes.UnitTests.Api.Filters;
 
-public sealed class AutoValidationFilterTests
+public sealed class AutoValidationFilterEdgeCaseTests
 {
     public sealed class DummyDto { }
 

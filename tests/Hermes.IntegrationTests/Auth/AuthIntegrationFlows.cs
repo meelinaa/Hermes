@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
-namespace Hermes.IntegrationTests;
+namespace Hermes.IntegrationTests.Auth;
 
 public static class AuthIntegrationFlows
 {

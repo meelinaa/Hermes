@@ -14,37 +14,37 @@ It also covers the **end-user experience**: **setting up and editing email diges
 
 ## UI Screenshots
 
-All PNGs live under **[`Documentation/`](../Documentation/)**; paths below use **`../Documentation/…`** relative to **`Hermes.WebFrontend/`**.
+All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots/)**; paths below use **`../../docs/assets/screenshots/…`** relative to **`src/Hermes.WebFrontend/`**.
 
 ### Home (`/home`)
 
-![Hermes home after sign-in: poster-style layout, welcome copy, top navigation.](../Documentation/HomePage.png)
+![Hermes home after sign-in: poster-style layout, welcome copy, top navigation.](../../docs/assets/screenshots/HomePage.png)
 
 *After login, users land on **Home** (`AppHomeLayout`): welcome text, Swiss poster backdrop, and **top navigation** toward profile and news settings.*
 
 ### Login (`/login`)
 
-![Login form in auth layout with split Swiss poster chrome.](../Documentation/LoginPage.png)
+![Login form in auth layout with split Swiss poster chrome.](../../docs/assets/screenshots/LoginPage.png)
 
 *The **login** route calls `POST /api/v1/auth/login`; access and refresh tokens are stored in **local storage** (`AuthLayout` + `AuthSwissPoster`, `AuthTokenStore`).*
 
 ### Registration (`/register`)
 
-![Registration page before submit.](../Documentation/RestisterPage.png)
+![Registration page before submit.](../../docs/assets/screenshots/RestisterPage.png)
 
 *Empty **registration** form. The file committed to the repo is still named **`RestisterPage.png`** (typo). Flow: `POST /api/v1/users`, then automatic login and redirect to `/home`.*
 
-![Registration form with illustrative sample fields.](../Documentation/FilledOutRegisterPage.png)
+![Registration form with illustrative sample fields.](../../docs/assets/screenshots/FilledOutRegisterPage.png)
 
 *Filled example useful for validating password rules, API errors, and the full registration UX.*
 
 ### E-mail verification (UI + local SMTP capture)
 
-![Modal prompting for the six-digit verification code.](../Documentation/VerificationPopup.png)
+![Modal prompting for the six-digit verification code.](../../docs/assets/screenshots/VerificationPopup.png)
 
 *Triggered from **`/user-settings`**; submits the code with `POST /api/v1/users/verify/code`. Resend and cooldown semantics follow the API behavior described under **Routing**.*
 
-![MailHog web UI displaying the Hermes verification message.](../Documentation/MailHogVerificationCode.png)
+![MailHog web UI displaying the Hermes verification message.](../../docs/assets/screenshots/MailHogVerificationCode.png)
 
 *This is **not** a Blazor screenshot—it shows **MailHog** (local SMTP sink): the outbound **verification email** composed by `Hermes.Notifications` during local debugging without a real mailbox.*
 
@@ -52,45 +52,45 @@ All PNGs live under **[`Documentation/`](../Documentation/)**; paths below use *
 
 The overview calls the paginated **`GET …/news`** API with **`page`** and **`pageSize`**. Defaults are **`pageSize = 20`** and **`page = 1`** ([`NewsSettingsPanel.razor`](Hermes.WebFrontend.Client/Components/NewsSettingsPanel.razor)). When there are **more profiles than fit one page** (for example **21+ rows** while **Pro Seite** is **20**), **Previous / Next** pagination appears under the cards. Users can switch **items per page** to **10**, **20**, or **50** using **Pro Seite** in the **same filter toolbar** as category filter, text filter (**Textfilter**), sort (**Sortierung**), and **Suchen**.
 
-![Empty state with no digest profiles yet.](../Documentation/EmptyNewsSettings.png)
+![Empty state with no digest profiles yet.](../../docs/assets/screenshots/EmptyNewsSettings.png)
 
 _**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-action when the authenticated user still has zero `News` rows._
 
-![Digest profile cards listed without filters.](../Documentation/NewsCardOverview.png)
+![Digest profile cards listed without filters.](../../docs/assets/screenshots/NewsCardOverview.png)
 
 *Paginated **`NewsSubscriptionCard`** tiles (default **20** per page); **Previous / Next** appears whenever another page exists for the current filters.*
 
-![Overview with active filters, search, or sort.](../Documentation/NewsCardOverviewWithFilters.png)
+![Overview with active filters, search, or sort.](../../docs/assets/screenshots/NewsCardOverviewWithFilters.png)
 
 *Same screen with filters—the client forwards **`NewsSubscriptionListCache`** query parameters (**page**, **pageSize**, sort, filters). Set **Pro Seite** before **Suchen** to change page size.*
 
-![New or empty digest profile card form.](../Documentation/NewsForm.png)
+![New or empty digest profile card form.](../../docs/assets/screenshots/NewsForm.png)
 
 *Creating or editing a profile: keywords, languages/countries, categories, plus **weekdays & send times** for delivery.*
 
-![Filled digest profile before save.](../Documentation/NewsFormFilledOut.png)
+![Filled digest profile before save.](../../docs/assets/screenshots/NewsFormFilledOut.png)
 
 *Realistic fixture for manual/demo validation of **`POST` / `PUT`** news mutations.*
 
 ### User profile (`/user-settings`)
 
-![User settings page with verified e-mail.](../Documentation/UserSettingsVerifiedMail.png)
+![User settings page with verified e-mail.](../../docs/assets/screenshots/UserSettingsVerifiedMail.png)
 
 *When **`UserScope.isEmailVerified`** is **true**, the UI shows verified email status (badge / calm baseline state).*
 
-![User profile with pending e-mail verification.](../Documentation/UserSettingsNotVerfiedMail.png)
+![User profile with pending e-mail verification.](../../docs/assets/screenshots/UserSettingsNotVerfiedMail.png)
 
 *Warning + verification actions remain until e-mail succeeds. Repo filename: **`UserSettingsNotVerfiedMail.png`** (typo *Verfied*).*
 
 ### Generated newsletter preview (MailHog or browser tools)
 
-![Cropped preview of rendered HTML newsletter.](../Documentation/NewsMailSneekPeek.png)
+![Cropped preview of rendered HTML newsletter.](../../docs/assets/screenshots/NewsMailSneekPeek.png)
 
 *Output assembled by **`NewsletterHtmlComposer`**, usually inspected inside **MailHog** or dev tools—header, repeating article rows, and footer. Repo filename: **`NewsMailSneekPeek.png`** (*SneekPeek*).*
 
 ### Raw MIME sample (not a PNG)
 
-Open [`../Documentation/ExampleMail.eml`](../Documentation/ExampleMail.eml) without the UI shell to inspect headers, multipart structure, and the HTML part emitted by the same pipeline.
+Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) without the UI shell to inspect headers, multipart structure, and the HTML part emitted by the same pipeline.
 
 ---
 
@@ -128,7 +128,7 @@ The scoped WASM `HttpClient` sets `BaseAddress` from this config. A separate **n
 
 ## Run locally
 
-From `Hermes.WebFrontend/Hermes.WebFrontend`:
+From `src/Hermes.WebFrontend`:
 
 ```bash
 dotnet run
@@ -198,20 +198,21 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 ## Folder layout
 
 ```
-Hermes.WebFrontend/
-├── README.md                         ← this file
-├── Hermes.WebFrontend.Client.Tests/ ← bUnit (component tests)
-├── Hermes.WebFrontend/               ← server host
+src/
+├── Hermes.WebFrontend/               ← server host (this README lives here)
 │   ├── Components/           App.razor, Routes, Layout/MainLayout, Pages (Error, NotFound)
 │   ├── wwwroot/              global CSS, tokens
 │   └── Program.cs
-└── Hermes.WebFrontend.Client/
+└── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
     ├── Components/           auth, news, navigation, …
     ├── Layout/               AuthLayout, AppHomeLayout
     ├── Pages/                Login, Register, Home, UserSettings, NewsSettings, RootRedirect
     ├── Services/             auth, news, user, …
     ├── wwwroot/appsettings*.json
     └── Program.cs
+
+tests/
+└── Hermes.WebFrontend.Client.Tests/  ← bUnit (component tests)
 ```
 
 ---
@@ -237,7 +238,7 @@ dotnet test Hermes.slnx --filter "Integration=Docker"
 ## Build
 
 ```bash
-dotnet build Hermes.WebFrontend/Hermes.WebFrontend/Hermes.WebFrontend.csproj
+dotnet build src/Hermes.WebFrontend/Hermes.WebFrontend.csproj
 ```
 
 The client assembly builds as a dependency. **`dotnet build Hermes.slnx`** (from the repo root) builds the frontend together with the API, worker, and test projects.

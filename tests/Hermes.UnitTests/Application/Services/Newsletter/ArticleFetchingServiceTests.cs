@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Services;
+namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
 /// Contains unit tests for <see cref="ArticleFetchingService"/>,

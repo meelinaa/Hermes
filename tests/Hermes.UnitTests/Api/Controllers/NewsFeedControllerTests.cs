@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Controllers;
+namespace Hermes.UnitTests.Api.Controllers;
 
 /// <summary>
 /// Contains unit tests for <see cref="NewsFeedController"/>,

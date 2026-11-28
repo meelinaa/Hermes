@@ -2,7 +2,7 @@ using Hermes.Application.Mapping;
 using Hermes.Domain.Enums;
 using Xunit;
 
-namespace Hermes.UnitTests.Domain.Mapping;
+namespace Hermes.UnitTests.Application.Mapping;
 
 public sealed class WeekdayConverterTests
 {

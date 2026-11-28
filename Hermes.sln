@@ -3,29 +3,29 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.7.11911.148 stable
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Api", "Hermes.Api\Hermes.Api.csproj", "{E25672DB-6AA0-4905-B35F-99D3A0828C3A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Api", "src\Hermes.Api\Hermes.Api.csproj", "{E25672DB-6AA0-4905-B35F-99D3A0828C3A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Application", "Hermes.Application\Hermes.Application.csproj", "{9F511F72-08A8-482E-98FE-E8FD89362C6C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Application", "src\Hermes.Application\Hermes.Application.csproj", "{9F511F72-08A8-482E-98FE-E8FD89362C6C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Domain", "Hermes.Domain\Hermes.Domain.csproj", "{B5D4B7D3-1E4F-4C2E-824D-EC485E3E1DF5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Domain", "src\Hermes.Domain\Hermes.Domain.csproj", "{B5D4B7D3-1E4F-4C2E-824D-EC485E3E1DF5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Notifications", "Hermes.Notifications\Hermes.Notifications.csproj", "{88BD10EA-7C6A-407D-9E83-B0D4115182D5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Notifications", "src\Hermes.Notifications\Hermes.Notifications.csproj", "{88BD10EA-7C6A-407D-9E83-B0D4115182D5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Infrastructure", "Hermes.Infrastructure\Hermes.Infrastructure.csproj", "{C8955A81-0672-423A-8C68-7BE3ED4D1346}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Infrastructure", "src\Hermes.Infrastructure\Hermes.Infrastructure.csproj", "{C8955A81-0672-423A-8C68-7BE3ED4D1346}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Worker", "Hermes.Worker\Hermes.Worker.csproj", "{E9E922F9-4428-46DE-8696-ED25BA3A7BEF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.Worker", "src\Hermes.Worker\Hermes.Worker.csproj", "{E9E922F9-4428-46DE-8696-ED25BA3A7BEF}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hermes.WebFrontend", "Hermes.WebFrontend", "{D5FC0B78-6B40-842D-358A-E1AF84968916}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.WebFrontend", "Hermes.WebFrontend\Hermes.WebFrontend\Hermes.WebFrontend.csproj", "{93277882-9A5E-4CA3-85DE-D53D1A0CCADA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.WebFrontend", "src\Hermes.WebFrontend\Hermes.WebFrontend.csproj", "{93277882-9A5E-4CA3-85DE-D53D1A0CCADA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.WebFrontend.Client", "Hermes.WebFrontend\Hermes.WebFrontend.Client\Hermes.WebFrontend.Client.csproj", "{758A46DF-3DD9-4DEA-A80F-39F52A251313}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.WebFrontend.Client", "src\Hermes.WebFrontend.Client\Hermes.WebFrontend.Client.csproj", "{758A46DF-3DD9-4DEA-A80F-39F52A251313}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.UnitTests", "Hermes.UnitTests\Hermes.UnitTests.csproj", "{BB4240FD-7265-49D3-90FA-6DCB3CD4AC99}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.UnitTests", "tests\Hermes.UnitTests\Hermes.UnitTests.csproj", "{BB4240FD-7265-49D3-90FA-6DCB3CD4AC99}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.IntegrationTests", "Hermes.IntegrationTests\Hermes.IntegrationTests.csproj", "{54ED9FF3-A4AF-4703-96CC-40454AC89333}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.IntegrationTests", "tests\Hermes.IntegrationTests\Hermes.IntegrationTests.csproj", "{54ED9FF3-A4AF-4703-96CC-40454AC89333}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.WebFrontend.Client.Tests", "Hermes.WebFrontend\Hermes.WebFrontend.Client.Tests\Hermes.WebFrontend.Client.Tests.csproj", "{204903D9-93AC-423F-B328-1111AE91B895}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hermes.WebFrontend.Client.Tests", "tests\Hermes.WebFrontend.Client.Tests\Hermes.WebFrontend.Client.Tests.csproj", "{204903D9-93AC-423F-B328-1111AE91B895}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Running Apps", "Running Apps", "{A36C8DBA-2C24-49C7-801B-8F8FFE917F9C}"
 EndProject
@@ -192,7 +192,7 @@ Global
 		{758A46DF-3DD9-4DEA-A80F-39F52A251313} = {D5FC0B78-6B40-842D-358A-E1AF84968916}
 		{BB4240FD-7265-49D3-90FA-6DCB3CD4AC99} = {4C4EB19D-41B8-4126-9FF9-494DB9447BEB}
 		{54ED9FF3-A4AF-4703-96CC-40454AC89333} = {4C4EB19D-41B8-4126-9FF9-494DB9447BEB}
-		{204903D9-93AC-423F-B328-1111AE91B895} = {D5FC0B78-6B40-842D-358A-E1AF84968916}
+		{204903D9-93AC-423F-B328-1111AE91B895} = {4C4EB19D-41B8-4126-9FF9-494DB9447BEB}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {45BBD9B4-1253-42EC-A51A-1DAFE4A0B608}

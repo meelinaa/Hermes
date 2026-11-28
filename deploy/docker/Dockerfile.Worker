@@ -2,17 +2,16 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-preview AS build
 WORKDIR /src
 
 # Copy project files for optimal layer caching
-COPY ["Hermes.Domain/Hermes.Domain.csproj", "Hermes.Domain/"]
-COPY ["Hermes.Application/Hermes.Application.csproj", "Hermes.Application/"]
-COPY ["Hermes.Infrastructure/Hermes.Infrastructure.csproj", "Hermes.Infrastructure/"]
-COPY ["Hermes.Notifications/Hermes.Notifications.csproj", "Hermes.Notifications/"]
-COPY ["Hermes.Worker/Hermes.Worker.csproj", "Hermes.Worker/"]
+COPY ["src/Hermes.Domain/Hermes.Domain.csproj", "src/Hermes.Domain/"]
+COPY ["src/Hermes.Application/Hermes.Application.csproj", "src/Hermes.Application/"]
+COPY ["src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "src/Hermes.Infrastructure/"]
+COPY ["src/Hermes.Notifications/Hermes.Notifications.csproj", "src/Hermes.Notifications/"]
+COPY ["src/Hermes.Worker/Hermes.Worker.csproj", "src/Hermes.Worker/"]
 
-RUN dotnet restore "Hermes.Worker/Hermes.Worker.csproj"
+RUN dotnet restore "src/Hermes.Worker/Hermes.Worker.csproj"
 
 COPY . .
-WORKDIR /src/Hermes.Worker
-RUN dotnet publish -c Release -o /app/publish --no-restore
+RUN dotnet publish "src/Hermes.Worker/Hermes.Worker.csproj" -c Release -o /app/publish --no-restore
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-preview AS runtime

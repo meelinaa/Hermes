@@ -1,7 +1,7 @@
 using Hermes.Application.Services.Security;
 using Xunit;
 
-namespace Hermes.UnitTests.Security;
+namespace Hermes.UnitTests.Application.Services.Security;
 
 /// <summary>
 /// Contains unit tests for <see cref="RefreshTokenHashUtility"/>, validating SHA-256 uppercase hex hashing properties.

@@ -2,17 +2,17 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0-preview AS build
 WORKDIR /src
 
-COPY ["Hermes.Domain/Hermes.Domain.csproj", "Hermes.Domain/"]
-COPY ["Hermes.Infrastructure/Hermes.Infrastructure.csproj", "Hermes.Infrastructure/"]
-COPY ["Hermes.WebFrontend/Hermes.WebFrontend/Hermes.WebFrontend.csproj", "Hermes.WebFrontend/Hermes.WebFrontend/"]
-COPY ["Hermes.WebFrontend/Hermes.WebFrontend.Client/Hermes.WebFrontend.Client.csproj", "Hermes.WebFrontend/Hermes.WebFrontend.Client/"]
+COPY ["src/Hermes.Domain/Hermes.Domain.csproj", "src/Hermes.Domain/"]
+COPY ["src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "src/Hermes.Infrastructure/"]
+COPY ["src/Hermes.WebFrontend/Hermes.WebFrontend.csproj", "src/Hermes.WebFrontend/"]
+COPY ["src/Hermes.WebFrontend.Client/Hermes.WebFrontend.Client.csproj", "src/Hermes.WebFrontend.Client/"]
 
 # Restore
-RUN dotnet restore "Hermes.WebFrontend/Hermes.WebFrontend/Hermes.WebFrontend.csproj"
+RUN dotnet restore "src/Hermes.WebFrontend/Hermes.WebFrontend.csproj"
 
 COPY . .
 
-RUN dotnet publish "Hermes.WebFrontend/Hermes.WebFrontend/Hermes.WebFrontend.csproj" \
+RUN dotnet publish "src/Hermes.WebFrontend/Hermes.WebFrontend.csproj" \
     -c Release \
     -o /app/publish \
     /p:UseAppHost=false \

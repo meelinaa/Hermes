@@ -19,7 +19,7 @@ namespace Hermes.UnitTests.Api.Controllers;
 /// <summary>
 /// Unit tests verifying security, IDOR protection, and endpoint behaviors of <see cref="NewsletterSubscriptionController"/>.
 /// </summary>
-public sealed class NewsletterSubscriptionControllerTests
+public sealed class NewsletterSubscriptionControllerOwnershipTests
 {
     private static NewsletterSubscriptionController CreateController(
         INewsletterSubscriptionService newsService,

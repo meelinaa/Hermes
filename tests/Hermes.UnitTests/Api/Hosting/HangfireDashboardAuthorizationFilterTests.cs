@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Moq;
 using Xunit;
 
-namespace Hermes.UnitTests.Security;
+namespace Hermes.UnitTests.Api.Hosting;
 
 public sealed class HangfireDashboardAuthorizationFilterTests
 {

@@ -29,8 +29,9 @@ param (
 
 $ErrorActionPreference = "Stop"
 $ScriptRoot = $PSScriptRoot
-if (-not $ScriptRoot) { $ScriptRoot = (Get-Location).Path }
-$ComposeFile = Join-Path $ScriptRoot "Docker\docker-compose.infra.yml"
+if (-not $ScriptRoot) { $ScriptRoot = (Join-Path (Get-Location).Path "scripts") }
+$RepoRoot = Split-Path -Parent $ScriptRoot
+$ComposeFile = Join-Path $RepoRoot "deploy\docker\docker-compose.infra.yml"
 
 function Show-Header {
     Write-Host ""
@@ -100,7 +101,7 @@ function Invoke-Migrations {
     Write-Host " Applying EF Core database migrations..." -ForegroundColor Cyan
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    dotnet ef database update --project "$ScriptRoot\Hermes.Infrastructure" --startup-project "$ScriptRoot\Hermes.Api" 2>$null
+    dotnet ef database update --project "$RepoRoot\src\Hermes.Infrastructure" --startup-project "$RepoRoot\src\Hermes.Api" 2>$null
     $efExit = $LASTEXITCODE
     $ErrorActionPreference = $prevEAP
     if ($efExit -ne 0) {
@@ -166,13 +167,13 @@ $commandType = if ($NoWatch) { "run" } else { "watch" }
 Write-Host " [3/4] Launching .NET services with 'dotnet $commandType' (Hot-Reload enabled)..." -ForegroundColor Cyan
 
 # Start API
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$ScriptRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Api (Port 5165)'; dotnet $commandType --project Hermes.Api"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Api (Port 5165)'; dotnet $commandType --project src/Hermes.Api"
 
 # Start Worker
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$ScriptRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Worker (Port 5166)'; dotnet $commandType --project Hermes.Worker"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Worker (Port 5166)'; dotnet $commandType --project src/Hermes.Worker"
 
 # Start WebFrontend
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$ScriptRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.WebFrontend (Port 7016)'; dotnet $commandType --project Hermes.WebFrontend/Hermes.WebFrontend --launch-profile https"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.WebFrontend (Port 7016)'; dotnet $commandType --project src/Hermes.WebFrontend --launch-profile https"
 
 # 5. Output Service Overview Dashboard
 Write-Host ""
@@ -191,8 +192,8 @@ Write-Host "   Redis Cache      : localhost:6379" -ForegroundColor Gray
 Write-Host " ========================================================" -ForegroundColor White
 Write-Host ""
 Write-Host " Tips:" -ForegroundColor Yellow
-Write-Host "   - To stop all services: run  ./dev.ps1 -Stop" -ForegroundColor Gray
-Write-Host "   - To check status:      run  ./dev.ps1 -Status" -ForegroundColor Gray
+Write-Host "   - To stop all services: run  ./scripts/dev.ps1 -Stop" -ForegroundColor Gray
+Write-Host "   - To check status:      run  ./scripts/dev.ps1 -Status" -ForegroundColor Gray
 Write-Host ""
 
 if (-not $NoBrowser) {

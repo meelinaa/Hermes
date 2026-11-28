@@ -47,8 +47,8 @@ services:
   hermes-migrate:
     image: docker-hermes-migrate
     build:
-      context: ..
-      dockerfile: Docker/Dockerfile.Migrate
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Migrate
     environment:
       - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=${MYSQL_INTERNAL_PORT};Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SslMode=none;AllowPublicKeyRetrieval=True;
       - TZ=Europe/Berlin
@@ -59,8 +59,8 @@ services:
 
   hermes-api:
     build: 
-      context: ..
-      dockerfile: Docker/Dockerfile.Api
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Api
     ports:
       - "5165:5165"
     environment:
@@ -81,8 +81,8 @@ services:
 
   hermes-worker:
     build: 
-      context: ..
-      dockerfile: Docker/Dockerfile.Worker
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Worker
     ports:
       - "5166:5166"
     environment:
@@ -111,8 +111,8 @@ services:
 
   hermes-web:
     build:
-      context: ..
-      dockerfile: Docker/Dockerfile.Web
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Web
     ports:
       - "7016:7016"
     environment:

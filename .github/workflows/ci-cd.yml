@@ -85,7 +85,7 @@ jobs:
 
       - name: Run WebFrontend Client Tests (bUnit)
         run: |
-          dotnet test Hermes.WebFrontend/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj \
+          dotnet test tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj \
             --configuration Release \
             --no-build \
             --verbosity normal \
@@ -94,7 +94,7 @@ jobs:
 
       - name: Run Unit Tests
         run: |
-          dotnet test Hermes.UnitTests/Hermes.UnitTests.csproj \
+          dotnet test tests/Hermes.UnitTests/Hermes.UnitTests.csproj \
             --configuration Release \
             --no-build \
             --verbosity normal \
@@ -106,7 +106,7 @@ jobs:
 
       - name: Run Integration Tests (merged coverage gate)
         run: |
-          dotnet test Hermes.IntegrationTests/Hermes.IntegrationTests.csproj \
+          dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj \
             --configuration Release \
             --no-build \
             --verbosity normal \
@@ -155,11 +155,11 @@ jobs:
       matrix:
         service:
           - name: api
-            dockerfile: Docker/Dockerfile.Api
+            dockerfile: deploy/docker/Dockerfile.Api
             context: .
 
           - name: worker
-            dockerfile: Docker/Dockerfile.Worker
+            dockerfile: deploy/docker/Dockerfile.Worker
             context: .
 
     steps:
