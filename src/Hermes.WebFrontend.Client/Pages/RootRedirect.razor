@@ -1,14 +1,16 @@
 @page "/"
 @using Hermes.WebFrontend.Client.Services.Auth
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject AuthTokenStore Tokens
 @inject AuthSessionService Session
 @inject NavigationManager Nav
 
 @code {
     protected override async Task OnInitializedAsync()
     {
-        bool ok = await Session.EnsureSessionAsync();
-        string dest = ok ? "/home" : "/login";
+        // Checks the tokens and not the result: if the API cannot be reached, the user stays signed in.
+        await Session.EnsureSessionAsync();
+        string dest = string.IsNullOrEmpty(Tokens.AccessToken) ? "/login" : "/home";
         Nav.NavigateTo(dest, forceLoad: false, replace: true);
     }
 }

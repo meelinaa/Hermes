@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Hermes.WebFrontend.Client.Model;
@@ -19,10 +20,25 @@ public sealed class AuthSessionService(AuthTokenStore tokens, IHttpClientFactory
 
     private sealed record RefreshTokenRequestBody(string RefreshToken);
 
+    private enum RefreshResult
+    {
+        /// <summary>New tokens were stored.</summary>
+        Renewed,
+
+        /// <summary>The API rejected the refresh token, so the session has ended.</summary>
+        Rejected,
+
+        /// <summary>The API could not be reached or did not return tokens. The session may still be valid.</summary>
+        Unavailable
+    }
+
     /// <summary>
     /// Ensures tokens reflect a valid session: applies idle timeout, renews expired access via refresh, updates activity when authenticated.
     /// </summary>
-    /// <returns><c>true</c> if the user has a usable access token afterward.</returns>
+    /// <returns>
+    /// <c>true</c> if the user has a usable access token afterward; <c>false</c> if they are signed out or the token could not
+    /// be renewed for now. In the latter case, the tokens are kept, and the next call tries again.
+    /// </returns>
     public async Task<bool> EnsureSessionAsync(CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -31,7 +47,7 @@ public sealed class AuthSessionService(AuthTokenStore tokens, IHttpClientFactory
             await tokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
 
             bool hasAccess = !string.IsNullOrEmpty(tokens.AccessToken);
-            bool hasRefresh = !string.IsNullOrEmpty(tokens.RefreshToken);
+            bool hasRefresh = !string.IsNullOrWhiteSpace(tokens.RefreshToken);
             if (!hasAccess && !hasRefresh)
                 return false;
 
@@ -55,14 +71,12 @@ public sealed class AuthSessionService(AuthTokenStore tokens, IHttpClientFactory
                 return false;
             }
 
-            bool refreshed = await TryRefreshAsync(cancellationToken).ConfigureAwait(false);
-            if (!refreshed)
-            {
+            // Only a rejected token ends the session. If the API cannot be reached, the user stays signed in.
+            RefreshResult result = await RefreshAsync(tokens.RefreshToken!.Trim()).ConfigureAwait(false);
+            if (result is RefreshResult.Rejected)
                 await tokens.ClearAsync(cancellationToken).ConfigureAwait(false);
-                return false;
-            }
 
-            return true;
+            return result is RefreshResult.Renewed;
         }
         finally
         {
@@ -88,33 +102,37 @@ public sealed class AuthSessionService(AuthTokenStore tokens, IHttpClientFactory
         return 7;
     }
 
-    /// <summary>Attempts token refresh and persists new tokens when successful.</summary>
-    private async Task<bool> TryRefreshAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Exchanges the refresh token for new tokens and stores them. Cannot be canceled by the request that triggered it:
+    /// the API may already have replaced the token, and using the old one again would look like theft and end the session.
+    /// </summary>
+    private async Task<RefreshResult> RefreshAsync(string refreshToken)
     {
-        string? refresh = tokens.RefreshToken;
-        if (string.IsNullOrWhiteSpace(refresh))
-            return false;
-
         try
         {
             HttpClient client = httpFactory.CreateClient(ANONYMOUS_HTTP_CLIENT_NAME);
             using HttpResponseMessage response = await client
-                .PostAsJsonAsync("api/v1/auth/refresh", new RefreshTokenRequestBody(refresh.Trim()), _jsonWeb, cancellationToken)
+                .PostAsJsonAsync("api/v1/auth/refresh", new RefreshTokenRequestBody(refreshToken), _jsonWeb, CancellationToken.None)
                 .ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-                return false;
 
-            LoginResponseDto? body = await response.Content.ReadFromJsonAsync<LoginResponseDto>(_jsonWeb, cancellationToken).ConfigureAwait(false);
-            if (body is null || string.IsNullOrEmpty(body.AccessToken) || string.IsNullOrEmpty(body.RefreshToken))
-                return false;
+            // The API only uses this status code for invalid refresh tokens.
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return RefreshResult.Rejected;
 
-            await tokens.PersistAsync(body.AccessToken, body.RefreshToken, cancellationToken).ConfigureAwait(false);
-            return true;
+            // Throws for all other errors, e.g. 429 (too many requests from the same network) or 503 (API is restarting).
+            response.EnsureSuccessStatusCode();
+
+            LoginResponseDto? body = await response.Content.ReadFromJsonAsync<LoginResponseDto>(_jsonWeb, CancellationToken.None).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(body?.AccessToken) || string.IsNullOrEmpty(body.RefreshToken))
+                throw new InvalidOperationException("The refresh response contains no tokens.");
+
+            await tokens.PersistAsync(body.AccessToken, body.RefreshToken, CancellationToken.None).ConfigureAwait(false);
+            return RefreshResult.Renewed;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to refresh token via API.");
-            return false;
+            logger.LogWarning(ex, "Failed to renew the session. Trying again with the next request.");
+            return RefreshResult.Unavailable;
         }
     }
 }

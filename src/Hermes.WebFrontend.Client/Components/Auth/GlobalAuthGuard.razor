@@ -25,14 +25,7 @@
         }
         catch
         {
-            try
-            {
-                await Tokens.ClearAsync();
-            }
-            catch
-            {
-            }
-
+            // An unexpected error does not mean that the session has ended, so the user stays signed in.
             return;
         }
 

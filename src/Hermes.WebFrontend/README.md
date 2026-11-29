@@ -159,7 +159,7 @@ Error pages: server components under `Hermes.WebFrontend/Components/Pages/` (e.g
 
 - **`AuthTokenStore`**: access and refresh tokens in **Blazored.LocalStorage**; load/persist helpers.
 - **`AuthMessageHandler`**: adds `Authorization: Bearer` on outgoing API requests for the scoped `HttpClient`.
-- **`AuthSessionService`**: session checks, refresh, idle timeout; uses the **named** `HttpClient` without Bearer for `POST api/v1/auth/refresh`.
+- **`AuthSessionService`**: session checks, refresh, idle timeout; uses the **named** `HttpClient` without Bearer for `POST api/v1/auth/refresh`. If the refresh fails, only **401** signs the user out. After any other failure (no connection, **429**, **5xx**), the tokens are kept, and the next request tries again.
 - **`GlobalAuthGuard`**: wired in `App.razor`; on navigation, public paths (`/`, `/login`, `/register`, `/Error`) vs. protected routes; redirect to `/login` when there is no token.
 - **`AuthLogoutService`**: signs out on this device by sending its refresh token (never an empty one, because that would sign out all devices), or on all devices. If signing out on all devices fails, the user stays signed in.
 - **Server:** the web host serves every page to everyone (`AllowAnonymous` in `Program.cs`). The tokens only exist in the browser, so the server cannot know who is signed in, and the page contains no user data. The client and the API check the sign-in.

@@ -1,6 +1,7 @@
 using System.Net;
 using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.Services.Auth;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -130,5 +131,36 @@ public sealed class AuthMessageMiddlewareTests
         // Assert: Authorization header MUST NOT be sent to third parties
         Assert.NotNull(innerHandler.LastRequest);
         Assert.Null(innerHandler.LastRequest!.Headers.Authorization);
+    }
+    /// <summary>
+    /// Tests a short API outage (F22): the request is still sent, the user stays signed in, and once the API is available again,
+    /// the next request uses the renewed token.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_KeepUserSignedIn_When_RefreshFailsTemporarily()
+    {
+        // Arrange
+        string expiredToken = TestJwt.ExpiringIn(TimeSpan.FromMinutes(-5));
+        FakeSessionApi api = new(expiredToken, "refresh-1")
+        {
+            Respond = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))
+        };
+        Uri baseAddress = new("http://localhost:5165");
+        TestHttpMessageHandler innerHandler = new();
+        using HttpClient client = new(new AuthMessageMiddleware(api.Tokens, api.Session, baseAddress) { InnerHandler = innerHandler })
+        {
+            BaseAddress = baseAddress
+        };
+
+        // Act & Assert: outage
+        await client.GetAsync("/api/v1/users/1");
+        Assert.Equal(expiredToken, innerHandler.LastRequest?.Headers.Authorization?.Parameter);
+        Assert.Equal("refresh-1", api.StoredRefreshToken);
+
+        // Act & Assert: API available again
+        api.Respond = _ => Task.FromResult(FakeSessionApi.NewTokens());
+        await client.GetAsync("/api/v1/users/1");
+        Assert.NotEqual(expiredToken, api.Tokens.AccessToken);
+        Assert.Equal(api.Tokens.AccessToken, innerHandler.LastRequest?.Headers.Authorization?.Parameter);
     }
 }
