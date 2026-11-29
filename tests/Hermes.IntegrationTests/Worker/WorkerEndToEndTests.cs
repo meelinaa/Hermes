@@ -1,0 +1,301 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Hangfire.States;
+using Hangfire.Storage;
+using Hermes.Application.Constants;
+using Hermes.Application.Services.NotificationLogs;
+using Hermes.Domain.Entities;
+using Hermes.Domain.Enums;
+using Hermes.Domain.Events;
+using Hermes.Domain.ValueObjects;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.IntegrationTests.Auth;
+using Hermes.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using MimeKit;
+using MySqlConnector;
+
+namespace Hermes.IntegrationTests.Worker;
+
+/// <summary>
+/// End-to-end tests with the real API and worker, which only share the database, as in production. The worker delivers its
+/// mails over SMTP to MailHog. Only the network access of the news API client is replaced.
+/// </summary>
+[Trait("Integration", "Docker")]
+[Collection(nameof(WorkerCollection))]
+public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IAsyncLifetime
+{
+    private const string NEWSLETTER_SUBJECT = "Hermes Newsletter";
+    private const string VERIFICATION_SUBJECT = "Hermes — Konto-Verifizierung";
+
+    private readonly FakeNewsApi _newsApi = new();
+    private string _connectionString = null!;
+    private HermesApiWebApplicationFactory _api = null!;
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync()
+    {
+        _connectionString = await containers.CreateDatabaseAsync();
+        _api = new HermesApiWebApplicationFactory(_connectionString);
+        _client = _api.CreateClient();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _api.DisposeAsync();
+        _newsApi.Dispose();
+
+        // Otherwise about 50 idle connections per test stay open for three minutes, and MySQL only allows 151.
+        await MySqlConnection.ClearAllPoolsAsync();
+    }
+
+    /// <summary>
+    /// Tests the whole path from registration to the newsletter. The API queues the verification mail, the worker sends it,
+    /// and its code verifies the address. Once the slot is due, the worker sends the newsletter and plans the next slot.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_DeliverNewsletter_When_NewUserVerifiesAddressAndSubscribes()
+    {
+        // Act 1: register and verify the address with the code from the mail. The worker starts after the registration, so
+        // it picks up the mail right away instead of at its next check for new jobs, up to 15 seconds later.
+        (int id, string email) = await AuthIntegrationFlows.RegisterUserAsync(_client);
+        await using WorkerTestHost worker = CreateWorker();
+        await worker.StartAsync();
+        MimeMessage verificationMail = await WaitForMailAsync(worker, email, VERIFICATION_SUBJECT);
+        string code = Regex.Match(verificationMail.HtmlBody ?? string.Empty, @">\s*(\d{6})\s*<").Groups[1].Value;
+        string token = await AuthIntegrationFlows.LoginAndGetAccessAsync(_client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        using HttpResponseMessage verified = await PostAsync(
+            $"/api/v1/users/{id}/email-verifications/confirmations", token, new { userId = id, code = int.Parse(code) });
+        Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+
+        // Act 2: subscribe and wait for the newsletter
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(id, token);
+        worker.TriggerRecurringJob(RecurringJobConstants.ID);
+        MimeMessage newsletter = await WaitForMailAsync(worker, email, NEWSLETTER_SUBJECT);
+
+        // Assert
+        Assert.StartsWith($"Hermes Newsletter (#{newsId.Value})", newsletter.Subject);
+        Assert.Contains(FakeNewsApi.ARTICLE_TITLE, WebUtility.HtmlDecode(newsletter.HtmlBody));
+        await AssertDeliveredOnceAsync(worker, email, newsId, slotUtc);
+    }
+
+    /// <summary>
+    /// Tests that two workers send only one newsletter when the same slot was queued three times. The other two jobs must be
+    /// skipped while the first is still sending, not just after it has finished. They must not use the news API quota either.
+    /// </summary>
+    [Fact]
+    public async Task Workers_Should_DeliverExactlyOneNewsletter_When_SameSlotIsQueuedThreeTimes()
+    {
+        // Arrange: without a running worker, every scheduler run queues the due slot again
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using WorkerTestHost firstWorker = CreateWorker();
+        await using WorkerTestHost secondWorker = CreateWorker();
+        for (int i = 0; i < 3; i++)
+            await firstWorker.RunSchedulerAsync();
+
+        List<string> jobIds = firstWorker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId);
+        Assert.Equal(3, jobIds.Count);
+
+        // Act 1: one job waits for the news API; the other two must finish without sending anything
+        TaskCompletionSource newsApiAnswer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _newsApi.Release = newsApiAnswer.Task;
+        await firstWorker.StartAsync();
+        await secondWorker.StartAsync();
+        await WaitUntilAsync(firstWorker, "two skipped jobs", () => CountSucceeded(firstWorker, jobIds) == 2 && _newsApi.RequestCount == 1);
+        Assert.Equal(2, firstWorker.GetServerCount());
+        Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+
+        // Act 2: let the first job finish
+        newsApiAnswer.SetResult();
+        await WaitUntilAsync(firstWorker, "all jobs", () => CountSucceeded(firstWorker, jobIds) == 3);
+
+        // Assert
+        Assert.Equal(1, _newsApi.RequestCount);
+        await AssertDeliveredOnceAsync(firstWorker, email, newsId, slotUtc);
+    }
+
+    /// <summary>
+    /// Tests that a failed delivery is repeated (H3). Hangfire schedules another attempt, which sends exactly one newsletter
+    /// and completes the same log entry.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_DeliverExactlyOneNewsletter_When_FirstAttemptFails()
+    {
+        // Arrange
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using WorkerTestHost worker = CreateWorker();
+        await worker.RunSchedulerAsync();
+        string jobId = Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId));
+
+        // Act 1: the first attempt fails, and Hangfire schedules the next one
+        _newsApi.IsFailing = true;
+        await worker.StartAsync();
+        await WaitUntilAsync(worker, "a scheduled retry", () => worker.GetJobState(jobId) == ScheduledState.StateName);
+        NotificationLog failed = Assert.Single(await GetLogsAsync(newsId));
+        Assert.Equal((NotificationStatus.Failed, 1), (failed.Status, failed.RetryCount));
+        Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+
+        // Act 2: the news API works again; start the next attempt without waiting for its delay
+        _newsApi.IsFailing = false;
+        worker.Requeue(jobId);
+        await WaitUntilAsync(worker, "the retry", () => worker.GetJobState(jobId) == SucceededState.StateName);
+
+        // Assert
+        Assert.Equal(2, _newsApi.RequestCount);
+        await AssertDeliveredOnceAsync(worker, email, newsId, slotUtc);
+        Assert.Equal(failed.Id, Assert.Single(await GetLogsAsync(newsId)).Id);
+    }
+
+    /// <summary>
+    /// Tests that the worker can load every recurring job and that each of them does its work.
+    /// </summary>
+    [Fact]
+    public async Task RecurringJobs_Should_DoTheirWork_When_Triggered()
+    {
+        // Arrange 1: a due newsletter
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+
+        // Arrange 2: the API stopped after saving a registration, before it could queue the verification mail
+        (int newId, string newEmail) = await AuthIntegrationFlows.RegisterUserAsync(_client);
+        await using WorkerTestHost worker = CreateWorker();
+        worker.DeleteJob(Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendVerificationMailAsync), new UserId(newId))));
+
+        await using HermesDbContext db = CreateDbContext();
+        OutboxMessage message = await db.OutboxMessages.AsNoTracking().OrderByDescending(m => m.CreatedAtUtc).FirstAsync();
+        Assert.Contains(nameof(UserRegisteredEvent), message.Type);
+        await db.OutboxMessages.Where(m => m.Id == message.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.ProcessedAtUtc, (DateTime?)null));
+
+        // Arrange 3: a delivery that stopped ten minutes ago and an outdated entry for the verification mail limit
+        NotificationLog stoppedDelivery = NotificationLog.Create(
+            userId, DeliveryChannel.Email, slotUtc.AddDays(-1), newsId, DateTime.UtcNow.AddMinutes(-10));
+        VerificationMail outdatedMail = VerificationMail.Create(userId, Email.Parse("old@example.test"), DateTime.UtcNow.AddHours(-25));
+        db.AddRange(stoppedDelivery, outdatedMail);
+        await db.SaveChangesAsync();
+
+        // Act
+        await worker.StartAsync();
+        List<RecurringJobDto> jobs = worker.GetRecurringJobs();
+        Assert.Equal(
+            [RecurringJobConstants.ID, "outbox-message-processor", "stale-notification-reaper", "verification-mail-cleanup"],
+            jobs.Select(job => job.Id).Order());
+        Assert.All(jobs, job => Assert.Null(job.LoadException));
+        foreach (RecurringJobDto job in jobs)
+            worker.TriggerRecurringJob(job.Id);
+
+        // Assert
+        await WaitUntilAsync(worker, "all recurring jobs", () => worker.GetRecurringJobs().All(job => job.LastJobState == SucceededState.StateName));
+        await WaitForMailAsync(worker, newEmail, VERIFICATION_SUBJECT);
+        await WaitForMailAsync(worker, email, NEWSLETTER_SUBJECT);
+        Assert.Equal(
+            NotificationStatus.Failed,
+            (await db.NotificationLogs.AsNoTracking().SingleAsync(log => log.Id == stoppedDelivery.Id)).Status);
+        Assert.False(await db.VerificationMails.AnyAsync(mail => mail.Id == outdatedMail.Id));
+    }
+
+    private WorkerTestHost CreateWorker() => WorkerTestHost.Create(_connectionString, containers, _newsApi);
+
+    private HermesDbContext CreateDbContext() =>
+        new(new DbContextOptionsBuilder<HermesDbContext>()
+            .UseMySql(_connectionString, HermesMySqlServerVersionConstants.PinnedMysql84)
+            .Options);
+
+    private async Task<(UserId UserId, string Email, string Token)> RegisterVerifiedUserAsync()
+    {
+        (int id, string email) = await AuthIntegrationFlows.RegisterUserAsync(_client);
+        UserId userId = new(id);
+        await using HermesDbContext db = CreateDbContext();
+        await db.Users.Where(user => user.Id == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.IsEmailVerified, true));
+        return (userId, email, await AuthIntegrationFlows.LoginAndGetAccessAsync(_client, email, AuthIntegrationFlows.DEFAULT_PASSWORD));
+    }
+
+    /// <summary>
+    /// Subscribes through the API. The regular slot is three days away, so this moves it to two minutes ago, as if the
+    /// worker had not been running at that time.
+    /// </summary>
+    private async Task<(NewsletterId NewsId, DateTime SlotUtc)> CreateDueSubscriptionAsync(int userId, string token)
+    {
+        using HttpResponseMessage response = await PostAsync($"/api/v1/users/{userId}/newsletter-subscriptions", token, new
+        {
+            keywords = new[] { "worker" },
+            sendOnWeekdays = new[] { DateTime.UtcNow.AddDays(3).DayOfWeek.ToString() },
+            sendAtTimes = new[] { "09:00:00" },
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        NewsletterId newsId = new((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("subscriptionId").GetInt32());
+
+        DateTime now = DateTime.UtcNow;
+        DateTime slotUtc = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc).AddMinutes(-2);
+        await using HermesDbContext db = CreateDbContext();
+        await db.NewsletterSubscriptions.Where(news => news.Id == newsId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(news => news.NextDigestSlotUtc, slotUtc));
+        return (newsId, slotUtc);
+    }
+
+    private async Task<HttpResponseMessage> PostAsync(string path, string token, object body)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await _client.SendAsync(request);
+    }
+
+    private async Task<List<MimeMessage>> GetMailsAsync(string email, string subject) =>
+        [.. (await containers.MailHog.GetMailsAsync(email)).Where(mail => mail.Subject?.StartsWith(subject, StringComparison.Ordinal) == true)];
+
+    private async Task<List<NotificationLog>> GetLogsAsync(NewsletterId newsId)
+    {
+        await using HermesDbContext db = CreateDbContext();
+        return await db.NotificationLogs.AsNoTracking().Where(log => log.NewsId == newsId).ToListAsync();
+    }
+
+    /// <summary>
+    /// Checks that exactly one newsletter arrived, the slot is completed, and the next slot is in the future. The worker
+    /// saves this shortly after sending the mail, so the check waits for it.
+    /// </summary>
+    private async Task AssertDeliveredOnceAsync(WorkerTestHost worker, string email, NewsletterId newsId, DateTime slotUtc)
+    {
+        await WaitUntilAsync(worker, "the completed slot", async () =>
+        {
+            await using HermesDbContext db = CreateDbContext();
+            DateTime? nextSlot = await db.NewsletterSubscriptions.Where(news => news.Id == newsId)
+                .Select(news => news.NextDigestSlotUtc).SingleAsync();
+            return nextSlot > DateTime.UtcNow && (await GetLogsAsync(newsId)).Any(log => log.Status == NotificationStatus.Sent);
+        });
+
+        NotificationLog delivered = Assert.Single(await GetLogsAsync(newsId));
+        Assert.Equal((NotificationStatus.Sent, slotUtc), (delivered.Status, delivered.ScheduledSlotUtc));
+        Assert.Single(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+    }
+
+    private static int CountSucceeded(WorkerTestHost worker, List<string> jobIds) =>
+        jobIds.Count(jobId => worker.GetJobState(jobId) == SucceededState.StateName);
+
+    private async Task<MimeMessage> WaitForMailAsync(WorkerTestHost worker, string email, string subject)
+    {
+        await WaitUntilAsync(worker, $"the mail \"{subject}\" to {email}", async () => (await GetMailsAsync(email, subject)).Count > 0);
+        return (await GetMailsAsync(email, subject))[0];
+    }
+
+    private static Task WaitUntilAsync(WorkerTestHost worker, string description, Func<bool> condition) =>
+        WaitUntilAsync(worker, description, () => Task.FromResult(condition()));
+
+    private static async Task WaitUntilAsync(WorkerTestHost worker, string description, Func<Task<bool>> condition)
+    {
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(90));
+        while (!await condition())
+        {
+            if (timeout.IsCancellationRequested)
+                Assert.Fail($"Timeout while waiting for {description}. {worker.DescribeErrors()}");
+
+            await Task.Delay(250);
+        }
+    }
+}

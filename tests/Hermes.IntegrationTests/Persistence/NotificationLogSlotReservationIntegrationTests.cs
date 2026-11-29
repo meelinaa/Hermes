@@ -156,6 +156,63 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         Assert.Equal(NotificationLog.MAX_DELIVERY_ATTEMPTS, stored.RetryCount);
     }
 
+    /// <summary>
+    /// Tests that exactly one worker gets a slot when eight try at the same moment, for each way to get one: the slot is
+    /// new, its delivery stopped halfway, or its delivery failed.
+    /// </summary>
+    [Theory]
+    [InlineData("new", SlotReservationStatus.Reserved)]
+    [InlineData("stopped", SlotReservationStatus.Reclaimed)]
+    [InlineData("failed", SlotReservationStatus.Reclaimed)]
+    public async Task TryReserveSlotAsync_Should_GrantExactlyOneReservation_When_WorkersRaceSameSlot(
+        string delivery, SlotReservationStatus expectedStatus)
+    {
+        // Arrange
+        (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
+
+        for (int round = 0; round < 10; round++)
+        {
+            DateTime slotUtc = new DateTime(2026, 12, 4, 8, 0, 0, DateTimeKind.Utc).AddMinutes(round);
+            if (delivery != "new")
+            {
+                SlotReservationResult previous = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+                if (delivery == "failed")
+                    await MarkFailedAsync(previous.Log!.Id);
+                else
+                    await ExpireLeaseAsync(previous.Log!.Id);
+            }
+
+            // Act
+            TaskCompletionSource start = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task<SlotReservationResult>[] workers = [.. Enumerable.Range(0, 8).Select(async _ =>
+            {
+                await start.Task;
+                return await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+            })];
+            start.SetResult();
+            SlotReservationResult[] results = await Task.WhenAll(workers);
+
+            // Assert
+            Assert.Equal(expectedStatus, Assert.Single(results, result => result.IsAcquired).Status);
+            Assert.All(
+                results.Where(result => !result.IsAcquired),
+                result => Assert.Equal(SlotReservationStatus.ActiveLeaseInProgress, result.Status));
+            await using HermesDbContext db = CreateDbContext();
+            Assert.Equal(1, await db.NotificationLogs.CountAsync(n => n.NewsId == newsId && n.ScheduledSlotUtc == slotUtc));
+        }
+    }
+
+    /// <summary>
+    /// Moves the start of a delivery back, as if its worker had stopped without finishing it.
+    /// </summary>
+    private async Task ExpireLeaseAsync(int logId)
+    {
+        DateTime startedAtUtc = DateTime.UtcNow - (2 * _lease);
+        await using HermesDbContext db = CreateDbContext();
+        await db.NotificationLogs.Where(n => n.Id == logId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.CreatedAtUtc, startedAtUtc));
+    }
+
     private async Task MarkFailedAsync(int logId)
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();

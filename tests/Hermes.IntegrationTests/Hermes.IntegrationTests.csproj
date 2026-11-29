@@ -36,6 +36,12 @@
     <ProjectReference Include="..\..\src\Hermes.Api\Hermes.Api.csproj" />
     <ProjectReference Include="..\..\src\Hermes.Infrastructure\Hermes.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Hermes.Notifications\Hermes.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.Worker\Hermes.Worker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The API has a file with the same name, so the worker tests use a copy with its own name. -->
+    <None Include="..\..\src\Hermes.Worker\appsettings.json" Link="worker.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -24,7 +24,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 ## Scheduling model (Hangfire)
 
 1. **Recurring jobs**  
-   On startup, `Program.cs` registers recurring Hangfire jobs against **Application inbound ports**:
+   On startup, `Program.cs` calls `AddHermesRecurringJobs`, which registers recurring Hangfire jobs against **Application inbound ports**:
    - `INewsletterSchedulerRunner.RunAsync` every minute (`RecurringJobConstants.ID`), using the newsletter time zone.
    - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
@@ -85,14 +85,21 @@ Worker-facing behaviour is covered mainly by **`Hermes.UnitTests`**: e.g. **`New
 dotnet test Hermes.slnx
 ```
 
-**`Hermes.IntegrationTests`** exercises **`Hermes.Api`** against real MySQL (Docker). The worker is a separate host and is not started by that suite; add worker-level integration coverage when you need full pipeline tests.
+**`Hermes.IntegrationTests`** also contains **`WorkerEndToEndTests`**. They start the real worker with its own `appsettings.json`, together with the real API, MySQL, Redis, and MailHog (Docker). Only the network access of the news API client is replaced. The tests cover:
+
+- the whole path from registration to the delivered newsletter
+- two workers that get the same newsletter slot three times but send only one mail
+- a retry after a failed delivery
+- all recurring jobs
+
+The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Program.cs`, so new services and recurring jobs belong there. Update the expected job IDs in the tests when you add a recurring job.
 
 ---
 
 ## Operations and production notes
 
 - **Tick frequency:** The code uses **every minute** so due times align with minute granularity. For production you might switch to a less aggressive cron or a dedicated queue strategy; the **due-selection logic** in application services should remain the source of truth.
-- **Time zones:** The scheduler uses the **host’s** `TimeZoneInfo.Local` for the recurring slot; ensure deployment machines or containers use the intended timezone, or evolve the design toward explicit user/timezone handling in the domain.
+- **Time zones:** The scheduler uses `Newsletter:TimeZoneId`. If the host does not know this time zone, the scheduler silently falls back to the **host’s** local time zone. Use the same valid ID for the API and the worker.
 - **Secrets:** Do not commit API keys or SMTP passwords; use **user secrets**, environment variables, or a secret manager.
 - **Observability:** Structured logs are emitted from `NewsletterSchedulerService` and `NotificationJobService` (Application); notification outcomes are also persisted for auditing.
 
@@ -102,8 +109,9 @@ dotnet test Hermes.slnx
 
 | Path | Responsibility |
 |------|----------------|
-| `Program.cs` | Host builder, Hangfire `JobStorage.Current`, recurring job registration against Application inbound ports, `host.Run()`. |
+| `Program.cs` | Builds and runs the host: logging, OpenTelemetry, `AddHermesWorker`, `AddHermesRecurringJobs`. |
 | `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsDataIoClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, Hangfire server + MySQL storage. |
+| `Hosting/RecurringJobHostExtensions.cs` | `AddHermesRecurringJobs`: registers all recurring jobs against Application inbound ports. |
 | `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/WorkerSerilog*.cs` | Tracing, metrics, and structured logging setup. |
 | `Filters/Hangfire/` | Server-side Hangfire filters (correlation id, trace context). |
 | `Logging/MailHogLogExtensions.cs` | SMTP/MailHog startup hints. |

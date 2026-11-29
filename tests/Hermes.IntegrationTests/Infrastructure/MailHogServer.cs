@@ -27,6 +27,10 @@ public sealed class MailHogServer : IAsyncDisposable
         .WithCleanUp(true)
         .Build();
 
+    public string Host => _container.Hostname;
+
+    public int SmtpPort => _container.GetMappedPublicPort(SMTP_PORT);
+
     public Task StartAsync() => _container.StartAsync();
 
     public async ValueTask DisposeAsync()
