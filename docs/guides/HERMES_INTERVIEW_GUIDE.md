@@ -67,7 +67,7 @@ Wenn der Interviewer nach Details fragt:
 | **ORM / Writes** | EF Core (Pomelo MySQL) | Aggregat-Konsistenz, Change Tracking, Value Converters, Outbox Transaction |
 | **Queries / Reads** | Dapper | Minimaler Overhead, direkte Ausführung parametrisierter SQL-Projektionen |
 | **Scheduler / Jobs** | Hangfire | Robuste Wiederholungslogik, persistenter MySQL-State, Dashboard-Monitoring |
-| **Cache & Quota** | Redis (StackExchange.Redis) | Atomare Zähler für externe API-Limits (NewsData.io), Rate Limiting |
+| **Cache & Quota** | Redis (StackExchange.Redis) | Atomare Zähler für externe API-Limits (NewsAPI.org), Rate Limiting |
 | **Frontend** | Blazor WebAssembly | Single Page Application im Browser, C# Fullstack, MVVM-Entkopplung |
 | **UI Design System** | Swiss Poster (Vanilla CSS Tokens) | Reduzierte visuelle Sprache, Dark-Mode-Persistenz, Barrierefreiheit |
 | **E-Mail Sink** | MailHog / MimeKit | Lokale SMTP-Entwicklung, Validierung von MIME/Multipart und responsivem HTML |
@@ -110,7 +110,7 @@ flowchart TD
     subgraph DrivenAdapters ["Driven / Outbound Adapters"]
         RepoEF["Hermes.Infrastructure\n(EF Core HermesDbContext, Repositories)"]
         DapperQueries["Hermes.Infrastructure\n(Dapper Read Queries, Raw SQL)"]
-        ExtAPI["NewsAPI.org & NewsData.io Adapters"]
+        ExtAPI["NewsAPI.org Adapter"]
         Mailer["Hermes.Notifications\n(SmtpEmailClient, HtmlComposers)"]
     end
 
@@ -135,7 +135,7 @@ flowchart TD
    - Definiert **Outbound Ports** (Interfaces für externe Systeme, z. B. `IUserRepository`, `IEmailProvider`, `INewsArticleProvider`).
    - Beinhaltet Use-Case-Logik, DTOs, Event-Handler und Fehlerdefinitionen (`DomainError`).
 3. **`Hermes.Infrastructure` & `Hermes.Api` (Die Adapter im äußeren Ring)**:
-   - Implementieren die Outbound-Ports (`UserRepository`, `NewsDataIoClient`, `UserDapperQueries`).
+   - Implementieren die Outbound-Ports (`UserRepository`, `NewsApiClient`, `UserDapperQueries`).
    - `Hermes.Api` fungiert als Inbound-Adapter: Empfängt HTTP-Requests, validiert mit FluentValidation und delegiert an Inbound-Ports.
 
 ---
@@ -703,7 +703,7 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
   > 3. **Pattern Matching Switch Expressions**:
   >    Eingesetzt in `ApiProblemResultExtensions.ToProblemResult`, um stark typisierte `DomainError`-Klassen direkt in semantische HTTP-Statuscodes zu mappen.
   > 4. **Compiled Regular Expressions / Regex Source Generators**:
-  >    In `NewsDataIoClient` verwenden wir vorkompilierte Regex (`RegexOptions.Compiled`), um API-Keys aus Query-Strings vor dem Logging blitzschnell und allokationsarm zu maskieren.
+  >    In `NewsApiClient` verwenden wir vorkompilierte Regex (`RegexOptions.Compiled`), um API-Keys aus Query-Strings vor dem Logging blitzschnell und allokationsarm zu maskieren.
   > 5. **`ExecuteUpdateAsync`**:
   >    Für atomare Updates in EF Core ohne Change-Tracking-Ladezyklus.“
 

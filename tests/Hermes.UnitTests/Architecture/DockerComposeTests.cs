@@ -45,6 +45,7 @@ public sealed class DockerComposeTests
     /// <summary>
     /// Tests that the API and the worker get the same news settings. Without a key, live searches or newsletters would fail.
     /// If only one of them used demo mode, users would see a mix of made-up and real news. Demo mode must be off by default.
+    /// Keys from an older .env file (NEWS_DATA_IO_KEY) must still work.
     /// </summary>
     [Fact]
     public void ApiAndWorker_Should_GetSameNewsSettings()
@@ -54,8 +55,8 @@ public sealed class DockerComposeTests
         foreach (string service in new[] { "hermes-api", "hermes-worker" })
         {
             string settings = Regex.Match(compose, $@"^  {service}:\n(?:(?:    .*)?\n)+", RegexOptions.Multiline).Value;
-            Assert.Contains("- NewsDataIo__Key=${NEWS_DATA_IO_KEY}\n", settings);
-            Assert.Contains("- NewsDataIo__DemoMode=${NEWS_DEMO_MODE:-false}\n", settings);
+            Assert.Contains("- NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}\n", settings);
+            Assert.Contains("- NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}\n", settings);
         }
 
         Assert.Contains("\nNEWS_DEMO_MODE=false\n", ReadComposeFile(".env.example"));

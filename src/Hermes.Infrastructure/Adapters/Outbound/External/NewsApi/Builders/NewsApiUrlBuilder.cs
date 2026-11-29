@@ -1,13 +1,13 @@
 using System.Text;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.DTOs;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 
-namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Builders;
+namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
 
 /// <summary>
 /// Builds query URLs for external News API endpoints (NewsAPI.org /v2/top-headlines and /v2/everything)
 /// with intelligent dynamic endpoint selection based on query filters.
 /// </summary>
-public static class NewsDataIoUrlUtility
+public static class NewsApiUrlBuilder
 {
     private const string BASE_TOP_HEADLINES = "https://newsapi.org/v2/top-headlines?";
     private const string BASE_EVERYTHING = "https://newsapi.org/v2/everything?";

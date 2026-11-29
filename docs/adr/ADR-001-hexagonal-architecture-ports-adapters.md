@@ -4,7 +4,7 @@
 **Accepted**
 
 ## Context
-Hermes is an enterprise-grade notification platform requiring high maintainability, independent testability, and decoupled integration with external providers (MySQL, Redis, MailHog, NewsData.io, Hangfire). Traditional layered N-Tier architectures often introduce leaky database abstractions (e.g. `DbContext` in controllers) and tight coupling to specific infrastructure packages.
+Hermes is an enterprise-grade notification platform requiring high maintainability, independent testability, and decoupled integration with external providers (MySQL, Redis, MailHog, NewsAPI.org, Hangfire). Traditional layered N-Tier architectures often introduce leaky database abstractions (e.g. `DbContext` in controllers) and tight coupling to specific infrastructure packages.
 
 ## Decision
 We adopted **Hexagonal Architecture (Ports and Adapters)** with Domain-Driven Design (DDD) tactical patterns:

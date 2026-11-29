@@ -38,7 +38,7 @@ public sealed class CompositionRootTests
         services.AddHermesPersistence(DUMMY_CONNECTION, HermesMySqlServerVersionConstants.PinnedMysql84);
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
-        services.AddHermesNewsDataIoClient(new HttpResilienceOptions());
+        services.AddHermesNewsApiClient(new HttpResilienceOptions());
         services.AddHermesInteractiveUseCases();
 
         // Act
@@ -64,7 +64,7 @@ public sealed class CompositionRootTests
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
         services.AddHermesNotifications();
-        services.AddHermesNewsDataIoClient(new HttpResilienceOptions());
+        services.AddHermesNewsApiClient(new HttpResilienceOptions());
         services.AddHermesBackgroundUseCases();
 
         // Act

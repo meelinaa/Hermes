@@ -44,7 +44,7 @@ public static class WorkerServiceCollectionExtensions
 
         // Configuration
         builder.Services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
-        builder.Services.AddOptions<NewsDataIoOptions>().BindConfiguration("NewsDataIo").ValidateDataAnnotations().ValidateOnStart();
+        builder.Services.AddHermesNewsApiOptions().ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddOptions<HttpResilienceOptions>().BindConfiguration(HttpResilienceOptions.SECTION_NAME);
         builder.Services.AddOptions<HermesSiteUrlsOptions>().BindConfiguration(HermesSiteUrlsOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddOptions<NewsletterOptions>().BindConfiguration(NewsletterOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
@@ -73,7 +73,7 @@ public static class WorkerServiceCollectionExtensions
 
         var resilienceOptions = builder.Configuration.GetSection(HttpResilienceOptions.SECTION_NAME).Get<HttpResilienceOptions>() ?? new HttpResilienceOptions();
         RedisRateLimiter newsApiLimiter = new(redis, "newsapi_global_ratelimit", limit: 5, window: TimeSpan.FromSeconds(1));
-        builder.Services.AddHermesNewsDataIoClient(resilienceOptions, newsApiLimiter);
+        builder.Services.AddHermesNewsApiClient(resilienceOptions, newsApiLimiter);
 
         // Use cases (inbound ports) driven by Hangfire jobs
         builder.Services.AddHermesBackgroundUseCases();

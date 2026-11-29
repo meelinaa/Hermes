@@ -1,11 +1,11 @@
 using System.Text.Json.Serialization;
 
-namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.DTOs;
+namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 
 /// <summary>
 /// Source details for an article from NewsAPI.org.
 /// </summary>
-public sealed class NewsApiSourceItemDto
+public sealed class NewsApiSourceDto
 {
     /// <summary>
     /// Gets or sets the source identifier string.
@@ -23,7 +23,7 @@ public sealed class NewsApiSourceItemDto
 /// <summary>
 /// Data transfer object representing an individual article item from external news providers.
 /// </summary>
-public sealed class ResultsDto
+public sealed class NewsApiArticleDto
 {
     /// <summary>
     /// Gets or sets the article ID.
@@ -65,7 +65,7 @@ public sealed class ResultsDto
     /// Gets or sets the publication source metadata.
     /// </summary>
     [JsonPropertyName("source")]
-    public NewsApiSourceItemDto? Source { get; set; }
+    public NewsApiSourceDto? Source { get; set; }
 
     /// <summary>
     /// Gets or sets the article thumbnail / hero image URL (NewsData.io format).

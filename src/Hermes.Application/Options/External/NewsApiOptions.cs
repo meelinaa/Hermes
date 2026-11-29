@@ -3,14 +3,19 @@ using System.ComponentModel.DataAnnotations;
 namespace Hermes.Application.Options.External;
 
 /// <summary>
-/// Configuration options for external NewsData.io &amp; NewsAPI HTTP API integrations.
+/// Settings for the news API (NewsAPI.org).
 /// </summary>
-public sealed class NewsDataIoOptions : IValidatableObject
+public sealed class NewsApiOptions : IValidatableObject
 {
     /// <summary>
-    /// Configuration section name in appsettings.
+    /// Name of the configuration section.
     /// </summary>
-    public const string SECTION_NAME = "NewsDataIo";
+    public const string SECTION_NAME = "NewsApi";
+
+    /// <summary>
+    /// Former name of the section. It still works, so existing setups keep their API key.
+    /// </summary>
+    public const string FORMER_SECTION_NAME = "NewsDataIo";
 
     /// <summary>
     /// The API key used to authenticate against the news provider. Not needed in demo mode.
@@ -54,6 +59,6 @@ public sealed class NewsDataIoOptions : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!DemoMode && string.IsNullOrWhiteSpace(Key))
-            yield return new ValidationResult("NewsDataIo:Key is required unless NewsDataIo:DemoMode is on.", [nameof(Key)]);
+            yield return new ValidationResult("NewsApi:Key is required unless NewsApi:DemoMode is on.", [nameof(Key)]);
     }
 }

@@ -5,7 +5,7 @@ using Hermes.Application.Ports.Outbound.Messaging;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Security;
 using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;
@@ -99,15 +99,26 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the NewsData.io client with the standard HTTP resilience pipeline, and the cache for live searches. In demo
-    /// mode (<see cref="NewsDataIoOptions.DemoMode"/>), <see cref="INewsArticleProvider"/> makes up articles instead of using
-    /// the client, and the host logs a warning at startup. Requires <c>NewsDataIoOptions</c> to be bound by the host.
+    /// Registers the settings for the news API. Values from the former section are only used if the new one does not contain
+    /// them.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The options builder, e.g. to validate the settings on startup.</returns>
+    public static OptionsBuilder<NewsApiOptions> AddHermesNewsApiOptions(this IServiceCollection services) =>
+        services.AddOptions<NewsApiOptions>()
+            .BindConfiguration(NewsApiOptions.FORMER_SECTION_NAME)
+            .BindConfiguration(NewsApiOptions.SECTION_NAME);
+
+    /// <summary>
+    /// Registers the NewsAPI client with the standard HTTP resilience pipeline, and the cache for live searches. In demo
+    /// mode (<see cref="NewsApiOptions.DemoMode"/>), <see cref="INewsArticleProvider"/> makes up articles instead of using
+    /// the client, and the host logs a warning at startup. Requires <see cref="AddHermesNewsApiOptions"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="resilience">Retry, timeout, and circuit breaker settings.</param>
     /// <param name="globalRateLimiter">Optional limiter shared across instances (e.g. Redis-backed) applied to every request.</param>
     /// <returns>The HTTP client builder for further customization.</returns>
-    public static IHttpClientBuilder AddHermesNewsDataIoClient(
+    public static IHttpClientBuilder AddHermesNewsApiClient(
         this IServiceCollection services,
         HttpResilienceOptions resilience,
         RateLimiter? globalRateLimiter = null)
@@ -117,11 +128,11 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.TryAddSingleton<INewsPreviewCache, MemoryNewsPreviewCache>();
         services.AddHostedService<DemoModeStartupWarning>();
-        services.TryAddTransient<INewsArticleProvider>(sp => sp.GetRequiredService<IOptions<NewsDataIoOptions>>().Value.DemoMode
+        services.TryAddTransient<INewsArticleProvider>(sp => sp.GetRequiredService<IOptions<NewsApiOptions>>().Value.DemoMode
             ? new DemoNewsArticleProvider()
-            : sp.GetRequiredService<NewsDataIoClient>());
+            : sp.GetRequiredService<NewsApiClient>());
 
-        IHttpClientBuilder builder = services.AddHttpClient<NewsDataIoClient>();
+        IHttpClientBuilder builder = services.AddHttpClient<NewsApiClient>();
         builder.AddStandardResilienceHandler(options =>
         {
             options.Retry.MaxRetryAttempts = resilience.MaxRetryAttempts;

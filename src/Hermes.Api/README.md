@@ -271,7 +271,7 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 The response contains **`items`** and **`hasNextPage`**, plus **`totalCount`** and **`totalPages`** (with `page`) or **`nextAfterId`** (with `afterId`).
 
-**Live search:** `POST /api/v1/news/preview` accepts the filters `keywords` (max. 200 characters), `categories`, `languages`, and `countries`. At least one keyword, category, or country is required. The news API rejects searches without one, even if they have a language, so the API returns **400** without using a request. The result can be an empty list. If the news API does not work or `NewsDataIo:Key` is missing, the API returns **503** and logs the reason. It waits up to 20 seconds for the news API (`HttpResilience:TotalRequestTimeoutSeconds`, at most 25).
+**Live search:** `POST /api/v1/news/preview` accepts the filters `keywords` (max. 200 characters), `categories`, `languages`, and `countries`. At least one keyword, category, or country is required. The news API rejects searches without one, even if they have a language, so the API returns **400** without using a request. The result can be an empty list. If the news API does not work or `NewsApi:Key` is missing, the API returns **503** and logs the reason. It waits up to 20 seconds for the news API (`HttpResilience:TotalRequestTimeoutSeconds`, at most 25).
 
 In [demo mode](../../README.md#demo-mode-no-api-key-needed), the articles are made up. They have `isDemo: true` and no link or image, and **clients must mark them**. Demo mode needs no key and has no daily limits.
 

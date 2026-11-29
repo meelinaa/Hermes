@@ -1,12 +1,12 @@
-namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.DTOs;
+namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 
 /// <summary>
-/// Data transfer object holding query parts for constructing NewsData.io REST API URLs.
+/// Data transfer object holding query parts for constructing NewsAPI.org URLs.
 /// </summary>
 public sealed class ApiUrlPartsDto
 {
     /// <summary>
-    /// Gets or sets the API key required for NewsData.io authentication.
+    /// Gets or sets the API key required for NewsAPI.org authentication.
     /// </summary>
     public string? ApiKey { get; set; }
 

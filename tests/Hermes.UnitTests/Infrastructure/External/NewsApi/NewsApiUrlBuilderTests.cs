@@ -1,29 +1,29 @@
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Builders;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.DTOs;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 using Xunit;
 
-namespace Hermes.UnitTests.Infrastructure.External.NewsDataIo;
+namespace Hermes.UnitTests.Infrastructure.External.NewsApi;
 
 /// <summary>
-/// Contains comprehensive unit tests for <see cref="NewsDataIoUrlUtility"/>,
+/// Contains comprehensive unit tests for <see cref="NewsApiUrlBuilder"/>,
 /// verifying dynamic endpoint selection (/v2/top-headlines vs /v2/everything),
 /// category normalization, query parameter escaping, and boundary conditions.
 /// </summary>
-public sealed class NewsDataIoUrlBuilderTests
+public sealed class NewsApiUrlBuilderTests
 {
     /// <summary>
-    /// Tests that <see cref="NewsDataIoUrlUtility.Build"/> throws <see cref="ArgumentNullException"/>
+    /// Tests that <see cref="NewsApiUrlBuilder.Build"/> throws <see cref="ArgumentNullException"/>
     /// when the parts DTO is null.
     /// </summary>
     [Fact]
     public void Build_Should_ThrowArgumentNullException_WhenPartsNull()
     {
         // Act & Assert
-        Assert.Throws<ArgumentNullException>(() => NewsDataIoUrlUtility.Build(null!));
+        Assert.Throws<ArgumentNullException>(() => NewsApiUrlBuilder.Build(null!));
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoUrlUtility.Build"/> throws <see cref="ArgumentException"/>
+    /// Tests that <see cref="NewsApiUrlBuilder.Build"/> throws <see cref="ArgumentException"/>
     /// when the API key is missing, empty, or composed exclusively of whitespace.
     /// </summary>
     [Theory]
@@ -36,7 +36,7 @@ public sealed class NewsDataIoUrlBuilderTests
         ApiUrlPartsDto parts = new() { ApiKey = invalidApiKey! };
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => NewsDataIoUrlUtility.Build(parts));
+        Assert.Throws<ArgumentException>(() => NewsApiUrlBuilder.Build(parts));
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ public sealed class NewsDataIoUrlBuilderTests
         };
 
         // Act
-        string url = NewsDataIoUrlUtility.Build(parts);
+        string url = NewsApiUrlBuilder.Build(parts);
 
         // Assert
         Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
@@ -82,7 +82,7 @@ public sealed class NewsDataIoUrlBuilderTests
         };
 
         // Act
-        string url = NewsDataIoUrlUtility.Build(parts);
+        string url = NewsApiUrlBuilder.Build(parts);
 
         // Assert
         Assert.StartsWith("https://newsapi.org/v2/everything?", url, StringComparison.Ordinal);
@@ -93,7 +93,7 @@ public sealed class NewsDataIoUrlBuilderTests
     }
 
     /// <summary>
-    /// Tests all category mappings supported by <see cref="NewsDataIoUrlUtility"/>,
+    /// Tests all category mappings supported by <see cref="NewsApiUrlBuilder"/>,
     /// ensuring standard, generic alias, and custom fallback categories are handled.
     /// </summary>
     [Theory]
@@ -121,7 +121,7 @@ public sealed class NewsDataIoUrlBuilderTests
         };
 
         // Act
-        string url = NewsDataIoUrlUtility.Build(parts);
+        string url = NewsApiUrlBuilder.Build(parts);
 
         // Assert
         Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
@@ -141,7 +141,7 @@ public sealed class NewsDataIoUrlBuilderTests
         };
 
         // Act
-        string url = NewsDataIoUrlUtility.Build(parts);
+        string url = NewsApiUrlBuilder.Build(parts);
 
         // Assert
         Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
@@ -163,7 +163,7 @@ public sealed class NewsDataIoUrlBuilderTests
         };
 
         // Act
-        string url = NewsDataIoUrlUtility.Build(parts);
+        string url = NewsApiUrlBuilder.Build(parts);
 
         // Assert
         Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);

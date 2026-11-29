@@ -44,7 +44,7 @@ public sealed class ArticleFetchingServiceTests
         int previewCacheMinutes = 10,
         bool demoMode = false)
     {
-        IOptions<NewsDataIoOptions> options = Options.Create(new NewsDataIoOptions
+        IOptions<NewsApiOptions> options = Options.Create(new NewsApiOptions
         {
             Key = apiKey,
             DemoMode = demoMode,
@@ -94,7 +94,7 @@ public sealed class ArticleFetchingServiceTests
 
     /// <summary>
     /// Tests that <see cref="ArticleFetchingService.FetchArticlesForSubscriptionAsync"/> throws an <see cref="InvalidOperationException"/>
-    /// when the NewsData.io API key is null or whitespace.
+    /// when the API key is null or whitespace.
     /// </summary>
     [Theory]
     [InlineData(null)]
@@ -199,7 +199,7 @@ public sealed class ArticleFetchingServiceTests
 
         // Assert
         Assert.IsType<NewsSearchUnavailableError>(Assert.Single(result.Errors));
-        Assert.Contains("NewsDataIo:Key is missing", Assert.Single(_logger.Entries).Message);
+        Assert.Contains("NewsApi:Key is missing", Assert.Single(_logger.Entries).Message);
         VerifyRequests(provider, 0);
         VerifyReserved(Times.Never());
     }

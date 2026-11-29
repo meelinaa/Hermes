@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Hermes.Api;
 using Hermes.Application.Options.External;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
@@ -63,7 +63,7 @@ public sealed class NewsPreviewResultIntegrationTests(MySqlApiFixture fixture) :
     {
         // Arrange: short waiting times, so the test does not take as long as a real outage
         HttpClient client = await CreateSignedInClientAsync(
-            ("NewsDataIo:Key", problem == NewsApiProblem.NoKey ? " " : "test-key"),
+            ("NewsApi:Key", problem == NewsApiProblem.NoKey ? " " : "test-key"),
             ("HttpResilience:MaxRetryAttempts", "1"),
             ("HttpResilience:BaseDelayMilliseconds", "100"),
             ("HttpResilience:AttemptTimeoutSeconds", "1"),
@@ -149,9 +149,9 @@ public sealed class NewsPreviewResultIntegrationTests(MySqlApiFixture fixture) :
     {
         // Arrange
         HttpClient client = await CreateSignedInClientAsync(
-            ("NewsDataIo:DemoMode", "true"),
-            ("NewsDataIo:Key", key),
-            ("NewsDataIo:MaxDailyPreviewRequestsPerUser", "1"));
+            ("NewsApi:DemoMode", "true"),
+            ("NewsApi:Key", key),
+            ("NewsApi:MaxDailyPreviewRequestsPerUser", "1"));
 
         // Act & Assert
         for (int i = 0; i < 2; i++)
@@ -176,11 +176,11 @@ public sealed class NewsPreviewResultIntegrationTests(MySqlApiFixture fixture) :
     {
         _api = fixture.Factory.WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("NewsDataIo:Key", "test-key");
+            builder.UseSetting("NewsApi:Key", "test-key");
             foreach ((string key, string value) in settings)
                 builder.UseSetting(key, value);
             builder.ConfigureTestServices(services =>
-                services.AddHttpClient(nameof(NewsDataIoClient)).ConfigurePrimaryHttpMessageHandler(() => _newsApi));
+                services.AddHttpClient(nameof(NewsApiClient)).ConfigurePrimaryHttpMessageHandler(() => _newsApi));
         });
 
         HttpClient client = _api.CreateClient();

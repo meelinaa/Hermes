@@ -1,12 +1,12 @@
 namespace Hermes.Application.DTOs.NewsArticle;
 
 /// <summary>
-/// Query payload containing search filters used when querying the external NewsData.io API.
+/// Query payload containing search filters used when querying the news API.
 /// </summary>
 public sealed class NewsArticleQueryDto
 {
     /// <summary>
-    /// Gets or sets the API key for NewsData.io.
+    /// Gets or sets the API key for the news API.
     /// </summary>
     public required string ApiKey { get; init; }
 

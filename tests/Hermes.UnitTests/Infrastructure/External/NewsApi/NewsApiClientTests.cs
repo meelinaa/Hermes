@@ -1,18 +1,18 @@
 using System.Net;
 using System.Text.Json;
 using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
 using Xunit;
 
-namespace Hermes.UnitTests.Infrastructure.External.NewsDataIo;
+namespace Hermes.UnitTests.Infrastructure.External.NewsApi;
 
 /// <summary>
-/// Contains unit tests for <see cref="NewsDataIoClient"/>, verifying HTTP error propagation and API key sanitization.
+/// Contains unit tests for <see cref="NewsApiClient"/>, verifying HTTP error propagation and API key sanitization.
 /// </summary>
-public sealed class NewsDataIoClientTests
+public sealed class NewsApiClientTests
 {
     private static HttpClient CreateMockHttpClient(HttpStatusCode statusCode, string responseBody)
     {
@@ -33,15 +33,15 @@ public sealed class NewsDataIoClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> throws an HttpRequestException containing the status code when receiving HTTP 429 Too Many Requests.
+    /// Tests that <see cref="NewsApiClient.GetLatestAsync"/> throws an HttpRequestException containing the status code when receiving HTTP 429 Too Many Requests.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_ThrowHttpRequestException_WhenHttp429TooManyRequests()
     {
         // Arrange
         HttpClient httpClient = CreateMockHttpClient(HttpStatusCode.TooManyRequests, "{\"status\":\"error\",\"message\":\"Rate limit exceeded\"}");
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object);
+        Mock<ILogger<NewsApiClient>> loggerMock = new();
+        NewsApiClient sut = new(httpClient, loggerMock.Object);
 
         NewsArticleQueryDto query = new()
         {
@@ -57,15 +57,15 @@ public sealed class NewsDataIoClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> throws an HttpRequestException when receiving HTTP 500 Internal Server Error.
+    /// Tests that <see cref="NewsApiClient.GetLatestAsync"/> throws an HttpRequestException when receiving HTTP 500 Internal Server Error.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_ThrowHttpRequestException_WhenHttp500InternalServerError()
     {
         // Arrange
         HttpClient httpClient = CreateMockHttpClient(HttpStatusCode.InternalServerError, "Internal Server Error");
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object);
+        Mock<ILogger<NewsApiClient>> loggerMock = new();
+        NewsApiClient sut = new(httpClient, loggerMock.Object);
 
         NewsArticleQueryDto query = new()
         {
@@ -79,7 +79,7 @@ public sealed class NewsDataIoClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> parses valid JSON responses and extracts news articles.
+    /// Tests that <see cref="NewsApiClient.GetLatestAsync"/> parses valid JSON responses and extracts news articles.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_ReturnArticles_WhenHttp200Ok()
@@ -101,8 +101,8 @@ public sealed class NewsDataIoClientTests
         """;
 
         HttpClient httpClient = CreateMockHttpClient(HttpStatusCode.OK, json);
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object);
+        Mock<ILogger<NewsApiClient>> loggerMock = new();
+        NewsApiClient sut = new(httpClient, loggerMock.Object);
 
         NewsArticleQueryDto query = new()
         {
@@ -120,7 +120,7 @@ public sealed class NewsDataIoClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> properly bubbles cancellation or timeout exceptions.
+    /// Tests that <see cref="NewsApiClient.GetLatestAsync"/> properly bubbles cancellation or timeout exceptions.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_ThrowOperationCanceledException_WhenRequestTimesOut()
@@ -136,8 +136,8 @@ public sealed class NewsDataIoClientTests
             .ThrowsAsync(new TaskCanceledException("The request was canceled due to timeout."));
 
         HttpClient httpClient = new(handlerMock.Object);
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object);
+        Mock<ILogger<NewsApiClient>> loggerMock = new();
+        NewsApiClient sut = new(httpClient, loggerMock.Object);
 
         NewsArticleQueryDto query = new()
         {
@@ -150,7 +150,7 @@ public sealed class NewsDataIoClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> returns an empty collection when the payload contains 0 articles or results is null.
+    /// Tests that <see cref="NewsApiClient.GetLatestAsync"/> returns an empty collection when the payload contains 0 articles or results is null.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_ReturnEmptyList_WhenResponseHasNoArticles()
@@ -165,8 +165,8 @@ public sealed class NewsDataIoClientTests
         """;
 
         HttpClient httpClient = CreateMockHttpClient(HttpStatusCode.OK, json);
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object);
+        Mock<ILogger<NewsApiClient>> loggerMock = new();
+        NewsApiClient sut = new(httpClient, loggerMock.Object);
 
         NewsArticleQueryDto query = new()
         {
@@ -182,11 +182,11 @@ public sealed class NewsDataIoClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> consistently rejects requests with <see cref="HttpRequestException"/>
+    /// Tests that <see cref="NewsApiClient.GetLatestAsync"/> consistently rejects requests with <see cref="HttpRequestException"/>
     /// and logs error diagnostics when receiving consecutive HTTP 500 responses.
     /// </summary>
     [Fact]
-    public async Task NewsDataIoClient_Should_TripCircuitBreaker_AfterConsecutiveHttp500s()
+    public async Task NewsApiClient_Should_TripCircuitBreaker_AfterConsecutiveHttp500s()
     {
         // Arrange
         int callCount = 0;
@@ -208,8 +208,8 @@ public sealed class NewsDataIoClientTests
             });
 
         HttpClient httpClient = new(handlerMock.Object);
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object);
+        Mock<ILogger<NewsApiClient>> loggerMock = new();
+        NewsApiClient sut = new(httpClient, loggerMock.Object);
 
         NewsArticleQueryDto query = new()
         {

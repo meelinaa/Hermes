@@ -29,17 +29,17 @@ public sealed class ArticleFetchingService(
     INewsArticleProvider newsArticleProvider,
     INewsApiUsageStore usage,
     INewsPreviewCache previewCache,
-    IOptions<NewsDataIoOptions> newsDataOptions,
+    IOptions<NewsApiOptions> newsApiOptions,
     TimeProvider timeProvider,
     ILogger<ArticleFetchingService> logger) : IArticleFetchingService
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<NewsArticle>> FetchArticlesForSubscriptionAsync(NewsletterSubscription subscription, CancellationToken cancellationToken = default)
     {
-        NewsDataIoOptions options = newsDataOptions.Value;
+        NewsApiOptions options = newsApiOptions.Value;
         string apiKey = options.Key?.Trim() ?? string.Empty;
         if (apiKey.Length == 0 && !options.DemoMode)
-            throw new InvalidOperationException("Configure NewsDataIo:Key or turn on NewsDataIo:DemoMode.");
+            throw new InvalidOperationException("Configure NewsApi:Key or turn on NewsApi:DemoMode.");
 
         NewsArticleQueryDto? query = BuildArticleQuery(apiKey, subscription);
         if (query is null)
@@ -60,7 +60,7 @@ public sealed class ArticleFetchingService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        NewsDataIoOptions options = newsDataOptions.Value;
+        NewsApiOptions options = newsApiOptions.Value;
         NewsArticleQueryDto query = BuildPreviewQuery(options.Key?.Trim() ?? string.Empty, request);
 
         // The news API rejects searches that have none of these. Languages alone are not enough.
@@ -107,7 +107,7 @@ public sealed class ArticleFetchingService(
     /// </summary>
     private ValueTask<bool> TryReservePreviewRequestAsync(UserId userId, CancellationToken cancellationToken)
     {
-        NewsDataIoOptions options = newsDataOptions.Value;
+        NewsApiOptions options = newsApiOptions.Value;
         return usage.TryReserveRequestAsync(
             TodayUtc(),
             [

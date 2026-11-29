@@ -73,8 +73,8 @@ services:
       - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY}
       - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
       - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
-      - NewsDataIo__Key=${NEWS_DATA_IO_KEY}
-      - NewsDataIo__DemoMode=${NEWS_DEMO_MODE:-false}
+      - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
+      - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
       - TZ=Europe/Berlin
       - OpenTelemetry__Enabled=true
       - OpenTelemetry__OtlpEndpoint=http://hermes-jaeger:4317
@@ -103,8 +103,8 @@ services:
       - Email__Host=${MAIL_HOST}
       - Email__Port=${MAIL_PORT}
       - MailHog__BaseUrl=http://hermes-mailhog:8025
-      - NewsDataIo__Key=${NEWS_DATA_IO_KEY}
-      - NewsDataIo__DemoMode=${NEWS_DEMO_MODE:-false}
+      - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
+      - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
       - Newsletter__TimeZoneId=Europe/Berlin
       - TZ=Europe/Berlin
       - ConnectionStrings__Redis=hermes-redis:6379

@@ -2,33 +2,33 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Builders;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.DTOs;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 using Microsoft.Extensions.Logging;
 using Hermes.Application.Ports.Outbound.External;
 
-namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 
 /// <summary>
-/// HTTP client adapter for retrieving latest news articles from external news APIs (NewsAPI.org &amp; NewsData.io)
+/// HTTP client adapter for retrieving latest news articles from NewsAPI.org
 /// with robust error handling, API key sanitization, and structured failure logging. Callers check the daily limit first
 /// (<see cref="Hermes.Application.Ports.Outbound.Persistence.INewsApiUsageStore"/>).
 /// </summary>
-public sealed class NewsDataIoClient : INewsArticleProvider
+public sealed class NewsApiClient : INewsArticleProvider
 {
     private static readonly Regex ApiKeyQueryRegex = new(@"([?&]apiKey=)[^&]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private readonly HttpClient _httpClient;
-    private readonly ILogger<NewsDataIoClient> _logger;
+    private readonly ILogger<NewsApiClient> _logger;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="NewsDataIoClient"/> class.
+    /// Initializes a new instance of the <see cref="NewsApiClient"/> class.
     /// </summary>
     /// <param name="httpClient">The HTTP client instance.</param>
     /// <param name="logger">The structured logger.</param>
-    public NewsDataIoClient(
+    public NewsApiClient(
         HttpClient httpClient,
-        ILogger<NewsDataIoClient> logger)
+        ILogger<NewsApiClient> logger)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -59,7 +59,7 @@ public sealed class NewsDataIoClient : INewsArticleProvider
             ExcludeField = query.ExcludeField
         };
 
-        string url = NewsDataIoUrlUtility.Build(urlParts);
+        string url = NewsApiUrlBuilder.Build(urlParts);
         string sanitizedUrl = SanitizeUrl(url);
 
         using HttpRequestMessage requestMessage = new(HttpMethod.Get, url);
@@ -87,12 +87,12 @@ public sealed class NewsDataIoClient : INewsArticleProvider
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        NewsDataIoDto? dto = await JsonSerializer.DeserializeAsync<NewsDataIoDto>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        NewsApiResponseDto? dto = await JsonSerializer.DeserializeAsync<NewsApiResponseDto>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (dto is null)
             return [];
 
         List<NewsArticle> articles = [];
-        foreach (ResultsDto resultItem in dto.AllArticles)
+        foreach (NewsApiArticleDto resultItem in dto.AllArticles)
         {
             string? link = resultItem.ResolvedLink;
             if (string.IsNullOrWhiteSpace(link) || string.IsNullOrWhiteSpace(resultItem.Title))

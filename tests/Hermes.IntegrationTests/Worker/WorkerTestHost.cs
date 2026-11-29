@@ -4,7 +4,7 @@ using Hangfire.MySql;
 using Hangfire.Storage;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.IntegrationTests.Infrastructure;
 using Hermes.Worker.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -54,8 +54,8 @@ internal sealed class WorkerTestHost : IAsyncDisposable
                 ["Email:Host"] = containers.MailHog.Host,
                 ["Email:Port"] = containers.MailHog.SmtpPort.ToString(CultureInfo.InvariantCulture),
                 ["Unsubscribe:SigningKey"] = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY,
-                ["NewsDataIo:Key"] = demoMode ? "" : "test-key",
-                ["NewsDataIo:DemoMode"] = demoMode.ToString(),
+                ["NewsApi:Key"] = demoMode ? "" : "test-key",
+                ["NewsApi:DemoMode"] = demoMode.ToString(),
 
                 // Long enough for answers that a test holds back.
                 ["HttpResilience:AttemptTimeoutSeconds"] = "60",
@@ -64,7 +64,7 @@ internal sealed class WorkerTestHost : IAsyncDisposable
             });
 
         builder.AddHermesWorker();
-        builder.Services.AddHttpClient(nameof(NewsDataIoClient)).ConfigurePrimaryHttpMessageHandler(() => newsApi);
+        builder.Services.AddHttpClient(nameof(NewsApiClient)).ConfigurePrimaryHttpMessageHandler(() => newsApi);
         return new WorkerTestHost(builder.Build(), connectionString);
     }
 

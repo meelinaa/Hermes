@@ -5,7 +5,7 @@ using Hermes.Application.Ports.Outbound.External;
 using Hermes.Domain.Enums;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.UnitTests.TestHelpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -101,7 +101,7 @@ public sealed class DemoModeTests
     /// Tests that articles are only made up in demo mode, and that the host then logs a warning at startup.
     /// </summary>
     [Theory]
-    [InlineData(false, typeof(NewsDataIoClient), 0)]
+    [InlineData(false, typeof(NewsApiClient), 0)]
     [InlineData(true, typeof(DemoNewsArticleProvider), 1)]
     public async Task Host_Should_OnlyMakeUpArticlesAndWarn_When_DemoModeIsOn(bool demoMode, Type expectedProvider, int expectedWarnings)
     {
@@ -110,8 +110,8 @@ public sealed class DemoModeTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddSingleton<ILogger<DemoModeStartupWarning>>(logger);
-        services.Configure<NewsDataIoOptions>(options => options.DemoMode = demoMode);
-        services.AddHermesNewsDataIoClient(new HttpResilienceOptions());
+        services.Configure<NewsApiOptions>(options => options.DemoMode = demoMode);
+        services.AddHermesNewsApiClient(new HttpResilienceOptions());
         await using ServiceProvider provider = services.BuildServiceProvider();
 
         // Act

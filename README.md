@@ -17,7 +17,7 @@
 
 Hermes solves the problem of daily information overload: Using a modern **Blazor Web-Frontend**, you precisely configure **which** news you care about (keywords, countries, languages, categories) and **when** you want to receive them. 
 
-Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the rest: A dedicated background worker fetches the relevant articles on schedule via *NewsAPI.org* & *NewsData.io*, generates clean, responsive HTML emails, and reliably delivers them to your inbox via SMTP.
+Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the rest: A dedicated background worker fetches the relevant articles on schedule via *NewsAPI.org*, generates clean, responsive HTML emails, and reliably delivers them to your inbox via SMTP.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart TD
     API -->|"Distributes Cache"| Redis[("Redis Cache")]
     
     Worker["Hermes.Worker / Hangfire\n(Scheduled Background Jobs)"] -->|"Polls Due Jobs"| DB
-    Worker -->|"Fetch Live News"| NewsAPI["NewsAPI.org & NewsData.io\n(Top Headlines & Everything)"]
+    Worker -->|"Fetch Live News"| NewsAPI["NewsAPI.org\n(Top Headlines & Everything)"]
     Worker -->|"Render Digest"| Notif["Hermes.Notifications\n(NewsletterHtmlService, SmtpEmailClient)"]
     Notif -->|"Send Mail (SMTP)"| MailHog["MailHog / SMTP Server"]
 ```
@@ -100,7 +100,7 @@ Hermes.Application/
 └── DependencyInjection   AddHermesInteractiveUseCases() / AddHermesBackgroundUseCases()
 Hermes.Infrastructure/
 ├── Adapters/Outbound/    Persistence/ (EF Core, Dapper, Outbox, Repositories) Messaging/ (Hangfire, events) External/ Security/ RateLimiting/
-└── DependencyInjection   AddHermesPersistence() / AddHermesSecurityAdapters() / AddHermesHangfireJobAdapters() / AddHermesNewsDataIoClient()
+└── DependencyInjection   AddHermesPersistence() / AddHermesSecurityAdapters() / AddHermesHangfireJobAdapters() / AddHermesNewsApiClient()
 Hermes.Notifications/
 ├── Adapters/Outbound/    Email/ (SMTP) Rendering/ (HTML templates)
 └── DependencyInjection   AddHermesNotifications()
@@ -114,7 +114,7 @@ reference each other.
 ### Project Structure
 - **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `EmailAddress`), and enums.
 - **`Hermes.Application`:** Use cases, service contracts (inbound/outbound ports), DTOs, and scheduling orchestration.
-- **`Hermes.Infrastructure`:** Persistence adapters (EF Core MySQL `HermesDbContext`, repositories), external news clients (NewsAPI.org / NewsData.io adapters), and BCrypt password hasher.
+- **`Hermes.Infrastructure`:** Persistence adapters (EF Core MySQL `HermesDbContext`, repositories), the NewsAPI.org client, and BCrypt password hasher.
 - **`Hermes.Api`:** REST API endpoints, JWT token provider, authorization policies, FluentValidation, and OpenAPI specifications.
 - **`Hermes.Worker`:** Background host managing Hangfire queues, recurring jobs, and automated digest dispatching.
 - **`Hermes.Notifications`:** HTML email rendering (`NewsletterHtmlService`, `VerificationHtmlService`) and SMTP delivery (`SmtpEmailClient`) as outbound adapters.
@@ -265,8 +265,8 @@ Demo mode is **off by default**. To turn it on:
 
 - **Option A:** Run these commands, then restart the dev runner:
   ```bash
-  dotnet user-secrets set "NewsDataIo:DemoMode" "true" --project src/Hermes.Api
-  dotnet user-secrets set "NewsDataIo:DemoMode" "true" --project src/Hermes.Worker
+  dotnet user-secrets set "NewsApi:DemoMode" "true" --project src/Hermes.Api
+  dotnet user-secrets set "NewsApi:DemoMode" "true" --project src/Hermes.Worker
   ```
 - **Option B:** Set `NEWS_DEMO_MODE=true` in `deploy/docker/.env`, then run `docker compose up -d` in `deploy/docker`.
 
@@ -282,6 +282,8 @@ The Compose projects used to be called `docker`. Now they are called `hermes-dev
 docker compose -p docker -f docker-compose.infra.yml down  # Option A
 docker compose -p docker down                              # Option B
 ```
+
+The news settings used to be called `NewsDataIo`, although Hermes uses NewsAPI.org. Now they are called `NewsApi`, e.g. `NewsApi__Key`, and `NEWS_API_KEY` in `.env`. The old names still work, but the new ones take precedence.
 
 - Never add `-v`, because it deletes the database.
 - Never add `--remove-orphans`, because it deletes the containers of all other projects called `docker`.
@@ -345,12 +347,12 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public URL of the API, used in the unsubscribe link. Must be `https`, except on localhost (RFC 8058). |
 | `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
-| `NewsDataIo__Key` | String | `""` | **[Required]**, except in demo mode | API key from NewsAPI.org. Without it, the worker does not start, and live searches show an error message. |
-| `NewsDataIo__DemoMode` | Boolean | `false` | Optional | Uses made-up articles instead of real news (see [Demo mode](#demo-mode-no-api-key-needed)). Use **the same value for the API and the worker**. |
-| `NewsDataIo__MaxDailyRequests` | Integer | `100` | Optional | Maximum number of requests to the news API per day (UTC). Newsletters and live searches share this limit, so use **the same value for the API and the worker**. |
-| `NewsDataIo__MaxDailyPreviewRequests` | Integer | `30` | Optional | API only: how many of these requests all live searches together may use. The rest is reserved for newsletters. `0` turns off new live searches. |
-| `NewsDataIo__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
-| `NewsDataIo__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
+| `NewsApi__Key` | String | `""` | **[Required]**, except in demo mode | API key from NewsAPI.org. Without it, the worker does not start, and live searches show an error message. |
+| `NewsApi__DemoMode` | Boolean | `false` | Optional | Uses made-up articles instead of real news (see [Demo mode](#demo-mode-no-api-key-needed)). Use **the same value for the API and the worker**. |
+| `NewsApi__MaxDailyRequests` | Integer | `100` | Optional | Maximum number of requests to the news API per day (UTC). Newsletters and live searches share this limit, so use **the same value for the API and the worker**. |
+| `NewsApi__MaxDailyPreviewRequests` | Integer | `30` | Optional | API only: how many of these requests all live searches together may use. The rest is reserved for newsletters. `0` turns off new live searches. |
+| `NewsApi__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
+| `NewsApi__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
 | `HttpResilience__TotalRequestTimeoutSeconds` | Integer | API: `20`, worker: `30` | Optional | Longest wait for the news API in seconds, including retries. Use **at most 25 for the API**, which cancels its own requests after 30 seconds. Otherwise, live searches may get an empty response instead of an error message. |
 | `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
@@ -362,8 +364,8 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 dotnet user-secrets set "Jwt:SigningKey" "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET" --project src/Hermes.Api
 dotnet user-secrets set "Unsubscribe:SigningKey" "DEV_LOCAL_UNSUBSCRIBE_KEY_MIN_32_CHARS" --project src/Hermes.Api
 dotnet user-secrets set "Unsubscribe:SigningKey" "DEV_LOCAL_UNSUBSCRIBE_KEY_MIN_32_CHARS" --project src/Hermes.Worker
-dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project src/Hermes.Api
-dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project src/Hermes.Worker
+dotnet user-secrets set "NewsApi:Key" "your_news_api_key_here" --project src/Hermes.Api
+dotnet user-secrets set "NewsApi:Key" "your_news_api_key_here" --project src/Hermes.Worker
 ```
 
 ---
@@ -382,8 +384,8 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,157 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 771 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,160 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 774 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 183 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 195 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.

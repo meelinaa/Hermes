@@ -1,6 +1,6 @@
 # Hermes.Worker
 
-**Hermes.Worker** is a **.NET Worker Service** for Hermes’s **scheduled newsletter pipeline**: on each Hangfire run it picks **due digest profiles**, fetches **NewsData.io** articles via **`Hermes.Infrastructure`**, composes HTML with **`Hermes.Notifications`**, sends via **SMTP**, and persists results (**`NotificationLog`**, etc.) like the API.
+**Hermes.Worker** is a **.NET Worker Service** for Hermes’s **scheduled newsletter pipeline**: on each Hangfire run it picks **due digest profiles**, fetches articles from **NewsAPI.org** via **`Hermes.Infrastructure`**, composes HTML with **`Hermes.Notifications`**, sends via **SMTP**, and persists results (**`NotificationLog`**, etc.) like the API.
 
 **Hermes.Api** and the Blazor UI own **users, profiles, and verification over HTTP**; this project is the **server-side, always-on host** for **time-based mail delivery** (DB, keys, SMTP)—**not** a browser service worker. Verification **e-mails** can use the same SMTP/composition stack as digests; the verification **API** stays on **`Hermes.Api`**.
 
@@ -12,7 +12,7 @@
 |--------|----------------|
 | Due-time logic (weekdays, times, per-profile rows) | `Hermes.Application` (`INewsletterScheduleService`, `INewsletterDigestService`) |
 | Database & EF Core | `Hermes.Infrastructure` (`HermesDbContext`, repositories) |
-| News HTTP client (NewsData.io) | `Hermes.Infrastructure` (`INewsArticleProvider`: `NewsDataIoClient`, or `DemoNewsArticleProvider` in demo mode) |
+| News HTTP client (NewsAPI.org) | `Hermes.Infrastructure` (`INewsArticleProvider`: `NewsApiClient`, or `DemoNewsArticleProvider` in demo mode) |
 | Email HTML + SMTP abstraction | `Hermes.Notifications` (`NewsletterHtmlService`, `IEmailProvider` / `SmtpEmailClient`) |
 | Scheduler tick, outbox processing, cleanup jobs | `Hermes.Application` (`INewsletterSchedulerRunner`, `IOutboxMessageProcessor`, `IStaleNotificationReaper`, `IVerificationMailCleanup`) |
 | **When to run** (recurring triggers + Hangfire server) | **This project** (Hangfire + MySQL storage) |
@@ -45,15 +45,15 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 ---
 ## Configuration
 
-Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and environment variables. The **news API key is read from the `NewsDataIo:Key` configuration section.** Environment variables like `NewsDataIo__Key` are also supported.
+Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and environment variables. The **news API key is read from the `NewsApi:Key` configuration section.** Environment variables like `NewsApi__Key` are also supported.
 
 | Section | Purpose |
 |--------|---------|
 | `ConnectionStrings:DefaultConnection` | MySQL for Hermes app data (required). |
 | `ConnectionStrings:Hangfire` | Optional; if omitted, Hangfire uses `DefaultConnection`. |
-| `NewsDataIo:Key` | API key from NewsAPI.org. Required unless demo mode is on; otherwise the worker does not start. Can be set in `appsettings.json` or via environment variables (e.g., `NewsDataIo__Key`). |
-| `NewsDataIo:DemoMode` | `true`: newsletters contain made-up articles instead of real news. They have `[Demo]` in the subject and "Demo" as the category of each article. No request is sent to the news API, so the daily limit does not apply. Use the **same value for the API** (see [Demo mode](../../README.md#demo-mode-no-api-key-needed)). |
-| `NewsDataIo:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
+| `NewsApi:Key` | API key from NewsAPI.org. Required unless demo mode is on; otherwise the worker does not start. Can be set in `appsettings.json` or via environment variables (e.g., `NewsApi__Key`). |
+| `NewsApi:DemoMode` | `true`: newsletters contain made-up articles instead of real news. They have `[Demo]` in the subject and "Demo" as the category of each article. No request is sent to the news API, so the daily limit does not apply. Use the **same value for the API** (see [Demo mode](../../README.md#demo-mode-no-api-key-needed)). |
+| `NewsApi:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
 | `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailOptions`). |
 | `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links. |
 | `HermesSite` | Public URLs used in mails: `ApiBaseUrl` (unsubscribe link; `https`, except on localhost) and `PublicBaseUrl` (settings link). |
@@ -113,7 +113,7 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 | Path | Responsibility |
 |------|----------------|
 | `Program.cs` | Builds and runs the host: logging, OpenTelemetry, `AddHermesWorker`, `AddHermesRecurringJobs`. |
-| `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsDataIoClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, Hangfire server + MySQL storage. |
+| `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsApiClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, Hangfire server + MySQL storage. |
 | `Hosting/RecurringJobHostExtensions.cs` | `AddHermesRecurringJobs`: registers all recurring jobs against Application inbound ports. |
 | `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/WorkerSerilog*.cs` | Tracing, metrics, and structured logging setup. |
 | `Filters/Hangfire/` | Server-side Hangfire filters (correlation id, trace context). |

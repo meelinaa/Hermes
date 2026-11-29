@@ -8,7 +8,7 @@ using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
@@ -201,14 +201,14 @@ public sealed class NewsPreviewLimitIntegrationTests(MySqlApiFixture fixture) : 
         WebApplicationFactory<ApiWebApplicationMarker> api = fixture.Factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("RateLimiting:Enabled", rateLimiting.ToString());
-            builder.UseSetting("NewsDataIo:Key", "test-key");
-            builder.UseSetting("NewsDataIo:MaxDailyRequests", total.ToString());
-            builder.UseSetting("NewsDataIo:MaxDailyPreviewRequests", previews.ToString());
-            builder.UseSetting("NewsDataIo:MaxDailyPreviewRequestsPerUser", perUser.ToString());
+            builder.UseSetting("NewsApi:Key", "test-key");
+            builder.UseSetting("NewsApi:MaxDailyRequests", total.ToString());
+            builder.UseSetting("NewsApi:MaxDailyPreviewRequests", previews.ToString());
+            builder.UseSetting("NewsApi:MaxDailyPreviewRequestsPerUser", perUser.ToString());
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(_time);
-                services.AddHttpClient(nameof(NewsDataIoClient)).ConfigurePrimaryHttpMessageHandler(() => _newsApi);
+                services.AddHttpClient(nameof(NewsApiClient)).ConfigurePrimaryHttpMessageHandler(() => _newsApi);
             });
         });
         _apis.Add(api);
