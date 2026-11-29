@@ -55,6 +55,9 @@ public sealed class VerificationHtmlServiceTests
         Assert.Contains("<a href=\"https://hermes.de/user-settings\"", html);
         Assert.DoesNotContain("Abmelden", html);
         Assert.DoesNotContain("{{", html);
+
+        // Nothing is loaded from other websites, e.g. fonts from Google (L32)
+        Assert.DoesNotMatch("(?i)src=|@import|url\\(|<link|<script|<iframe|background=", html);
     }
 
     /// <summary>

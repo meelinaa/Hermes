@@ -1,16 +1,18 @@
-using Microsoft.AspNetCore.Http;
+using System.Security.Cryptography;
 
 namespace Hermes.WebFrontend.Middleware;
 
 /// <summary>
 /// Middleware that attaches hardened HTTP security headers and Content-Security-Policy (CSP) tailored for Blazor WebAssembly applications.
-/// Mitigates XSS, clickjacking, MIME-sniffing, and data exfiltration while permitting WebAssembly execution and dynamic stylesheet evaluation.
+/// Mitigates XSS, clickjacking, MIME-sniffing, and data exfiltration while permitting WebAssembly execution and inline styles.
+/// Scripts must come from the website itself. The only inline script is Blazor's import map, which needs the nonce of the
+/// response (see <see cref="CspNonceExtensions.GetCspNonce"/>).
 /// </summary>
 public sealed class SecurityHeadersMiddleware(RequestDelegate next)
 {
     private const string CSP_POLICY =
         "default-src 'self'; " +
-        "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; " +
+        "script-src 'self' 'wasm-unsafe-eval' 'nonce-{0}'; " +
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: https:; " +
         "font-src 'self' data:; " +
@@ -31,6 +33,18 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // Not set right away, because the error page starts with empty headers.
+        context.Response.OnStarting(() =>
+        {
+            AddHeaders(context);
+            return Task.CompletedTask;
+        });
+
+        await next(context).ConfigureAwait(false);
+    }
+
+    private static void AddHeaders(HttpContext context)
+    {
         IHeaderDictionary headers = context.Response.Headers;
 
         headers.TryAdd("X-Content-Type-Options", "nosniff");
@@ -38,13 +52,34 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
         headers.TryAdd("X-XSS-Protection", "0");
         headers.TryAdd("Permissions-Policy", PERMISSIONS_POLICY);
-        headers.TryAdd("Content-Security-Policy", CSP_POLICY);
+        headers.TryAdd("Content-Security-Policy", string.Format(CSP_POLICY, context.GetCspNonce()));
 
         if (context.Request.IsHttps)
         {
             headers.TryAdd("Strict-Transport-Security", HSTS_POLICY);
         }
+    }
+}
 
-        await next(context).ConfigureAwait(false);
+/// <summary>
+/// Provides the nonce for inline scripts that the Content-Security-Policy allows.
+/// </summary>
+public static class CspNonceExtensions
+{
+    private static readonly object _itemKey = new();
+
+    /// <summary>
+    /// Returns the nonce of this response. It is random and only valid for this response, so attackers cannot use it for
+    /// their own scripts.
+    /// </summary>
+    /// <param name="context">The current HTTP context.</param>
+    public static string GetCspNonce(this HttpContext context)
+    {
+        if (context.Items[_itemKey] is string nonce)
+            return nonce;
+
+        nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        context.Items[_itemKey] = nonce;
+        return nonce;
     }
 }

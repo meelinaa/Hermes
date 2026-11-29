@@ -200,6 +200,22 @@ public sealed class NewsletterHtmlServiceTests
     }
 
     /// <summary>
+    /// Tests that the mail loads nothing except the images of its articles (L32). Fonts from Google would show Google the IP
+    /// address of the recipient and when the mail is read.
+    /// </summary>
+    [Fact]
+    public async Task RenderNewsletterAsync_Should_OnlyLoadArticleImages()
+    {
+        NewsletterRenderRequestDto request = new(
+            "Erika", _localTime, [new("Tech", "Title", "Content", "https://news/1", "https://img/1")], UNSUBSCRIBE_URL, SETTINGS_URL);
+
+        string html = await new NewsletterHtmlService().RenderNewsletterAsync(request);
+
+        Assert.Equal(["https://img/1"], Regex.Matches(html, "src=\"(.*?)\"").Select(match => match.Groups[1].Value));
+        Assert.DoesNotMatch("(?i)@import|url\\(|<link|<script|<iframe|background=", html);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> respects the cancellation token.
     /// </summary>
     [Fact]

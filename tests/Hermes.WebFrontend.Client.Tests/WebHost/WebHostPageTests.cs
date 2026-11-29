@@ -63,6 +63,71 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
         Assert.Contains(path, GetRoutes(onlyProtected: true));
 
     /// <summary>
+    /// Tests that the page loads its font from the website itself (F2). The Content-Security-Policy blocks other websites,
+    /// and Google would see the IP address of every visitor. The preloaded file must be the one from the stylesheet, or the
+    /// browser would load it twice.
+    /// </summary>
+    [Fact]
+    public async Task Page_loads_everything_from_the_website_itself()
+    {
+        // Arrange
+        using HttpClient client = factory.CreateClient(_clientOptions);
+
+        // Act
+        string html = await client.GetStringAsync("/login");
+        string stylesheetPath = Regex.Match(html, """<link rel="stylesheet" href="(css/swiss-tokens[^"]+)""").Groups[1].Value;
+        string stylesheet = await client.GetStringAsync("/" + stylesheetPath);
+        string[] fonts = [.. Regex.Matches(stylesheet, @"url\(""(.+?)""\)").Select(match => new Uri(new Uri("https://localhost/" + stylesheetPath), match.Groups[1].Value).PathAndQuery)];
+
+        // Assert
+        Assert.DoesNotMatch("""(href|src)="(https?:)?//""", html);
+        Assert.Equal(2, fonts.Length);
+        foreach (string font in fonts)
+        {
+            using HttpResponseMessage response = await client.GetAsync(font);
+            Assert.Equal((HttpStatusCode.OK, "font/woff2"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+            Assert.Equal("wOF2"u8.ToArray(), (await response.Content.ReadAsByteArrayAsync())[..4]);
+        }
+
+        Assert.Equal(
+            fonts[0],
+            "/" + Regex.Match(html, """<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin""").Groups[1].Value);
+        Assert.Contains("SIL OPEN FONT LICENSE", await client.GetStringAsync("/fonts/inter/LICENSE.txt"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Tests that the Content-Security-Policy only allows the page's own scripts, without eval. The import map is the only
+    /// inline script. It needs a nonce, and without it the browser would load dotnet.js twice (F23). A nonce only works for
+    /// one response, so attackers cannot use it for their own scripts.
+    /// </summary>
+    [Fact]
+    public async Task Content_security_policy_only_allows_own_scripts_and_the_import_map()
+    {
+        // Arrange
+        using HttpClient client = factory.CreateClient(_clientOptions);
+
+        // Act
+        List<string> nonces = [];
+        for (int i = 0; i < 2; i++)
+        {
+            using HttpResponseMessage response = await client.GetAsync("/login");
+            string html = await response.Content.ReadAsStringAsync();
+            string policy = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
+            Match scriptSource = Regex.Match(policy, "script-src 'self' 'wasm-unsafe-eval' 'nonce-([A-Za-z0-9+/]{43}=)'(;|$)");
+            Assert.True(scriptSource.Success, policy);
+            nonces.Add(scriptSource.Groups[1].Value);
+
+            // Assert 1: the import map has this nonce and is the only inline script
+            Match inlineScript = Assert.Single(Regex.Matches(html, @"<script(?![^>]*\ssrc=)[^>]*>"));
+            Assert.Contains("type=\"importmap\"", inlineScript.Value);
+            Assert.Equal(nonces[^1], WebUtility.HtmlDecode(Regex.Match(inlineScript.Value, "nonce=\"([^\"]+)\"").Groups[1].Value));
+        }
+
+        // Assert 2
+        Assert.NotEqual(nonces[0], nonces[1]);
+    }
+
+    /// <summary>
     /// Tests that the page registers the service worker with the version of the offline page (F1). The version contains
     /// the file's hash, so it changes whenever the offline page changes. Also tests that the needed files are served.
     /// </summary>
