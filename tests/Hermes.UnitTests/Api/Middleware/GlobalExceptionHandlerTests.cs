@@ -1,7 +1,6 @@
-using Hermes.Api.Middleware;
 using Hermes.Api.Constants;
+using Hermes.Api.Middleware;
 using Hermes.Domain.Exceptions;
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -10,204 +9,79 @@ using Xunit;
 namespace Hermes.UnitTests.Api.Middleware;
 
 /// <summary>
-/// Contains unit tests for <see cref="GlobalExceptionHandler"/>,
-/// verifying RFC 7807 problem details status mapping across domain and unhandled exceptions.
+/// Contains unit tests for <see cref="GlobalExceptionHandler"/>: the status code and content of the response for each
+/// exception.
 /// </summary>
 public sealed class GlobalExceptionHandlerTests
 {
-    private sealed class ConcreteDomainException(string message) : DomainException(message);
+    private const string MESSAGE = "The message";
 
-    private static (GlobalExceptionHandler handler, DefaultHttpContext httpContext, Mock<IProblemDetailsService> problemDetailsMock, ProblemDetailsContext? captured) CreateSut()
+    private sealed class OtherDomainException(string message) : DomainException(message);
+
+    private static async Task<(HttpResponse Response, ProblemDetails Problem)> HandleAsync(Exception exception)
     {
-        Mock<IProblemDetailsService> problemDetailsMock = new();
-        ProblemDetailsContext? captured = null;
-        problemDetailsMock.Setup(p => p.WriteAsync(It.IsAny<ProblemDetailsContext>()))
-            .Callback<ProblemDetailsContext>(ctx => captured = ctx)
+        ProblemDetails? problem = null;
+        Mock<IProblemDetailsService> writer = new();
+        writer.Setup(service => service.WriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .Callback((ProblemDetailsContext context) => problem = context.ProblemDetails)
             .Returns(ValueTask.CompletedTask);
-
         DefaultHttpContext httpContext = new();
-        GlobalExceptionHandler handler = new(problemDetailsMock.Object);
 
-        return (handler, httpContext, problemDetailsMock, captured);
+        Assert.True(await new GlobalExceptionHandler(writer.Object).TryHandleAsync(httpContext, exception, CancellationToken.None));
+        return (httpContext.Response, Assert.IsType<ProblemDetails>(problem));
     }
 
     /// <summary>
-    /// Tests that <see cref="EmailAlreadyExistsException"/> maps to HTTP 409 Conflict.
+    /// Tests domain errors. The more specific ones have their own status and title. All others are 400 and use their message
+    /// as the title.
     /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapEmailAlreadyExists_ToConflict409()
+    [Theory]
+    [InlineData(typeof(EmailAlreadyExistsException), StatusCodes.Status409Conflict, "Email already exists.")]
+    [InlineData(typeof(UserNotFoundException), StatusCodes.Status404NotFound, "User not found.")]
+    [InlineData(typeof(EmailNotVerifiedException), StatusCodes.Status403Forbidden, "Email not verified.")]
+    [InlineData(typeof(NewsletterSubscriptionNotFoundException), StatusCodes.Status404NotFound, "Newsletter subscription not found.")]
+    [InlineData(typeof(NewsletterSubscriptionAccessDeniedException), StatusCodes.Status403Forbidden, "Newsletter subscription access denied.")]
+    [InlineData(typeof(DomainValidationException), StatusCodes.Status400BadRequest, MESSAGE)]
+    [InlineData(typeof(InvalidEmailException), StatusCodes.Status400BadRequest, MESSAGE)]
+    [InlineData(typeof(VerificationCodeMismatchException), StatusCodes.Status400BadRequest, MESSAGE)]
+    [InlineData(typeof(OtherDomainException), StatusCodes.Status400BadRequest, MESSAGE)]
+    public async Task TryHandleAsync_Should_ReturnStatusAndTitle_When_DomainErrorOccurs(Type exceptionType, int status, string title)
     {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        EmailAlreadyExistsException ex = new("duplicate@hermes.de");
+        Exception exception = (Exception)Activator.CreateInstance(exceptionType, MESSAGE)!;
 
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
+        (HttpResponse response, ProblemDetails problem) = await HandleAsync(exception);
 
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status409Conflict, httpContext.Response.StatusCode);
+        Assert.Equal((status, "application/problem+json"), (response.StatusCode, response.ContentType));
+        Assert.Equal(((int?)status, title, null, null), (problem.Status, problem.Title, problem.Detail, problem.Type));
     }
 
     /// <summary>
-    /// Tests that <see cref="UserNotFoundException"/> maps to HTTP 404 NotFound.
+    /// Tests that a wrong current password has its own problem type, so the frontend can show the message next to the field.
     /// </summary>
     [Fact]
-    public async Task TryHandleAsync_Should_MapUserNotFound_ToNotFound404()
+    public async Task TryHandleAsync_Should_ReturnProblemType_When_CurrentPasswordIsWrong()
     {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        UserNotFoundException ex = new("User missing");
+        WrongCurrentPasswordException exception = new();
 
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
+        (HttpResponse response, ProblemDetails problem) = await HandleAsync(exception);
 
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode);
+        Assert.Equal(StatusCodes.Status400BadRequest, response.StatusCode);
+        Assert.Equal(
+            (HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Invalid current password", exception.Message),
+            (problem.Type, problem.Title, problem.Detail));
     }
 
     /// <summary>
-    /// Tests that <see cref="EmailNotVerifiedException"/> maps to HTTP 403 Forbidden.
+    /// Tests that unexpected errors do not reveal any details.
     /// </summary>
     [Fact]
-    public async Task TryHandleAsync_Should_MapEmailNotVerified_ToForbidden403()
+    public async Task TryHandleAsync_Should_HideDetails_When_ErrorIsUnexpected()
     {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        EmailNotVerifiedException ex = new("unverified@hermes.de");
+        (HttpResponse response, ProblemDetails problem) = await HandleAsync(new InvalidOperationException("Secret connection string"));
 
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status403Forbidden, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="NewsletterSubscriptionNotFoundException"/> maps to HTTP 404 NotFound.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapNewsletterNotFound_ToNotFound404()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        NewsletterSubscriptionNotFoundException ex = new("News missing");
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="NewsletterSubscriptionAccessDeniedException"/> maps to HTTP 403 Forbidden.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapNewsletterAccessDenied_ToForbidden403()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        NewsletterSubscriptionAccessDeniedException ex = new("Access denied");
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status403Forbidden, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="WrongCurrentPasswordException"/> maps to HTTP 400 BadRequest with custom problem type.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapWrongCurrentPassword_ToBadRequest400WithCustomType()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        WrongCurrentPasswordException ex = new();
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status400BadRequest, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="DomainValidationException"/> maps to HTTP 400 BadRequest.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapDomainValidationException_ToBadRequest400()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        DomainValidationException ex = new("Invalid domain invariant");
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status400BadRequest, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that general <see cref="DomainException"/> maps to HTTP 400 BadRequest.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapDomainException_ToBadRequest400()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        ConcreteDomainException ex = new("General domain failure");
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status400BadRequest, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="VerificationCodeMismatchException"/> maps to HTTP 400 BadRequest.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapVerificationCodeMismatch_ToBadRequest400()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        VerificationCodeMismatchException ex = new("Code does not match");
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status400BadRequest, httpContext.Response.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that unhandled general exceptions map to HTTP 500 InternalServerError.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_MapUnhandledException_ToInternalServerError500()
-    {
-        // Arrange
-        var (handler, httpContext, _, _) = CreateSut();
-        InvalidOperationException ex = new("Unexpected database crash");
-
-        // Act
-        bool handled = await handler.TryHandleAsync(httpContext, ex, CancellationToken.None);
-
-        // Assert
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
+        Assert.Equal(StatusCodes.Status500InternalServerError, response.StatusCode);
+        Assert.Equal(
+            ((int?)StatusCodes.Status500InternalServerError, "An error occurred.", null, null),
+            (problem.Status, problem.Title, problem.Detail, problem.Type));
     }
 }

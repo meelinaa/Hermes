@@ -57,6 +57,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 - Validation failures (FluentValidation) return **400** with `application/problem+json` (`ValidationProblemDetails`).
 - Domain-specific failures are mapped to **404**, **403**, **409**, **400**, etc. via the global exception handler (see `Hosting/ApiApplicationPipelineExtensions.cs`).
 - Unexpected errors return **500** with a generic problem body (no exception message in production-oriented responses).
+- Requests that take longer than 30 seconds are canceled and return **504** with a problem body.
 
 **Typed problems (RFC 7807 `type`)**: clients can branch on `type` in the JSON body:
 
@@ -384,6 +385,7 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `NewsPreviewLimitIntegrationTests`: limits for live searches, including parallel requests, requests reserved for newsletters, repeated searches, and the next day |
 |                       | `NewsPreviewResultIntegrationTests`: live searches when the news API fails, does not answer, or finds nothing, and demo mode |
 |                       | `NewsFilterIntegrationTests`: supported and unsupported filters for live searches, subscriptions, and newsletters |
+| **Errors**            | `RequestTimeoutIntegrationTests`: 504 response when a request exceeds the time limit |
 | **Notification logs** | `NotificationLogsIntegrationTests`: `POST …/notification-logs` happy path, extraneous body `userId` ignored, cross-user **403**, **401**/ malformed bearer                                                                                                              |
 
 

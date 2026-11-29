@@ -34,8 +34,7 @@ public static class ApiApplicationPipelineExtensions
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
 
-        app.UseRequestTimeouts();
-
+        // Must run before the exception handler so it logs the final status code.
         app.UseSerilogRequestLogging(options =>
         {
             options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
@@ -48,6 +47,10 @@ public static class ApiApplicationPipelineExtensions
         });
 
         app.UseExceptionHandler();
+
+        // Must run after the exception handler. Otherwise, the handler treats a timeout like a request canceled by the
+        // client and returns an empty 499 instead of the 504 response.
+        app.UseRequestTimeouts();
 
         HermesOpenApiOptions openApiOpts = app.Services.GetRequiredService<IOptions<HermesOpenApiOptions>>().Value;
         bool exposeOpenApi = openApiOpts.MapInProduction || app.Environment.IsProduction() is false;
