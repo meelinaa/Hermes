@@ -1,4 +1,3 @@
-using System.Net;
 using System.Reflection;
 using System.Text;
 using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
@@ -31,40 +30,47 @@ public sealed class NewsletterHtmlHelper
 
         Assembly assembly = typeof(NewsletterHtmlHelper).Assembly;
 
-        string? headerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterHeader.html", cancellationToken).ConfigureAwait(false);
-        string? itemTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItem.html", cancellationToken).ConfigureAwait(false);
-        string? imageTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemImage.html", cancellationToken).ConfigureAwait(false);
-        string? linkTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemLink.html", cancellationToken).ConfigureAwait(false);
-        string? footerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterFooter.html", cancellationToken).ConfigureAwait(false);
+        string headerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterHeader.html", cancellationToken).ConfigureAwait(false);
+        string itemTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItem.html", cancellationToken).ConfigureAwait(false);
+        string imageTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemImage.html", cancellationToken).ConfigureAwait(false);
+        string linkTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemLink.html", cancellationToken).ConfigureAwait(false);
+        string footerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterFooter.html", cancellationToken).ConfigureAwait(false);
 
-        string? headerHtml = headerTpl
-            .Replace("{{HEADER}}", WebUtility.HtmlEncode(header.Header), StringComparison.Ordinal)
-            .Replace("{{HEADER2}}", WebUtility.HtmlEncode(header.Header2), StringComparison.Ordinal)
-            .Replace("{{DATE}}", WebUtility.HtmlEncode(header.DateDisplay), StringComparison.Ordinal)
-            .Replace("{{INTRO}}", WebUtility.HtmlEncode(header.Intro), StringComparison.Ordinal);
+        string headerHtml = HtmlTemplate.Fill(headerTpl, new Dictionary<string, string?>
+        {
+            ["HEADER"] = header.Header,
+            ["HEADER2"] = header.Header2,
+            ["DATE"] = header.DateDisplay,
+            ["INTRO"] = header.Intro,
+        });
 
         StringBuilder itemsBuilder = new();
         foreach (NewsletterItemContentDto item in items)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Articles without an image or a link, such as those in demo mode, do not get an empty one.
-            string? block = itemTpl
+            // Articles without an image or a link, such as those in demo mode, do not get an empty one. Both templates are
+            // inserted first, because they contain placeholders themselves.
+            string template = itemTpl
                 .Replace("{{IMAGE}}", string.IsNullOrWhiteSpace(item.ImageUrl) ? string.Empty : imageTpl, StringComparison.Ordinal)
-                .Replace("{{LINK}}", string.IsNullOrWhiteSpace(item.Url) ? string.Empty : linkTpl, StringComparison.Ordinal)
-                .Replace("{{CATEGORY}}", WebUtility.HtmlEncode(item.Category), StringComparison.Ordinal)
-                .Replace("{{TITLE}}", WebUtility.HtmlEncode(item.Title), StringComparison.Ordinal)
-                .Replace("{{CONTENT}}", WebUtility.HtmlEncode(item.Content), StringComparison.Ordinal)
-                .Replace("{{URL}}", WebUtility.HtmlEncode(item.Url), StringComparison.Ordinal)
-                .Replace("{{IMAGEURL}}", WebUtility.HtmlEncode(item.ImageUrl), StringComparison.Ordinal);
+                .Replace("{{LINK}}", string.IsNullOrWhiteSpace(item.Url) ? string.Empty : linkTpl, StringComparison.Ordinal);
 
-            itemsBuilder.Append(block);
+            itemsBuilder.Append(HtmlTemplate.Fill(template, new Dictionary<string, string?>
+            {
+                ["CATEGORY"] = item.Category,
+                ["TITLE"] = item.Title,
+                ["CONTENT"] = item.Content,
+                ["URL"] = item.Url,
+                ["IMAGEURL"] = item.ImageUrl,
+            }));
         }
 
-        string? footerHtml = footerTpl
-            .Replace("{{INFOFOOTER}}", WebUtility.HtmlEncode(footer.InfoFooter), StringComparison.Ordinal)
-            .Replace("{{DEABOURLFOOTER}}", WebUtility.HtmlEncode(footer.DeaboUrl), StringComparison.Ordinal)
-            .Replace("{{SETTINGSFOOTER}}", WebUtility.HtmlEncode(footer.SettingsUrl), StringComparison.Ordinal);
+        string footerHtml = HtmlTemplate.Fill(footerTpl, new Dictionary<string, string?>
+        {
+            ["INFOFOOTER"] = footer.InfoFooter,
+            ["DEABOURLFOOTER"] = footer.DeaboUrl,
+            ["SETTINGSFOOTER"] = footer.SettingsUrl,
+        });
 
         return string.Concat(headerHtml, itemsBuilder.ToString(), footerHtml);
     }

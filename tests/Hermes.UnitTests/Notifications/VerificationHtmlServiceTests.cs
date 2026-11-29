@@ -85,6 +85,29 @@ public sealed class VerificationHtmlServiceTests
     }
 
     /// <summary>
+    /// Tests that placeholders in the user name stay normal text (L24). The code is only shown once.
+    /// </summary>
+    [Fact]
+    public async Task RenderVerificationAsync_Should_NotFillPlaceholdersInContents()
+    {
+        // Arrange
+        VerificationHtmlService sut = new(TimeProvider.System);
+        VerificationRenderRequest request = new(
+            UserDisplayName: "{{VERIFICATION_CODE}}",
+            RecipientEmail: "max@example.org",
+            VerificationCode: "481516",
+            SupportEmail: "support@hermes.de",
+            SettingsUrl: "https://hermes.de/user-settings");
+
+        // Act
+        string html = await sut.RenderVerificationAsync(request);
+
+        // Assert
+        Assert.Contains("Hallo {{VERIFICATION_CODE}},", html);
+        Assert.Equal(2, html.Split("481516").Length);
+    }
+
+    /// <summary>
     /// Tests that HTML characters in user name or parameters are encoded properly.
     /// </summary>
     [Fact]

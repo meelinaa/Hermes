@@ -57,14 +57,30 @@ public sealed class NewsApiClient(
             .DeserializeAsync<NewsApiResponseDto>(stream, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. (content?.Articles ?? [])
-            .Where(article => !string.IsNullOrWhiteSpace(article.Url) && !string.IsNullOrWhiteSpace(article.Title))
-            .Select(article => new NewsArticle(
-                ArticleId: article.Url,
-                Link: article.Url,
+        List<NewsArticle> articles = [];
+        foreach (NewsApiArticleDto article in content?.Articles ?? [])
+        {
+            // Links like "javascript:" could run code, and images loaded without encryption could be read or replaced by others.
+            string? link = ToUrl(article.Url, Uri.UriSchemeHttps, Uri.UriSchemeHttp);
+            if (link is null || string.IsNullOrWhiteSpace(article.Title))
+                continue;
+
+            articles.Add(new NewsArticle(
+                ArticleId: link,
+                Link: link,
                 Title: article.Title,
                 Description: article.Description,
                 Category: article.Source?.Name is { } source ? [source] : null,
-                ImageUrl: article.UrlToImage))];
+                ImageUrl: ToUrl(article.UrlToImage, Uri.UriSchemeHttps)));
+        }
+
+        return articles;
     }
+
+    /// <summary>
+    /// Returns the URL if it is complete and has one of the schemes, otherwise null. Special characters are escaped, so
+    /// browsers and mail programs cannot read it differently.
+    /// </summary>
+    private static string? ToUrl(string? text, params string[] allowedSchemes) =>
+        Uri.TryCreate(text, UriKind.Absolute, out Uri? url) && allowedSchemes.Contains(url.Scheme) ? url.AbsoluteUri : null;
 }

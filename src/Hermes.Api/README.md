@@ -290,6 +290,7 @@ NewsAPI.org has two endpoints that support different filters. Hermes chooses the
 - **Languages:** Arabic, Chinese, Dutch, English, French, German, Hebrew, Italian, Norwegian, Portuguese, Russian, Spanish, Swedish, and Urdu.
 - **Categories:** Business, entertainment, health, science, sports, and technology. All others use NewsAPI's category "general".
 - **Several values:** NewsAPI only accepts one value per filter, so Hermes uses the first supported one.
+- **Links and images:** Articles without a complete `http` or `https` link are left out. Images are only used if they are loaded over `https`. Others could run code or be replaced on the way.
 - **Subscriptions:** The same rules apply when an active subscription is saved, because its owner would otherwise never get a newsletter. Paused subscriptions can always be saved.
 
 In [demo mode](../../README.md#demo-mode-no-api-key-needed), every search with at least one filter is possible. The articles are made up. They have `isDemo: true` and no link or image, and **clients must mark them**. Demo mode needs no key and has no daily limits.

@@ -101,6 +101,69 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     }
 
     /// <summary>
+    /// Tests that only articles with a web link are used. Other links could run code in the browser or open local files (M17).
+    /// </summary>
+    [Theory]
+    [InlineData("https://example.com/1?a=1&b=2#top", "https://example.com/1?a=1&b=2#top")]
+    [InlineData("http://example.com/1", "http://example.com/1")]
+    [InlineData(" HTTPS://Example.com/1 ", "https://example.com/1")]
+    [InlineData("https://example.com/\"onclick=alert(1)", "https://example.com/%22onclick=alert(1)")]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData(" JavaScript:alert(1)", null)]
+    [InlineData("java\tscript:alert(1)", null)]
+    [InlineData("javascript://example.com/%0Aalert(1)", null)]
+    [InlineData("data:text/html,<script>alert(1)</script>", null)]
+    [InlineData("vbscript:msgbox(1)", null)]
+    [InlineData("file:///C:/secret.txt", null)]
+    [InlineData("ftp://example.com/1", null)]
+    [InlineData("//example.com/1", null)]
+    [InlineData("/1", null)]
+    [InlineData("example.com/1", null)]
+    [InlineData("https://", null)]
+    public async Task GetLatestAsync_Should_OnlyUseWebLinks(string link, string? expectedLink)
+    {
+        // Arrange
+        _network.Returns((HttpStatusCode.OK, JsonSerializer.Serialize(new
+        {
+            articles = new[] { new { title = "Title", url = link }, new { title = "Other", url = "https://example.com/other" } },
+        })));
+
+        // Act
+        IReadOnlyList<NewsArticle> articles = await CreateSut().GetLatestAsync(_query);
+
+        // Assert
+        string[] expected = expectedLink is null ? ["https://example.com/other"] : [expectedLink, "https://example.com/other"];
+        Assert.Equal(expected, articles.Select(article => article.Link));
+        Assert.Equal(expected, articles.Select(article => article.ArticleId));
+    }
+
+    /// <summary>
+    /// Tests that only images loaded over HTTPS are used. Articles with another image keep their text (M17).
+    /// </summary>
+    [Theory]
+    [InlineData("https://example.com/1.jpg?w=100&h=50", "https://example.com/1.jpg?w=100&h=50")]
+    [InlineData("http://example.com/1.jpg", null)]
+    [InlineData("data:image/svg+xml,<svg onload=alert(1)>", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("//example.com/1.jpg", null)]
+    [InlineData("/1.jpg", null)]
+    [InlineData("", null)]
+    public async Task GetLatestAsync_Should_OnlyUseSecureImages(string image, string? expectedImage)
+    {
+        // Arrange
+        _network.Returns((HttpStatusCode.OK, JsonSerializer.Serialize(new
+        {
+            articles = new[] { new { title = "Title", url = "https://example.com/1", urlToImage = image } },
+        })));
+
+        // Act
+        NewsArticle article = Assert.Single(await CreateSut().GetLatestAsync(_query));
+
+        // Assert
+        Assert.Equal(("Title", expectedImage), (article.Title, article.ImageUrl));
+    }
+
+    /// <summary>
     /// Tests that the API key is only sent as a header, because URLs can end up in logs (L14). Spaces around it are removed.
     /// </summary>
     [Fact]

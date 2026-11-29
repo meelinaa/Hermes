@@ -1,4 +1,3 @@
-using System.Net;
 using System.Reflection;
 using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
 using Hermes.Notifications.Adapters.Outbound.Rendering.Providers;
@@ -24,19 +23,19 @@ public class VerificationHtmlHelper
 
         Assembly assembly = typeof(VerificationHtmlHelper).Assembly;
 
-        string? verificationTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "Verification.html", cancellationToken).ConfigureAwait(false);
+        string verificationTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "Verification.html", cancellationToken).ConfigureAwait(false);
 
-        static string Enc(string? s) => WebUtility.HtmlEncode(s ?? string.Empty);
-
-        return verificationTpl
-            .Replace("{{HEADER}}", Enc(verificationContent.Header), StringComparison.Ordinal)
-            .Replace("{{HEADER2}}", Enc(verificationContent.Header2), StringComparison.Ordinal)
-            .Replace("{{DATE}}", Enc(verificationContent.DateDisplay), StringComparison.Ordinal)
-            .Replace("{{INTRO}}", Enc(verificationContent.Intro), StringComparison.Ordinal)
-            .Replace("{{INTRO2}}", Enc(verificationContent.Intro2), StringComparison.Ordinal)
-            .Replace("{{VERIFICATION_CODE}}", Enc(verificationContent.VerificationCode), StringComparison.Ordinal)
-            .Replace("{{SUPPORTMAIL}}", Enc(verificationContent.SupportMail), StringComparison.Ordinal)
-            .Replace("{{INFOFOOTER}}", Enc(verificationContent.InfoFooter), StringComparison.Ordinal)
-            .Replace("{{SETTINGSFOOTER}}", Enc(verificationContent.SettingsUrl), StringComparison.Ordinal);
+        return HtmlTemplate.Fill(verificationTpl, new Dictionary<string, string?>
+        {
+            ["HEADER"] = verificationContent.Header,
+            ["HEADER2"] = verificationContent.Header2,
+            ["DATE"] = verificationContent.DateDisplay,
+            ["INTRO"] = verificationContent.Intro,
+            ["INTRO2"] = verificationContent.Intro2,
+            ["VERIFICATION_CODE"] = verificationContent.VerificationCode,
+            ["SUPPORTMAIL"] = verificationContent.SupportMail,
+            ["INFOFOOTER"] = verificationContent.InfoFooter,
+            ["SETTINGSFOOTER"] = verificationContent.SettingsUrl,
+        });
     }
 }

@@ -172,6 +172,34 @@ public sealed class NewsletterHtmlServiceTests
     }
 
     /// <summary>
+    /// Tests that placeholders in an article or name, such as "{{URL}}", stay normal text (L24). Otherwise an article could
+    /// show contents from other fields.
+    /// </summary>
+    [Fact]
+    public async Task RenderNewsletterAsync_Should_NotFillPlaceholdersInContents()
+    {
+        // Arrange
+        NewsletterHtmlService sut = new();
+        NewsletterRenderRequestDto request = new(
+            "{{DATE}} {{LINK}}",
+            _localTime,
+            [new NewsletterArticleItemDto("{{TITLE}}", "{{CONTENT}} {{IMAGE}}", "{{URL}} {{IMAGEURL}}", "https://news/1", "https://img/1")],
+            "https://hermes.test/unsubscribe?token={{SETTINGSFOOTER}}",
+            SETTINGS_URL);
+
+        // Act
+        string html = await sut.RenderNewsletterAsync(request);
+
+        // Assert
+        Assert.Contains("Guten Morgen, {{DATE}} {{LINK}}!", html);
+        Assert.Contains(">{{TITLE}}</span>", html);
+        Assert.Equal("{{CONTENT}} {{IMAGE}}", Regex.Match(html, "<h2[^>]*>\\s*(.*?)\\s*</h2>").Groups[1].Value);
+        Assert.Contains(" {{URL}} {{IMAGEURL}}", html);
+        Assert.Contains("<img src=\"https://img/1\" alt=\"{{CONTENT}} {{IMAGE}}\"", html);
+        Assert.Contains("<a href=\"https://hermes.test/unsubscribe?token={{SETTINGSFOOTER}}\"", html);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> respects the cancellation token.
     /// </summary>
     [Fact]
