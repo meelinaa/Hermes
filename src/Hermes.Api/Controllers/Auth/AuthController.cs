@@ -83,8 +83,9 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     }
 
     /// <summary>
-    /// Terminates the current session by revoking the active refresh token, preventing further rotation.
-    /// If no specific token is provided, all sessions for the user are immediately invalidated (e.g. for security lockdown).
+    /// Ends the session the given refresh token belongs to, even if the token has been replaced since. Other sessions are not affected.
+    /// Without a refresh token, all sessions of the user end ("sign out on all devices").
+    /// Access tokens that were already issued remain valid until they expire.
     /// </summary>
     [Authorize]
     [HttpPost("logout")]
@@ -104,7 +105,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
 
         Result revokeResult = await authTokens.TryRevokeRefreshForUserAsync(body.RefreshToken, new UserId(userId), cancellationToken).ConfigureAwait(false);
         if (revokeResult.IsFailed)
-            return this.UnauthorizedProblem("Invalid or expired refresh token.");
+            return this.UnauthorizedProblem("Invalid refresh token.");
 
         return NoContent();
     }

@@ -4,6 +4,8 @@
   "headers": {
     "Authorization": "Bearer <accessToken>"
   },
-  "body": {},
-  "note": "Empty body revokes all refresh tokens for this user. Or { \"refreshToken\": \"...\" } to revoke one session only. 204 No Content."
+  "body": {
+    "refreshToken": "<refreshToken>"
+  },
+  "note": "Ends only the session of this refresh token. An empty body ends the sessions on all devices. 204 No Content."
 }

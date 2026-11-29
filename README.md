@@ -130,6 +130,7 @@ reference each other.
 ### 1. Authentication & User Management
 - **Registration & Login:** Secure authentication with short-lived JWT tokens and opaque refresh token rotation, styled in both light and dark poster layouts.
 - **Email Verification:** Six-digit security codes with automated verification emails. To prevent spam, these emails are limited per user and per address (at least 60 seconds apart, at most 10 in 24 hours).
+- **Sign-Out:** Ends the session on this device only. The profile page can also end the sessions on all devices.
 - **Profile Security:** Password updates verified against current password hashes with BCrypt.
 
 ![Hermes login page in the auth layout.](docs/assets/screenshots/LoginPage.png)

@@ -370,19 +370,19 @@ public sealed class AuthTokenServiceTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Contains("Refresh token cannot be empty", result.Errors.First().Message);
-        db.Verify(dataStore => dataStore.GetActiveRefreshTokenByHashAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        db.Verify(store => store.TryRevokeSessionAsync(It.IsAny<UserId>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
-    /// Tests that <see cref="AuthTokenService.TryRevokeRefreshForUserAsync"/> fails when the active token is not found.
+    /// Tests that <see cref="AuthTokenService.TryRevokeRefreshForUserAsync"/> fails when the user has no such token.
     /// </summary>
     [Fact]
     public async Task TryRevokeRefreshForUserAsync_Should_Fail_WhenTokenNotFound()
     {
         // Arrange
         Mock<IRefreshTokenRepository> db = new();
-        db.Setup(dataStore => dataStore.GetActiveRefreshTokenByHashAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((RefreshToken?)null);
+        db.Setup(store => store.TryRevokeSessionAsync(It.IsAny<UserId>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
         AuthTokenService sut = CreateSut(db, new Mock<IJwtTokenProvider>());
 
         // Act
@@ -391,59 +391,28 @@ public sealed class AuthTokenServiceTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.Contains("Token not found", result.Errors.First().Message);
-        db.Verify(dataStore => dataStore.RevokeRefreshTokenAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()), Times.Never);
+        db.Verify(store => store.RevokeAllRefreshTokensForUserAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
-    /// Tests that <see cref="AuthTokenService.TryRevokeRefreshForUserAsync"/> fails and avoids revocation
-    /// if the active token belongs to a different user ID.
+    /// Tests that <see cref="AuthTokenService.TryRevokeRefreshForUserAsync"/> only ends the session the token belongs to,
+    /// and only looks it up for the authenticated user.
     /// </summary>
     [Fact]
-    public async Task TryRevokeRefreshForUserAsync_Should_NotRevokeForeignUserSession()
+    public async Task TryRevokeRefreshForUserAsync_Should_EndOnlySessionOfToken()
     {
         // Arrange
-        string plain = "secret";
-        string hash = RefreshTokenHashUtility.Hash(plain);
-        RefreshToken row = RefreshToken.Create(new UserId(5), hash, DateTime.UtcNow.AddDays(1), DateTime.UtcNow);
         Mock<IRefreshTokenRepository> db = new();
-        db.Setup(dataStore => dataStore.GetActiveRefreshTokenByHashAsync(hash, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(row);
-
+        db.Setup(store => store.TryRevokeSessionAsync(new UserId(12), RefreshTokenHashUtility.Hash("secret"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
         AuthTokenService sut = CreateSut(db, new Mock<IJwtTokenProvider>());
 
         // Act
-        Result result = await sut.TryRevokeRefreshForUserAsync(plain, new UserId(99));
-
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.Contains("does not belong to user", result.Errors.First().Message);
-        db.Verify(dataStore => dataStore.RevokeRefreshTokenAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="AuthTokenService.TryRevokeRefreshForUserAsync"/> revokes the token when
-    /// the token hash and authenticated user ID match.
-    /// </summary>
-    [Fact]
-    public async Task TryRevokeRefreshForUserAsync_Should_Revoke_WhenHashMatchesAuthenticatedUser()
-    {
-        // Arrange
-        string plain = "secret";
-        string hash = RefreshTokenHashUtility.Hash(plain);
-        RefreshToken row = RefreshToken.Create(new UserId(12), hash, DateTime.UtcNow.AddDays(1), DateTime.UtcNow);
-        Mock<IRefreshTokenRepository> db = new();
-        db.Setup(dataStore => dataStore.GetActiveRefreshTokenByHashAsync(hash, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(row);
-        db.Setup(dataStore => dataStore.RevokeRefreshTokenAsync(row, It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
-
-        AuthTokenService sut = CreateSut(db, new Mock<IJwtTokenProvider>());
-
-        // Act
-        Result result = await sut.TryRevokeRefreshForUserAsync(plain, new UserId(12));
+        Result result = await sut.TryRevokeRefreshForUserAsync(" secret ", new UserId(12));
 
         // Assert
         Assert.True(result.IsSuccess);
-        db.Verify(dataStore => dataStore.RevokeRefreshTokenAsync(row, It.IsAny<CancellationToken>()), Times.Once);
+        db.Verify(store => store.RevokeAllRefreshTokensForUserAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>

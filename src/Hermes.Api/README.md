@@ -28,7 +28,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | -------- | ---------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- |
 | `POST`   | `/api/v1/auth/login`                                 | No   | Login; returns access + refresh tokens                                                                |
 | `POST`   | `/api/v1/auth/refresh`                               | No   | Rotate refresh token for new access + refresh                                                         |
-| `POST`   | `/api/v1/auth/logout`                                | Yes  | Revoke one refresh session or all sessions for the user                                               |
+| `POST`   | `/api/v1/auth/logout`                                | Yes  | End one session (with its refresh token) or the sessions on all devices (without a token)             |
 | `POST`   | `/api/v1/users`                                      | No   | Register a new user                                                                                   |
 | `PUT`    | `/api/v1/users`                                      | Yes  | Update user (caller must match user id)                                                               |
 | `POST`   | `/api/v1/users/{id}/email-verifications`             | Yes  | Queue verification e-mail for the authenticated user id (ownership checked, limited)                   |
@@ -125,11 +125,7 @@ The sections below show typical payloads. **Authoritative property lists** are t
 
 **Logout**: optional body `[LogoutRequest](../Hermes.Application/DTOs/LogoutRequest.cs)`. Requires `Authorization: Bearer`.
 
-```json
-{}
-```
-
-Revoke only the current refresh session:
+Sign out on this device only. Any refresh token of the session works, even if it has been replaced since. **401** if the token does not belong to the user:
 
 ```json
 {
@@ -137,7 +133,13 @@ Revoke only the current refresh session:
 }
 ```
 
-Success: **204 No Content**.
+Sign out on **all devices**. This is also what an empty or missing token does, so clients must never send one by accident:
+
+```json
+{}
+```
+
+Success: **204 No Content**. Access tokens that were already issued stay valid until they expire (`Jwt:AccessTokenMinutes`).
 
 *More inline examples:* `[Controllers/AuthController.cs](Controllers/AuthController.cs)` (`<remarks>` on `Login`).
 
@@ -330,6 +332,7 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 | **Health**            | `HealthProbeIntegrationTests`: `/health/live`, `/health/ready`, DB probe behaviour                                                                                                                                                                                    |
 |                       | `ReadinessProbeFailureIntegrationTests`: readiness when MySQL stops                                                                                                                                                                                                   |
 | **Auth**              | `AuthIntegrationTests`: login, refresh + replay, **logout** (single session, revoke all, unknown targeted refresh → **401**), credential validation, JWT bearer rejection (`UsersController` as probe), malformed/expired/forged tokens                                       |
+|                       | `LogoutIntegrationTests`: signing out on one or all devices, with replaced tokens, and during a rotation |
 |                       | `AuthDtoContractIntegrationTests`: login/refresh JSON **camelCase** fields expected by the SPA; refresh response must omit `userId`                                                                                                                                         |
 |                       | `AuthRefreshConcurrencyIntegrationTests`: parallel refresh with the same token — exactly one **200**, one failure                                                                                                                                                          |
 | **Users**             | `UsersCrudIntegrationTests`: anonymous register (duplicate email → **409 Conflict**), profile GET (by id / by email), update, **password change success**, wrong `currentPassword` → **400** + `type`, delete + GET **404**, cross-account **403**, **401**/ **400** samples |

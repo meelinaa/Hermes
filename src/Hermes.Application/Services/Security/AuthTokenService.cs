@@ -109,21 +109,17 @@ public sealed class AuthTokenService(
     }
 
     /// <summary>
-    /// Attempts to revoke a specific refresh token belonging to the given user.
-    /// Returns false when the token is not found or does not belong to the user.
+    /// Ends the session the given refresh token belongs to, even if the token has been replaced since.
+    /// Fails if the user has no such token.
     /// </summary>
     public async ValueTask<Result> TryRevokeRefreshForUserAsync(string refreshTokenPlain, UserId userId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(refreshTokenPlain))
             return Result.Fail("Refresh token cannot be empty.");
 
-        string? hash = RefreshTokenHashUtility.Hash(refreshTokenPlain.Trim());
-        RefreshToken? row = await db.GetActiveRefreshTokenByHashAsync(hash, cancellationToken).ConfigureAwait(false);
-        if (row is null || row.UserId != userId)
-            return Result.Fail("Token not found or does not belong to user.");
-
-        await db.RevokeRefreshTokenAsync(row, cancellationToken).ConfigureAwait(false);
-        return Result.Ok();
+        string hash = RefreshTokenHashUtility.Hash(refreshTokenPlain.Trim());
+        bool revoked = await db.TryRevokeSessionAsync(userId, hash, cancellationToken).ConfigureAwait(false);
+        return revoked ? Result.Ok() : Result.Fail("Token not found or does not belong to user.");
     }
 
     /// <summary>

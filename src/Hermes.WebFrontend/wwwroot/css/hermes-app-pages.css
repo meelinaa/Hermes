@@ -144,6 +144,16 @@
     padding: 1.75rem 1.75rem 1.5rem;
 }
 
+.user-profile-sessions {
+    margin-top: 1rem;
+}
+
+.user-profile-sessions__text {
+    margin: 0;
+    font-size: var(--body-s, 0.9rem);
+    line-height: 1.5;
+}
+
 .user-profile-delete-account {
     box-sizing: border-box;
     max-width: 520px;
@@ -836,6 +846,12 @@
     background: #1e293b;
     border-color: #334155;
     color: #93c5fd;
+}
+
+[data-theme="dark"] .user-profile-field-error,
+[data-theme="dark"] .verify-email-dialog__code-feedback,
+[data-theme="dark"] .verify-email-dialog__feedback {
+    color: #f87171;
 }
 
 [data-theme="dark"] .verify-email-dialog__delete-cancel,

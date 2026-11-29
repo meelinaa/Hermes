@@ -115,17 +115,6 @@ public sealed class HermesDbContextTests
     }
 
     [Fact]
-    public async Task GetActiveRefreshTokenByHashAsync_Should_ReturnNull_WhenHashEmpty()
-    {
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        var tokens = new RefreshTokenRepository(ctx, TimeProvider.System);
-
-        RefreshToken? row = await tokens.GetActiveRefreshTokenByHashAsync("", CancellationToken.None);
-
-        Assert.Null(row);
-    }
-
-    [Fact]
     public async Task UpdateUserAsync_Should_ClearIsEmailVerified_WhenEmailChanges()
     {
         await using HermesDbContext ctx = CreateInMemoryContext();

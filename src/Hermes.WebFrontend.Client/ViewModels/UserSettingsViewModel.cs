@@ -125,6 +125,12 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets or sets account deletion error message.</summary>
     public string? DeleteAccountError { get; set; }
 
+    /// <summary>Gets whether signing out on all devices is in progress.</summary>
+    public bool SignOutEverywhereBusy { get; private set; }
+
+    /// <summary>Gets the error message shown if signing out on all devices failed.</summary>
+    public string? SignOutEverywhereError { get; private set; }
+
     /// <summary>Gets or sets whether the verification modal is opening and initial OTP dispatch is pending.</summary>
     public bool ModalOpenBusy { get; set; }
 
@@ -502,6 +508,28 @@ public sealed class UserSettingsViewModel(
         finally
         {
             DeleteAccountBusy = false;
+            NotifyStateChanged();
+        }
+    }
+
+    /// <summary>Signs out on all devices. On success, the login page is loaded; otherwise an error message is shown.</summary>
+    public async Task SignOutEverywhereAsync(CancellationToken cancellationToken = default)
+    {
+        if (SignOutEverywhereBusy)
+            return;
+
+        SignOutEverywhereError = null;
+        SignOutEverywhereBusy = true;
+        NotifyStateChanged();
+
+        try
+        {
+            if (!await logoutService.TrySignOutEverywhereAndReloadAsync(cancellationToken).ConfigureAwait(false))
+                SignOutEverywhereError = "Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.";
+        }
+        finally
+        {
+            SignOutEverywhereBusy = false;
             NotifyStateChanged();
         }
     }
