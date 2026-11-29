@@ -5,26 +5,45 @@ using Xunit;
 namespace Hermes.UnitTests.Architecture;
 
 /// <summary>
-/// Verifies that Docker Compose uses the MySQL version that the code is built for. The integration tests get their image
-/// from the same version, so queries run on the version they were tested with.
+/// Verifies the parts of the Docker Compose files that must not change by accident.
 /// </summary>
 public sealed class DockerComposeTests
 {
     /// <summary>
-    /// Tests that both Compose files use the pinned MySQL version.
+    /// Tests that both Compose files use the MySQL version that the code is built for. The integration tests get their
+    /// image from the same version, so queries run on the version they were tested with.
     /// </summary>
     [Theory]
     [InlineData("docker-compose.yml")]
     [InlineData("docker-compose.infra.yml")]
     public void MySqlImage_Should_MatchPinnedVersion(string fileName)
     {
-        string compose = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "deploy", "docker", fileName));
-
-        IEnumerable<string> images = Regex.Matches(compose, @"^\s+image:\s*(mysql\S*)", RegexOptions.Multiline)
+        IEnumerable<string> images = Regex.Matches(ReadComposeFile(fileName), @"^\s+image:\s*(mysql\S*)", RegexOptions.Multiline)
             .Select(match => match.Groups[1].Value);
 
         Assert.Equal([$"mysql:{HermesMySqlServerVersionConstants.PinnedMysql84.Version.ToString(2)}"], images);
     }
+
+    /// <summary>
+    /// Tests that each Compose file sets its own project name. Without one, Compose uses the folder name "docker", and
+    /// "--remove-orphans" deletes the containers of other projects with that name.
+    /// The volume names must stay the same. With a new name, MySQL would start with an empty database.
+    /// </summary>
+    [Theory]
+    [InlineData("docker-compose.yml", "hermes", "docker_hermes_data")]
+    [InlineData("docker-compose.infra.yml", "hermes-dev", "hermes_data")]
+    public void ComposeFile_Should_HaveOwnProjectName_AndKeepVolumeName(string fileName, string projectName, string volumeName)
+    {
+        string compose = ReadComposeFile(fileName);
+
+        Assert.Equal(projectName, Regex.Match(compose, @"^name:\s*(\S+)", RegexOptions.Multiline).Groups[1].Value);
+        Assert.Equal(
+            volumeName,
+            Regex.Match(compose, @"^volumes:\s*\n\s+hermes_data:\s*\n(?:\s+#.*\n)*\s+name:\s*(\S+)", RegexOptions.Multiline).Groups[1].Value);
+    }
+
+    private static string ReadComposeFile(string fileName) =>
+        File.ReadAllText(Path.Combine(FindRepositoryRoot(), "deploy", "docker", fileName)).ReplaceLineEndings("\n");
 
     private static string FindRepositoryRoot()
     {

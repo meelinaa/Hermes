@@ -252,6 +252,22 @@ scripts\dev.cmd
 
 ---
 
+### Updating from an older version
+
+The Compose projects used to be called `docker`. Now they are called `hermes-dev` (Option A) and `hermes` (Option B). If starting fails because a container name or port is already in use, containers from the older version may still exist. Remove them once by running the matching command in `deploy/docker`. Your data is kept.
+
+```bash
+docker compose -p docker -f docker-compose.infra.yml down  # Option A
+docker compose -p docker down                              # Option B
+```
+
+- Never add `-v`, because it deletes the database.
+- Never add `--remove-orphans`, because it deletes the containers of all other projects called `docker`.
+
+After that, start Hermes as usual. Compose may warn that the volume was created for the project `docker`, which is harmless. Containers of Option A and Option B use the same ports, so only run one of them at a time.
+
+---
+
 ### Upgrading from MySQL 8.0
 
 Skip this section if you have never run Hermes with MySQL 8.0.
@@ -263,7 +279,7 @@ Hermes uses MySQL 8.4 because MySQL 8.0 no longer receives updates. MySQL 8.4 co
    docker volume ls --filter name=hermes_data
    ```
 
-2. **Stop Hermes.** For Option A, run `./scripts/dev.ps1 -Stop`. For Option B, run `docker compose down` in `deploy/docker`. Never add `-v`, because that deletes the database.
+2. **Stop Hermes** and remove its containers, as described in [Updating from an older version](#updating-from-an-older-version).
 
 3. **Back up the volume.** Only continue if the command prints `Backup created`. Otherwise, the volume name is wrong, the backup already exists, or copying failed. In Git Bash, run `export MSYS_NO_PATHCONV=1` first.
    ```bash
@@ -274,7 +290,7 @@ Hermes uses MySQL 8.4 because MySQL 8.0 no longer receives updates. MySQL 8.4 co
 
 Once everything works, you can delete the backup with `docker volume rm hermes_data_backup_mysql80`.
 
-**Going back to MySQL 8.0:** Stop Hermes (step 2) and set the image in the Compose file back to `mysql:8.0`. Then restore the backup. **This deletes everything added since the upgrade.** Compose may warn that it did not create the volume, which is harmless.
+**Going back to MySQL 8.0:** Run `./scripts/dev.ps1 -Stop` (Option A) or `docker compose down` in `deploy/docker` (Option B), and set the image in the Compose file back to `mysql:8.0`. Then restore the backup. **This deletes everything added since the upgrade.** Compose may warn that it did not create the volume, which is harmless.
 ```bash
 docker volume rm hermes_data
 docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes_data:/to mysql:8.4 -c "test -f /from/ibdata1 && test ! -e /to/ibdata1 && cp -a /from/. /to/ && echo Backup restored"
@@ -338,8 +354,8 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,096 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 731 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,098 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 733 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 177 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 180 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.

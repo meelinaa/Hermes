@@ -1,3 +1,6 @@
+# Without a name, Compose uses the folder name "docker", which other projects may use as well.
+name: hermes
+
 services:
   hermes-jaeger:
     image: jaegertracing/all-in-one:latest
@@ -134,3 +137,5 @@ services:
 
 volumes:
   hermes_data:
+    # Keep this name. Existing data is stored in this volume, and a new name would start with an empty database.
+    name: docker_hermes_data

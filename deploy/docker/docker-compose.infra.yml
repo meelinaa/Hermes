@@ -1,5 +1,9 @@
 # Hermes Development Infrastructure (MySQL, Redis, MailHog, Jaeger)
 # Usage: docker compose -f deploy/docker/docker-compose.infra.yml up -d
+
+# Different from docker-compose.yml, so Compose does not replace the containers of one setup with those of the other.
+name: hermes-dev
+
 services:
   hermes-jaeger:
     container_name: hermes-jaeger
@@ -53,4 +57,5 @@ services:
 
 volumes:
   hermes_data:
+    # Keep this name. Existing data is stored in this volume, and a new name would start with an empty database.
     name: hermes_data
