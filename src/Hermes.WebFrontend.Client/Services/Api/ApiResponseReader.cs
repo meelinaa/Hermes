@@ -92,8 +92,10 @@ public static class ApiResponseReader
             $"Das Tageslimit für die Live-Suche ist erreicht. Neue Suchen sind {FormatWaitTime(retryAfter)} wieder möglich. Für Newsletter bleiben eigene Abfragen reserviert.",
         HermesApiProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE =>
             "Die Live-Suche ist gerade nicht verfügbar. Bitte versuche es später noch einmal.",
-        HermesApiProblemTypeConstants.NEWS_SEARCH_FILTER_REQUIRED =>
-            "Gib einen Suchbegriff ein oder wähle eine Kategorie oder ein Land aus. Eine Sprache allein reicht nicht aus.",
+        HermesApiProblemTypeConstants.NEWS_KEYWORD_REQUIRED =>
+            "Gib mindestens einen Suchbegriff ein. Ohne Suchbegriff gibt es nur englische Nachrichten nach Kategorie oder aus den USA.",
+        HermesApiProblemTypeConstants.UNSUPPORTED_NEWS_FILTER =>
+            "Diese Sprache oder dieses Land wird leider nicht unterstützt. Wähle bitte etwas anderes aus.",
         _ => null
     };
 

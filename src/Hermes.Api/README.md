@@ -68,7 +68,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
 | Starting a live search after the daily limit has been reached (see `Retry-After`) | **429** | `https://hermes.dev/problems/news-preview-limit-reached` |
-| Starting a live search without a keyword, category, or country | **400** | `https://hermes.dev/problems/news-search-filter-required` |
+| Live search or active subscription that needs a keyword (see [supported searches](#supported-searches)) | **400** | `https://hermes.dev/problems/news-keyword-required` |
+| Live search or active subscription with unsupported languages or countries | **400** | `https://hermes.dev/problems/unsupported-news-filter` |
 | Starting a live search while the news API does not work or its key is missing | **503** | `https://hermes.dev/problems/news-search-unavailable` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
@@ -271,9 +272,26 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 The response contains **`items`** and **`hasNextPage`**, plus **`totalCount`** and **`totalPages`** (with `page`) or **`nextAfterId`** (with `afterId`).
 
-**Live search:** `POST /api/v1/news/preview` accepts the filters `keywords` (max. 200 characters), `categories`, `languages`, and `countries`. At least one keyword, category, or country is required. The news API rejects searches without one, even if they have a language, so the API returns **400** without using a request. The result can be an empty list. If the news API does not work or `NewsApi:Key` is missing, the API returns **503** and logs the reason. It waits up to 20 seconds for the news API (`HttpResilience:TotalRequestTimeoutSeconds`, at most 25).
+**Live search:** `POST /api/v1/news/preview` accepts the filters `keywords` (max. 200 characters, separated by commas or semicolons), `categories`, `languages`, and `countries`. Not all combinations are possible, see [supported searches](#supported-searches). The result can be an empty list. If the news API does not work or `NewsApi:Key` is missing, the API returns **503** and logs the reason. It waits up to 20 seconds for the news API (`HttpResilience:TotalRequestTimeoutSeconds`, at most 25).
 
-In [demo mode](../../README.md#demo-mode-no-api-key-needed), the articles are made up. They have `isDemo: true` and no link or image, and **clients must mark them**. Demo mode needs no key and has no daily limits.
+#### Supported searches
+
+NewsAPI.org has two endpoints that support different filters. Hermes chooses the one that fits. If neither does, it returns **400** without using a request:
+
+| Filters | Result |
+|---|---|
+| A category, the US, or both, optionally with keywords; no language or English | English headlines (`/v2/top-headlines`). If the US is selected, other countries are ignored. |
+| Keywords with any other combination of filters | All articles (`/v2/everything`) in the selected language. If no language is selected, the main language of the country is used. Categories are ignored. |
+| No keyword and not covered by the first row | **400** `news-keyword-required` |
+| Only languages or countries that NewsAPI does not support, e.g. Polish, Japan, or Belgium (no clear main language) | **400** `unsupported-news-filter` |
+
+- **Keywords:** Newsletters and live searches use the same query. An article only needs to match one keyword. A keyword can have several words, e.g. `Deutsche Bahn`. NewsAPI allows 500 characters in total. Hermes counts them after URL encoding and leaves out keywords that would exceed the limit.
+- **Languages:** Arabic, Chinese, Dutch, English, French, German, Hebrew, Italian, Norwegian, Portuguese, Russian, Spanish, Swedish, and Urdu.
+- **Categories:** Business, entertainment, health, science, sports, and technology. All others use NewsAPI's category "general".
+- **Several values:** NewsAPI only accepts one value per filter, so Hermes uses the first supported one.
+- **Subscriptions:** The same rules apply when an active subscription is saved, because its owner would otherwise never get a newsletter. Paused subscriptions can always be saved.
+
+In [demo mode](../../README.md#demo-mode-no-api-key-needed), every search with at least one filter is possible. The articles are made up. They have `isDemo: true` and no link or image, and **clients must mark them**. Demo mode needs no key and has no daily limits.
 
 Otherwise, every new search uses a request to the news API, even if it finds nothing or fails. The API and the worker count these requests together in the `news_api_usage` table. The default limits per day (UTC) are:
 
@@ -364,7 +382,8 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
 | **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `newsId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |
 |                       | `NewsPreviewLimitIntegrationTests`: limits for live searches, including parallel requests, requests reserved for newsletters, repeated searches, and the next day |
-|                       | `NewsPreviewResultIntegrationTests`: live searches when the news API fails, does not answer, or finds nothing, missing filters, and demo mode |
+|                       | `NewsPreviewResultIntegrationTests`: live searches when the news API fails, does not answer, or finds nothing, and demo mode |
+|                       | `NewsFilterIntegrationTests`: supported and unsupported filters for live searches, subscriptions, and newsletters |
 | **Notification logs** | `NotificationLogsIntegrationTests`: `POST …/notification-logs` happy path, extraneous body `userId` ignored, cross-user **403**, **401**/ malformed bearer                                                                                                              |
 
 

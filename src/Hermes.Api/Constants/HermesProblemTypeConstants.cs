@@ -36,7 +36,12 @@ public static class HermesProblemTypeConstants
     public const string NEWS_SEARCH_UNAVAILABLE = "https://hermes.dev/problems/news-search-unavailable";
 
     /// <summary>
-    /// Type URI for a live news search without a keyword, category, or country.
+    /// Type URI for a live news search or an active subscription that needs a keyword.
     /// </summary>
-    public const string NEWS_SEARCH_FILTER_REQUIRED = "https://hermes.dev/problems/news-search-filter-required";
+    public const string NEWS_KEYWORD_REQUIRED = "https://hermes.dev/problems/news-keyword-required";
+
+    /// <summary>
+    /// Type URI for a live news search or an active subscription with languages or countries that are not supported.
+    /// </summary>
+    public const string UNSUPPORTED_NEWS_FILTER = "https://hermes.dev/problems/unsupported-news-filter";
 }

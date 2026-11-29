@@ -54,7 +54,7 @@ flowchart TD
 ### Key Architectural Decisions
 - **Hexagonal Architecture (Ports & Adapters):** Domain entities (`Hermes.Domain`) and business use cases (`Hermes.Application`) are strictly isolated from third-party libraries and storage mechanisms. Infrastructure implementations (`Hermes.Infrastructure`) implement inbound and outbound ports as pluggable adapters.
 - **Hangfire Scheduler with MySQL Storage:** Background email dispatches are scheduled and processed through Hangfire, backed by MySQL for persistence and automatic retries.
-- **Dynamic News Provider Integration:** The news client dynamically routes requests between `/v2/top-headlines` (for category and country queries) and `/v2/everything` (for full-text keywords and languages), passing full article deep links to the digest pipeline.
+- **Dynamic News Provider Integration:** The news client chooses the NewsAPI endpoint that supports the filters: `/v2/top-headlines` for English news by category or from the US, and `/v2/everything` for keywords in 14 languages. Live searches and newsletters use the same query, so a newsletter contains what the live search shows (see [supported searches](src/Hermes.Api/README.md#supported-searches)).
 - **Decoupled Blazor WebAssembly Client:** The frontend runs client-side in the browser, using a dedicated MVVM pattern and communicating exclusively with the REST API.
 - **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry support.
 
@@ -154,6 +154,7 @@ reference each other.
 
 ### 3. Interactive Live Feed Explorer (`/feed`)
 - Real-time search across global news sources with multi-select filters for categories, languages, and countries, optimized with high-contrast cards in both **Light and Dark Mode**.
+- With a keyword, you can search in 14 languages, e.g. German, or in other countries by their main language. Without a keyword, NewsAPI only finds English news by category or from the US ([details](src/Hermes.Api/README.md#supported-searches)).
 - Direct **"Save as Newsletter Subscription"** modal enabling users to convert any live search query into a scheduled email digest with custom weekday and time settings.
 
 ---
@@ -384,10 +385,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,160 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 774 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 183 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 195 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,187 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 797 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 184 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 198 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 ---

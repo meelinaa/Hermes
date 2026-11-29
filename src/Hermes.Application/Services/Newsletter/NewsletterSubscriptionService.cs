@@ -2,11 +2,13 @@ using FluentResults;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.DTOs.User;
 using Hermes.Application.Errors;
+using Hermes.Application.Mapping;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
+using Hermes.Application.Ports.Outbound.External;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Messaging;
 
@@ -21,6 +23,7 @@ public sealed class NewsletterSubscriptionService(
     INewsletterSubscriptionRepository db,
     IUserStore users,
     INewsletterSchedulerJobService schedulerJobs,
+    INewsArticleProvider newsArticleProvider,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterSubscriptionService
 {
@@ -83,7 +86,11 @@ public sealed class NewsletterSubscriptionService(
         if (owner is null)
             return Result.Fail(new UserNotFoundError(news.UserId.Value));
 
-        return owner.IsEmailVerified ? Result.Ok() : Result.Fail(new EmailNotVerifiedError());
+        if (!owner.IsEmailVerified)
+            return Result.Fail(new EmailNotVerifiedError());
+
+        NewsQuerySupport support = newsArticleProvider.GetSupport(NewsArticleQueryMapper.FromSubscription(news));
+        return support.ToError() is { } error ? Result.Fail(error) : Result.Ok();
     }
 
     private async ValueTask AdvanceDigestSlotAfterMutationAsync(NewsletterSubscription news, CancellationToken cancellationToken)

@@ -21,6 +21,9 @@ public static class HermesApiProblemTypeConstants
     /// <summary>A live search failed because the news API did not work or its key is missing.</summary>
     public const string NEWS_SEARCH_UNAVAILABLE = "https://hermes.dev/problems/news-search-unavailable";
 
-    /// <summary>A live search needs at least one keyword, category, or country.</summary>
-    public const string NEWS_SEARCH_FILTER_REQUIRED = "https://hermes.dev/problems/news-search-filter-required";
+    /// <summary>A live search or an active subscription needs a keyword.</summary>
+    public const string NEWS_KEYWORD_REQUIRED = "https://hermes.dev/problems/news-keyword-required";
+
+    /// <summary>The languages or countries of a live search or an active subscription are not supported.</summary>
+    public const string UNSUPPORTED_NEWS_FILTER = "https://hermes.dev/problems/unsupported-news-filter";
 }

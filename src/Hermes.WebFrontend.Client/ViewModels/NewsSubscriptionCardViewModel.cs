@@ -224,7 +224,7 @@ public sealed class NewsSubscriptionCardViewModel(
             return (false, null);
         }
 
-        List<string> keywords = KeywordsRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        List<string> keywords = KeywordsRaw.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(s => s.Length > 0).ToList();
 
         List<Weekdays> weekdays = DayActive.Where(kv => kv.Value).Select(kv => kv.Key).OrderBy(d => (int)d).ToList();

@@ -1,3 +1,5 @@
+using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Ports.Outbound.External;
 using FluentResults;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.DTOs.User;
@@ -19,12 +21,21 @@ public sealed class NewsletterSubscriptionServiceTests
 {
     private static readonly IOptions<NewsletterOptions> _defaultNewsletterOpts = Options.Create(new NewsletterOptions());
 
-    /// <summary>Creates the service; the subscription owner is verified unless a test passes its own user store.</summary>
+    /// <summary>
+    /// Creates the service. By default, the subscription owner is verified and the news API supports all filters.
+    /// </summary>
     private static NewsletterSubscriptionService CreateSut(
         INewsletterSubscriptionRepository db,
         INewsletterSchedulerJobService scheduler,
-        IUserStore? users = null) =>
-        new(db, users ?? CreateUserStore(isEmailVerified: true), scheduler, _defaultNewsletterOpts, TimeProvider.System);
+        IUserStore? users = null,
+        NewsQuerySupport support = NewsQuerySupport.Supported) =>
+        new(
+            db,
+            users ?? CreateUserStore(isEmailVerified: true),
+            scheduler,
+            Mock.Of<INewsArticleProvider>(provider => provider.GetSupport(It.IsAny<NewsArticleQueryDto>()) == support),
+            _defaultNewsletterOpts,
+            TimeProvider.System);
 
     private static IUserStore CreateUserStore(bool isEmailVerified)
     {
@@ -42,6 +53,30 @@ public sealed class NewsletterSubscriptionServiceTests
         if (!isEnabled)
             news.Disable();
         return news;
+    }
+
+    /// <summary>
+    /// Tests that an active subscription is not stored if the news API cannot answer its filters, because its owner would
+    /// never get a newsletter (M13). A paused one is stored, so an older one can still be turned off.
+    /// </summary>
+    [Theory]
+    [InlineData(NewsQuerySupport.KeywordRequired, typeof(NewsKeywordRequiredError))]
+    [InlineData(NewsQuerySupport.UnsupportedFilter, typeof(UnsupportedNewsFilterError))]
+    public async Task Save_Should_OnlyStorePausedSubscription_When_FiltersAreNotSupported(NewsQuerySupport support, Type expectedError)
+    {
+        // Arrange
+        Mock<INewsletterSubscriptionRepository> db = new();
+        NewsletterSubscriptionService sut = CreateSut(db.Object, Mock.Of<INewsletterSchedulerJobService>(), support: support);
+
+        // Act & Assert 1: active
+        Assert.IsType(expectedError, Assert.Single((await sut.SetNewsAsync(CreateNews())).Errors));
+        Assert.IsType(expectedError, Assert.Single((await sut.UpdateNewsAsync(CreateNews(id: 5))).Errors));
+        db.VerifyNoOtherCalls();
+
+        // Act & Assert 2: paused
+        NewsletterSubscription paused = CreateNews(isEnabled: false, id: 5);
+        Assert.True((await sut.UpdateNewsAsync(paused)).IsSuccess);
+        db.Verify(store => store.UpdateNewsAsync(paused, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -9,7 +9,6 @@ using Hermes.Application.Errors;
 using Hermes.Application.Logging;
 using Hermes.Application.Options.External;
 using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
@@ -37,13 +36,17 @@ public sealed class ArticleFetchingService(
     public async Task<IReadOnlyList<NewsArticle>> FetchArticlesForSubscriptionAsync(NewsletterSubscription subscription, CancellationToken cancellationToken = default)
     {
         NewsApiOptions options = newsApiOptions.Value;
-        string apiKey = options.Key?.Trim() ?? string.Empty;
-        if (apiKey.Length == 0 && !options.DemoMode)
+        if (!options.DemoMode && string.IsNullOrWhiteSpace(options.Key))
             throw new InvalidOperationException("Configure NewsApi:Key or turn on NewsApi:DemoMode.");
 
-        NewsArticleQueryDto? query = BuildArticleQuery(apiKey, subscription);
-        if (query is null)
-            return Array.Empty<NewsArticle>();
+        // Active subscriptions are checked when they are saved, but older ones were not.
+        NewsArticleQueryDto query = NewsArticleQueryMapper.FromSubscription(subscription);
+        NewsQuerySupport support = newsArticleProvider.GetSupport(query);
+        if (support != NewsQuerySupport.Supported)
+        {
+            logger.LogNewsletterQueryNotSupported(subscription.Id.Value, support);
+            return [];
+        }
 
         if (!options.DemoMode
             && !await usage.TryReserveRequestAsync(TodayUtc(), [NewsApiUsageLimit.Total(options.MaxDailyRequests)], cancellationToken).ConfigureAwait(false))
@@ -58,19 +61,15 @@ public sealed class ArticleFetchingService(
         NewsPreviewRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        NewsArticleQueryDto query = NewsArticleQueryMapper.FromRequest(request);
+        if (newsArticleProvider.GetSupport(query).ToError() is { } error)
+            return Result.Fail(error);
 
         NewsApiOptions options = newsApiOptions.Value;
-        NewsArticleQueryDto query = BuildPreviewQuery(options.Key?.Trim() ?? string.Empty, request);
-
-        // The news API rejects searches that have none of these. Languages alone are not enough.
-        if (query is { KeywordsQuery: null, Categories: null, Countries: null })
-            return Result.Fail(new NewsSearchFilterRequiredError());
-
         if (options.DemoMode)
             return Result.Ok(await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false));
 
-        if (query.ApiKey.Length == 0)
+        if (string.IsNullOrWhiteSpace(options.Key))
         {
             logger.LogNewsApiKeyMissing();
             return Result.Fail(new NewsSearchUnavailableError());
@@ -127,76 +126,13 @@ public sealed class ArticleFetchingService(
     }
 
     /// <summary>
-    /// Creates a key from all filters. Their order matters, because the news API only uses the first country and category.
-    /// The keywords come last, because they are the only part that can contain the separators.
+    /// Creates a key from all filters. Their order matters, because the news API only uses the first supported value of each.
+    /// Keywords come last, because no other filter can contain a separator. They cannot contain a comma themselves.
     /// </summary>
     private static string CreateCacheKey(NewsArticleQueryDto query) =>
         string.Join('|',
-            string.Join(',', query.Countries ?? []),
-            string.Join(',', query.Languages ?? []),
-            string.Join(',', query.Categories ?? []),
-            query.KeywordsQuery);
-
-    private static NewsArticleQueryDto BuildPreviewQuery(string apiKey, NewsPreviewRequestDto request)
-    {
-        List<string>? countries = request.Countries is { Count: > 0 }
-            ? request.Countries.Select(CountryIsoCodeMapper.ToIso3166Alpha2).ToList()
-            : null;
-        List<string>? languages = request.Languages is { Count: > 0 }
-            ? request.Languages.Select(LanguageIsoCodeMapper.ToIso639Code).ToList()
-            : null;
-        List<string>? categories = request.Categories is { Count: > 0 }
-            ? request.Categories.Select(NewsCategoryMapper.ToApiString).ToList()
-            : null;
-
-        string? keywordsQuery = null;
-        if (!string.IsNullOrWhiteSpace(request.Keywords))
-        {
-            string[] terms = request.Keywords.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (terms.Length > 0)
-                keywordsQuery = string.Join(" OR ", terms);
-        }
-
-        return new NewsArticleQueryDto
-        {
-            ApiKey = apiKey,
-            Countries = countries,
-            Languages = languages,
-            Categories = categories,
-            KeywordsQuery = keywordsQuery
-        };
-    }
-
-    private static NewsArticleQueryDto? BuildArticleQuery(string apiKey, NewsletterSubscription subscription)
-    {
-        List<string>? countries = subscription.Countries is { Count: > 0 }
-            ? subscription.Countries.Select(CountryIsoCodeMapper.ToIso3166Alpha2).ToList()
-            : null;
-        List<string>? languages = subscription.Languages is { Count: > 0 }
-            ? subscription.Languages.Select(LanguageIsoCodeMapper.ToIso639Code).ToList()
-            : null;
-        List<string>? categories = subscription.Category is { Count: > 0 }
-            ? subscription.Category.Select(NewsCategoryMapper.ToApiString).ToList()
-            : null;
-
-        string? keywordsQuery = null;
-        if (subscription.Keywords is { Count: > 0 })
-        {
-            List<string> terms = subscription.Keywords.Where(keyword => !string.IsNullOrWhiteSpace(keyword)).Select(keyword => keyword.Trim()).ToList();
-            if (terms.Count > 0)
-                keywordsQuery = string.Join(" OR ", terms);
-        }
-
-        if (countries is null && languages is null && categories is null && string.IsNullOrWhiteSpace(keywordsQuery))
-            return null;
-
-        return new NewsArticleQueryDto
-        {
-            ApiKey = apiKey,
-            Countries = countries,
-            Languages = languages,
-            Categories = categories,
-            KeywordsQuery = keywordsQuery
-        };
-    }
+            string.Join(',', query.Countries),
+            string.Join(',', query.Languages),
+            string.Join(',', query.Categories),
+            string.Join(',', query.Keywords));
 }

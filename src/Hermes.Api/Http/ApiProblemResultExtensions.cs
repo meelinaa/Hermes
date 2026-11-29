@@ -38,7 +38,8 @@ public static class ApiProblemResultExtensions
             VerificationMailLimitReachedError mailLimit => controller.VerificationMailLimitReachedProblem(mailLimit.Message, mailLimit.RetryAfter),
             NewsPreviewLimitReachedError previewLimit => controller.NewsPreviewLimitReachedProblem(previewLimit.Message, previewLimit.RetryAfter),
             NewsSearchUnavailableError unavailable => controller.NewsSearchUnavailableProblem(unavailable.Message),
-            NewsSearchFilterRequiredError filterRequired => controller.NewsSearchFilterRequiredProblem(filterRequired.Message),
+            NewsKeywordRequiredError keywordRequired => controller.NewsKeywordRequiredProblem(keywordRequired.Message),
+            UnsupportedNewsFilterError unsupported => controller.UnsupportedNewsFilterProblem(unsupported.Message),
             _ => controller.BadRequestProblem(error.Message)
         };
     }
@@ -173,18 +174,32 @@ public static class ApiProblemResultExtensions
             type: HermesProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE);
 
     /// <summary>
-    /// Generates an HTTP 400 Bad Request ProblemDetails response for a live news search without a keyword, category, or
-    /// country.
+    /// Generates an HTTP 400 Bad Request ProblemDetails response for a live news search or an active subscription that needs
+    /// a keyword.
     /// </summary>
     /// <param name="controller">The controller instance.</param>
-    /// <param name="detail">Description of the missing filters.</param>
+    /// <param name="detail">Description of what is possible without a keyword.</param>
     /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
-    public static ActionResult NewsSearchFilterRequiredProblem(this ControllerBase controller, string detail) =>
+    public static ActionResult NewsKeywordRequiredProblem(this ControllerBase controller, string detail) =>
         controller.Problem(
             detail: detail,
             statusCode: StatusCodes.Status400BadRequest,
-            title: "Live search filter required",
-            type: HermesProblemTypeConstants.NEWS_SEARCH_FILTER_REQUIRED);
+            title: "Keyword required",
+            type: HermesProblemTypeConstants.NEWS_KEYWORD_REQUIRED);
+
+    /// <summary>
+    /// Generates an HTTP 400 Bad Request ProblemDetails response for a live news search or an active subscription with
+    /// languages or countries that are not supported.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Description of the problem.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult UnsupportedNewsFilterProblem(this ControllerBase controller, string detail) =>
+        controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "Unsupported filter",
+            type: HermesProblemTypeConstants.UNSUPPORTED_NEWS_FILTER);
 
     private static ActionResult TooManyRequestsProblem(
         this ControllerBase controller, string detail, TimeSpan retryAfter, string title, string type)

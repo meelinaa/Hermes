@@ -1,171 +1,169 @@
+using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Mapping;
+using Hermes.Application.Ports.Outbound.External;
+using Hermes.Domain.Enums;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 using Xunit;
 
 namespace Hermes.UnitTests.Infrastructure.External.NewsApi;
 
 /// <summary>
-/// Contains comprehensive unit tests for <see cref="NewsApiUrlBuilder"/>,
-/// verifying dynamic endpoint selection (/v2/top-headlines vs /v2/everything),
-/// category normalization, query parameter escaping, and boundary conditions.
+/// Contains unit tests for <see cref="NewsApiUrlBuilder"/>: which endpoint and filters it uses, and which queries NewsAPI
+/// cannot answer (M13).
 /// </summary>
 public sealed class NewsApiUrlBuilderTests
 {
-    /// <summary>
-    /// Tests that <see cref="NewsApiUrlBuilder.Build"/> throws <see cref="ArgumentNullException"/>
-    /// when the parts DTO is null.
-    /// </summary>
-    [Fact]
-    public void Build_Should_ThrowArgumentNullException_WhenPartsNull()
+    private const string HEADLINES = "https://newsapi.org/v2/top-headlines";
+    private const string EVERYTHING = "https://newsapi.org/v2/everything";
+
+    /// <summary>Creates a query from comma-separated values.</summary>
+    private static NewsArticleQueryDto CreateQuery(string keywords = "", string categories = "", string languages = "", string countries = "") => new()
     {
-        // Act & Assert
-        Assert.Throws<ArgumentNullException>(() => NewsApiUrlBuilder.Build(null!));
-    }
+        Keywords = Split(keywords),
+        Categories = Split(categories),
+        Languages = Split(languages),
+        Countries = Split(countries)
+    };
+
+    private static string[] Split(string values) => values.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>
-    /// Tests that <see cref="NewsApiUrlBuilder.Build"/> throws <see cref="ArgumentException"/>
-    /// when the API key is missing, empty, or composed exclusively of whitespace.
-    /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Build_Should_ThrowArgumentException_WhenApiKeyMissingOrWhitespace(string? invalidApiKey)
-    {
-        // Arrange
-        ApiUrlPartsDto parts = new() { ApiKey = invalidApiKey! };
-
-        // Act & Assert
-        Assert.Throws<ArgumentException>(() => NewsApiUrlBuilder.Build(parts));
-    }
-
-    /// <summary>
-    /// Tests that requests containing country or category parameters route to the /v2/top-headlines endpoint
-    /// and correctly escape query parameters.
-    /// </summary>
-    [Fact]
-    public void Build_Should_RouteToTopHeadlines_WhenCountryAndCategorySpecified()
-    {
-        // Arrange
-        ApiUrlPartsDto parts = new()
-        {
-            ApiKey = "secret-api-key",
-            Countries = ["DE", "US"],
-            Categories = ["technology"],
-            Q = "AI & Machine Learning"
-        };
-
-        // Act
-        string url = NewsApiUrlBuilder.Build(parts);
-
-        // Assert
-        Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
-        Assert.Contains("apiKey=secret-api-key", url, StringComparison.Ordinal);
-        Assert.Contains("country=de", url, StringComparison.Ordinal);
-        Assert.Contains("category=technology", url, StringComparison.Ordinal);
-        Assert.Contains("q=AI%20%26%20Machine%20Learning", url, StringComparison.Ordinal);
-        Assert.Contains("pageSize=30", url, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// Tests that requests with only free-text keywords and languages route to the /v2/everything endpoint.
-    /// </summary>
-    [Fact]
-    public void Build_Should_RouteToEverything_WhenOnlyKeywordsAndLanguageSpecified()
-    {
-        // Arrange
-        ApiUrlPartsDto parts = new()
-        {
-            ApiKey = "secret-key",
-            Languages = ["EN", "DE"],
-            Q = "quantum computing"
-        };
-
-        // Act
-        string url = NewsApiUrlBuilder.Build(parts);
-
-        // Assert
-        Assert.StartsWith("https://newsapi.org/v2/everything?", url, StringComparison.Ordinal);
-        Assert.Contains("apiKey=secret-key", url, StringComparison.Ordinal);
-        Assert.Contains("language=en", url, StringComparison.Ordinal);
-        Assert.Contains("q=quantum%20computing", url, StringComparison.Ordinal);
-        Assert.Contains("sortBy=publishedAt&pageSize=30", url, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// Tests all category mappings supported by <see cref="NewsApiUrlBuilder"/>,
-    /// ensuring standard, generic alias, and custom fallback categories are handled.
+    /// Tests that headlines are only used for English: by category, for the US, or both. The other endpoint cannot filter by
+    /// them.
     /// </summary>
     [Theory]
-    [InlineData("business", "business")]
-    [InlineData("entertainment", "entertainment")]
-    [InlineData("health", "health")]
-    [InlineData("science", "science")]
-    [InlineData("sports", "sports")]
-    [InlineData("technology", "technology")]
-    [InlineData("breaking", "general")]
-    [InlineData("world", "general")]
-    [InlineData("top", "general")]
-    [InlineData("politics", "general")]
-    [InlineData("environment", "general")]
-    [InlineData("food", "general")]
-    [InlineData("tourism", "general")]
-    [InlineData("custom-topic", "custom-topic")]
-    public void Build_Should_NormalizeCategories_ToNewsApiCategories(string inputCategory, string expectedCategory)
+    [InlineData("", "technology", "", "", "category=technology")]
+    [InlineData("", "", "", "us", "country=us")]
+    [InlineData("ai", "technology", "en", "us", "country=us&category=technology&q=ai")]
+    [InlineData("ai", "science,sports", "", "", "category=science&q=ai")]
+    [InlineData("ai", "", "", "de,us", "country=us&q=ai")]
+    public void Build_Should_UseHeadlines_When_FiltersAreSupportedInEnglish(
+        string keywords, string categories, string languages, string countries, string expectedFilters)
     {
-        // Arrange
-        ApiUrlPartsDto parts = new()
-        {
-            ApiKey = "test-key",
-            Categories = [inputCategory]
-        };
+        (NewsQuerySupport support, string? url) = NewsApiUrlBuilder.Build(CreateQuery(keywords, categories, languages, countries));
 
-        // Act
-        string url = NewsApiUrlBuilder.Build(parts);
-
-        // Assert
-        Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
-        Assert.Contains($"category={expectedCategory}", url, StringComparison.Ordinal);
+        Assert.Equal(NewsQuerySupport.Supported, support);
+        Assert.Equal($"{HEADLINES}?{expectedFilters}&pageSize=30", url);
     }
 
     /// <summary>
-    /// Tests that when no filters are specified, the builder defaults to the /v2/top-headlines endpoint.
+    /// Tests that all other searches use the endpoint that can filter by language. Countries use their main language, but
+    /// selected languages take precedence. Unsupported values are skipped if another one is supported.
     /// </summary>
-    [Fact]
-    public void Build_Should_RouteToTopHeadlines_WhenNoFiltersProvided()
+    [Theory]
+    [InlineData("", "", "", "")]
+    [InlineData("", "de", "", "&language=de")]
+    [InlineData("", "", "de", "&language=de")]
+    [InlineData("technology", "", "at", "&language=de")]
+    [InlineData("technology", "de", "us", "&language=de")]
+    [InlineData("", "fr", "de", "&language=fr")]
+    [InlineData("", "en", "gb", "&language=en")]
+    [InlineData("", "", "gb", "&language=en")]
+    [InlineData("", "pl,es", "", "&language=es")]
+    [InlineData("", "", "jp,it", "&language=it")]
+    [InlineData("", "ur", "", "&language=ud")]
+    public void Build_Should_FilterByLanguage_When_HeadlinesCannotBeUsed(
+        string categories, string languages, string countries, string expectedLanguage)
     {
-        // Arrange
-        ApiUrlPartsDto parts = new()
-        {
-            ApiKey = "fallback-key"
-        };
+        (NewsQuerySupport support, string? url) = NewsApiUrlBuilder.Build(CreateQuery("klima", categories, languages, countries));
 
-        // Act
-        string url = NewsApiUrlBuilder.Build(parts);
-
-        // Assert
-        Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
-        Assert.Contains("apiKey=fallback-key", url, StringComparison.Ordinal);
-        Assert.Contains("pageSize=30", url, StringComparison.Ordinal);
+        Assert.Equal(NewsQuerySupport.Supported, support);
+        Assert.Equal($"{EVERYTHING}?q=klima{expectedLanguage}&sortBy=publishedAt&pageSize=30", url);
     }
 
     /// <summary>
-    /// Tests that categories with null elements fall back safely without error.
+    /// Tests the queries that NewsAPI cannot answer, or that would never find anything.
+    /// </summary>
+    [Theory]
+    [InlineData("", "", "", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("\"", "", "", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "de", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "en", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "", "de", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "technology", "de", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "technology", "", "gb", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "technology", "de", "us", NewsQuerySupport.KeywordRequired)]
+    [InlineData("klima", "", "pl", "", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("klima", "technology", "pl", "us", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("klima", "", "", "jp", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("klima", "", "", "be", NewsQuerySupport.UnsupportedFilter)]
+    public void Build_Should_ReturnReason_When_NewsApiCannotAnswer(
+        string keywords, string categories, string languages, string countries, NewsQuerySupport expected)
+    {
+        Assert.Equal((expected, null), NewsApiUrlBuilder.Build(CreateQuery(keywords, categories, languages, countries)));
+    }
+
+    /// <summary>
+    /// Tests that quotes keep words together and turn special characters and NewsAPI's operators into normal text. Quotes
+    /// inside a keyword are removed, because they would end the quoted text.
+    /// </summary>
+    [Theory]
+    [InlineData("klima", "klima")]
+    [InlineData("klima,Öl", "klima OR Öl")]
+    [InlineData("künstliche Intelligenz,KI", "\"künstliche Intelligenz\" OR KI")]
+    [InlineData("C#,NOT,not", "\"C#\" OR \"NOT\" OR not")]
+    [InlineData("-bitcoin,(a)", "\"-bitcoin\" OR \"(a)\"")]
+    [InlineData("say \"hi\",\",  ", "\"say hi\"")]
+    public void Build_Should_CombineKeywords(string keywords, string expected)
+    {
+        string? url = NewsApiUrlBuilder.Build(CreateQuery(keywords)).Url;
+
+        Assert.Equal($"{EVERYTHING}?q={Uri.EscapeDataString(expected)}&sortBy=publishedAt&pageSize=30", url);
+    }
+
+    /// <summary>
+    /// Tests that keywords never exceed NewsAPI's limit of 500 characters, even after they have been escaped ("ü" becomes
+    /// "%C3%BC"). A subscription can have 20 keywords with 100 characters each. Shorter keywords after one that is too long
+    /// are still used.
     /// </summary>
     [Fact]
-    public void Build_Should_HandleNullCategoryElement()
+    public void Build_Should_LeaveOutKeywords_When_TheyExceedTheLimit()
     {
-        // Arrange
-        ApiUrlPartsDto parts = new()
-        {
-            ApiKey = "key",
-            Categories = [null!]
-        };
+        string[] letters = [.. Enumerable.Range(0, 20).Select(i => new string((char)('a' + i), 100))];
+        string[] keywords = [.. letters.Take(3), new string('ü', 30), .. letters.Skip(3), "ö", "x"];
 
-        // Act
-        string url = NewsApiUrlBuilder.Build(parts);
+        string? url = NewsApiUrlBuilder.Build(new NewsArticleQueryDto { Keywords = keywords }).Url;
 
-        // Assert
-        Assert.StartsWith("https://newsapi.org/v2/top-headlines?", url, StringComparison.Ordinal);
+        string escaped = url!.Split("?q=")[1].Split('&')[0];
+        Assert.Equal(
+            string.Join(" OR ", [.. letters.Take(4), "ö", "x"]),
+            Uri.UnescapeDataString(escaped));
+        Assert.InRange(escaped.Length, 400, 500);
+    }
+
+    /// <summary>
+    /// Tests that each Hermes category becomes one of NewsAPI's seven categories. NewsAPI does not know the others.
+    /// </summary>
+    [Fact]
+    public void Build_Should_OnlyUseNewsApiCategories()
+    {
+        string[] newsApiCategories = ["business", "entertainment", "general", "health", "science", "sports", "technology"];
+
+        string[] used =
+        [
+            .. Enum.GetValues<NewsCategory>()
+                .Select(category => NewsApiUrlBuilder.Build(CreateQuery(categories: NewsCategoryMapper.ToApiString(category))).Url)
+                .Select(url => url!.Split("category=")[1].Split('&')[0])
+        ];
+
+        Assert.Equal(newsApiCategories, used.Distinct().Order());
+        Assert.Equal("general", used[(int)NewsCategory.Crime]);
+        Assert.Equal("sports", used[(int)NewsCategory.Sports]);
+    }
+
+    /// <summary>
+    /// Tests that the codes for languages and countries match the Hermes enums. A typo would make a language or country
+    /// unsupported without anyone noticing.
+    /// </summary>
+    [Fact]
+    public void Build_Should_SupportExpectedNumberOfLanguagesAndCountries()
+    {
+        int languages = Enum.GetValues<Language>().Count(language =>
+            NewsApiUrlBuilder.Build(CreateQuery("klima", languages: LanguageIsoCodeMapper.ToIso639Code(language))).Support == NewsQuerySupport.Supported);
+        int countries = Enum.GetValues<Country>().Count(country =>
+            NewsApiUrlBuilder.Build(CreateQuery("klima", countries: CountryIsoCodeMapper.ToIso3166Alpha2(country))).Support == NewsQuerySupport.Supported);
+
+        Assert.Equal(14, languages);
+        Assert.Equal(40, countries);
     }
 }

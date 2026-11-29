@@ -1,57 +1,27 @@
 namespace Hermes.Application.DTOs.NewsArticle;
 
 /// <summary>
-/// Query payload containing search filters used when querying the news API.
+/// The filters of a live search or a newsletter. They do not depend on the news provider, and each of them can be empty.
 /// </summary>
 public sealed class NewsArticleQueryDto
 {
     /// <summary>
-    /// Gets or sets the API key for the news API.
+    /// Gets the search terms. A term can have several words. An article only has to match one of the terms.
     /// </summary>
-    public required string ApiKey { get; init; }
+    public IReadOnlyList<string> Keywords { get; init; } = [];
 
     /// <summary>
-    /// Gets or sets the list of country codes (ISO 3166-1 alpha-2).
+    /// Gets the categories in lowercase, e.g. "technology".
     /// </summary>
-    public IEnumerable<string>? Countries { get; init; }
+    public IReadOnlyList<string> Categories { get; init; } = [];
 
     /// <summary>
-    /// Gets or sets the list of language codes.
+    /// Gets the language codes (ISO 639-1, lowercase).
     /// </summary>
-    public IEnumerable<string>? Languages { get; init; }
+    public IReadOnlyList<string> Languages { get; init; } = [];
 
     /// <summary>
-    /// Gets or sets the list of news categories.
+    /// Gets the country codes (ISO 3166-1 alpha-2, lowercase).
     /// </summary>
-    public IEnumerable<string>? Categories { get; init; }
-
-    /// <summary>
-    /// Gets or sets the OR-combined search query string.
-    /// </summary>
-    public string? KeywordsQuery { get; init; }
-
-    /// <summary>
-    /// Gets or sets the target timezone.
-    /// </summary>
-    public string? Timezone { get; init; } = "europe/berlin";
-
-    /// <summary>
-    /// Gets or sets whether an image is required for the articles.
-    /// </summary>
-    public int? Image { get; init; } = 1;
-
-    /// <summary>
-    /// Gets or sets whether to remove duplicate articles.
-    /// </summary>
-    public int? RemoveDuplicate { get; init; } = 1;
-
-    /// <summary>
-    /// Gets or sets the sort order.
-    /// </summary>
-    public string? Sort { get; init; } = "pubdateasc";
-
-    /// <summary>
-    /// Gets or sets fields to exclude from response payloads.
-    /// </summary>
-    public string? ExcludeField { get; init; } = "video_url,content,keywords,source_id,sentiment,sentiment_stats";
+    public IReadOnlyList<string> Countries { get; init; } = [];
 }

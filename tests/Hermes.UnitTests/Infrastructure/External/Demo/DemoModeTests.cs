@@ -20,13 +20,33 @@ namespace Hermes.UnitTests.Infrastructure.External.Demo;
 /// </summary>
 public sealed class DemoModeTests
 {
-    private static Task<IReadOnlyList<NewsArticle>> SearchAsync(string? keywordsQuery = null, params string[] categories) =>
+    /// <summary>Searches for comma-separated keywords and categories.</summary>
+    private static Task<IReadOnlyList<NewsArticle>> SearchAsync(string keywords = "", string categories = "") =>
         new DemoNewsArticleProvider().GetLatestAsync(new NewsArticleQueryDto
         {
-            ApiKey = string.Empty,
-            KeywordsQuery = keywordsQuery,
-            Categories = categories
+            Keywords = keywords.Split(',', StringSplitOptions.RemoveEmptyEntries),
+            Categories = categories.Split(',', StringSplitOptions.RemoveEmptyEntries)
         });
+
+    /// <summary>
+    /// Tests that demo mode supports every filter, e.g. a language without a keyword. Like the real search, it needs at
+    /// least one.
+    /// </summary>
+    [Fact]
+    public void GetSupport_Should_AcceptAnyFilter()
+    {
+        DemoNewsArticleProvider sut = new();
+        NewsArticleQueryDto[] supported =
+        [
+            new() { Keywords = ["energie"] },
+            new() { Categories = ["food"] },
+            new() { Languages = ["pl"] },
+            new() { Countries = ["jp"] }
+        ];
+
+        Assert.All(supported, query => Assert.Equal(NewsQuerySupport.Supported, sut.GetSupport(query)));
+        Assert.Equal(NewsQuerySupport.KeywordRequired, sut.GetSupport(new NewsArticleQueryDto()));
+    }
 
     /// <summary>
     /// Tests that every article says that it is made up, and has no link or image. The description must still say so after
@@ -54,15 +74,15 @@ public sealed class DemoModeTests
     /// once before the next kind of article, and repeated topics are ignored.
     /// </summary>
     [Theory]
-    [InlineData("energie OR künstliche intelligenz OR ENERGIE", "", "Neues zum Thema „energie“", "Neues zum Thema „künstliche intelligenz“", 9)]
+    [InlineData("energie,künstliche intelligenz,ENERGIE", "", "Neues zum Thema „energie“", "Neues zum Thema „künstliche intelligenz“", 9)]
     [InlineData("energie", "technology", "Neues zum Thema „energie“", "Hintergründe zum Thema „energie“", 6)]
-    [InlineData(null, "technology,food", "Neues zum Thema „Technologie“", "Neues zum Thema „Essen und Trinken“", 9)]
-    [InlineData(null, "", "Neues zum Thema „Tagesgeschehen“", "Hintergründe zum Thema „Tagesgeschehen“", 6)]
-    public async Task GetLatestAsync_Should_MatchSearch(string? keywords, string categories, string firstTitle, string secondTitle, int count)
+    [InlineData("", "technology,food", "Neues zum Thema „Technologie“", "Neues zum Thema „Essen und Trinken“", 9)]
+    [InlineData("", "", "Neues zum Thema „Tagesgeschehen“", "Hintergründe zum Thema „Tagesgeschehen“", 6)]
+    public async Task GetLatestAsync_Should_MatchSearch(string keywords, string categories, string firstTitle, string secondTitle, int count)
     {
         string[] categoryList = categories.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
-        IReadOnlyList<NewsArticle> articles = await SearchAsync(keywords, categoryList);
+        IReadOnlyList<NewsArticle> articles = await SearchAsync(keywords, categories);
 
         Assert.Equal($"Demo: {firstTitle}", articles[0].Title);
         Assert.Equal($"Demo: {secondTitle}", articles[1].Title);
@@ -78,7 +98,7 @@ public sealed class DemoModeTests
     [Fact]
     public async Task GetLatestAsync_Should_LimitArticles_When_SearchHasManyKeywords()
     {
-        IReadOnlyList<NewsArticle> articles = await SearchAsync(string.Join(" OR ", Enumerable.Range(1, 20)));
+        IReadOnlyList<NewsArticle> articles = await SearchAsync(string.Join(',', Enumerable.Range(1, 20)));
 
         Assert.Equal(9, articles.Count);
     }

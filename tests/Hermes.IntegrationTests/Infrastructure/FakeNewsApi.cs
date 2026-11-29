@@ -14,6 +14,10 @@ internal sealed class FakeNewsApi : HttpMessageHandler
 
     public int RequestCount => Volatile.Read(ref _requestCount);
 
+    public Uri? LastUrl { get; private set; }
+
+    public string? LastApiKey { get; private set; }
+
     /// <summary>
     /// Finds no articles.
     /// </summary>
@@ -37,6 +41,8 @@ internal sealed class FakeNewsApi : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _requestCount);
+        LastUrl = request.RequestUri;
+        LastApiKey = request.Headers.TryGetValues("X-Api-Key", out IEnumerable<string>? keys) ? keys.Single() : null;
         await Release.WaitAsync(cancellationToken);
 
         if (IsUnreachable)

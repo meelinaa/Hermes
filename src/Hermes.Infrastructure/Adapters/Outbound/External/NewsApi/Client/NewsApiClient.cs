@@ -1,131 +1,70 @@
-using System.Net.Http;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Options.External;
+using Hermes.Application.Ports.Outbound.External;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 using Microsoft.Extensions.Logging;
-using Hermes.Application.Ports.Outbound.External;
+using Microsoft.Extensions.Options;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 
 /// <summary>
-/// HTTP client adapter for retrieving latest news articles from NewsAPI.org
-/// with robust error handling, API key sanitization, and structured failure logging. Callers check the daily limit first
+/// Fetches articles from NewsAPI.org. The API key is only sent in a header, as NewsAPI recommends, so it cannot end up in
+/// logs together with the URL. Callers check the daily limit first
 /// (<see cref="Hermes.Application.Ports.Outbound.Persistence.INewsApiUsageStore"/>).
 /// </summary>
-public sealed class NewsApiClient : INewsArticleProvider
+public sealed class NewsApiClient(
+    HttpClient httpClient,
+    IOptions<NewsApiOptions> options,
+    ILogger<NewsApiClient> logger) : INewsArticleProvider
 {
-    private static readonly Regex ApiKeyQueryRegex = new(@"([?&]apiKey=)[^&]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    /// <inheritdoc />
+    public NewsQuerySupport GetSupport(NewsArticleQueryDto query) => NewsApiUrlBuilder.Build(query).Support;
 
-    private readonly HttpClient _httpClient;
-    private readonly ILogger<NewsApiClient> _logger;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="NewsApiClient"/> class.
-    /// </summary>
-    /// <param name="httpClient">The HTTP client instance.</param>
-    /// <param name="logger">The structured logger.</param>
-    public NewsApiClient(
-        HttpClient httpClient,
-        ILogger<NewsApiClient> logger)
-    {
-        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
-    /// <summary>
-    /// Fetches latest articles for the supplied query and maps the results into domain models.
-    /// </summary>
-    /// <param name="query">The news article query criteria.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A list of fetched news articles.</returns>
-    /// <exception cref="HttpRequestException">Thrown when the external news provider returns a non-success HTTP status code.</exception>
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">NewsAPI does not support the query.</exception>
+    /// <exception cref="HttpRequestException">NewsAPI could not be reached or returned an error.</exception>
+    /// <exception cref="JsonException">NewsAPI returned an invalid response.</exception>
     public async Task<IReadOnlyList<NewsArticle>> GetLatestAsync(NewsArticleQueryDto query, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(query);
+        string url = NewsApiUrlBuilder.Build(query).Url
+            ?? throw new ArgumentException("NewsAPI does not support this query.", nameof(query));
 
-        ApiUrlPartsDto urlParts = new()
-        {
-            ApiKey = query.ApiKey,
-            Countries = query.Countries,
-            Languages = query.Languages,
-            Categories = query.Categories,
-            Q = query.KeywordsQuery,
-            Timezone = query.Timezone,
-            Image = query.Image,
-            RemoveDuplicate = query.RemoveDuplicate,
-            Sort = query.Sort,
-            ExcludeField = query.ExcludeField
-        };
+        using HttpRequestMessage request = new(HttpMethod.Get, url);
+        request.Headers.Add("User-Agent", "Hermes-News-App/1.0");
+        request.Headers.Add("X-Api-Key", options.Value.Key?.Trim());
 
-        string url = NewsApiUrlBuilder.Build(urlParts);
-        string sanitizedUrl = SanitizeUrl(url);
-
-        using HttpRequestMessage requestMessage = new(HttpMethod.Get, url);
-        requestMessage.Headers.Add("User-Agent", "Hermes-News-App/1.0");
-        if (!string.IsNullOrWhiteSpace(query.ApiKey))
-        {
-            requestMessage.Headers.Add("X-Api-Key", query.ApiKey);
-        }
-
-        HttpResponseMessage response = await _httpClient.SendAsync(requestMessage, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             string errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            _logger.LogError(
-                "News provider API returned error status {StatusCode} ({ReasonPhrase}). Request: {SanitizedUrl}, Body: {ErrorBody}",
+            logger.LogError(
+                "NewsAPI returned status {StatusCode} ({ReasonPhrase}). Request: {Url}, Body: {ErrorBody}",
                 (int)response.StatusCode,
                 response.ReasonPhrase,
-                sanitizedUrl,
+                url,
                 errorBody);
 
             throw new HttpRequestException(
-                $"News provider API returned error status {(int)response.StatusCode} ({response.ReasonPhrase}): {errorBody}",
+                $"NewsAPI returned status {(int)response.StatusCode} ({response.ReasonPhrase}): {errorBody}",
                 null,
                 response.StatusCode);
         }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        NewsApiResponseDto? dto = await JsonSerializer.DeserializeAsync<NewsApiResponseDto>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (dto is null)
-            return [];
+        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        NewsApiResponseDto? content = await JsonSerializer
+            .DeserializeAsync<NewsApiResponseDto>(stream, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
 
-        List<NewsArticle> articles = [];
-        foreach (NewsApiArticleDto resultItem in dto.AllArticles)
-        {
-            string? link = resultItem.ResolvedLink;
-            if (string.IsNullOrWhiteSpace(link) || string.IsNullOrWhiteSpace(resultItem.Title))
-                continue;
-
-            List<string>? categories = resultItem.Category;
-            if ((categories is null || categories.Count == 0) && resultItem.Source?.Name != null)
-            {
-                categories = [resultItem.Source.Name];
-            }
-
-            articles.Add(new NewsArticle(
-                resultItem.ArticleId ?? link,
-                link,
-                resultItem.Title,
-                resultItem.Description,
-                categories,
-                resultItem.ResolvedImageUrl));
-        }
-
-        return articles;
-    }
-
-    /// <summary>
-    /// Redacts sensitive API key credentials from URL strings before logging or exception generation.
-    /// </summary>
-    /// <param name="rawUrl">The raw URL potentially containing plain-text API key queries.</param>
-    /// <returns>A sanitized URL string with the API key redacted.</returns>
-    private static string SanitizeUrl(string rawUrl)
-    {
-        if (string.IsNullOrWhiteSpace(rawUrl))
-            return string.Empty;
-
-        return ApiKeyQueryRegex.Replace(rawUrl, "$1***");
+        return [.. (content?.Articles ?? [])
+            .Where(article => !string.IsNullOrWhiteSpace(article.Url) && !string.IsNullOrWhiteSpace(article.Title))
+            .Select(article => new NewsArticle(
+                ArticleId: article.Url,
+                Link: article.Url,
+                Title: article.Title,
+                Description: article.Description,
+                Category: article.Source?.Name is { } source ? [source] : null,
+                ImageUrl: article.UrlToImage))];
     }
 }

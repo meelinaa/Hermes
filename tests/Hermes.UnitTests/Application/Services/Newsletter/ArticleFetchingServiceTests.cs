@@ -20,7 +20,7 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
 /// Contains unit tests for <see cref="ArticleFetchingService"/>,
-/// testing external API query constructions, failed and empty searches, required filters, demo mode,
+/// testing unsupported queries, failed and empty searches, demo mode,
 /// and the daily limits of the news API.
 /// </summary>
 public sealed class ArticleFetchingServiceTests
@@ -53,9 +53,10 @@ public sealed class ArticleFetchingServiceTests
         return new ArticleFetchingService(provider ?? Mock.Of<INewsArticleProvider>(), _usage.Object, _cache, options, _time, _logger);
     }
 
-    private static Mock<INewsArticleProvider> CreateProvider()
+    private static Mock<INewsArticleProvider> CreateProvider(NewsQuerySupport support = NewsQuerySupport.Supported)
     {
         Mock<INewsArticleProvider> provider = new();
+        provider.Setup(p => p.GetSupport(It.IsAny<NewsArticleQueryDto>())).Returns(support);
         provider.Setup(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new NewsArticle("live-1", "https://news", "Live Title", "Live Desc", ["sports"], null)]);
         return provider;
@@ -112,29 +113,30 @@ public sealed class ArticleFetchingServiceTests
     }
 
     /// <summary>
-    /// Tests that <see cref="ArticleFetchingService.FetchArticlesForSubscriptionAsync"/> returns an empty collection
-    /// without querying the provider when the subscription has no filters configured.
+    /// Tests that a newsletter with filters that the news API cannot answer is skipped. This sends and counts no request, and
+    /// the log says why.
     /// </summary>
-    [Fact]
-    public async Task FetchArticlesForSubscriptionAsync_Should_ReturnEmpty_WhenSubscriptionHasNoFilters()
+    [Theory]
+    [InlineData(NewsQuerySupport.KeywordRequired)]
+    [InlineData(NewsQuerySupport.UnsupportedFilter)]
+    public async Task FetchArticlesForSubscriptionAsync_Should_SkipAndLogReason_When_QueryIsNotSupported(NewsQuerySupport support)
     {
         // Arrange
-        Mock<INewsArticleProvider> provider = new();
-        ArticleFetchingService sut = CreateSut(provider.Object);
-        NewsletterSubscription subscription = NewsletterSubscription.CreateForUser(new UserId(1));
-        subscription.UpdateFilters(null, null, null, null);
+        Mock<INewsArticleProvider> provider = CreateProvider(support);
 
         // Act
-        IReadOnlyList<NewsArticle> articles = await sut.FetchArticlesForSubscriptionAsync(subscription);
+        IReadOnlyList<NewsArticle> articles = await CreateSut(provider.Object).FetchArticlesForSubscriptionAsync(CreateSubscription());
 
         // Assert
         Assert.Empty(articles);
-        provider.Verify(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Contains(support.ToString(), Assert.Single(_logger.Entries).Message);
+        VerifyRequests(provider, 0);
+        VerifyReserved(Times.Never());
     }
 
     /// <summary>
     /// Tests that <see cref="ArticleFetchingService.FetchArticlesForSubscriptionAsync"/> constructs the query DTO
-    /// with mapped ISO country codes, language codes, category strings, and OR-joined keywords.
+    /// with mapped ISO country codes, language codes, category strings, and keywords.
     /// </summary>
     [Fact]
     public async Task FetchArticlesForSubscriptionAsync_Should_BuildQueryAndDelegateToProvider()
@@ -160,11 +162,10 @@ public sealed class ArticleFetchingServiceTests
         // Assert
         Assert.Single(articles);
         Assert.NotNull(capturedQuery);
-        Assert.Equal("valid-api-key", capturedQuery!.ApiKey);
-        Assert.Equal(["de", "us"], capturedQuery.Countries);
+        Assert.Equal(["de", "us"], capturedQuery!.Countries);
         Assert.Equal(["de", "en"], capturedQuery.Languages);
         Assert.Equal(["technology"], capturedQuery.Categories);
-        Assert.Equal("ai OR dotnet", capturedQuery.KeywordsQuery);
+        Assert.Equal(["ai", "dotnet"], capturedQuery.Keywords);
     }
 
     /// <summary>
@@ -249,55 +250,27 @@ public sealed class ArticleFetchingServiceTests
     }
 
     /// <summary>
-    /// Tests that a search without a keyword, category, or country fails without sending or counting a request. Languages
-    /// alone are not enough. This also applies in demo mode, so it behaves like the real search.
+    /// Tests that a search that the provider cannot answer fails with the reason. This sends and counts no request. Demo
+    /// mode also asks its provider.
     /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task FetchPreviewArticlesAsync_Should_FailWithoutRequest_When_FilterIsMissing(bool demoMode)
+    [InlineData(NewsQuerySupport.KeywordRequired, typeof(NewsKeywordRequiredError), false)]
+    [InlineData(NewsQuerySupport.UnsupportedFilter, typeof(UnsupportedNewsFilterError), false)]
+    [InlineData(NewsQuerySupport.KeywordRequired, typeof(NewsKeywordRequiredError), true)]
+    public async Task FetchPreviewArticlesAsync_Should_FailWithoutRequest_When_QueryIsNotSupported(
+        NewsQuerySupport support, Type expectedError, bool demoMode)
     {
         // Arrange
-        Mock<INewsArticleProvider> provider = CreateProvider();
-        ArticleFetchingService sut = CreateSut(provider.Object, demoMode: demoMode);
-        NewsPreviewRequestDto[] requests =
-        [
-            new(),
-            new() { Keywords = " ,; " },
-            new() { Keywords = "", Categories = [], Countries = [], Languages = [Language.German] }
-        ];
+        Mock<INewsArticleProvider> provider = CreateProvider(support);
 
-        // Act & Assert
-        foreach (NewsPreviewRequestDto request in requests)
-        {
-            Result<IReadOnlyList<NewsArticle>> result = await sut.FetchPreviewArticlesAsync(_userId, request);
-            Assert.IsType<NewsSearchFilterRequiredError>(Assert.Single(result.Errors));
-        }
+        // Act
+        Result<IReadOnlyList<NewsArticle>> result = await CreateSut(provider.Object, demoMode: demoMode)
+            .FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto());
 
+        // Assert
+        Assert.IsType(expectedError, Assert.Single(result.Errors));
         VerifyRequests(provider, 0);
         VerifyReserved(Times.Never());
-    }
-
-    /// <summary>
-    /// Tests that a single keyword, category, or country is enough for a search.
-    /// </summary>
-    [Fact]
-    public async Task FetchPreviewArticlesAsync_Should_Search_When_OneFilterIsSet()
-    {
-        // Arrange
-        Mock<INewsArticleProvider> provider = CreateProvider();
-        ArticleFetchingService sut = CreateSut(provider.Object);
-        NewsPreviewRequestDto[] requests =
-        [
-            new() { Keywords = "football" },
-            new() { Categories = [NewsCategory.Sports] },
-            new() { Countries = [Country.Germany] }
-        ];
-
-        // Act & Assert
-        foreach (NewsPreviewRequestDto request in requests)
-            Assert.True((await sut.FetchPreviewArticlesAsync(_userId, request)).IsSuccess);
-        VerifyRequests(provider, 3);
     }
 
     /// <summary>

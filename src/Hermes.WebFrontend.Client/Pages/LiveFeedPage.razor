@@ -31,7 +31,7 @@
             <div class="live-feed-search-input-wrap">
                 <input type="search"
                        class="form-control"
-                       placeholder="Suchbegriffe eingeben (z. B. KI, Wirtschaft, Energie)…"
+                       placeholder="Suchbegriffe, mit Komma getrennt (z. B. KI, Deutsche Bahn)…"
                        aria-label="Suchbegriffe"
                        @bind="Model.Keywords"
                        @bind:event="oninput"
@@ -107,14 +107,14 @@
         {
             <div class="live-feed-empty">
                 <p class="live-feed-empty-title">Bereit für deine Suche</p>
-                <p class="live-feed-empty-text">Wähle Suchbegriffe, Kategorien, Sprachen oder Länder aus und klicke auf „Aktualisieren“, um passende Nachrichten zu durchsuchen.</p>
+                <p class="live-feed-empty-text">Gib Suchbegriffe ein und klicke auf „Aktualisieren“. Auf Wunsch kannst du auch Sprachen und Länder auswählen. Ohne Suchbegriff gibt es nur englische Nachrichten nach Kategorie oder aus den USA.</p>
             </div>
         }
         else if (Model.Articles.Count == 0)
         {
             <div class="live-feed-empty">
                 <p class="live-feed-empty-title">Keine Artikel gefunden</p>
-                <p class="live-feed-empty-text">Für die ausgewählten Filterkriterien wurden aktuell keine Nachrichten gefunden. Versuche weniger spezifische Suchbegriffe oder wähle weitere Kategorien aus.</p>
+                <p class="live-feed-empty-text">Für die ausgewählten Filterkriterien wurden aktuell keine Nachrichten gefunden. Versuche es mit anderen oder weniger Filtern.</p>
             </div>
         }
         else

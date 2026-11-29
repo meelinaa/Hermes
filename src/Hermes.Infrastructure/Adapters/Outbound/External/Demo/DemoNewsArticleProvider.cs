@@ -19,13 +19,24 @@ public sealed class DemoNewsArticleProvider : INewsArticleProvider
 
     private static readonly string[] _formats = ["Neues", "Hintergründe", "Interview", "Fragen und Antworten", "Kommentar", "Überblick"];
 
+    /// <summary>
+    /// Supports every filter, because the articles are made up. Like the real search, it needs at least one.
+    /// </summary>
+    public NewsQuerySupport GetSupport(NewsArticleQueryDto query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return query.Keywords.Count + query.Categories.Count + query.Languages.Count + query.Countries.Count > 0
+            ? NewsQuerySupport.Supported
+            : NewsQuerySupport.KeywordRequired;
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<NewsArticle>> GetLatestAsync(NewsArticleQueryDto query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        string[] categories = [.. query.Categories ?? []];
-        string[] topics = GetTopics(query.KeywordsQuery, categories);
+        IReadOnlyList<string> categories = query.Categories;
+        string[] topics = GetTopics(query);
 
         // Uses every topic once before using the next format, because a newsletter only contains the first five articles.
         List<NewsArticle> articles = [];
@@ -36,7 +47,7 @@ public sealed class DemoNewsArticleProvider : INewsArticleProvider
                 Link: null,
                 Title: $"Demo: {_formats[i / topics.Length]} zum Thema „{topics[i % topics.Length]}“",
                 Description: DESCRIPTION,
-                Category: categories.Length > 0 ? [categories[i % categories.Length]] : null,
+                Category: categories.Count > 0 ? [categories[i % categories.Count]] : null,
                 ImageUrl: null,
                 IsDemo: true));
         }
@@ -47,10 +58,10 @@ public sealed class DemoNewsArticleProvider : INewsArticleProvider
     /// <summary>
     /// Returns the keywords of the search. If there are none, it returns the German names of the categories or a general topic.
     /// </summary>
-    private static string[] GetTopics(string? keywordsQuery, string[] categories)
+    private static string[] GetTopics(NewsArticleQueryDto query)
     {
-        string[] keywords = (keywordsQuery ?? string.Empty).Split(" OR ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        string[] topics = [.. (keywords.Length > 0 ? keywords : categories.Select(GetGermanName)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        IEnumerable<string> names = query.Keywords.Count > 0 ? query.Keywords : query.Categories.Select(GetGermanName);
+        string[] topics = [.. names.Distinct(StringComparer.OrdinalIgnoreCase)];
         return topics.Length > 0 ? topics : [GENERAL_TOPIC];
     }
 

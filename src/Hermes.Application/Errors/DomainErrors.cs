@@ -229,17 +229,33 @@ public sealed class NewsSearchUnavailableError : DomainError
 }
 
 /// <summary>
-/// Error representing a live news search without a keyword, category, or country, which the news API would reject.
-/// Languages alone are not enough. Maps to HTTP 400 Bad Request with custom Problem Type
-/// (https://hermes.dev/problems/news-search-filter-required).
+/// Error representing a live news search or an active subscription that needs a keyword, because the news API cannot answer
+/// it without one. Maps to HTTP 400 Bad Request with custom Problem Type
+/// (https://hermes.dev/problems/news-keyword-required).
 /// </summary>
-public sealed class NewsSearchFilterRequiredError : DomainError
+public sealed class NewsKeywordRequiredError : DomainError
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="NewsSearchFilterRequiredError"/> class.
+    /// Initializes a new instance of the <see cref="NewsKeywordRequiredError"/> class.
     /// </summary>
-    public NewsSearchFilterRequiredError()
-        : base("A live news search needs at least one keyword, category, or country.")
+    public NewsKeywordRequiredError()
+        : base("At least one keyword is required. Without a keyword, only categories and the US are supported, in English.")
+    {
+    }
+}
+
+/// <summary>
+/// Error representing a live news search or an active subscription with languages or countries that the news API does not
+/// support, even with a keyword. Maps to HTTP 400 Bad Request with custom Problem Type
+/// (https://hermes.dev/problems/unsupported-news-filter).
+/// </summary>
+public sealed class UnsupportedNewsFilterError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UnsupportedNewsFilterError"/> class.
+    /// </summary>
+    public UnsupportedNewsFilterError()
+        : base("The news API does not support the selected languages or countries.")
     {
     }
 }

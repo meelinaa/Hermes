@@ -118,27 +118,6 @@ public sealed class NewsPreviewResultIntegrationTests(MySqlApiFixture fixture) :
     }
 
     /// <summary>
-    /// Tests that a search without a keyword, category, or country sends no request. The news API would reject it, even if
-    /// a language is selected, and it would count towards the daily limit.
-    /// </summary>
-    [Fact]
-    public async Task Preview_Should_Return400WithoutRequest_When_FilterIsMissing()
-    {
-        // Arrange
-        HttpClient client = await CreateSignedInClientAsync();
-
-        // Act & Assert
-        foreach (object filters in new object[] { new { }, new { languages = new[] { "German" } }, new { keywords = " ,; " } })
-        {
-            using HttpResponseMessage response = await SearchAsync(client, filters);
-            await AssertProblemAsync(response, HttpStatusCode.BadRequest, "https://hermes.dev/problems/news-search-filter-required");
-        }
-
-        Assert.Equal(0, _newsApi.RequestCount);
-        Assert.Equal(0, await CountUsageAsync());
-    }
-
-    /// <summary>
     /// Tests that demo mode only returns marked articles without links. It never uses the news API, even if there is a key,
     /// so it has no daily limit.
     /// </summary>

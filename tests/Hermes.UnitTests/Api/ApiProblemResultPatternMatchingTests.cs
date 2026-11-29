@@ -130,14 +130,25 @@ public sealed class ApiProblemResultPatternMatchingTests
     }
 
     [Fact]
-    public void ToProblemResult_NewsSearchFilterRequiredError_Returns_BadRequest400_With_CustomType()
+    public void ToProblemResult_NewsKeywordRequiredError_Returns_BadRequest400_With_CustomType()
     {
-        ActionResult result = _controller.ToProblemResult(new NewsSearchFilterRequiredError());
+        ActionResult result = _controller.ToProblemResult(new NewsKeywordRequiredError());
 
         var objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
         var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
-        Assert.Equal(HermesProblemTypeConstants.NEWS_SEARCH_FILTER_REQUIRED, problem.Type);
+        Assert.Equal(HermesProblemTypeConstants.NEWS_KEYWORD_REQUIRED, problem.Type);
+    }
+
+    [Fact]
+    public void ToProblemResult_UnsupportedNewsFilterError_Returns_BadRequest400_With_CustomType()
+    {
+        ActionResult result = _controller.ToProblemResult(new UnsupportedNewsFilterError());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        Assert.Equal(HermesProblemTypeConstants.UNSUPPORTED_NEWS_FILTER, problem.Type);
     }
 
     [Fact]
