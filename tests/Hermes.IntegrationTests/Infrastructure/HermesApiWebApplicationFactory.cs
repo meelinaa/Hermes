@@ -21,6 +21,7 @@ public sealed class HermesApiWebApplicationFactory(string connectionString) : We
         builder.UseSetting("Jwt:SigningKey", IntegrationTestAuthOptions.JWT_SIGNING_KEY);
         builder.UseSetting("Jwt:AccessTokenMinutes", "60");
         builder.UseSetting("Jwt:RefreshTokenDays", "14");
+        builder.UseSetting("Unsubscribe:SigningKey", IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY);
         builder.UseSetting("RateLimiting:Enabled", "false");
         builder.UseSetting("OpenTelemetry:Enabled", "false");
     }

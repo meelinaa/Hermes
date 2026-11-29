@@ -5,4 +5,10 @@ public static class HermesApiProblemTypeConstants
 {
     /// <summary>PUT user profile: <c>currentPassword</c> does not match the stored hash.</summary>
     public const string WRONG_CURRENT_PASSWORD = "https://hermes.dev/problems/wrong-current-password";
+
+    /// <summary>Activating a newsletter subscription requires a verified email address.</summary>
+    public const string EMAIL_NOT_VERIFIED = "https://hermes.dev/problems/email-not-verified";
+
+    /// <summary>The user already has the maximum number of newsletter subscriptions.</summary>
+    public const string SUBSCRIPTION_LIMIT_REACHED = "https://hermes.dev/problems/subscription-limit-reached";
 }

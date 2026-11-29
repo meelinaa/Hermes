@@ -3,18 +3,23 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Web;
 using FluentResults;
+using Hermes.Application.Constants;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Options.External;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Notifications;
+using Hermes.Application.Ports.Outbound.Security;
+using Microsoft.Extensions.Options;
 
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
 /// Service responsible for composing, deduplicating, and delivering personalized news digest emails to subscribers.
+/// Only delivers to verified addresses, and every mail contains a signed unsubscribe link.
 /// Follows ISP by depending on <see cref="IUserStore"/> for user profile lookup.
 /// </summary>
 public sealed class NewsletterDigestService(
@@ -23,6 +28,8 @@ public sealed class NewsletterDigestService(
     IArticleFetchingService articleFetchingService,
     IEmailProvider emailSender,
     INewsletterHtmlService newsletterRenderer,
+    IUnsubscribeTokenProvider unsubscribeTokens,
+    IOptions<HermesSiteUrlsOptions> siteUrls,
     TimeProvider timeProvider) : INewsletterDigestService
 {
     private const int MAX_ARTICLES_IN_NEWSLETTER = 5;
@@ -57,6 +64,11 @@ public sealed class NewsletterDigestService(
         if (user is null || string.IsNullOrWhiteSpace(user.Email.Value))
             return Result.Ok(false);
 
+        // The scheduler already skips unverified users. This check also covers an address that changed after the job was
+        // queued, and runs before the news API call so it does not use up the shared quota.
+        if (!user.IsEmailVerified)
+            return Result.Ok(false);
+
         NewsletterSubscription? subscription = await newsletterSubscriptions.GetNewsByIdAsync(userId, newsId, cancellationToken).ConfigureAwait(false);
         if (subscription is null || !subscription.IsEnabled)
             return Result.Ok(false);
@@ -81,7 +93,10 @@ public sealed class NewsletterDigestService(
                 ImageUrl: a.ImageUrl ?? string.Empty))
             .ToList();
 
-        NewsletterRenderRequestDto renderRequest = new(user.Name, articleItems);
+        string unsubscribeUrl = BuildUnsubscribeUrl(userId, newsId);
+        string settingsUrl = $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.SETTINGS_PATH}";
+
+        NewsletterRenderRequestDto renderRequest = new(user.Name, articleItems, unsubscribeUrl, settingsUrl);
         string body = await newsletterRenderer
             .RenderNewsletterAsync(renderRequest, cancellationToken)
             .ConfigureAwait(false);
@@ -90,10 +105,23 @@ public sealed class NewsletterDigestService(
             new EmailMessageDto(
                 new EmailRecipientDto(user.Email!.Value.Trim(), string.IsNullOrWhiteSpace(user.Name) ? null : user.Name),
                 subject,
-                body),
+                body,
+                OneClickUnsubscribeUrl: unsubscribeUrl),
             cancellationToken).ConfigureAwait(false);
 
         return Result.Ok(true);
+    }
+
+    /// <summary>
+    /// Builds the signed link that unsubscribes exactly this user from exactly this newsletter.
+    /// </summary>
+    /// <param name="userId">The recipient user ID.</param>
+    /// <param name="newsId">The newsletter subscription ID.</param>
+    /// <returns>The absolute URL of the unsubscribe page.</returns>
+    private string BuildUnsubscribeUrl(UserId userId, NewsletterId newsId)
+    {
+        string token = Uri.EscapeDataString(unsubscribeTokens.CreateToken(userId, newsId));
+        return $"{siteUrls.Value.ApiBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.UNSUBSCRIBE_PATH}?{NewsletterLinkConstants.UNSUBSCRIBE_TOKEN_PARAMETER}={token}";
     }
 
     /// <summary>

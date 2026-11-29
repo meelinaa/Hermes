@@ -45,11 +45,11 @@ public sealed class SmtpEmailClient(EmailOptions settings, ResiliencePipelinePro
     }
 
     /// <summary>
-    /// Builds a MimeKit message with headers, reply-to, and optional attachments.
+    /// Builds a MimeKit message with headers, reply-to, optional unsubscribe headers, and optional attachments.
     /// </summary>
     /// <param name="message">The email message DTO.</param>
     /// <returns>A populated MimeMessage object.</returns>
-    private MimeMessage CreateMimeMessage(EmailMessageDto message)
+    internal MimeMessage CreateMimeMessage(EmailMessageDto message)
     {
         MimeMessage mail = new();
         mail.From.Add(new MailboxAddress(settings.DefaultFromName, settings.DefaultFromAddress));
@@ -58,6 +58,13 @@ public sealed class SmtpEmailClient(EmailOptions settings, ResiliencePipelinePro
         mail.Subject = message.Subject;
         mail.Headers.Add("X-Mailer", settings.XMailer);
         mail.ReplyTo.Add(new MailboxAddress(settings.DefaultReplyToName, settings.DefaultReplyToAddress));
+
+        if (!string.IsNullOrWhiteSpace(message.OneClickUnsubscribeUrl))
+        {
+            // RFC 2369 and RFC 8058: mail clients show their own unsubscribe button, which sends a POST request to this URL.
+            mail.Headers.Add(HeaderId.ListUnsubscribe, $"<{message.OneClickUnsubscribeUrl}>");
+            mail.Headers.Add(HeaderId.ListUnsubscribePost, "List-Unsubscribe=One-Click");
+        }
 
         var builder = new BodyBuilder
         {

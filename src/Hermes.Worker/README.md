@@ -30,7 +30,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
    - `IStaleNotificationReaper.RunAsync` every five minutes.
 
 2. **Due detection**  
-   `NewsletterSchedulerService` (Application) calls `INewsletterScheduleService.GetDueItemsAsync` for the current minute slot. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user.
+   `NewsletterSchedulerService` (Application) calls `INewsletterScheduleService.GetDueItemsAsync` for the current minute slot. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user. Users **without a verified email address are skipped**; after verification, a slot missed by up to `Newsletter:MaxCatchUpMinutes` is still delivered.
 
 3. **Background jobs**  
    For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC).
@@ -49,6 +49,8 @@ Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and
 | `ConnectionStrings:Hangfire` | Optional; if omitted, Hangfire uses `DefaultConnection`. |
 | `NewsDataIo:Key` | NewsData.io API key (required for newsletter article fetches). Can be set in `appsettings.json` or via environment variables (e.g., `NewsDataIo__Key`). |
 | `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailOptions`). |
+| `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links. |
+| `HermesSite` | Public URLs used in mails: `ApiBaseUrl` (unsubscribe link; `https`, except on localhost) and `PublicBaseUrl` (settings link). |
 | `MailHog` | `BaseUrl` for logging the web UI hint; `SendSchedulerTestMailEachMinute` sends a tiny test mail each tick when `true` (local dev with [MailHog](https://github.com/mailhog/MailHog)). |
 
 Local development often uses **MailHog** on **SMTP port 1025** and the web UI on **8025** (see `appsettings.json` defaults).

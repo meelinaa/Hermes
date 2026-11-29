@@ -286,8 +286,10 @@ public sealed class NewsSettingsViewModel(
             }
             else
             {
+                // Expected for unverified users, so keep the list visible. Reloading it also resets the switch to the saved state.
                 var (msg, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                LoadError = msg;
+                toastService.ShowError(msg, "News-Abonnements");
+                await LoadListAsync(cancellationToken).ConfigureAwait(false);
             }
         }
         finally

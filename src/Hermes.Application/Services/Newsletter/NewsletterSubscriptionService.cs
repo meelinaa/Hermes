@@ -1,5 +1,7 @@
 using FluentResults;
 using Hermes.Application.DTOs.NewsletterSubscription;
+using Hermes.Application.DTOs.User;
+using Hermes.Application.Errors;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
@@ -12,10 +14,12 @@ namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
 /// Service implementation for managing newsletter subscription domain entities, schedule window assignments, and persistence operations.
+/// Protects against abuse: active subscriptions require a verified email address, and the number of subscriptions per user is limited.
 /// Every successful create/update/delete requests an immediate scheduler run so the next delivery slot reflects the change.
 /// </summary>
 public sealed class NewsletterSubscriptionService(
     INewsletterSubscriptionRepository db,
+    IUserStore users,
     INewsletterSchedulerJobService schedulerJobs,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterSubscriptionService
@@ -29,7 +33,17 @@ public sealed class NewsletterSubscriptionService(
             
         ScheduleWindow window = ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes);
         news.AssignDigestSchedule(window);
-        await db.SetNewsAsync(news, cancellationToken).ConfigureAwait(false);
+
+        Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken).ConfigureAwait(false);
+        if (activationCheck.IsFailed)
+            return activationCheck;
+
+        bool stored = await db
+            .TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, cancellationToken)
+            .ConfigureAwait(false);
+        if (!stored)
+            return Result.Fail(new SubscriptionLimitReachedError(NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
+
         await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
         schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok(news.Id);
@@ -42,10 +56,34 @@ public sealed class NewsletterSubscriptionService(
             
         ScheduleWindow window = ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes);
         news.AssignDigestSchedule(window);
+
+        Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken).ConfigureAwait(false);
+        if (activationCheck.IsFailed)
+            return activationCheck;
+
         await db.UpdateNewsAsync(news, cancellationToken).ConfigureAwait(false);
         await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
         schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok();
+    }
+
+    /// <summary>
+    /// Checks that the owner may have this subscription in its current state: an active one requires a verified email address.
+    /// Paused subscriptions can always be saved, so users can prepare one before verifying, and pausing never fails.
+    /// </summary>
+    /// <param name="news">The subscription about to be saved.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <returns>Success, or a <see cref="UserNotFoundError"/> or <see cref="EmailNotVerifiedError"/>.</returns>
+    private async ValueTask<Result> EnsureActivationAllowedAsync(NewsletterSubscription news, CancellationToken cancellationToken)
+    {
+        if (!news.IsEnabled)
+            return Result.Ok();
+
+        UserScopeDto? owner = await users.GetUserByIdAsync(news.UserId, cancellationToken).ConfigureAwait(false);
+        if (owner is null)
+            return Result.Fail(new UserNotFoundError(news.UserId.Value));
+
+        return owner.IsEmailVerified ? Result.Ok() : Result.Fail(new EmailNotVerifiedError());
     }
 
     private async ValueTask AdvanceDigestSlotAfterMutationAsync(NewsletterSubscription news, CancellationToken cancellationToken)

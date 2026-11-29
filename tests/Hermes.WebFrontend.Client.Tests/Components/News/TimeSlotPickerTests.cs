@@ -1,4 +1,5 @@
 using Bunit;
+using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.Components.News;
 using Microsoft.AspNetCore.Components;
 using Xunit;
@@ -71,6 +72,23 @@ public sealed class TimeSlotPickerTests : BunitContext
 
         // Assert
         Assert.True(addInvoked);
+    }
+
+    [Theory]
+    [InlineData(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES - 1, true)]
+    [InlineData(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES, false)]
+    public void Add_Button_Is_Replaced_By_Hint_When_Limit_Is_Reached(int timeCount, bool canAdd)
+    {
+        // Arrange & Act
+        var cut = Render<TimeSlotPicker>(parameters => parameters
+            .Add(p => p.SharedTimes, Enumerable.Range(0, timeCount).Select(minute => $"08:{minute:00}").ToList())
+            .Add(p => p.OnSetTime, (_, _) => { })
+            .Add(p => p.OnAddTimeSlot, () => { })
+            .Add(p => p.OnRemoveTimeSlot, _ => { }));
+
+        // Assert
+        Assert.Equal(canAdd, cut.FindAll("button.btn-outline-primary").Count == 1);
+        Assert.Equal(!canAdd, cut.Markup.Contains("Mehr als 24 Zeiten pro Abo sind nicht möglich."));
     }
 
     [Fact]

@@ -10,6 +10,12 @@ namespace Hermes.Domain.Entities;
 public class NewsletterSubscription
 {
     /// <summary>
+    /// Maximum number of subscriptions per user, including paused ones.
+    /// Limits how many mails and news API calls a single account can trigger.
+    /// </summary>
+    public const int MAX_SUBSCRIPTIONS_PER_USER = 10;
+
+    /// <summary>
     /// Gets or sets the unique identifier of the newsletter subscription.
     /// </summary>
     public NewsletterId Id { get; private set; }

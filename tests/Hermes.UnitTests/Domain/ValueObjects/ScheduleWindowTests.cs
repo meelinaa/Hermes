@@ -93,6 +93,54 @@ public sealed class ScheduleWindowTests
     }
 
     /// <summary>
+    /// Tests that send times within the same minute count once, because the scheduler works on minute slots (H5).
+    /// </summary>
+    [Fact]
+    public void EnsureForDigestScheduling_Should_MergeTimes_When_TheyFallIntoTheSameMinute()
+    {
+        // Arrange
+        List<TimeOnly> times = [new TimeOnly(9, 0, 50), new TimeOnly(9, 0, 10), new TimeOnly(9, 0), new TimeOnly(9, 1, 59, 999)];
+
+        // Act
+        ScheduleWindow result = ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], times);
+
+        // Assert
+        Assert.Equal([new TimeOnly(9, 0), new TimeOnly(9, 1)], result.Times);
+    }
+
+    /// <summary>
+    /// Tests that the maximum number of send times is accepted, even if the input also contains duplicates (H5).
+    /// </summary>
+    [Fact]
+    public void EnsureForDigestScheduling_Should_AcceptMaximumSendTimes_When_DuplicatesAreIgnored()
+    {
+        // Arrange
+        List<TimeOnly> times = Enumerable.Range(0, ScheduleWindow.MAX_SEND_TIMES).Select(minute => new TimeOnly(8, minute)).ToList();
+        times.AddRange(times.Select(time => time.Add(TimeSpan.FromSeconds(30))).ToList());
+
+        // Act
+        ScheduleWindow result = ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], times);
+
+        // Assert
+        Assert.Equal(ScheduleWindow.MAX_SEND_TIMES, result.Times.Count);
+    }
+
+    /// <summary>
+    /// Tests that more than the maximum number of send times is rejected (H5).
+    /// </summary>
+    [Fact]
+    public void EnsureForDigestScheduling_Should_Throw_When_TooManySendTimes()
+    {
+        // Arrange
+        IEnumerable<TimeOnly> times = Enumerable.Range(0, ScheduleWindow.MAX_SEND_TIMES + 1).Select(minute => new TimeOnly(8, minute));
+
+        // Act & Assert
+        DomainValidationException ex = Assert.Throws<DomainValidationException>(
+            () => ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], times));
+        Assert.Contains($"at most {ScheduleWindow.MAX_SEND_TIMES}", ex.Message);
+    }
+
+    /// <summary>
     /// Tests that <see cref="ScheduleWindow.ApplyToSubscription"/> assigns the configured weekdays and times to a newsletter subscription entity.
     /// </summary>
     [Fact]

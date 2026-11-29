@@ -49,6 +49,7 @@ public sealed class CompositionRootTests
         // Assert
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IUserService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterUnsubscribeService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IArticleFetchingService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IOutboxMessageProcessor>());
     }

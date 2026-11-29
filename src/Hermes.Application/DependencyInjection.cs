@@ -19,7 +19,7 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Registers the use cases driven by interactive clients (REST API): accounts, authentication,
-    /// subscriptions, notification logs, and the live news feed. Includes <see cref="AddHermesApplicationCore"/>.
+    /// subscriptions, unsubscribe links, notification logs, and the live news feed. Includes <see cref="AddHermesApplicationCore"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection for chaining.</returns>
@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.TryAddScoped<IUserVerificationService, UserVerificationService>();
         services.TryAddScoped<IAuthTokenService, AuthTokenService>();
         services.TryAddScoped<INewsletterSubscriptionService, NewsletterSubscriptionService>();
+        services.TryAddScoped<INewsletterUnsubscribeService, NewsletterUnsubscribeService>();
         services.TryAddScoped<INotificationLogService, NotificationLogService>();
         services.TryAddScoped<IArticleFetchingService, ArticleFetchingService>();
 

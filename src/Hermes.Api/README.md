@@ -12,7 +12,7 @@ REST API for user management, JWT-based authentication, personalized news config
 
 ## Authentication
 
-- **Anonymous** endpoints: user registration, login, and token refresh.
+- **Anonymous** endpoints: user registration, login, token refresh, and the unsubscribe link in newsletters.
 - **Protected** endpoints: send a JWT in the header: `Authorization: Bearer <accessToken>`.
 - Access tokens are short-lived; use **refresh** to obtain a new pair without re-entering credentials.
 - Refresh tokens are opaque strings returned once by login/refresh; only a hash is stored server-side.
@@ -43,6 +43,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `DELETE` | `/api/v1/users/{userId}/news/{newsId}`          | Yes  | Delete one news row                                                                                   |
 | `DELETE` | `/api/v1/users/{userId}/news/all`               | Yes  | Delete all news for a user                                                                            |
 | `POST`   | `/api/v1/users/{userId}/notification-logs`           | Yes  | Append a notification log entry                                                                       |
+| `GET`    | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | HTML confirmation page for the unsubscribe link (`token`); changes nothing                            |
+| `POST`   | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | Unsubscribes (`token`), also as one-click request from mail clients (RFC 8058)                        |
 
 
 **Health (no auth):** `GET /health/live` (liveness), `GET /health/ready` (readiness, includes database).
@@ -61,6 +63,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Situation                                                                | HTTP    | `type` (constant: `Hermes.Domain.HermesProblemTypes`) |
 | ------------------------------------------------------------------------ | ------- | ----------------------------------------------------- |
 | Password change: `currentPassword` does not match the stored BCrypt hash | **400** | `https://hermes.dev/problems/wrong-current-password`  |
+| Saving an **active** subscription without a verified email address       | **403** | `https://hermes.dev/problems/email-not-verified`      |
+| Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
@@ -239,6 +243,14 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 **Update** (`PUT /api/v1/users/news`): same editable fields as create plus required `id`; owner remains the JWT user (no `userId` in JSON).
 
 **List / get**: response items are [`NewsResponse`](../Hermes.Application/DTOs/News/NewsResponse.cs) (API projection of persisted `[News](../Hermes.Domain/Entities/News.cs)` rows).
+
+**Rules:**
+
+- An **active** subscription requires a verified email address (**403** otherwise). Paused subscriptions (`isEnabled: false`) can always be saved.
+- Each user can have up to **10 subscriptions**, including paused ones (**409** otherwise).
+- Each subscription can have up to **24 send times** (**400** otherwise). Seconds are cut off, and times within the same minute count once.
+
+**Unsubscribe link:** every newsletter contains a signed link to `/api/v1/newsletter-subscriptions/unsubscribe`, in the footer and in the `List-Unsubscribe` header. Opening it (`GET`) only shows a confirmation page, because mail scanners open links automatically. `POST` pauses exactly this subscription. The link works without login, does not expire, and needs the same `Unsubscribe:SigningKey` in the API and the worker. For one-click unsubscribe, mail providers also require the mail to be DKIM-signed, including the `List-Unsubscribe` and `List-Unsubscribe-Post` headers. Configure this on the SMTP server.
 
 *Path notes:* news collection is **`GET /api/v1/users/{userId}/news`** with optional query **`page`**, **`pageSize`** (capped by `Pagination:MaxPageSize`), **`afterId`** (cursor; ascending id only; incompatible with **`sort=-id`**), **`sort`** (`id` or `-id`), **`q`** (keyword substring, max 200 chars), **`category`** (`NewsCategory`). Response: **`items`** plus **`totalCount`**, **`totalPages`** (offset mode), **`hasNextPage`**, **`nextAfterId`** (cursor). A single row is **`GET|DELETE /api/v1/users/{userId}/news/{newsId}`**; bulk delete is **`DELETE /api/v1/users/{userId}/news/all`**. Create/update remain **`POST|PUT /api/v1/users/news`** (owner from JWT).
 

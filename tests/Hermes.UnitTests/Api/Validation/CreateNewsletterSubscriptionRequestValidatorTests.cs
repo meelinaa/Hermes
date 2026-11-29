@@ -2,6 +2,7 @@ using FluentValidation.TestHelper;
 using Hermes.Api.Validators.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Domain.Enums;
+using Hermes.Domain.ValueObjects;
 using Xunit;
 
 namespace Hermes.UnitTests.Api.Validation;
@@ -36,6 +37,31 @@ public sealed class CreateNewsletterSubscriptionRequestValidatorTests
 
         // Assert
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    /// <summary>
+    /// Tests the boundary of the allowed number of delivery times (H5).
+    /// </summary>
+    [Theory]
+    [InlineData(ScheduleWindow.MAX_SEND_TIMES, true)]
+    [InlineData(ScheduleWindow.MAX_SEND_TIMES + 1, false)]
+    public void Should_LimitNumberOfSendAtTimes(int count, bool isValid)
+    {
+        // Arrange
+        CreateNewsletterSubscriptionRequestDto request = new()
+        {
+            SendOnWeekdays = [Weekdays.Monday],
+            SendAtTimes = Enumerable.Range(0, count).Select(minute => new TimeOnly(8, minute)).ToList()
+        };
+
+        // Act
+        TestValidationResult<CreateNewsletterSubscriptionRequestDto> result = _sut.TestValidate(request);
+
+        // Assert
+        if (isValid)
+            result.ShouldNotHaveValidationErrorFor(x => x.SendAtTimes);
+        else
+            result.ShouldHaveValidationErrorFor(x => x.SendAtTimes);
     }
 
     /// <summary>

@@ -181,7 +181,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     private async Task<(UserId UserId, NewsletterId NewsId)> CreateUserWithSubscriptionAsync()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage request = new(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions");

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Hermes.WebFrontend.Client.ApiModels;
 
 namespace Hermes.WebFrontend.Client.Services.Api;
 
@@ -58,11 +59,12 @@ public static class ApiResponseReader
                 }
             }
 
-            string message = !string.IsNullOrWhiteSpace(detail)
-                ? detail
-                : !string.IsNullOrWhiteSpace(title)
-                    ? title
-                    : $"Anfrage fehlgeschlagen ({(int)response.StatusCode}).";
+            string message = GetMessageForKnownProblem(type)
+                ?? (!string.IsNullOrWhiteSpace(detail)
+                    ? detail
+                    : !string.IsNullOrWhiteSpace(title)
+                        ? title
+                        : $"Anfrage fehlgeschlagen ({(int)response.StatusCode}).");
 
             return (message, type, validationErrors);
         }
@@ -71,4 +73,18 @@ public static class ApiResponseReader
             return ($"Anfrage fehlgeschlagen ({(int)response.StatusCode}).", null, null);
         }
     }
+
+    /// <summary>
+    /// Returns a German message that tells the user what to do, or null if the API's own (English) text should be shown.
+    /// </summary>
+    /// <param name="problemType">The problem type returned by the API.</param>
+    /// <returns>The message, or null for all other problem types.</returns>
+    private static string? GetMessageForKnownProblem(string? problemType) => problemType switch
+    {
+        HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED =>
+            "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
+        HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>
+            "Du hast schon die maximale Anzahl an Abos. Lösche eines, um ein neues anzulegen.",
+        _ => null
+    };
 }

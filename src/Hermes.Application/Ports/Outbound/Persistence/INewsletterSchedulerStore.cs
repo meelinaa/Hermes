@@ -10,6 +10,7 @@ public interface INewsletterSchedulerStore
 {
     /// <summary>
     /// Retrieves enabled newsletter subscriptions that are due up to the end of the specified slot.
+    /// Subscriptions of users without a verified email address are left out, so no job is queued for them.
     /// <list type="bullet">
     /// <item>Rows with a stored <c>NextDigestSlotUtc</c> before <paramref name="slotEndUtc"/> are returned with that stored slot,
     /// including overdue rows whose slot was missed (worker down, late tick). The caller decides whether to catch up or skip.</item>

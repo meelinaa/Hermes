@@ -1,3 +1,5 @@
+@using Hermes.WebFrontend.Client.ApiModels
+
 <div class="news-sub-field">
     <p class="news-sub-hint mb-2">Die folgenden Zeiten gelten für <strong>alle aktiven</strong> Sende-Tage. Du kannst mehrere Uhrzeiten hinzufügen.</p>
     @for (int i = 0; i < SharedTimes.Count; i++)
@@ -14,9 +16,16 @@
             }
         </div>
     }
-    <button type="button" class="btn btn-sm btn-outline-primary mt-1" @onclick="OnAddTimeSlot">
-        + weitere Zeit
-    </button>
+    @if (SharedTimes.Count < NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES)
+    {
+        <button type="button" class="btn btn-sm btn-outline-primary mt-1" @onclick="OnAddTimeSlot">
+            + weitere Zeit
+        </button>
+    }
+    else
+    {
+        <p class="news-sub-hint mt-1" role="status">Mehr als @NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES Zeiten pro Abo sind nicht möglich.</p>
+    }
 </div>
 
 @code {

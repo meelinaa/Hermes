@@ -78,6 +78,29 @@ public sealed class ApiProblemResultPatternMatchingTests
     }
 
     [Fact]
+    public void ToProblemResult_EmailNotVerifiedError_Returns_Forbidden403_With_CustomType()
+    {
+        ActionResult result = _controller.ToProblemResult(new EmailNotVerifiedError());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        Assert.Equal(HermesProblemTypeConstants.EMAIL_NOT_VERIFIED, problem.Type);
+    }
+
+    [Fact]
+    public void ToProblemResult_SubscriptionLimitReachedError_Returns_Conflict409_With_CustomType()
+    {
+        ActionResult result = _controller.ToProblemResult(new SubscriptionLimitReachedError(10));
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status409Conflict, objectResult.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        Assert.Equal(HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, problem.Type);
+        Assert.Contains("10", problem.Detail);
+    }
+
+    [Fact]
     public void ToProblemResult_GenericError_Returns_BadRequest400()
     {
         var error = new Error("Generic validation issue");

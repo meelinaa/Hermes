@@ -1,6 +1,7 @@
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Options.Email;
 using Hermes.Notifications.Adapters.Outbound.Email;
+using MimeKit;
 using Polly;
 using Polly.Registry;
 using Polly.Retry;
@@ -51,6 +52,53 @@ public sealed class SmtpEmailClientTests
 
         SmtpEmailClient client = new(settings, registry);
         return (client, registry);
+    }
+
+    /// <summary>
+    /// Tests that newsletters carry both headers for one-click unsubscribe (M15, RFC 8058), and that the link survives
+    /// writing and parsing the mail. A long header could otherwise be wrapped or encoded in the middle of the link.
+    /// </summary>
+    [Fact]
+    public void CreateMimeMessage_Should_AddOneClickUnsubscribeHeaders_When_UrlIsSet()
+    {
+        // Arrange
+        var (sut, _) = CreateSut();
+        string unsubscribeUrl = "https://api.hermes.example/api/v1/newsletter-subscriptions/unsubscribe?token=" + new string('a', 120);
+        EmailMessageDto message = new(
+            new EmailRecipientDto("recipient@test.dev"),
+            "Newsletter",
+            "<p>News</p>",
+            OneClickUnsubscribeUrl: unsubscribeUrl);
+
+        // Act
+        using MimeMessage mail = sut.CreateMimeMessage(message);
+        using MemoryStream stream = new();
+        mail.WriteTo(stream);
+        stream.Position = 0;
+        using MimeMessage parsed = MimeMessage.Load(stream);
+
+        // Assert
+        Assert.Equal($"<{unsubscribeUrl}>", parsed.Headers[HeaderId.ListUnsubscribe]);
+        Assert.Equal("List-Unsubscribe=One-Click", parsed.Headers[HeaderId.ListUnsubscribePost]);
+        Assert.Contains($"<{unsubscribeUrl}>", System.Text.Encoding.ASCII.GetString(stream.ToArray()));
+    }
+
+    /// <summary>
+    /// Tests that transactional mails such as verification codes have no unsubscribe headers.
+    /// </summary>
+    [Fact]
+    public void CreateMimeMessage_Should_NotAddUnsubscribeHeaders_When_UrlIsMissing()
+    {
+        // Arrange
+        var (sut, _) = CreateSut();
+        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", "<p>123456</p>");
+
+        // Act
+        using MimeMessage mail = sut.CreateMimeMessage(message);
+
+        // Assert
+        Assert.False(mail.Headers.Contains(HeaderId.ListUnsubscribe));
+        Assert.False(mail.Headers.Contains(HeaderId.ListUnsubscribePost));
     }
 
     /// <summary>

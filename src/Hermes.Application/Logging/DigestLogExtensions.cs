@@ -18,4 +18,7 @@ public static partial class DigestLogExtensions
 
     [LoggerMessage(EventId = 4, Level = LogLevel.Error, Message = "Failed to send newsletter digest for user {UserId}, news {NewsId}.")]
     public static partial void LogNewsletterDigestFailed(this ILogger logger, Exception exception, int userId, int newsId);
+
+    [LoggerMessage(EventId = 5, Level = LogLevel.Information, Message = "Unsubscribe link used for user {UserId}, news {NewsId} (subscription was active: {WasActive}).")]
+    public static partial void LogNewsletterUnsubscribed(this ILogger logger, int userId, int newsId, bool wasActive);
 }

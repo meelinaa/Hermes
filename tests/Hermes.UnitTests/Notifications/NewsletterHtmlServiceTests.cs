@@ -11,6 +11,9 @@ namespace Hermes.UnitTests.Notifications;
 /// </summary>
 public sealed class NewsletterHtmlServiceTests
 {
+    private const string UNSUBSCRIBE_URL = "https://api.hermes.test/unsubscribe?token=abc";
+    private const string SETTINGS_URL = "https://hermes.test/news-settings";
+
     /// <summary>
     /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> throws <see cref="ArgumentNullException"/>
     /// when the request is null.
@@ -43,7 +46,9 @@ public sealed class NewsletterHtmlServiceTests
             UserDisplayName: "Erika",
             Articles: [
                 new NewsletterArticleItemDto("Tech", "Title 1", "Content 1", "https://news/1", "https://img/1")
-            ]);
+            ],
+            UnsubscribeUrl: UNSUBSCRIBE_URL,
+            SettingsUrl: SETTINGS_URL);
 
         // Act
         string html = await sut.RenderNewsletterAsync(request);
@@ -71,7 +76,9 @@ public sealed class NewsletterHtmlServiceTests
             UserDisplayName: blankName,
             Articles: [
                 new NewsletterArticleItemDto("Tech", "Title 1", "Content 1", "https://news/1", "https://img/1")
-            ]);
+            ],
+            UnsubscribeUrl: UNSUBSCRIBE_URL,
+            SettingsUrl: SETTINGS_URL);
 
         // Act
         string html = await sut.RenderNewsletterAsync(request);
@@ -92,7 +99,9 @@ public sealed class NewsletterHtmlServiceTests
             UserDisplayName: "<Admin & Tester>",
             Articles: [
                 new NewsletterArticleItemDto("Tech & Science", "<b>Bold Title</b>", "Description with \"quotes\" & <tags>", "https://news?a=1&b=2", "https://img?x=1&y=2")
-            ]);
+            ],
+            UnsubscribeUrl: UNSUBSCRIBE_URL,
+            SettingsUrl: SETTINGS_URL);
 
         // Act
         string html = await sut.RenderNewsletterAsync(request);
@@ -105,6 +114,29 @@ public sealed class NewsletterHtmlServiceTests
     }
 
     /// <summary>
+    /// Tests that the footer links lead to the unsubscribe and settings pages (M15). Previously both were <c>#</c>.
+    /// </summary>
+    [Fact]
+    public async Task RenderNewsletterAsync_Should_LinkToUnsubscribeAndSettingsPages()
+    {
+        // Arrange
+        NewsletterHtmlService sut = new(TimeProvider.System);
+        NewsletterRenderRequestDto request = new(
+            "Erika",
+            [new NewsletterArticleItemDto("Tech", "Title", "Content", "https://news/1", "https://img/1")],
+            UnsubscribeUrl: "https://api.hermes.test/unsubscribe?token=abc&x=\"1\"",
+            SettingsUrl: SETTINGS_URL);
+
+        // Act
+        string html = await sut.RenderNewsletterAsync(request);
+
+        // Assert
+        Assert.Contains("<a href=\"https://api.hermes.test/unsubscribe?token=abc&amp;x=&quot;1&quot;\"", html);
+        Assert.Contains($"<a href=\"{SETTINGS_URL}\"", html);
+        Assert.DoesNotContain("href=\"#\"", html);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> respects the cancellation token.
     /// </summary>
     [Fact]
@@ -112,7 +144,7 @@ public sealed class NewsletterHtmlServiceTests
     {
         // Arrange
         NewsletterHtmlService sut = new(TimeProvider.System);
-        NewsletterRenderRequestDto request = new("User", [new("Cat", "Tit", "Con", "Url", "Img")]);
+        NewsletterRenderRequestDto request = new("User", [new("Cat", "Tit", "Con", "Url", "Img")], UNSUBSCRIBE_URL, SETTINGS_URL);
         using CancellationTokenSource cts = new();
         cts.Cancel();
 

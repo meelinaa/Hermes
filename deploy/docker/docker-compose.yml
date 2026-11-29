@@ -67,6 +67,9 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=${MYSQL_INTERNAL_PORT};Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SslMode=none;AllowPublicKeyRetrieval=True;
       - Jwt__SigningKey=${JWT_SIGNING_KEY}
+      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY}
+      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
+      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
       - TZ=Europe/Berlin
       - OpenTelemetry__Enabled=true
       - OpenTelemetry__OtlpEndpoint=http://hermes-jaeger:4317
@@ -89,6 +92,9 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=${MYSQL_INTERNAL_PORT};Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SslMode=none;AllowPublicKeyRetrieval=True;
       - Jwt__SigningKey=${JWT_SIGNING_KEY}
+      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY}
+      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
+      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
       - Email__Host=${MAIL_HOST}
       - Email__Port=${MAIL_PORT}
       - MailHog__BaseUrl=http://hermes-mailhog:8025

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Hermes.IntegrationTests.Infrastructure;
 
 namespace Hermes.IntegrationTests.Auth;
 
@@ -30,6 +31,14 @@ public static class AuthIntegrationFlows
 
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         int userId = json.RootElement.GetProperty("userId").GetInt32();
+        return (userId, email);
+    }
+
+    /// <summary>Registers a user with a verified email address, as required for active newsletter subscriptions.</summary>
+    public static async Task<(int UserId, string Email)> RegisterVerifiedUserAsync(HttpClient client, MySqlApiFixture fixture)
+    {
+        (int userId, string email) = await RegisterUserAsync(client);
+        await fixture.MarkEmailVerifiedAsync(userId);
         return (userId, email);
     }
 

@@ -32,6 +32,8 @@ public static class ApiProblemResultExtensions
             InvalidCredentialsError unauthorized => controller.UnauthorizedProblem(unauthorized.Message),
             TokenCompromisedError compromised => controller.UnauthorizedProblem(compromised.Message),
             VerificationCodeMismatchError mismatch => controller.BadRequestProblem(mismatch.Message),
+            EmailNotVerifiedError notVerified => controller.EmailNotVerifiedProblem(notVerified.Message),
+            SubscriptionLimitReachedError limitReached => controller.SubscriptionLimitReachedProblem(limitReached.Message),
             _ => controller.BadRequestProblem(error.Message)
         };
     }
@@ -100,6 +102,32 @@ public static class ApiProblemResultExtensions
             statusCode: StatusCodes.Status400BadRequest,
             title: "Invalid current password",
             type: HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD);
+
+    /// <summary>
+    /// Generates an HTTP 403 Forbidden ProblemDetails response for actions that require a verified email address.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description of what requires verification.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult EmailNotVerifiedProblem(this ControllerBase controller, string detail) =>
+        controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status403Forbidden,
+            title: "Email not verified",
+            type: HermesProblemTypeConstants.EMAIL_NOT_VERIFIED);
+
+    /// <summary>
+    /// Generates an HTTP 409 Conflict ProblemDetails response when a user already has the maximum number of subscriptions.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description including the limit.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult SubscriptionLimitReachedProblem(this ControllerBase controller, string detail) =>
+        controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Subscription limit reached",
+            type: HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED);
 
     /// <summary>
     /// Generates an HTTP 409 Conflict ProblemDetails response with specified detail message.

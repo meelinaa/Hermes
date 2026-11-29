@@ -60,8 +60,8 @@ public sealed class NewsletterHtmlService(TimeProvider timeProvider) : INewslett
 
         NewsletterFooterContentDto footer = new(
             InfoFooter: "Du erhältst diese E-Mail, weil du den Hermes Newsletter abonniert hast.",
-            DeaboUrl: "#",
-            SettingsUrl: "#");
+            DeaboUrl: request.UnsubscribeUrl,
+            SettingsUrl: request.SettingsUrl);
 
         return await NewsletterHtmlHelper
             .BuildAsync(header, items, footer, cancellationToken)

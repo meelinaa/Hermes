@@ -9,4 +9,14 @@ public static class HermesProblemTypeConstants
     /// Type URI for wrong current password errors.
     /// </summary>
     public const string WRONG_CURRENT_PASSWORD = "https://hermes.dev/problems/wrong-current-password";
+
+    /// <summary>
+    /// Type URI for actions that require a verified email address, such as activating a newsletter subscription.
+    /// </summary>
+    public const string EMAIL_NOT_VERIFIED = "https://hermes.dev/problems/email-not-verified";
+
+    /// <summary>
+    /// Type URI for creating more newsletter subscriptions than allowed per user.
+    /// </summary>
+    public const string SUBSCRIPTION_LIMIT_REACHED = "https://hermes.dev/problems/subscription-limit-reached";
 }

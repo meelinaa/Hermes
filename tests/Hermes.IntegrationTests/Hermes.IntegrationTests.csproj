@@ -35,6 +35,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Hermes.Api\Hermes.Api.csproj" />
     <ProjectReference Include="..\..\src\Hermes.Infrastructure\Hermes.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.Notifications\Hermes.Notifications.csproj" />
   </ItemGroup>
 
 </Project>

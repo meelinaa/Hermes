@@ -140,4 +140,46 @@ public sealed class NewsSettingsViewModelTests
         // Assert
         _toastMock.Verify(t => t.ShowInfo("Abonnement #88 aktiviert.", "News-Abonnements", 4000), Times.Once);
     }
+
+    /// <summary>
+    /// Tests that an unverified user sees why activating failed, while the list stays visible and is reloaded,
+    /// so the switch shows the saved state again. Previously the error replaced the whole list.
+    /// </summary>
+    [Fact]
+    public async Task ToggleEnabledAsync_Should_ShowErrorToastAndKeepList_When_EmailIsNotVerified()
+    {
+        // Arrange
+        Mock<HttpMessageHandler> handlerMock = new();
+        handlerMock.Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(request => request.Method == HttpMethod.Put),
+                ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(() => new HttpResponseMessage(HttpStatusCode.Forbidden)
+            {
+                Content = new StringContent($$"""{ "type": "{{HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED}}", "detail": "English detail" }"""),
+            });
+        handlerMock.Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(request => request.Method == HttpMethod.Get),
+                ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(() => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "items": [ { "id": 88, "isEnabled": false } ], "page": 1, "pageSize": 20 }"""),
+            });
+
+        NewsSettingsViewModel sut = CreateSut(handlerMock.Object);
+
+        // Act
+        await sut.ToggleEnabledAsync(new NewsSubscriptionDto { Id = 88, IsEnabled = false }, targetEnabled: true);
+
+        // Assert
+        _toastMock.Verify(
+            t => t.ShowError(It.Is<string>(message => message.Contains("verifiziere zuerst deine E-Mail-Adresse")), "News-Abonnements", 5000),
+            Times.Once);
+        Assert.Null(sut.LoadError);
+        Assert.False(Assert.Single(sut.Items).IsEnabled);
+        Assert.Null(sut.TogglingId);
+    }
 }

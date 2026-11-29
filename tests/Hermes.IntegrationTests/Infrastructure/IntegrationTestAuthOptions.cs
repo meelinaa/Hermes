@@ -8,4 +8,6 @@ internal static class IntegrationTestAuthOptions
     public const string JWT_AUDIENCE = "Hermes.Api.Tests";
 
     public const string JWT_SIGNING_KEY = "INTEGRATION_TESTS_SIGNING_KEY_32_CHARS_MIN________";
+
+    public const string UNSUBSCRIBE_SIGNING_KEY = "INTEGRATION_TESTS_UNSUBSCRIBE_KEY_32_CHARS_MIN____";
 }

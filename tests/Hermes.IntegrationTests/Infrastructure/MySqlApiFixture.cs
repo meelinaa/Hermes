@@ -1,3 +1,4 @@
+using MySqlConnector;
 using Testcontainers.MySql;
 
 namespace Hermes.IntegrationTests.Infrastructure;
@@ -23,6 +24,20 @@ public sealed class MySqlApiFixture : IAsyncLifetime
         await HermesDatabaseMigrationService.MigrateAsync(_container.GetConnectionString()).ConfigureAwait(false);
 
         Factory = new HermesApiWebApplicationFactory(_container.GetConnectionString());
+    }
+
+    /// <summary>
+    /// Marks a user's email address as verified directly in the database. Active subscriptions require this;
+    /// tests for the verification flow itself must not use it.
+    /// </summary>
+    public async Task MarkEmailVerifiedAsync(int userId)
+    {
+        await using MySqlConnection connection = new(ConnectionString);
+        await connection.OpenAsync().ConfigureAwait(false);
+        await using MySqlCommand command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET IsEmailVerified = 1 WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", userId);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync().ConfigureAwait(false));
     }
 
     public async Task DisposeAsync()

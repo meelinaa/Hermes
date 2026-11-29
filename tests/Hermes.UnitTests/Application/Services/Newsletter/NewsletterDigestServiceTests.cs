@@ -1,6 +1,7 @@
 using FluentResults;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
@@ -14,6 +15,7 @@ using Moq;
 using Xunit;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Notifications;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
@@ -23,6 +25,26 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 /// </summary>
 public sealed class NewsletterDigestServiceTests
 {
+    /// <summary>Creates the service with readable fake tokens (<c>signed-{userId}-{newsletterId}</c>) and test URLs.</summary>
+    private static NewsletterDigestService CreateSut(
+        IUserStore users,
+        INewsletterSubscriptionStore newsletters,
+        IArticleFetchingService articles,
+        IEmailProvider email,
+        INewsletterHtmlService renderer)
+    {
+        Mock<IUnsubscribeTokenProvider> tokens = new();
+        tokens.Setup(provider => provider.CreateToken(It.IsAny<UserId>(), It.IsAny<NewsletterId>()))
+            .Returns((UserId userId, NewsletterId newsletterId) => $"signed-{userId.Value}-{newsletterId.Value}");
+        IOptions<HermesSiteUrlsOptions> siteUrls = Options.Create(new HermesSiteUrlsOptions
+        {
+            PublicBaseUrl = "https://hermes.test/",
+            ApiBaseUrl = "https://api.hermes.test/",
+            SupportEmail = "support@hermes.test",
+        });
+        return new NewsletterDigestService(users, newsletters, articles, email, renderer, tokens.Object, siteUrls, TimeProvider.System);
+    }
+
     private static NewsletterSubscription CreateNews(NewsletterId id, UserId userId, string[]? keywords = null, bool isEnabled = true)
     {
         var news = NewsletterSubscription.CreateForUser(userId);
@@ -43,13 +65,7 @@ public sealed class NewsletterDigestServiceTests
     public async Task SendAsync_Should_Fail_WhenUserOrNewsIdNotPositive(int userId, int newsId)
     {
         // Arrange
-        var sut = new NewsletterDigestService(
-            Mock.Of<IUserStore>(),
-            Mock.Of<INewsletterSubscriptionStore>(),
-            Mock.Of<IArticleFetchingService>(),
-            Mock.Of<IEmailProvider>(),
-            Mock.Of<INewsletterHtmlService>(),
-            TimeProvider.System);
+        var sut = CreateSut(Mock.Of<IUserStore>(), Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
         var result = await sut.SendAsync(new UserId(userId), new NewsletterId(newsId), DateTime.UtcNow);
@@ -67,13 +83,7 @@ public sealed class NewsletterDigestServiceTests
         // Arrange
         Mock<IUserStore> users = new();
         users.Setup(store => store.GetUserEntityByIdAsync(new UserId(7), It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
-        var sut = new NewsletterDigestService(
-            users.Object,
-            Mock.Of<INewsletterSubscriptionStore>(),
-            Mock.Of<IArticleFetchingService>(),
-            Mock.Of<IEmailProvider>(),
-            Mock.Of<INewsletterHtmlService>(),
-            TimeProvider.System);
+        var sut = CreateSut(users.Object, Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
         var result = await sut.SendAsync(new UserId(7), new NewsletterId(99), DateTime.UtcNow);
@@ -92,18 +102,12 @@ public sealed class NewsletterDigestServiceTests
         // Arrange
         Mock<IUserStore> users = new();
         users.Setup(store => store.GetUserEntityByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(1), Email = Email.Parse("off@b.c"), Name = "Off" });
+            .ReturnsAsync(new User { Id = new UserId(1), Email = Email.Parse("off@b.c"), Name = "Off", IsEmailVerified = true });
         Mock<INewsletterSubscriptionStore> newsPort = new();
         newsPort.Setup(store => store.GetNewsByIdAsync(new UserId(1), new NewsletterId(42), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateNews(new NewsletterId(42), new UserId(1), ["x"], isEnabled: false));
 
-        var sut = new NewsletterDigestService(
-            users.Object,
-            newsPort.Object,
-            Mock.Of<IArticleFetchingService>(),
-            Mock.Of<IEmailProvider>(),
-            Mock.Of<INewsletterHtmlService>(),
-            TimeProvider.System);
+        var sut = CreateSut(users.Object, newsPort.Object, Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
         var result = await sut.SendAsync(new UserId(1), new NewsletterId(42), DateTime.UtcNow);
@@ -111,6 +115,33 @@ public sealed class NewsletterDigestServiceTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.False(result.Value);
+    }
+
+    /// <summary>
+    /// Tests that nothing is sent to an unverified address, and that the shared news API quota is not used for it (H5).
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_SkipWithoutFetchingArticles_When_EmailNotVerified()
+    {
+        // Arrange
+        Mock<IUserStore> users = new();
+        users.Setup(store => store.GetUserEntityByIdAsync(new UserId(6), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = new UserId(6), Name = "Unverified", Email = Email.Parse("victim@test.com"), IsEmailVerified = false });
+        Mock<INewsletterSubscriptionStore> newsletters = new();
+        newsletters.Setup(store => store.GetNewsByIdAsync(new UserId(6), new NewsletterId(60), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateNews(new NewsletterId(60), new UserId(6), ["x"]));
+        Mock<IArticleFetchingService> articles = new();
+        Mock<IEmailProvider> email = new();
+        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, Mock.Of<INewsletterHtmlService>());
+
+        // Act
+        Result<bool> result = await sut.SendAsync(new UserId(6), new NewsletterId(60), DateTime.UtcNow);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value);
+        articles.Verify(a => a.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Never);
+        email.Verify(e => e.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
@@ -122,7 +153,7 @@ public sealed class NewsletterDigestServiceTests
         // Arrange
         Mock<IUserStore> users = new();
         users.Setup(u => u.GetUserEntityByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(5), Name = "Alice", Email = Email.Parse("alice@test.com") });
+            .ReturnsAsync(new User { Id = new UserId(5), Name = "Alice", Email = Email.Parse("alice@test.com"), IsEmailVerified = true });
         Mock<INewsletterSubscriptionStore> newsStore = new();
         newsStore.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateNews(new NewsletterId(10), new UserId(5), ["test"], isEnabled: true));
@@ -130,13 +161,7 @@ public sealed class NewsletterDigestServiceTests
         articleFetchingService.Setup(p => p.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<NewsArticle>());
 
-        var sut = new NewsletterDigestService(
-            users.Object,
-            newsStore.Object,
-            articleFetchingService.Object,
-            Mock.Of<IEmailProvider>(),
-            Mock.Of<INewsletterHtmlService>(),
-            TimeProvider.System);
+        var sut = CreateSut(users.Object, newsStore.Object, articleFetchingService.Object, Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
         var result = await sut.SendAsync(new UserId(5), new NewsletterId(10), DateTime.UtcNow);
@@ -201,7 +226,7 @@ public sealed class NewsletterDigestServiceTests
         // Arrange
         Mock<IUserStore> users = new();
         users.Setup(store => store.GetUserEntityByIdAsync(new UserId(2), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("digest@test.example"), Name = "Dieter" });
+            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("digest@test.example"), Name = "Dieter", IsEmailVerified = true });
 
         Mock<INewsletterSubscriptionStore> newsPort = new();
         newsPort.Setup(store => store.GetNewsByIdAsync(new UserId(2), new NewsletterId(12), It.IsAny<CancellationToken>()))
@@ -233,7 +258,7 @@ public sealed class NewsletterDigestServiceTests
             .Callback<EmailMessageDto, CancellationToken>((msg, _) => capturedEmail = msg)
             .Returns(Task.CompletedTask);
 
-        var sut = new NewsletterDigestService(users.Object, newsPort.Object, articles.Object, email.Object, renderer.Object, TimeProvider.System);
+        var sut = CreateSut(users.Object, newsPort.Object, articles.Object, email.Object, renderer.Object);
 
         // Act
         var result = await sut.SendAsync(new UserId(2), new NewsletterId(12), DateTime.UtcNow);
@@ -258,6 +283,13 @@ public sealed class NewsletterDigestServiceTests
         Assert.NotNull(capturedEmail);
         Assert.Equal("Dieter", capturedEmail!.To.DisplayName);
         Assert.Equal("digest@test.example", capturedEmail.To.Address);
+
+        // The footer link and the mail client's unsubscribe button use the same signed link for this user and newsletter (M15)
+        const string EXPECTED_UNSUBSCRIBE_URL =
+            "https://api.hermes.test/api/v1/newsletter-subscriptions/unsubscribe?token=signed-2-12";
+        Assert.Equal(EXPECTED_UNSUBSCRIBE_URL, capturedRenderRequest.UnsubscribeUrl);
+        Assert.Equal(EXPECTED_UNSUBSCRIBE_URL, capturedEmail.OneClickUnsubscribeUrl);
+        Assert.Equal("https://hermes.test/news-settings", capturedRenderRequest.SettingsUrl);
     }
 }
 

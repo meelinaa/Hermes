@@ -4,6 +4,7 @@ using Hangfire.Common;
 using Hangfire.States;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
@@ -23,6 +24,7 @@ using Xunit;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Notifications;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.IntegrationTests.News;
 
@@ -104,7 +106,8 @@ public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
             Id = new UserId(0),
             Name = "Digest Recipient",
             Email = Email.Parse($"digest-{Guid.NewGuid():N}@integration.hermes"),
-            PasswordHash = "$2a$11$hash"
+            PasswordHash = "$2a$11$hash",
+            IsEmailVerified = true
         };
         db.Users.Add(user);
         await db.SaveChangesAsync();
@@ -145,6 +148,8 @@ public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
             articleFetchingMock.Object,
             emailSenderMock.Object,
             htmlRendererMock.Object,
+            scope.ServiceProvider.GetRequiredService<IUnsubscribeTokenProvider>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
             timeProvider);
 
         // Act

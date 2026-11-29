@@ -6,9 +6,13 @@ namespace Hermes.Application.DTOs.Email;
 /// </summary>
 /// <param name="UserDisplayName">Optional display name of the newsletter recipient.</param>
 /// <param name="Articles">The ordered list of article items to render inside the digest.</param>
+/// <param name="UnsubscribeUrl">The signed link for unsubscribing from this newsletter.</param>
+/// <param name="SettingsUrl">The link to the newsletter settings in the web frontend.</param>
 public sealed record NewsletterRenderRequestDto(
     string? UserDisplayName,
-    IReadOnlyList<NewsletterArticleItemDto> Articles);
+    IReadOnlyList<NewsletterArticleItemDto> Articles,
+    string UnsubscribeUrl,
+    string SettingsUrl);
 
 /// <summary>
 /// Represents a single article to be rendered inside a newsletter digest e-mail.

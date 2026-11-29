@@ -68,7 +68,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers security adapters: BCrypt password hashing and JWT access token issuing.
+    /// Registers security adapters: BCrypt password hashing, JWT access token issuing, and signed unsubscribe tokens.
+    /// Requires <c>JwtOptions</c> (only where access tokens are issued) and <c>UnsubscribeOptions</c> to be bound by the host.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection for chaining.</returns>
@@ -76,6 +77,7 @@ public static class DependencyInjection
     {
         services.TryAddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.TryAddSingleton<IJwtTokenProvider, JwtTokenProvider>();
+        services.TryAddSingleton<IUnsubscribeTokenProvider, HmacUnsubscribeTokenProvider>();
         return services;
     }
 

@@ -43,6 +43,7 @@ public sealed class InMemoryApiWebApplicationFactory : WebApplicationFactory<Api
         builder.UseSetting("Jwt:SigningKey", "super-secret-testing-signing-key-minimum-32-chars!");
         builder.UseSetting("Jwt:AccessTokenMinutes", "60");
         builder.UseSetting("Jwt:RefreshTokenDays", "14");
+        builder.UseSetting("Unsubscribe:SigningKey", "unit-test-unsubscribe-signing-key-32-chars");
         builder.UseSetting("RateLimiting:Enabled", "false");
         builder.UseSetting("OpenTelemetry:Enabled", "false");
 

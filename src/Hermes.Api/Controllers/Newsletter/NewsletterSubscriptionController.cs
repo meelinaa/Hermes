@@ -148,7 +148,11 @@ public class NewsletterSubscriptionController(
     /// <param name="userId">The owner user ID in the URL path.</param>
     /// <param name="request">The newsletter configuration payload.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A 201 Created result containing the created subscription identifiers.</returns>
+    /// <returns>
+    /// A 201 Created result containing the created subscription identifiers,
+    /// 403 if the subscription is active but the email address is not verified,
+    /// or 409 if the user already has the maximum number of subscriptions.
+    /// </returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpPost("{userId:int}/newsletter-subscriptions")]
@@ -160,7 +164,7 @@ public class NewsletterSubscriptionController(
         NewsletterSubscription entity = request.ToEntity(new UserId(userId));
         Result<NewsletterId> setNewsResult = await newsService.SetNewsAsync(entity, cancellationToken).ConfigureAwait(false);
         if (setNewsResult.IsFailed)
-            return this.BadRequestProblem(setNewsResult.Errors.First().Message);
+            return this.ToProblemResult(setNewsResult.Errors.First());
             
         int newsId = setNewsResult.Value.Value;
         return CreatedAtAction(nameof(GetNewsById), new { userId, newsId }, new CreateNewsletterSubscriptionResponseDto(userId, newsId));
@@ -175,7 +179,10 @@ public class NewsletterSubscriptionController(
     /// <param name="newsId">The newsletter subscription ID in the URL path.</param>
     /// <param name="request">The updated subscription configuration payload.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A 204 No Content result upon successful update.</returns>
+    /// <returns>
+    /// A 204 No Content result upon successful update,
+    /// or 403 if the subscription would be active but the email address is not verified.
+    /// </returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpPut("{userId:int}/newsletter-subscriptions/{newsId:int}")]
@@ -195,7 +202,7 @@ public class NewsletterSubscriptionController(
         NewsletterSubscription entity = request.ToEntity(new UserId(userId), existingResult.Value);
         Result updateResult = await newsService.UpdateNewsAsync(entity, cancellationToken).ConfigureAwait(false);
         if (updateResult.IsFailed)
-            return this.BadRequestProblem(updateResult.Errors.First().Message);
+            return this.ToProblemResult(updateResult.Errors.First());
 
         return NoContent();
     }

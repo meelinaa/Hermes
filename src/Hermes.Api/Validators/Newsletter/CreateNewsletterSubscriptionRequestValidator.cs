@@ -1,5 +1,6 @@
 using FluentValidation;
 using Hermes.Application.DTOs.NewsletterSubscription;
+using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Api.Validators.Newsletter;
 
@@ -21,7 +22,9 @@ public sealed class CreateNewsletterSubscriptionRequestValidator : AbstractValid
             .IsInEnum().WithMessage("Invalid weekday specified.");
 
         RuleFor(request => request.SendAtTimes)
-            .NotEmpty().WithMessage("At least one delivery time must be specified for digest delivery.");
+            .NotEmpty().WithMessage("At least one delivery time must be specified for digest delivery.")
+            .Must(times => times is null || times.Count <= ScheduleWindow.MAX_SEND_TIMES)
+            .WithMessage($"At most {ScheduleWindow.MAX_SEND_TIMES} delivery times may be specified.");
 
         When(request => request.Keywords is not null, () =>
         {

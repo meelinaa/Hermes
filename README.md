@@ -234,7 +234,7 @@ scripts\dev.cmd
    ```bash
    cd deploy/docker
    cp .env.example .env
-   # Edit .env and enter your News API key and JWT secret
+   # Edit .env and enter your News API key, JWT secret, and unsubscribe secret
    ```
 
 3. **Start backend & database via Docker**
@@ -272,6 +272,9 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 |---|---|---|---|---|
 | `ConnectionStrings__DefaultConnection` | String | `""` | **[Required]** | MySQL connection string for application and Hangfire storage. |
 | `Jwt__SigningKey` | String | `""` | **[Required]** | Secret signing key (min. 32 characters) for JWT token signing. |
+| `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
+| `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public URL of the API, used in the unsubscribe link. Must be `https`, except on localhost (RFC 8058). |
+| `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
 | `NewsDataIo__Key` / `NewsApi__Key` | String | `""` | **[Required]** | API key from NewsAPI.org or NewsData.io for fetching news articles. |
 | `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
@@ -281,6 +284,8 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 ### Local Secrets Setup (.NET User Secrets)
 ```bash
 dotnet user-secrets set "Jwt:SigningKey" "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET" --project src/Hermes.Api
+dotnet user-secrets set "Unsubscribe:SigningKey" "DEV_LOCAL_UNSUBSCRIBE_KEY_MIN_32_CHARS" --project src/Hermes.Api
+dotnet user-secrets set "Unsubscribe:SigningKey" "DEV_LOCAL_UNSUBSCRIBE_KEY_MIN_32_CHARS" --project src/Hermes.Worker
 dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project src/Hermes.Api
 dotnet user-secrets set "NewsDataIo:Key" "your_news_api_key_here" --project src/Hermes.Worker
 ```

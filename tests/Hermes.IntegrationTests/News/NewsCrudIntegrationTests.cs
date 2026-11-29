@@ -41,7 +41,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     public async Task Post_news_contract_uses_userId_and_newsId_camelCase()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage req = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);
@@ -63,7 +63,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     public async Task Crud_happy_path_create_list_get_update_delete()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage createReq = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);
@@ -191,7 +191,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     public async Task Get_foreign_news_by_id_returns_Forbidden()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int victimId, string victimEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int victimId, string victimEmail) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string victimAccess = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, victimEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage victimCreate = Authorized(HttpMethod.Post, $"/api/v1/users/{victimId}/newsletter-subscriptions", victimAccess);
@@ -218,7 +218,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     {
         using HttpClient client = fixture.Factory.CreateClient();
         (int otherId, _) = await AuthIntegrationFlows.RegisterUserAsync(client);
-        (int selfId, string selfEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int selfId, string selfEmail) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, selfEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         object body = new
@@ -245,7 +245,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     public async Task Put_when_news_owned_by_another_user_returns_Forbidden()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int victimId, string victimEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int victimId, string victimEmail) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string victimAccess = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, victimEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage victimCreate = Authorized(HttpMethod.Post, $"/api/v1/users/{victimId}/newsletter-subscriptions", victimAccess);
@@ -334,7 +334,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     public async Task Post_news_with_send_time_in_dst_gap_returns_Created()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage createReq = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);
@@ -367,7 +367,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     public async Task Put_news_with_changed_schedule_recomputes_next_digest_slot()
     {
         using HttpClient client = fixture.Factory.CreateClient();
-        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         using HttpRequestMessage createReq = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);

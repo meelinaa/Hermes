@@ -121,6 +121,52 @@ public sealed class ValidationError : DomainError
 }
 
 /// <summary>
+/// Error representing an action that requires a verified email address, such as activating a newsletter subscription.
+/// Maps to HTTP 403 Forbidden with custom Problem Type (https://hermes.dev/problems/email-not-verified).
+/// </summary>
+public sealed class EmailNotVerifiedError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="EmailNotVerifiedError"/> class.
+    /// </summary>
+    public EmailNotVerifiedError()
+        : base("Verify your email address before activating a newsletter subscription.")
+    {
+    }
+}
+
+/// <summary>
+/// Error representing an attempt to create more newsletter subscriptions than allowed per user.
+/// Maps to HTTP 409 Conflict with custom Problem Type (https://hermes.dev/problems/subscription-limit-reached).
+/// </summary>
+public sealed class SubscriptionLimitReachedError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SubscriptionLimitReachedError"/> class.
+    /// </summary>
+    /// <param name="maxSubscriptions">The maximum number of subscriptions per user.</param>
+    public SubscriptionLimitReachedError(int maxSubscriptions)
+        : base($"You can have at most {maxSubscriptions} newsletter subscriptions. Delete one to create a new one.")
+    {
+    }
+}
+
+/// <summary>
+/// Error representing an unsubscribe link whose token is missing, incomplete, or not signed by Hermes.
+/// Maps to HTTP 400 Bad Request.
+/// </summary>
+public sealed class InvalidUnsubscribeTokenError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InvalidUnsubscribeTokenError"/> class.
+    /// </summary>
+    public InvalidUnsubscribeTokenError()
+        : base("The unsubscribe link is invalid.")
+    {
+    }
+}
+
+/// <summary>
 /// Error representing an invalid, expired, or missing two-factor email verification code.
 /// Maps to HTTP 400 Bad Request.
 /// </summary>

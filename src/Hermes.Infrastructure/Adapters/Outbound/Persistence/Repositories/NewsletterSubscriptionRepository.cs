@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Domain.Entities;
@@ -7,6 +8,7 @@ using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Validators;
 using Hermes.Domain.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Hermes.Domain.ValueObjects;
 using Hermes.Application.Ports.Outbound.Persistence;
 
@@ -17,20 +19,40 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 /// </summary>
 public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INewsletterSubscriptionRepository
 {
-    /// <summary>
-    /// Persists a new newsletter subscription in the database.
-    /// </summary>
-    public async ValueTask SetNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async ValueTask<bool> TrySetNewsAsync(
+        NewsletterSubscription news,
+        int maxSubscriptionsPerUser,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(news);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxSubscriptionsPerUser, 1);
         if (news.Id.Value != 0)
             throw new ArgumentException("Insert requires news id 0; use update for an existing row.", nameof(news));
 
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, news.UserId, cancellationToken).ConfigureAwait(false);
-        if (existsResult.IsFailed)
-            throw new UserNotFoundException(existsResult.Errors[0].Message);
+        // READ COMMITTED: after waiting for the lock, the count must include rows that were committed in the meantime.
+        await using IDbContextTransaction transaction = await db.Database
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
+            .ConfigureAwait(false);
+
+        // Locks the owner's row until the transaction ends, so inserts for the same user run one after another.
+        List<int> lockedOwnerIds = await db.Database
+            .SqlQuery<int>($"SELECT Id FROM users WHERE Id = {news.UserId.Value} FOR UPDATE")
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (lockedOwnerIds.Count == 0)
+            throw new UserNotFoundException($"No user with id {news.UserId.Value} exists.");
+
+        int existingCount = await db.NewsletterSubscriptions
+            .CountAsync(newsEntity => newsEntity.UserId == news.UserId, cancellationToken)
+            .ConfigureAwait(false);
+        if (existingCount >= maxSubscriptionsPerUser)
+            return false;
+
         await db.NewsletterSubscriptions.AddAsync(news, cancellationToken).ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
@@ -57,6 +79,16 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             throw new UserNotFoundException(existsResult.Errors[0].Message);
         db.NewsletterSubscriptions.Update(news);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryDisableNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
+    {
+        int updated = await db.NewsletterSubscriptions
+            .Where(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId && newsEntity.IsEnabled)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(newsEntity => newsEntity.IsEnabled, false), cancellationToken)
+            .ConfigureAwait(false);
+        return updated == 1;
     }
 
     /// <summary>
@@ -166,7 +198,8 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         var materialized = await db.NewsletterSubscriptions.AsNoTracking()
             .Where(n => n.IsEnabled
                 && n.NextDigestSlotUtc != null
-                && n.NextDigestSlotUtc < slotEnd)
+                && n.NextDigestSlotUtc < slotEnd
+                && db.Users.Any(u => u.Id == n.UserId && u.IsEmailVerified))
             .OrderBy(n => n.Id)
             .Select(n => new { n.Id, n.UserId, Slot = n.NextDigestSlotUtc!.Value })
             .ToListAsync(cancellationToken)
@@ -179,6 +212,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
                 """
                 SELECT n.Id AS Id, n.UserId AS UserId
                 FROM news n
+                INNER JOIN users u ON u.Id = n.UserId AND u.IsEmailVerified = 1
                 WHERE n.Id > 0 AND n.UserId > 0
                   AND n.IsEnabled = 1
                   AND n.NextDigestSlotUtc IS NULL
