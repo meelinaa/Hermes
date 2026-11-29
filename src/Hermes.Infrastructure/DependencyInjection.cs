@@ -85,7 +85,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the Hangfire adapters for the background job ports (verification mail, digest delivery, scheduler trigger).
+    /// Registers the Hangfire adapters for the background job ports (verification mail, digest delivery).
     /// Requires Hangfire itself (<c>JobStorage</c>, <c>IBackgroundJobClient</c>) to be configured by the host.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -94,7 +94,6 @@ public static class DependencyInjection
     {
         services.TryAddSingleton<IVerificationMailJobService, VerificationMailJobWrapper>();
         services.TryAddSingleton<INewsDigestJobService, NewsDigestJobWrapper>();
-        services.TryAddSingleton<INewsletterSchedulerJobService, NewsletterSchedulerJobWrapper>();
         return services;
     }
 

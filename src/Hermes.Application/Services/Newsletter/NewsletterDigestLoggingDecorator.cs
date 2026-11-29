@@ -66,6 +66,13 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     /// <returns>A Result indicating true if sent, or false if skipped.</returns>
     public async Task<Result<bool>> SendAsync(UserId userId, NewsletterId newsId, DateTime digestSlotStartUtc, CancellationToken cancellationToken = default)
     {
+        // Deleted since the job was queued, maybe together with the user. There is nothing left to send or log.
+        if (await _newsletterSubscriptions.GetNewsByIdAsync(userId, newsId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            _logger.LogInformation("Newsletter subscription {NewsId} of user {UserId} no longer exists. Skipping.", newsId.Value, userId.Value);
+            return Result.Ok(false);
+        }
+
         DateTime slot = NewsletterSlot.Containing(digestSlotStartUtc);
 
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;

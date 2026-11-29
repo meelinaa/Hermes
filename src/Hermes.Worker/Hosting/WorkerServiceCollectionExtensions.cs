@@ -10,6 +10,7 @@ using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.Email;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
+using Hermes.Application.Services.NotificationLogs;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
 using Hermes.Infrastructure.Adapters.Outbound.Security;
@@ -91,7 +92,12 @@ public static class WorkerServiceCollectionExtensions
             {
                 TablesPrefix = "Hangfire"
             }))
-            .UseFilter(new AutomaticRetryAttribute { Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail })
+            .UseFilter(new AutomaticRetryAttribute
+            {
+                Attempts = 3,
+                OnAttemptsExceeded = AttemptsExceededAction.Fail,
+                ExceptOn = [typeof(PermanentJobFailureException)],
+            })
             .UseFilter(new CorrelationIdServerFilter())
             .UseFilter(new HangfireTraceContextServerFilter()));
 

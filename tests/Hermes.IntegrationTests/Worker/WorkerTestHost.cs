@@ -1,6 +1,7 @@
 using System.Globalization;
 using Hangfire;
 using Hangfire.MySql;
+using Hangfire.States;
 using Hangfire.Storage;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.ValueObjects;
@@ -77,9 +78,21 @@ internal sealed class WorkerTestHost : IAsyncDisposable
     /// </summary>
     public async Task StartAsync()
     {
-        _host.AddHermesRecurringJobs();
+        AddRecurringJobs();
         await _host.StartAsync();
     }
+
+    /// <summary>
+    /// Adds the recurring jobs like Program.cs does, without starting the worker.
+    /// </summary>
+    public void AddRecurringJobs() => _host.AddHermesRecurringJobs();
+
+    /// <summary>
+    /// Adds the newsletter scheduler with another ID, like an older version of the worker.
+    /// </summary>
+    public void AddFormerScheduler(string id) =>
+        _host.Services.GetRequiredService<IRecurringJobManager>()
+            .AddOrUpdate<INewsletterSchedulerRunner>(id, scheduler => scheduler.RunAsync(CancellationToken.None), Cron.Minutely());
 
     public async ValueTask DisposeAsync()
     {
@@ -115,10 +128,26 @@ internal sealed class WorkerTestHost : IAsyncDisposable
             .Where(job => job.Value.Job?.Method.Name == methodName && userId.Equals(job.Value.Job.Args[0]))
             .Select(job => job.Key)];
 
+    public long GetQueuedJobCount() => _monitoring.EnqueuedCount("default");
+
     public string? GetJobState(string jobId)
     {
         using IStorageConnection connection = _storage.GetConnection();
         return connection.GetStateData(jobId)?.Name;
+    }
+
+    /// <summary>
+    /// Returns why a job failed, or an empty text if it did not.
+    /// </summary>
+    public string GetFailureReason(string jobId)
+    {
+        using IStorageConnection connection = _storage.GetConnection();
+        StateData state = connection.GetStateData(jobId);
+        if (state.Name == SucceededState.StateName)
+            return string.Empty;
+
+        state.Data.TryGetValue("ExceptionMessage", out string? message);
+        return $"{state.Reason} {message}";
     }
 
     /// <summary>

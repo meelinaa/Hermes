@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Hangfire.States;
 using Hangfire.Storage;
-using Hermes.Application.Constants;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -14,6 +13,7 @@ using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
+using Hermes.Worker.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -75,7 +75,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
 
         // Act 2: subscribe and wait for the newsletter
         (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(id, token);
-        worker.TriggerRecurringJob(RecurringJobConstants.ID);
+        worker.TriggerRecurringJob(RecurringJobHostExtensions.NEWSLETTER_SCHEDULER_ID);
         MimeMessage newsletter = await WaitForMailAsync(worker, email, NEWSLETTER_SUBJECT);
 
         // Assert
@@ -170,7 +170,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
 
         // Act
         await worker.StartAsync();
-        worker.TriggerRecurringJob(RecurringJobConstants.ID);
+        worker.TriggerRecurringJob(RecurringJobHostExtensions.NEWSLETTER_SCHEDULER_ID);
         MimeMessage newsletter = await WaitForMailAsync(worker, email, $"[Demo] {NEWSLETTER_SUBJECT} (#{newsId.Value})");
 
         // Assert
@@ -215,11 +215,14 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         db.AddRange(stoppedDelivery, outdatedMail);
         await db.SaveChangesAsync();
 
+        // Arrange 4: the scheduler still has its former name, as in the database of an older version (L10)
+        worker.AddFormerScheduler("newsletter-scheduler-hourly");
+
         // Act
         await worker.StartAsync();
         List<RecurringJobDto> jobs = worker.GetRecurringJobs();
         Assert.Equal(
-            [RecurringJobConstants.ID, "outbox-message-processor", "stale-notification-reaper", "verification-mail-cleanup"],
+            ["newsletter-scheduler", "outbox-message-processor", "stale-notification-reaper", "verification-mail-cleanup"],
             jobs.Select(job => job.Id).Order());
         Assert.All(jobs, job => Assert.Null(job.LoadException));
         foreach (RecurringJobDto job in jobs)
@@ -233,6 +236,105 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
             NotificationStatus.Failed,
             (await db.NotificationLogs.AsNoTracking().SingleAsync(log => log.Id == stoppedDelivery.Id)).Status);
         Assert.False(await db.VerificationMails.AnyAsync(mail => mail.Id == outdatedMail.Id));
+    }
+
+    /// <summary>
+    /// Tests that the worker skips a queued newsletter if its subscription or user has been deleted in the meantime (L8).
+    /// Previously, the job failed and was repeated three times.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Worker_Should_SkipNewsletter_When_SubscriptionOrUserWasDeleted(bool deleteUser)
+    {
+        // Arrange
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, _) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using WorkerTestHost worker = CreateWorker();
+        await worker.RunSchedulerAsync();
+        string jobId = Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId));
+        string path = deleteUser ? $"/api/v1/users/{userId.Value}" : $"/api/v1/users/{userId.Value}/newsletter-subscriptions/{newsId.Value}";
+        using HttpResponseMessage deleted = await SendAsync(HttpMethod.Delete, path, token, body: null);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        // Act
+        await worker.StartAsync();
+        await WaitUntilAsync(worker, "the job", () => worker.GetJobState(jobId) is not ("Enqueued" or "Processing"));
+
+        // Assert
+        Assert.Equal((SucceededState.StateName, ""), (worker.GetJobState(jobId), worker.GetFailureReason(jobId)));
+        Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+        Assert.Equal(0, _newsApi.RequestCount);
+        Assert.Empty(await GetLogsAsync(newsId));
+    }
+
+    /// <summary>
+    /// Tests that a newsletter for which no more requests to the news API are possible today appears as failed in Hangfire
+    /// (L18) but is not repeated. Previously, Hangfire showed it as successful.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_FailJobWithoutRetry_When_DailyLimitIsReached()
+    {
+        // Arrange
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using (HermesDbContext db = CreateDbContext())
+        {
+            DateTime now = DateTime.UtcNow;
+            foreach (DateOnly day in new[] { DateOnly.FromDateTime(now), DateOnly.FromDateTime(now.AddMinutes(5)) }.Distinct())
+                await db.Database.ExecuteSqlAsync($"INSERT INTO news_api_usage (Day, Scope, Requests) VALUES ({day}, 'total', 100)");
+        }
+
+        await using WorkerTestHost worker = CreateWorker();
+        await worker.RunSchedulerAsync();
+        string jobId = Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId));
+
+        // Act
+        await worker.StartAsync();
+        await WaitUntilAsync(worker, "the job", () => worker.GetJobState(jobId) is not ("Enqueued" or "Processing"));
+
+        // Assert
+        Assert.Equal(FailedState.StateName, worker.GetJobState(jobId));
+        Assert.Contains("limit", worker.GetFailureReason(jobId), StringComparison.OrdinalIgnoreCase);
+        NotificationLog log = Assert.Single(await GetLogsAsync(newsId));
+        Assert.Equal((NotificationStatus.Failed, slotUtc), (log.Status, log.ScheduledSlotUtc));
+        Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+        Assert.Equal(0, _newsApi.RequestCount);
+    }
+
+    /// <summary>
+    /// Tests that changing subscriptions does not start the scheduler (H6). It runs every minute anyway and checks the
+    /// subscriptions of all users, so every user could have started as many additional runs as they wanted. If queuing one
+    /// failed, the API also returned an error after it had saved the change (L17).
+    /// </summary>
+    [Fact]
+    public async Task Api_Should_NotStartScheduler_When_SubscriptionChanges()
+    {
+        // Arrange: the API could start the scheduler, but no worker processes the jobs
+        (UserId userId, _, string token) = await RegisterVerifiedUserAsync();
+        await using WorkerTestHost worker = CreateWorker();
+        worker.AddRecurringJobs();
+        long jobsBefore = worker.GetQueuedJobCount();
+
+        // Act
+        string path = $"/api/v1/users/{userId.Value}/newsletter-subscriptions";
+        Dictionary<string, object> subscription = new()
+        {
+            ["keywords"] = new[] { "worker" },
+            ["sendOnWeekdays"] = new[] { "Monday" },
+            ["sendAtTimes"] = new[] { "09:00:00" },
+        };
+        using HttpResponseMessage created = await SendAsync(HttpMethod.Post, path, token, subscription);
+        int id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("subscriptionId").GetInt32();
+        subscription["id"] = id;
+        subscription["userId"] = userId.Value;
+        subscription["isEnabled"] = true;
+        using HttpResponseMessage updated = await SendAsync(HttpMethod.Put, $"{path}/{id}", token, subscription);
+        using HttpResponseMessage deleted = await SendAsync(HttpMethod.Delete, $"{path}/{id}", token, body: null);
+
+        // Assert
+        Assert.True(updated.IsSuccessStatusCode && deleted.IsSuccessStatusCode, $"{updated.StatusCode} {deleted.StatusCode}");
+        Assert.Equal(jobsBefore, worker.GetQueuedJobCount());
     }
 
     /// <summary>
@@ -291,9 +393,12 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         return (newsId, slotUtc);
     }
 
-    private async Task<HttpResponseMessage> PostAsync(string path, string token, object body)
+    private Task<HttpResponseMessage> PostAsync(string path, string token, object body) =>
+        SendAsync(HttpMethod.Post, path, token, body);
+
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string token, object? body)
     {
-        using HttpRequestMessage request = new(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        using HttpRequestMessage request = new(method, path) { Content = body is null ? null : JsonContent.Create(body) };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await _client.SendAsync(request);
     }

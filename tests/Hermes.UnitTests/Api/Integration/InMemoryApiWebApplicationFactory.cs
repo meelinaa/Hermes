@@ -14,7 +14,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
-using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.UnitTests.Api.Integration;
 
@@ -29,7 +28,6 @@ public sealed class InMemoryApiWebApplicationFactory : WebApplicationFactory<Api
     public Mock<IUserAuthenticationService> AuthServiceMock { get; } = new();
     public Mock<IUserVerificationService> VerificationServiceMock { get; } = new();
     public Mock<INewsletterSubscriptionService> NewsletterServiceMock { get; } = new();
-    public Mock<INewsletterSchedulerJobService> JobServiceMock { get; } = new();
     public Mock<IArticleFetchingService> ArticleFetchingServiceMock { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -67,9 +65,6 @@ public sealed class InMemoryApiWebApplicationFactory : WebApplicationFactory<Api
 
             services.RemoveAll<INewsletterSubscriptionService>();
             services.AddScoped(_ => NewsletterServiceMock.Object);
-
-            services.RemoveAll<INewsletterSchedulerJobService>();
-            services.AddSingleton(_ => JobServiceMock.Object);
 
             services.RemoveAll<IArticleFetchingService>();
             services.AddScoped(_ => ArticleFetchingServiceMock.Object);

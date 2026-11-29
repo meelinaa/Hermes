@@ -10,19 +10,16 @@ using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using Hermes.Application.Ports.Outbound.External;
 using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
 /// Service implementation for managing newsletter subscription domain entities, schedule window assignments, and persistence operations.
 /// Protects against abuse: active subscriptions require a verified email address, and the number of subscriptions per user is limited.
-/// Every successful create/update/delete requests an immediate scheduler run so the next delivery slot reflects the change.
 /// </summary>
 public sealed class NewsletterSubscriptionService(
     INewsletterSubscriptionRepository db,
     IUserStore users,
-    INewsletterSchedulerJobService schedulerJobs,
     INewsArticleProvider newsArticleProvider,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterSubscriptionService
@@ -48,7 +45,6 @@ public sealed class NewsletterSubscriptionService(
             return Result.Fail(new SubscriptionLimitReachedError(NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
 
         await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
-        schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok(news.Id);
     }
 
@@ -66,7 +62,6 @@ public sealed class NewsletterSubscriptionService(
 
         await db.UpdateNewsAsync(news, cancellationToken).ConfigureAwait(false);
         await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
-        schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok();
     }
 
@@ -106,7 +101,6 @@ public sealed class NewsletterSubscriptionService(
             return Result.Fail("News subscription cannot be null.");
             
         await db.DeleteNewsAsync(news, cancellationToken).ConfigureAwait(false);
-        schedulerJobs.RequestRunAfterNewsMutation();
         return Result.Ok();
     }
 

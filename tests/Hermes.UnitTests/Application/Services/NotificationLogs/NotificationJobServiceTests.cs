@@ -65,6 +65,31 @@ public sealed class NotificationJobServiceTests
     }
 
     /// <summary>
+    /// Tests that failed results become a permanent failure, because Hangfire only notices exceptions (L18). The worker does
+    /// not repeat jobs with this exception.
+    /// </summary>
+    [Fact]
+    public async Task Jobs_Should_ThrowPermanentFailure_When_ResultIsFailed()
+    {
+        // Arrange
+        Mock<INewsletterDigestService> digestMock = new();
+        digestMock.Setup(d => d.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail<bool>(["First reason.", "Second reason."]));
+        Mock<IVerificationDigestService> verificationMock = new();
+        verificationMock.Setup(v => v.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail<bool>("Other reason."));
+        NotificationJobService sut = new(digestMock.Object, verificationMock.Object);
+
+        // Act
+        Exception digest = await Assert.ThrowsAsync<PermanentJobFailureException>(
+            () => sut.SendNewsDigestAsync(new UserId(1), new NewsletterId(2), DateTime.UtcNow));
+        Exception verification = await Assert.ThrowsAsync<PermanentJobFailureException>(() => sut.SendVerificationMailAsync(new UserId(1)));
+
+        // Assert
+        Assert.Equal(("First reason. Second reason.", "Other reason."), (digest.Message, verification.Message));
+    }
+
+    /// <summary>
     /// Tests that exceptions thrown by underlying services bubble up cleanly to allow Hangfire retry mechanics to activate.
     /// </summary>
     [Fact]

@@ -13,7 +13,6 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
@@ -26,13 +25,11 @@ public sealed class NewsletterSubscriptionServiceTests
     /// </summary>
     private static NewsletterSubscriptionService CreateSut(
         INewsletterSubscriptionRepository db,
-        INewsletterSchedulerJobService scheduler,
         IUserStore? users = null,
         NewsQuerySupport support = NewsQuerySupport.Supported) =>
         new(
             db,
             users ?? CreateUserStore(isEmailVerified: true),
-            scheduler,
             Mock.Of<INewsArticleProvider>(provider => provider.GetSupport(It.IsAny<NewsArticleQueryDto>()) == support),
             _defaultNewsletterOpts,
             TimeProvider.System);
@@ -66,7 +63,7 @@ public sealed class NewsletterSubscriptionServiceTests
     {
         // Arrange
         Mock<INewsletterSubscriptionRepository> db = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, Mock.Of<INewsletterSchedulerJobService>(), support: support);
+        NewsletterSubscriptionService sut = CreateSut(db.Object, support: support);
 
         // Act & Assert 1: active
         Assert.IsType(expectedError, Assert.Single((await sut.SetNewsAsync(CreateNews())).Errors));
@@ -82,13 +79,11 @@ public sealed class NewsletterSubscriptionServiceTests
     [Fact]
     public async Task SetNewsAsync_Should_Fail_WhenNewsNull()
     {
-        Mock<INewsletterSchedulerJobService> scheduler = new();
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), scheduler.Object);
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
 
         Result<NewsletterId> result = await sut.SetNewsAsync(null!);
 
         Assert.True(result.IsFailed);
-        scheduler.Verify(s => s.RequestRunAfterNewsMutation(), Times.Never);
     }
 
     [Theory]
@@ -96,7 +91,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-4)]
     public async Task SetNewsAsync_Should_Fail_WhenOwningUserIdNonPositive(int invalidUserId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
         NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
         news.SetUserId(new UserId(invalidUserId));
         news.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0)]));
@@ -120,14 +115,12 @@ public sealed class NewsletterSubscriptionServiceTests
                 It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        Mock<INewsletterSchedulerJobService> scheduler = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, scheduler.Object);
+        NewsletterSubscriptionService sut = CreateSut(db.Object);
 
         Result<NewsletterId> result = await sut.SetNewsAsync(news);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(55, result.Value.Value);
-        scheduler.Verify(s => s.RequestRunAfterNewsMutation(), Times.Once);
         db.Verify(
             dataStore => dataStore.TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, It.IsAny<CancellationToken>()),
             Times.Once);
@@ -149,8 +142,7 @@ public sealed class NewsletterSubscriptionServiceTests
     {
         // Arrange
         Mock<INewsletterSubscriptionRepository> db = new();
-        Mock<INewsletterSchedulerJobService> scheduler = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, scheduler.Object, CreateUserStore(isEmailVerified: false));
+        NewsletterSubscriptionService sut = CreateSut(db.Object, CreateUserStore(isEmailVerified: false));
 
         // Act
         Result<NewsletterId> result = await sut.SetNewsAsync(CreateNews());
@@ -159,7 +151,6 @@ public sealed class NewsletterSubscriptionServiceTests
         Assert.True(result.IsFailed);
         Assert.IsType<EmailNotVerifiedError>(result.Errors.First());
         db.Verify(store => store.TrySetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-        scheduler.Verify(s => s.RequestRunAfterNewsMutation(), Times.Never);
     }
 
     /// <summary>
@@ -173,7 +164,7 @@ public sealed class NewsletterSubscriptionServiceTests
         db.Setup(store => store.TrySetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         NewsletterSubscriptionService sut = CreateSut(
-            db.Object, Mock.Of<INewsletterSchedulerJobService>(), CreateUserStore(isEmailVerified: false));
+            db.Object, CreateUserStore(isEmailVerified: false));
 
         // Act
         Result<NewsletterId> result = await sut.SetNewsAsync(CreateNews(isEnabled: false));
@@ -190,7 +181,7 @@ public sealed class NewsletterSubscriptionServiceTests
     {
         // Arrange (a mock without setup returns no user)
         NewsletterSubscriptionService sut = CreateSut(
-            Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>(), Mock.Of<IUserStore>());
+            Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<IUserStore>());
 
         // Act
         Result<NewsletterId> result = await sut.SetNewsAsync(CreateNews());
@@ -209,8 +200,7 @@ public sealed class NewsletterSubscriptionServiceTests
         Mock<INewsletterSubscriptionRepository> db = new();
         db.Setup(store => store.TrySetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
-        Mock<INewsletterSchedulerJobService> scheduler = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, scheduler.Object);
+        NewsletterSubscriptionService sut = CreateSut(db.Object);
 
         // Act
         Result<NewsletterId> result = await sut.SetNewsAsync(CreateNews());
@@ -223,7 +213,6 @@ public sealed class NewsletterSubscriptionServiceTests
             store => store.AdvanceNextDigestSlotAsync(
                 It.IsAny<NewsletterId>(), It.IsAny<UserId>(), It.IsAny<TimeZoneInfo>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Never);
-        scheduler.Verify(s => s.RequestRunAfterNewsMutation(), Times.Never);
     }
 
     /// <summary>
@@ -235,7 +224,7 @@ public sealed class NewsletterSubscriptionServiceTests
         // Arrange
         Mock<INewsletterSubscriptionRepository> db = new();
         NewsletterSubscriptionService sut = CreateSut(
-            db.Object, Mock.Of<INewsletterSchedulerJobService>(), CreateUserStore(isEmailVerified: false));
+            db.Object, CreateUserStore(isEmailVerified: false));
 
         // Act
         Result result = await sut.UpdateNewsAsync(CreateNews(id: 3));
@@ -254,7 +243,7 @@ public sealed class NewsletterSubscriptionServiceTests
         // Arrange
         Mock<INewsletterSubscriptionRepository> db = new();
         NewsletterSubscriptionService sut = CreateSut(
-            db.Object, Mock.Of<INewsletterSchedulerJobService>(), CreateUserStore(isEmailVerified: false));
+            db.Object, CreateUserStore(isEmailVerified: false));
         NewsletterSubscription paused = CreateNews(isEnabled: false, id: 3);
 
         // Act
@@ -271,7 +260,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-2, 5)]
     public async Task GetNewsByIdAsync_Should_Fail_WhenIdentifiersNonPositive(int userId, int newsId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
 
         Result<NewsletterSubscription> result = await sut.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId));
 
@@ -286,13 +275,11 @@ public sealed class NewsletterSubscriptionServiceTests
         news.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Tuesday], [new TimeOnly(8, 0)]));
         db.Setup(dataStore => dataStore.DeleteNewsAsync(news, It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
 
-        Mock<INewsletterSchedulerJobService> scheduler = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, scheduler.Object);
+        NewsletterSubscriptionService sut = CreateSut(db.Object);
 
         Result result = await sut.DeleteNewsAsync(news);
 
         Assert.True(result.IsSuccess);
-        scheduler.Verify(s => s.RequestRunAfterNewsMutation(), Times.Once);
         db.Verify(dataStore => dataStore.DeleteNewsAsync(news, It.IsAny<CancellationToken>()), Times.Once);
         db.Verify(
             dataStore => dataStore.AdvanceNextDigestSlotAsync(
@@ -321,13 +308,11 @@ public sealed class NewsletterSubscriptionServiceTests
                 It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        Mock<INewsletterSchedulerJobService> scheduler = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, scheduler.Object);
+        NewsletterSubscriptionService sut = CreateSut(db.Object);
 
         Result result = await sut.UpdateNewsAsync(news);
 
         Assert.True(result.IsSuccess);
-        scheduler.Verify(s => s.RequestRunAfterNewsMutation(), Times.Once);
         db.Verify(dataStore => dataStore.AdvanceNextDigestSlotAsync(
             new NewsletterId(1),
             new UserId(1),
@@ -341,7 +326,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-99)]
     public async Task GetNewsListAsync_Should_Fail_WhenUserIdNonPositive(int invalidUserId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
         NewsletterSubscriptionListQueryDto query = new(invalidUserId, 1, 10, AfterId: null, SortDescending: false, Search: null, Category: null);
 
         Result<NewsletterSubscriptionListResultDto> result = await sut.GetNewsListAsync(query);
@@ -354,7 +339,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-7)]
     public async Task DeleteAllNewsByUserAsync_Should_Fail_WhenUserIdNonPositive(int invalidUserId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
 
         Result<int> result = await sut.DeleteAllNewsByUserAsync(new UserId(invalidUserId));
 
@@ -364,7 +349,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [Fact]
     public async Task UpdateNewsAsync_Should_Fail_WhenNewsNull()
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
 
         Result result = await sut.UpdateNewsAsync(null!);
 
@@ -374,7 +359,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [Fact]
     public async Task DeleteNewsAsync_Should_Fail_WhenNewsNull()
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<INewsletterSchedulerJobService>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
 
         Result result = await sut.DeleteNewsAsync(null!);
 

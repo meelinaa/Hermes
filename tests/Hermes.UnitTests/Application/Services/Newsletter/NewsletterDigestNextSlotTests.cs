@@ -29,6 +29,8 @@ public sealed class NewsletterDigestNextSlotTests
 
     private async Task SendAsync(string now, bool isSent)
     {
+        _subscriptions.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(NewsletterSubscription.CreateForUser(new UserId(1)));
         _logs.Setup(logs => logs.TryReserveSlotAsync(It.IsAny<NotificationLog>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(SlotReservationResult.NewReservation(_log));
         Mock<INewsletterDigestService> digest = new();

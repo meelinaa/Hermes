@@ -1,5 +1,4 @@
 using Hangfire;
-using Hermes.Application.Constants;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
@@ -13,8 +12,17 @@ namespace Hermes.Worker.Hosting;
 public static class RecurringJobHostExtensions
 {
     /// <summary>
-    /// Adds all recurring jobs to the worker's job storage or updates them. They target inbound ports of the application
-    /// layer, so any host that references Hermes.Application can load them, e.g. the API when it triggers a scheduler run.
+    /// The ID of the job that checks every minute which newsletters are due.
+    /// </summary>
+    public const string NEWSLETTER_SCHEDULER_ID = "newsletter-scheduler";
+
+    /// <summary>
+    /// The ID in older versions, although the job already ran every minute.
+    /// </summary>
+    private const string FORMER_NEWSLETTER_SCHEDULER_ID = "newsletter-scheduler-hourly";
+
+    /// <summary>
+    /// Adds all recurring jobs to the worker's job storage or updates them.
     /// </summary>
     /// <param name="host">The worker host.</param>
     public static void AddHermesRecurringJobs(this IHost host)
@@ -22,8 +30,10 @@ public static class RecurringJobHostExtensions
         IRecurringJobManager recurringJobs = host.Services.GetRequiredService<IRecurringJobManager>();
         TimeZoneInfo timeZone = host.Services.GetRequiredService<IOptions<NewsletterOptions>>().Value.GetTimeZone();
 
+        // Otherwise, both jobs would run in existing databases.
+        recurringJobs.RemoveIfExists(FORMER_NEWSLETTER_SCHEDULER_ID);
         recurringJobs.AddOrUpdate<INewsletterSchedulerRunner>(
-            RecurringJobConstants.ID,
+            NEWSLETTER_SCHEDULER_ID,
             scheduler => scheduler.RunAsync(CancellationToken.None),
             Cron.Minutely(),
             new RecurringJobOptions { TimeZone = timeZone });

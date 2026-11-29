@@ -343,6 +343,8 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     private static INewsletterSubscriptionRepository CreateDefaultNewsStore()
     {
         Mock<INewsletterSubscriptionRepository> mock = new();
+        mock.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(NewsletterSubscription.CreateForUser(new UserId(1)));
         mock.Setup(s => s.AdvanceNextDigestSlotAsync(
                 It.IsAny<NewsletterId>(),
                 It.IsAny<UserId>(),
@@ -481,6 +483,8 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             .Returns(ValueTask.CompletedTask);
 
         Mock<INewsletterSubscriptionRepository> newsStore = new();
+        newsStore.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(NewsletterSubscription.CreateForUser(new UserId(1)));
         newsStore.Setup(s => s.AdvanceNextDigestSlotAsync(
                 It.IsAny<NewsletterId>(),
                 It.IsAny<UserId>(),

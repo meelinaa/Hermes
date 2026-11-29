@@ -25,7 +25,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 
 1. **Recurring jobs**  
    On startup, `Program.cs` calls `AddHermesRecurringJobs`, which registers recurring Hangfire jobs against **Application inbound ports**:
-   - `INewsletterSchedulerRunner.RunAsync` every minute (`RecurringJobConstants.ID`), using the newsletter time zone.
+   - `INewsletterSchedulerRunner.RunAsync` every minute (`newsletter-scheduler`), using the newsletter time zone.
    - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
    - `IVerificationMailCleanup.RunAsync` every hour: deletes the records of verification e-mails older than 24 hours.
@@ -34,13 +34,13 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
    `NewsletterSchedulerService` (Application) calls `INewsletterScheduleService.GetDueItemsAsync` for the current minute slot. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user. Users **without a verified email address are skipped**; after verification, a slot missed by up to `Newsletter:MaxCatchUpMinutes` is still delivered.
 
 3. **Background jobs**  
-   For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC). If NewsAPI cannot answer the filters of an older subscription, the newsletter is skipped without a request, and a warning is logged (see [supported searches](../Hermes.Api/README.md#supported-searches)). If there is nothing to send, e.g. because there are no articles, the slot is stored as **`Skipped`** and is not tried again.
+   For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC). If NewsAPI cannot answer the filters of an older subscription, the newsletter is skipped without a request, and a warning is logged (see [supported searches](../Hermes.Api/README.md#supported-searches)). If there is nothing to send, e.g. because there are no articles, the slot is stored as **`Skipped`** and is not tried again. If the subscription or its user has been deleted since the job was queued, the job does nothing. Hangfire repeats failed jobs up to three times, but not if a retry cannot help, e.g. when the daily limit of the news API is reached. In that case, the job is marked as failed right away (`PermanentJobFailureException`).
 
 4. **Verification e-mails**
    Right before sending, `VerificationDigestService` records each e-mail in `verification_mails` and stores its code in the same transaction. This enforces the limit (60 seconds apart, at most 10 in 24 hours, per user and per address) for **every** trigger, even if jobs run in parallel. If sending fails, the record is removed, so the Hangfire retry is not blocked. The address is only stored as a **hash**. The records are kept when the account is deleted, because the limit could otherwise be bypassed, and deleted after 24 hours.
 
 5. **Shared storage with the API**  
-   Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. After subscription mutations, `NewsletterSubscriptionService` calls `INewsletterSchedulerJobService`, whose Hangfire adapter **triggers** the recurring scheduler job early. Because the recurring job targets an Application interface, the API can trigger it without referencing `Hermes.Worker`.
+   Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. The API uses them to queue verification e-mails. Changed subscriptions do **not** start the scheduler, because it runs every minute anyway.
 
 ---
 ## Configuration

@@ -340,9 +340,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             .ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Retrieves a newsletter subscription by ID for a specific user. Throws exception if not found.
-    /// </summary>
+    /// <inheritdoc />
     public async ValueTask<NewsletterSubscription?> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
@@ -350,10 +348,9 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         if (id.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(id), id.Value, "News id must be greater than zero.");
 
-        NewsletterSubscription? news = await db.NewsletterSubscriptions.AsNoTracking()
+        return await db.NewsletterSubscriptions.AsNoTracking()
             .FirstOrDefaultAsync(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId, cancellationToken)
             .ConfigureAwait(false);
-        return news is null ? throw new NewsletterSubscriptionNotFoundException() : news;
     }
 
     /// <summary>
