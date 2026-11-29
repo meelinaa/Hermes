@@ -23,8 +23,10 @@ public class NewsFeedController(IArticleFetchingService articleFetchingService) 
     /// <param name="request">The news preview filter criteria.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>
-    /// A list of matching news articles, or 429 Too Many Requests with a <c>Retry-After</c> header if the daily limit of the
-    /// user or of all users is reached.
+    /// A list of matching news articles, which may be empty, or one of these problems:
+    /// 400 Bad Request if there is no keyword, category, or country,
+    /// 429 Too Many Requests with a <c>Retry-After</c> header if the daily limit of the user or of all users is reached, or
+    /// 503 Service Unavailable if the news API does not work or its key is missing.
     /// </returns>
     [HttpPost("preview")]
     [EnableRateLimiting("NewsPreviewPolicy")]

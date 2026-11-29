@@ -3,8 +3,8 @@ using Hangfire;
 using Hangfire.MySql;
 using Hangfire.Storage;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.External;
 using Hermes.Domain.ValueObjects;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
 using Hermes.IntegrationTests.Infrastructure;
 using Hermes.Worker.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -38,7 +38,11 @@ internal sealed class WorkerTestHost : IAsyncDisposable
         _monitoring = new MySqlStorage(builder.ConnectionString, new MySqlStorageOptions { TablesPrefix = "Hangfire" }).GetMonitoringApi();
     }
 
-    public static WorkerTestHost Create(string connectionString, WorkerContainersFixture containers, HttpMessageHandler newsApi)
+    /// <summary>
+    /// Creates a worker that has not been started. In demo mode, it has no API key.
+    /// </summary>
+    public static WorkerTestHost Create(
+        string connectionString, WorkerContainersFixture containers, HttpMessageHandler newsApi, bool demoMode)
     {
         HostApplicationBuilder builder = new(new HostApplicationBuilderSettings { DisableDefaults = true, EnvironmentName = "Testing" });
         builder.Configuration
@@ -50,7 +54,8 @@ internal sealed class WorkerTestHost : IAsyncDisposable
                 ["Email:Host"] = containers.MailHog.Host,
                 ["Email:Port"] = containers.MailHog.SmtpPort.ToString(CultureInfo.InvariantCulture),
                 ["Unsubscribe:SigningKey"] = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY,
-                ["NewsDataIo:Key"] = "test-key",
+                ["NewsDataIo:Key"] = demoMode ? "" : "test-key",
+                ["NewsDataIo:DemoMode"] = demoMode.ToString(),
 
                 // Long enough for answers that a test holds back.
                 ["HttpResilience:AttemptTimeoutSeconds"] = "60",
@@ -59,7 +64,7 @@ internal sealed class WorkerTestHost : IAsyncDisposable
             });
 
         builder.AddHermesWorker();
-        builder.Services.AddHttpClient(nameof(INewsArticleProvider)).ConfigurePrimaryHttpMessageHandler(() => newsApi);
+        builder.Services.AddHttpClient(nameof(NewsDataIoClient)).ConfigurePrimaryHttpMessageHandler(() => newsApi);
         return new WorkerTestHost(builder.Build(), connectionString);
     }
 

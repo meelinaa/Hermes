@@ -22,7 +22,12 @@ public interface IArticleFetchingService
     /// <param name="userId">The user who searches.</param>
     /// <param name="request">The search criteria.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>The articles, or a <see cref="Hermes.Application.Errors.NewsPreviewLimitReachedError"/> if the daily limit is reached.</returns>
+    /// <returns>
+    /// The articles, which may be an empty list, or one of these errors:
+    /// <see cref="Hermes.Application.Errors.NewsSearchFilterRequiredError"/> if a filter is missing,
+    /// <see cref="Hermes.Application.Errors.NewsPreviewLimitReachedError"/> if the daily limit is reached, or
+    /// <see cref="Hermes.Application.Errors.NewsSearchUnavailableError"/> if the news API cannot be used.
+    /// </returns>
     Task<Result<IReadOnlyList<NewsArticle>>> FetchPreviewArticlesAsync(
         UserId userId,
         NewsPreviewRequestDto request,

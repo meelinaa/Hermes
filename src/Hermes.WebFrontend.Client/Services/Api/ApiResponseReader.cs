@@ -90,6 +90,10 @@ public static class ApiResponseReader
             $"Vor Kurzem wurde schon ein Code verschickt. Ein neuer kann {FormatWaitTime(retryAfter)} angefordert werden.",
         HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED =>
             $"Das Tageslimit für die Live-Suche ist erreicht. Neue Suchen sind {FormatWaitTime(retryAfter)} wieder möglich. Für Newsletter bleiben eigene Abfragen reserviert.",
+        HermesApiProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE =>
+            "Die Live-Suche ist gerade nicht verfügbar. Bitte versuche es später noch einmal.",
+        HermesApiProblemTypeConstants.NEWS_SEARCH_FILTER_REQUIRED =>
+            "Gib einen Suchbegriff ein oder wähle eine Kategorie oder ein Land aus. Eine Sprache allein reicht nicht aus.",
         _ => null
     };
 

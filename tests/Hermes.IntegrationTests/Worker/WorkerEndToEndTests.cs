@@ -156,6 +156,37 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
+    /// Tests newsletters in demo mode (M24). Without an API key, the worker sends a newsletter that is marked in the subject
+    /// and in each article. It does not use the news API or its daily limit.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_DeliverMarkedNewsletter_When_DemoModeIsOn()
+    {
+        // Arrange
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, _) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using WorkerTestHost worker = CreateWorker(demoMode: true);
+
+        // Act
+        await worker.StartAsync();
+        worker.TriggerRecurringJob(RecurringJobConstants.ID);
+        MimeMessage newsletter = await WaitForMailAsync(worker, email, $"[Demo] {NEWSLETTER_SUBJECT} (#{newsId.Value})");
+
+        // Assert
+        string html = WebUtility.HtmlDecode(newsletter.HtmlBody) ?? string.Empty;
+        Assert.Equal(5, Regex.Count(html, @">\s*Demo: .+ zum Thema „worker“\s*</h2>"));
+        Assert.Equal(5, Regex.Count(html, ">Demo</span>"));
+        Assert.Equal(5, Regex.Count(html, "Dieser Artikel ist erfunden"));
+        Assert.DoesNotContain("<img", html);
+        Assert.DoesNotContain("Weiterlesen", html);
+        Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+
+        Assert.Equal(0, _newsApi.RequestCount);
+        await using HermesDbContext db = CreateDbContext();
+        Assert.Empty(await db.NewsApiUsage.AsNoTracking().ToListAsync());
+    }
+
+    /// <summary>
     /// Tests that the worker can load every recurring job and that each of them does its work.
     /// </summary>
     [Fact]
@@ -203,7 +234,8 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         Assert.False(await db.VerificationMails.AnyAsync(mail => mail.Id == outdatedMail.Id));
     }
 
-    private WorkerTestHost CreateWorker() => WorkerTestHost.Create(_connectionString, containers, _newsApi);
+    private WorkerTestHost CreateWorker(bool demoMode = false) =>
+        WorkerTestHost.Create(_connectionString, containers, _newsApi, demoMode);
 
     private HermesDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<HermesDbContext>()

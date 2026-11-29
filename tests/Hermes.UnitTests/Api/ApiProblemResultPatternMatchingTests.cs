@@ -119,6 +119,28 @@ public sealed class ApiProblemResultPatternMatchingTests
     }
 
     [Fact]
+    public void ToProblemResult_NewsSearchUnavailableError_Returns_503_With_CustomType()
+    {
+        ActionResult result = _controller.ToProblemResult(new NewsSearchUnavailableError());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, objectResult.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        Assert.Equal(HermesProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE, problem.Type);
+    }
+
+    [Fact]
+    public void ToProblemResult_NewsSearchFilterRequiredError_Returns_BadRequest400_With_CustomType()
+    {
+        ActionResult result = _controller.ToProblemResult(new NewsSearchFilterRequiredError());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        Assert.Equal(HermesProblemTypeConstants.NEWS_SEARCH_FILTER_REQUIRED, problem.Type);
+    }
+
+    [Fact]
     public void ToProblemResult_GenericError_Returns_BadRequest400()
     {
         var error = new Error("Generic validation issue");

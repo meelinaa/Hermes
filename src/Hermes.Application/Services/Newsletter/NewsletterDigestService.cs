@@ -81,15 +81,17 @@ public sealed class NewsletterDigestService(
         if (deduplicatedArticles.Count == 0)
             return Result.Ok(false);
 
-        string? subject = $"Hermes Newsletter (#{newsId.Value}) — {timeProvider.GetUtcNow().UtcDateTime.ToString("d", _digestCulture)}";
+        // Made-up articles are marked in the subject and in each article.
+        string demoPrefix = deduplicatedArticles.Any(a => a.IsDemo) ? "[Demo] " : string.Empty;
+        string? subject = $"{demoPrefix}Hermes Newsletter (#{newsId.Value}) — {timeProvider.GetUtcNow().UtcDateTime.ToString("d", _digestCulture)}";
 
         List<NewsletterArticleItemDto> articleItems = deduplicatedArticles
             .Take(MAX_ARTICLES_IN_NEWSLETTER)
             .Select(a => new NewsletterArticleItemDto(
-                Category: a.Category?.FirstOrDefault() ?? "News",
+                Category: a.IsDemo ? "Demo" : a.Category?.FirstOrDefault() ?? "News",
                 Title: a.Title ?? string.Empty,
                 Content: TruncatePlainText(a.Description, 150),
-                Url: a.Link ?? "#",
+                Url: a.Link ?? string.Empty,
                 ImageUrl: a.ImageUrl ?? string.Empty))
             .ToList();
 

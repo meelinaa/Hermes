@@ -22,6 +22,8 @@ public sealed class ApiResponseReaderTests
     [InlineData(HttpStatusCode.Forbidden, HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED, "verifiziere zuerst deine E-Mail-Adresse")]
     [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, "maximale Anzahl an Abos")]
     [InlineData(HttpStatusCode.TooManyRequests, HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED, "Neue Suchen sind etwas später wieder möglich")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HermesApiProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE, "Live-Suche ist gerade nicht verfügbar")]
+    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.NEWS_SEARCH_FILTER_REQUIRED, "Gib einen Suchbegriff ein")]
     public async Task ReadErrorAsync_Should_ReturnGermanMessage_When_ProblemTypeIsKnown(
         HttpStatusCode statusCode, string problemType, string expectedText)
     {

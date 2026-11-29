@@ -68,6 +68,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
 | Starting a live search after the daily limit has been reached (see `Retry-After`) | **429** | `https://hermes.dev/problems/news-preview-limit-reached` |
+| Starting a live search without a keyword, category, or country | **400** | `https://hermes.dev/problems/news-search-filter-required` |
+| Starting a live search while the news API does not work or its key is missing | **503** | `https://hermes.dev/problems/news-search-unavailable` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
@@ -269,7 +271,11 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 The response contains **`items`** and **`hasNextPage`**, plus **`totalCount`** and **`totalPages`** (with `page`) or **`nextAfterId`** (with `afterId`).
 
-**Live search:** `POST /api/v1/news/preview` accepts these optional filters: `keywords` (max. 200 characters), `categories`, `languages`, and `countries`. If `NewsDataIo:Key` is set, every new search uses a request to the news API, even if it finds nothing or fails. The API and the worker count these requests together in the `news_api_usage` table. The default limits per day (UTC) are:
+**Live search:** `POST /api/v1/news/preview` accepts the filters `keywords` (max. 200 characters), `categories`, `languages`, and `countries`. At least one keyword, category, or country is required. The news API rejects searches without one, even if they have a language, so the API returns **400** without using a request. The result can be an empty list. If the news API does not work or `NewsDataIo:Key` is missing, the API returns **503** and logs the reason. It waits up to 20 seconds for the news API (`HttpResilience:TotalRequestTimeoutSeconds`, at most 25).
+
+In [demo mode](../../README.md#demo-mode-no-api-key-needed), the articles are made up. They have `isDemo: true` and no link or image, and **clients must mark them**. Demo mode needs no key and has no daily limits.
+
+Otherwise, every new search uses a request to the news API, even if it finds nothing or fails. The API and the worker count these requests together in the `news_api_usage` table. The default limits per day (UTC) are:
 
 - **10** live searches per user
 - **30** live searches for all users, so someone with several accounts cannot use up the requests for newsletters
@@ -358,6 +364,7 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
 | **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `newsId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |
 |                       | `NewsPreviewLimitIntegrationTests`: limits for live searches, including parallel requests, requests reserved for newsletters, repeated searches, and the next day |
+|                       | `NewsPreviewResultIntegrationTests`: live searches when the news API fails, does not answer, or finds nothing, missing filters, and demo mode |
 | **Notification logs** | `NotificationLogsIntegrationTests`: `POST …/notification-logs` happy path, extraneous body `userId` ignored, cross-user **403**, **401**/ malformed bearer                                                                                                              |
 
 

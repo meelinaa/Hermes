@@ -10,6 +10,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterHeader.html" />
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItem.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItemImage.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItemLink.html" />
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterFooter.html" />
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\Verification.html" />
   </ItemGroup>

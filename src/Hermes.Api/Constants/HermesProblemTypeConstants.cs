@@ -29,4 +29,14 @@ public static class HermesProblemTypeConstants
     /// Type URI for a live news search after the daily limit has been reached.
     /// </summary>
     public const string NEWS_PREVIEW_LIMIT_REACHED = "https://hermes.dev/problems/news-preview-limit-reached";
+
+    /// <summary>
+    /// Type URI for a live news search that failed because the news API did not work or its key is missing.
+    /// </summary>
+    public const string NEWS_SEARCH_UNAVAILABLE = "https://hermes.dev/problems/news-search-unavailable";
+
+    /// <summary>
+    /// Type URI for a live news search without a keyword, category, or country.
+    /// </summary>
+    public const string NEWS_SEARCH_FILTER_REQUIRED = "https://hermes.dev/problems/news-search-filter-required";
 }

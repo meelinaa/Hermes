@@ -4,6 +4,7 @@ using Hermes.Application.Ports.Outbound.External;
 using Hermes.Application.Ports.Outbound.Messaging;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Security;
+using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
@@ -15,6 +16,7 @@ using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Polly;
 
 namespace Hermes.Infrastructure;
@@ -97,8 +99,9 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the NewsData.io adapter for <see cref="INewsArticleProvider"/> with the standard HTTP resilience pipeline,
-    /// and the cache for live searches.
+    /// Registers the NewsData.io client with the standard HTTP resilience pipeline, and the cache for live searches. In demo
+    /// mode (<see cref="NewsDataIoOptions.DemoMode"/>), <see cref="INewsArticleProvider"/> makes up articles instead of using
+    /// the client, and the host logs a warning at startup. Requires <c>NewsDataIoOptions</c> to be bound by the host.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="resilience">Retry, timeout, and circuit breaker settings.</param>
@@ -113,8 +116,12 @@ public static class DependencyInjection
 
         services.AddMemoryCache();
         services.TryAddSingleton<INewsPreviewCache, MemoryNewsPreviewCache>();
+        services.AddHostedService<DemoModeStartupWarning>();
+        services.TryAddTransient<INewsArticleProvider>(sp => sp.GetRequiredService<IOptions<NewsDataIoOptions>>().Value.DemoMode
+            ? new DemoNewsArticleProvider()
+            : sp.GetRequiredService<NewsDataIoClient>());
 
-        IHttpClientBuilder builder = services.AddHttpClient<INewsArticleProvider, NewsDataIoClient>();
+        IHttpClientBuilder builder = services.AddHttpClient<NewsDataIoClient>();
         builder.AddStandardResilienceHandler(options =>
         {
             options.Retry.MaxRetryAttempts = resilience.MaxRetryAttempts;

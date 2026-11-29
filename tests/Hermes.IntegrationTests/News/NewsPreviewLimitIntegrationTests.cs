@@ -4,11 +4,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Hermes.Api;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.External;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
+using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
@@ -208,7 +208,7 @@ public sealed class NewsPreviewLimitIntegrationTests(MySqlApiFixture fixture) : 
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(_time);
-                services.AddHttpClient(nameof(INewsArticleProvider)).ConfigurePrimaryHttpMessageHandler(() => _newsApi);
+                services.AddHttpClient(nameof(NewsDataIoClient)).ConfigurePrimaryHttpMessageHandler(() => _newsApi);
             });
         });
         _apis.Add(api);

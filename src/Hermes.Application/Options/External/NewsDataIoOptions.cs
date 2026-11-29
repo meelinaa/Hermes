@@ -5,7 +5,7 @@ namespace Hermes.Application.Options.External;
 /// <summary>
 /// Configuration options for external NewsData.io &amp; NewsAPI HTTP API integrations.
 /// </summary>
-public sealed class NewsDataIoOptions
+public sealed class NewsDataIoOptions : IValidatableObject
 {
     /// <summary>
     /// Configuration section name in appsettings.
@@ -13,10 +13,15 @@ public sealed class NewsDataIoOptions
     public const string SECTION_NAME = "NewsDataIo";
 
     /// <summary>
-    /// The API key used to authenticate against the news provider.
+    /// The API key used to authenticate against the news provider. Not needed in demo mode.
     /// </summary>
-    [Required]
-    public string Key { get; set; } = null!;
+    public string? Key { get; set; }
+
+    /// <summary>
+    /// Whether live searches and newsletters contain made-up articles instead of real news, e.g. to show Hermes without an
+    /// API key. All of these articles are marked. The API and the worker both need this setting.
+    /// </summary>
+    public bool DemoMode { get; set; }
 
     /// <summary>
     /// Maximum number of requests to the news API per day (UTC). The API and the worker share one counter, so both need the
@@ -44,4 +49,11 @@ public sealed class NewsDataIoOptions
     /// </summary>
     [Range(0, 1440)]
     public int PreviewCacheMinutes { get; set; } = 10;
+
+    /// <inheritdoc />
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!DemoMode && string.IsNullOrWhiteSpace(Key))
+            yield return new ValidationResult("NewsDataIo:Key is required unless NewsDataIo:DemoMode is on.", [nameof(Key)]);
+    }
 }

@@ -213,6 +213,38 @@ public sealed class NewsPreviewLimitReachedError : DomainError
 }
 
 /// <summary>
+/// Error representing a live news search that failed because the news API did not work or its key is missing. The log
+/// contains the reason. Maps to HTTP 503 Service Unavailable with custom Problem Type
+/// (https://hermes.dev/problems/news-search-unavailable).
+/// </summary>
+public sealed class NewsSearchUnavailableError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NewsSearchUnavailableError"/> class.
+    /// </summary>
+    public NewsSearchUnavailableError()
+        : base("Live news searches are currently unavailable. Please try again later.")
+    {
+    }
+}
+
+/// <summary>
+/// Error representing a live news search without a keyword, category, or country, which the news API would reject.
+/// Languages alone are not enough. Maps to HTTP 400 Bad Request with custom Problem Type
+/// (https://hermes.dev/problems/news-search-filter-required).
+/// </summary>
+public sealed class NewsSearchFilterRequiredError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NewsSearchFilterRequiredError"/> class.
+    /// </summary>
+    public NewsSearchFilterRequiredError()
+        : base("A live news search needs at least one keyword, category, or country.")
+    {
+    }
+}
+
+/// <summary>
 /// Error representing an invalid, expired, or missing two-factor email verification code.
 /// Maps to HTTP 400 Bad Request.
 /// </summary>

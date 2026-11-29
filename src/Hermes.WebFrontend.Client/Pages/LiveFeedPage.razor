@@ -72,7 +72,7 @@
         </div>
 
         <div class="live-feed-filter-actions">
-            <button type="button" class="live-feed-btn-clear" @onclick="OnClearFiltersAsync">
+            <button type="button" class="live-feed-btn-clear" @onclick="Model.ClearFilters">
                 Filter zurücksetzen
             </button>
         </div>
@@ -119,6 +119,12 @@
         }
         else
         {
+            @if (Model.Articles.Any(article => article.IsDemo))
+            {
+                <p class="live-feed-demo-notice" role="status">
+                    <strong>Demo-Modus:</strong> Diese Artikel sind erfunden. Sie zeigen nur, wie Hermes mit echten Nachrichten aussieht.
+                </p>
+            }
             <div class="live-feed-grid">
                 @foreach (NewsArticleDto article in Model.Articles)
                 {
@@ -131,23 +137,37 @@
                         }
                         <div class="live-feed-article-body">
                             <div class="live-feed-article-meta">
+                                @if (article.IsDemo)
+                                {
+                                    <span class="live-feed-demo-badge">Demo</span>
+                                }
                                 @if (article.Category is { Count: > 0 })
                                 {
                                     <span class="live-feed-category-tag">@string.Join(", ", article.Category)</span>
                                 }
                             </div>
                             <h2 class="live-feed-article-title">
-                                <a href="@article.Link" target="_blank" rel="noopener noreferrer">@article.Title</a>
+                                @if (string.IsNullOrWhiteSpace(article.Link))
+                                {
+                                    @article.Title
+                                }
+                                else
+                                {
+                                    <a href="@article.Link" target="_blank" rel="noopener noreferrer">@article.Title</a>
+                                }
                             </h2>
                             @if (!string.IsNullOrWhiteSpace(article.Description))
                             {
                                 <p class="live-feed-article-desc">@article.Description</p>
                             }
-                            <div class="live-feed-article-footer">
-                                <a href="@article.Link" target="_blank" rel="noopener noreferrer" class="live-feed-article-link">
-                                    Originalartikel lesen ↗
-                                </a>
-                            </div>
+                            @if (!string.IsNullOrWhiteSpace(article.Link))
+                            {
+                                <div class="live-feed-article-footer">
+                                    <a href="@article.Link" target="_blank" rel="noopener noreferrer" class="live-feed-article-link">
+                                        Originalartikel lesen ↗
+                                    </a>
+                                </div>
+                            }
                         </div>
                     </article>
                 }
@@ -238,12 +258,6 @@
         {
             await Model.LoadArticlesAsync();
         }
-    }
-
-    private async Task OnClearFiltersAsync()
-    {
-        Model.ClearFilters();
-        await Model.LoadArticlesAsync();
     }
 
     /// <summary>

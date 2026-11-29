@@ -200,7 +200,7 @@ Hermes supports both an **all-in-one local dev runner** (hybrid mode with hot re
 ### Prerequisites
 - **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**
 - **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**
-- An API key from **[NewsAPI.org](https://newsapi.org/)** or **[NewsData.io](https://newsdata.io/)**
+- An API key from **[NewsAPI.org](https://newsapi.org/)**, or none in [demo mode](#demo-mode-no-api-key-needed)
 
 ---
 
@@ -236,7 +236,7 @@ scripts\dev.cmd
    ```bash
    cd deploy/docker
    cp .env.example .env
-   # Edit .env and enter your News API key, JWT secret, and unsubscribe secret
+   # Edit .env: enter your JWT secret, unsubscribe secret, and News API key (or set NEWS_DEMO_MODE=true)
    ```
 
 3. **Start backend & database via Docker**
@@ -249,6 +249,28 @@ scripts\dev.cmd
    cd ../../src/Hermes.WebFrontend
    dotnet run
    ```
+
+---
+
+### Demo mode (no API key needed)
+
+Demo mode lets you try Hermes without an API key. Live searches and newsletters then contain made-up articles that match your search or subscription. The articles are always marked:
+
+- **Live feed:** a notice above the results and a "Demo" label on each article
+- **Newsletters:** `[Demo]` in the subject and "Demo" as the category of each article
+
+They have no source, links, or images. Demo mode does not use the news API, so there are no daily limits. The API and the worker log a warning when they start in demo mode.
+
+Demo mode is **off by default**. To turn it on:
+
+- **Option A:** Run these commands, then restart the dev runner:
+  ```bash
+  dotnet user-secrets set "NewsDataIo:DemoMode" "true" --project src/Hermes.Api
+  dotnet user-secrets set "NewsDataIo:DemoMode" "true" --project src/Hermes.Worker
+  ```
+- **Option B:** Set `NEWS_DEMO_MODE=true` in `deploy/docker/.env`, then run `docker compose up -d` in `deploy/docker`.
+
+To turn it off again, repeat the steps with `false` instead of `true`.
 
 ---
 
@@ -323,11 +345,13 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public URL of the API, used in the unsubscribe link. Must be `https`, except on localhost (RFC 8058). |
 | `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
-| `NewsDataIo__Key` / `NewsApi__Key` | String | `""` | **[Required]** | API key from NewsAPI.org or NewsData.io for fetching news articles. |
+| `NewsDataIo__Key` | String | `""` | **[Required]**, except in demo mode | API key from NewsAPI.org. Without it, the worker does not start, and live searches show an error message. |
+| `NewsDataIo__DemoMode` | Boolean | `false` | Optional | Uses made-up articles instead of real news (see [Demo mode](#demo-mode-no-api-key-needed)). Use **the same value for the API and the worker**. |
 | `NewsDataIo__MaxDailyRequests` | Integer | `100` | Optional | Maximum number of requests to the news API per day (UTC). Newsletters and live searches share this limit, so use **the same value for the API and the worker**. |
 | `NewsDataIo__MaxDailyPreviewRequests` | Integer | `30` | Optional | API only: how many of these requests all live searches together may use. The rest is reserved for newsletters. `0` turns off new live searches. |
 | `NewsDataIo__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
 | `NewsDataIo__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
+| `HttpResilience__TotalRequestTimeoutSeconds` | Integer | API: `20`, worker: `30` | Optional | Longest wait for the news API in seconds, including retries. Use **at most 25 for the API**, which cancels its own requests after 30 seconds. Otherwise, live searches may get an empty response instead of an error message. |
 | `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
 | `OpenApi__DocumentationApiKey` | String | `""` | Optional | Key to restrict OpenAPI documentation access in production. |
@@ -358,10 +382,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,113 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 742 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 178 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 185 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,157 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 771 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 183 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 195 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 ---

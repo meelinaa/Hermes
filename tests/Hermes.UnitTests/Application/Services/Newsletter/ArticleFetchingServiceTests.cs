@@ -7,6 +7,8 @@ using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
+using Hermes.UnitTests.TestHelpers;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -18,8 +20,8 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
 /// Contains unit tests for <see cref="ArticleFetchingService"/>,
-/// testing external API query constructions, fallback news catalog filtering,
-/// multi-criteria query matching across languages, countries, categories, and keywords, and the daily limits of the news API.
+/// testing external API query constructions, failed and empty searches, required filters, demo mode,
+/// and the daily limits of the news API.
 /// </summary>
 public sealed class ArticleFetchingServiceTests
 {
@@ -30,6 +32,7 @@ public sealed class ArticleFetchingServiceTests
 
     private readonly Mock<INewsApiUsageStore> _usage = new();
     private readonly FakePreviewCache _cache = new();
+    private readonly CapturingLogger<ArticleFetchingService> _logger = new();
 
     public ArticleFetchingServiceTests() =>
         _usage.Setup(u => u.TryReserveRequestAsync(It.IsAny<DateOnly>(), It.IsAny<IReadOnlyList<NewsApiUsageLimit>>(), It.IsAny<CancellationToken>()))
@@ -38,14 +41,16 @@ public sealed class ArticleFetchingServiceTests
     private ArticleFetchingService CreateSut(
         INewsArticleProvider? provider = null,
         string? apiKey = "valid-api-key",
-        int previewCacheMinutes = 10)
+        int previewCacheMinutes = 10,
+        bool demoMode = false)
     {
         IOptions<NewsDataIoOptions> options = Options.Create(new NewsDataIoOptions
         {
-            Key = apiKey!,
+            Key = apiKey,
+            DemoMode = demoMode,
             PreviewCacheMinutes = previewCacheMinutes
         });
-        return new ArticleFetchingService(provider ?? Mock.Of<INewsArticleProvider>(), _usage.Object, _cache, options, _time);
+        return new ArticleFetchingService(provider ?? Mock.Of<INewsArticleProvider>(), _usage.Object, _cache, options, _time, _logger);
     }
 
     private static Mock<INewsArticleProvider> CreateProvider()
@@ -177,54 +182,160 @@ public sealed class ArticleFetchingServiceTests
     }
 
     /// <summary>
-    /// Tests that <see cref="ArticleFetchingService.FetchPreviewArticlesAsync"/> returns filtered fallback articles
-    /// when the API key is not configured.
+    /// Tests that a live search without an API key fails without sending or counting a request, and that the log says why.
     /// </summary>
-    [Fact]
-    public async Task FetchPreviewArticlesAsync_Should_UseFallback_WhenApiKeyMissing()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task FetchPreviewArticlesAsync_Should_FailAndLogReason_When_ApiKeyIsMissing(string? missingKey)
     {
         // Arrange
-        ArticleFetchingService sut = CreateSut(apiKey: null);
-        NewsPreviewRequestDto request = new()
-        {
-            Categories = [NewsCategory.Technology],
-            Languages = [Language.German]
-        };
+        Mock<INewsArticleProvider> provider = CreateProvider();
 
         // Act
-        IReadOnlyList<NewsArticle> articles = (await sut.FetchPreviewArticlesAsync(_userId, request)).Value;
+        Result<IReadOnlyList<NewsArticle>> result = await CreateSut(provider.Object, apiKey: missingKey)
+            .FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" });
 
         // Assert
-        Assert.NotEmpty(articles);
-        Assert.All(articles, a => Assert.Contains("technology", a.Category!));
+        Assert.IsType<NewsSearchUnavailableError>(Assert.Single(result.Errors));
+        Assert.Contains("NewsDataIo:Key is missing", Assert.Single(_logger.Entries).Message);
+        VerifyRequests(provider, 0);
         VerifyReserved(Times.Never());
     }
 
     /// <summary>
-    /// Tests that <see cref="ArticleFetchingService.FetchPreviewArticlesAsync"/> falls back to the static fallback catalog
-    /// when the external news provider throws an exception.
+    /// Tests that a failed request returns an error and that the log contains the reason. A timeout of the news API also
+    /// counts as a failure, although it has the same exception type as a canceled search.
     /// </summary>
-    [Fact]
-    public async Task FetchPreviewArticlesAsync_Should_Fallback_WhenProviderThrows()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FetchPreviewArticlesAsync_Should_FailAndLogReason_When_RequestFails(bool isTimeout)
     {
         // Arrange
+        Exception failure = isTimeout ? new TaskCanceledException("Timeout") : new HttpRequestException("Provider offline");
         Mock<INewsArticleProvider> provider = new();
-        provider.Setup(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new HttpRequestException("Provider offline"));
-
-        ArticleFetchingService sut = CreateSut(provider.Object);
-        NewsPreviewRequestDto request = new()
-        {
-            Categories = [NewsCategory.Business],
-            Languages = [Language.English]
-        };
+        provider.Setup(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>())).ThrowsAsync(failure);
 
         // Act
-        IReadOnlyList<NewsArticle> articles = (await sut.FetchPreviewArticlesAsync(_userId, request)).Value;
+        Result<IReadOnlyList<NewsArticle>> result = await CreateSut(provider.Object)
+            .FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" });
 
         // Assert
-        Assert.NotEmpty(articles);
-        Assert.All(articles, a => Assert.Contains("business", a.Category!));
+        Assert.IsType<NewsSearchUnavailableError>(Assert.Single(result.Errors));
+        (LogLevel level, _, Exception? exception) = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Error, level);
+        Assert.Same(failure, exception);
+    }
+
+    /// <summary>
+    /// Tests that a search canceled by the caller is not treated or logged as a failure of the news API.
+    /// </summary>
+    [Fact]
+    public async Task FetchPreviewArticlesAsync_Should_PassOnCancellation_When_CallerCancels()
+    {
+        // Arrange
+        using CancellationTokenSource caller = new();
+        Mock<INewsArticleProvider> provider = new();
+        provider.Setup(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback(caller.Cancel)
+            .ThrowsAsync(new OperationCanceledException(caller.Token));
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(() => CreateSut(provider.Object)
+            .FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" }, caller.Token));
+        Assert.Empty(_logger.Entries);
+    }
+
+    /// <summary>
+    /// Tests that a search without a keyword, category, or country fails without sending or counting a request. Languages
+    /// alone are not enough. This also applies in demo mode, so it behaves like the real search.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FetchPreviewArticlesAsync_Should_FailWithoutRequest_When_FilterIsMissing(bool demoMode)
+    {
+        // Arrange
+        Mock<INewsArticleProvider> provider = CreateProvider();
+        ArticleFetchingService sut = CreateSut(provider.Object, demoMode: demoMode);
+        NewsPreviewRequestDto[] requests =
+        [
+            new(),
+            new() { Keywords = " ,; " },
+            new() { Keywords = "", Categories = [], Countries = [], Languages = [Language.German] }
+        ];
+
+        // Act & Assert
+        foreach (NewsPreviewRequestDto request in requests)
+        {
+            Result<IReadOnlyList<NewsArticle>> result = await sut.FetchPreviewArticlesAsync(_userId, request);
+            Assert.IsType<NewsSearchFilterRequiredError>(Assert.Single(result.Errors));
+        }
+
+        VerifyRequests(provider, 0);
+        VerifyReserved(Times.Never());
+    }
+
+    /// <summary>
+    /// Tests that a single keyword, category, or country is enough for a search.
+    /// </summary>
+    [Fact]
+    public async Task FetchPreviewArticlesAsync_Should_Search_When_OneFilterIsSet()
+    {
+        // Arrange
+        Mock<INewsArticleProvider> provider = CreateProvider();
+        ArticleFetchingService sut = CreateSut(provider.Object);
+        NewsPreviewRequestDto[] requests =
+        [
+            new() { Keywords = "football" },
+            new() { Categories = [NewsCategory.Sports] },
+            new() { Countries = [Country.Germany] }
+        ];
+
+        // Act & Assert
+        foreach (NewsPreviewRequestDto request in requests)
+            Assert.True((await sut.FetchPreviewArticlesAsync(_userId, request)).IsSuccess);
+        VerifyRequests(provider, 3);
+    }
+
+    /// <summary>
+    /// Tests that demo mode needs no API key, does not count searches, and does not store their results.
+    /// </summary>
+    [Fact]
+    public async Task FetchPreviewArticlesAsync_Should_NeedNoKeyLimitOrCache_When_DemoModeIsOn()
+    {
+        // Arrange
+        RejectRequests();
+        Mock<INewsArticleProvider> provider = CreateProvider();
+        ArticleFetchingService sut = CreateSut(provider.Object, apiKey: null, demoMode: true);
+
+        // Act & Assert
+        for (int i = 0; i < 2; i++)
+        {
+            Result<IReadOnlyList<NewsArticle>> result = await sut.FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" });
+            Assert.Equal("live-1", Assert.Single(result.Value).ArticleId);
+        }
+
+        VerifyRequests(provider, 2);
+        VerifyReserved(Times.Never());
+        Assert.Null(_cache.LastDuration);
+    }
+
+    /// <summary>
+    /// Tests that newsletters in demo mode need no API key and do not count towards the daily limit.
+    /// </summary>
+    [Fact]
+    public async Task FetchArticlesForSubscriptionAsync_Should_NeedNoKeyOrLimit_When_DemoModeIsOn()
+    {
+        // Arrange
+        RejectRequests();
+        ArticleFetchingService sut = CreateSut(CreateProvider().Object, apiKey: null, demoMode: true);
+
+        // Act & Assert
+        Assert.Equal("live-1", Assert.Single(await sut.FetchArticlesForSubscriptionAsync(CreateSubscription())).ArticleId);
+        VerifyReserved(Times.Never());
     }
 
     /// <summary>
@@ -253,30 +364,6 @@ public sealed class ArticleFetchingServiceTests
         Assert.Single(articles);
         Assert.Equal("live-1", articles[0].ArticleId);
         Assert.Equal("Live Title", articles[0].Title);
-    }
-
-    /// <summary>
-    /// Tests keyword filtering in the fallback catalog matching keywords in either title or description.
-    /// </summary>
-    [Fact]
-    public async Task FetchPreviewArticlesAsync_Should_FilterFallbackPoolByKeywords()
-    {
-        // Arrange
-        ArticleFetchingService sut = CreateSut(apiKey: null);
-        NewsPreviewRequestDto request = new()
-        {
-            Keywords = "WebAssembly"
-        };
-
-        // Act
-        IReadOnlyList<NewsArticle> articles = (await sut.FetchPreviewArticlesAsync(_userId, request)).Value;
-
-        // Assert
-        Assert.NotEmpty(articles);
-        Assert.All(articles, a =>
-            Assert.True(
-                (a.Title != null && a.Title.Contains("WebAssembly", StringComparison.OrdinalIgnoreCase)) ||
-                (a.Description != null && a.Description.Contains("WebAssembly", StringComparison.OrdinalIgnoreCase))));
     }
 
     /// <summary>
@@ -330,8 +417,7 @@ public sealed class ArticleFetchingServiceTests
     }
 
     /// <summary>
-    /// Tests that a live search after the limit sends no request, returns no sample articles, and contains the time until
-    /// the next day in UTC.
+    /// Tests that a live search after the limit sends no request and fails with the time until the next day in UTC.
     /// </summary>
     [Fact]
     public async Task FetchPreviewArticlesAsync_Should_FailWithWaitTime_When_LimitReached()
@@ -376,7 +462,7 @@ public sealed class ArticleFetchingServiceTests
     }
 
     /// <summary>
-    /// Tests that an empty result is also reused, because it used a request as well.
+    /// Tests that a search without results returns an empty list. It is also reused, because it used a request as well.
     /// </summary>
     [Fact]
     public async Task FetchPreviewArticlesAsync_Should_ReuseResult_When_NothingWasFound()
@@ -386,11 +472,9 @@ public sealed class ArticleFetchingServiceTests
         provider.Setup(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
         ArticleFetchingService sut = CreateSut(provider.Object);
 
-        // Act
-        await sut.FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" });
-        await sut.FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" });
-
-        // Assert
+        // Act & Assert
+        for (int i = 0; i < 2; i++)
+            Assert.Empty((await sut.FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Keywords = "football" })).Value);
         VerifyRequests(provider, 1);
     }
 

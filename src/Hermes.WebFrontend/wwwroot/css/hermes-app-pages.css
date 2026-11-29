@@ -310,7 +310,7 @@
 
 .user-profile-feedback {
     font-size: 0.85rem;
-    color: #5c6f82;
+    color: var(--text-medium);
     margin: 1rem 0 0;
 }
 

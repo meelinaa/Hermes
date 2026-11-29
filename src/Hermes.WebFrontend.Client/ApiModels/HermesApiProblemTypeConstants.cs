@@ -17,4 +17,10 @@ public static class HermesApiProblemTypeConstants
 
     /// <summary>The daily limit for live searches is reached; <c>Retry-After</c> contains the time until it is reset.</summary>
     public const string NEWS_PREVIEW_LIMIT_REACHED = "https://hermes.dev/problems/news-preview-limit-reached";
+
+    /// <summary>A live search failed because the news API did not work or its key is missing.</summary>
+    public const string NEWS_SEARCH_UNAVAILABLE = "https://hermes.dev/problems/news-search-unavailable";
+
+    /// <summary>A live search needs at least one keyword, category, or country.</summary>
+    public const string NEWS_SEARCH_FILTER_REQUIRED = "https://hermes.dev/problems/news-search-filter-required";
 }

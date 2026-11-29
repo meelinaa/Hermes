@@ -12,7 +12,7 @@
 |--------|----------------|
 | Due-time logic (weekdays, times, per-profile rows) | `Hermes.Application` (`INewsletterScheduleService`, `INewsletterDigestService`) |
 | Database & EF Core | `Hermes.Infrastructure` (`HermesDbContext`, repositories) |
-| News HTTP client (NewsData.io) | `Hermes.Infrastructure` (`NewsDataIoClient` implements `INewsArticleProvider`) |
+| News HTTP client (NewsData.io) | `Hermes.Infrastructure` (`INewsArticleProvider`: `NewsDataIoClient`, or `DemoNewsArticleProvider` in demo mode) |
 | Email HTML + SMTP abstraction | `Hermes.Notifications` (`NewsletterHtmlService`, `IEmailProvider` / `SmtpEmailClient`) |
 | Scheduler tick, outbox processing, cleanup jobs | `Hermes.Application` (`INewsletterSchedulerRunner`, `IOutboxMessageProcessor`, `IStaleNotificationReaper`, `IVerificationMailCleanup`) |
 | **When to run** (recurring triggers + Hangfire server) | **This project** (Hangfire + MySQL storage) |
@@ -45,13 +45,14 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 ---
 ## Configuration
 
-Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and environment variables. The **NewsData.io API key is read from the `NewsDataIo:Key` configuration section.** Environment variables like `NewsDataIo__Key` are also supported.
+Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and environment variables. The **news API key is read from the `NewsDataIo:Key` configuration section.** Environment variables like `NewsDataIo__Key` are also supported.
 
 | Section | Purpose |
 |--------|---------|
 | `ConnectionStrings:DefaultConnection` | MySQL for Hermes app data (required). |
 | `ConnectionStrings:Hangfire` | Optional; if omitted, Hangfire uses `DefaultConnection`. |
-| `NewsDataIo:Key` | NewsData.io API key (required for newsletter article fetches). Can be set in `appsettings.json` or via environment variables (e.g., `NewsDataIo__Key`). |
+| `NewsDataIo:Key` | API key from NewsAPI.org. Required unless demo mode is on; otherwise the worker does not start. Can be set in `appsettings.json` or via environment variables (e.g., `NewsDataIo__Key`). |
+| `NewsDataIo:DemoMode` | `true`: newsletters contain made-up articles instead of real news. They have `[Demo]` in the subject and "Demo" as the category of each article. No request is sent to the news API, so the daily limit does not apply. Use the **same value for the API** (see [Demo mode](../../README.md#demo-mode-no-api-key-needed)). |
 | `NewsDataIo:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
 | `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailOptions`). |
 | `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links. |
@@ -64,7 +65,7 @@ Local development often uses **MailHog** on **SMTP port 1025** and the web UI on
 
 ## How to run
 
-**Prerequisites:** .NET SDK (same as the solution, **.NET 10**), a reachable **MySQL** instance, and (for full behavior) a **NewsData.io** key and SMTP (or MailHog).
+**Prerequisites:** .NET SDK (same as the solution, **.NET 10**), a reachable **MySQL** instance, and (for full behavior) a **NewsAPI.org** key or demo mode, and SMTP (or MailHog).
 
 From the worker project directory:
 
@@ -91,6 +92,7 @@ dotnet test Hermes.slnx
 - the whole path from registration to the delivered newsletter
 - two workers that get the same newsletter slot three times but send only one mail
 - a retry after a failed delivery
+- a marked newsletter in demo mode without an API key
 - all recurring jobs
 
 The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Program.cs`, so new services and recurring jobs belong there. Update the expected job IDs in the tests when you add a recurring job.

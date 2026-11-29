@@ -277,7 +277,7 @@ public sealed class NewsletterDigestServiceTests
         Assert.Equal("News", capturedRenderRequest.Articles[1].Category);
         Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].Title);
         Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].Content);
-        Assert.Equal("#", capturedRenderRequest.Articles[1].Url);
+        Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].Url);
         Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].ImageUrl);
 
         Assert.NotNull(capturedEmail);
@@ -290,6 +290,39 @@ public sealed class NewsletterDigestServiceTests
         Assert.Equal(EXPECTED_UNSUBSCRIBE_URL, capturedRenderRequest.UnsubscribeUrl);
         Assert.Equal(EXPECTED_UNSUBSCRIBE_URL, capturedEmail.OneClickUnsubscribeUrl);
         Assert.Equal("https://hermes.test/news-settings", capturedRenderRequest.SettingsUrl);
+    }
+
+    /// <summary>
+    /// Tests that the subject and the category only mark made-up articles (M24).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "[Demo] Hermes Newsletter (#12) — ", "Demo")]
+    [InlineData(false, "Hermes Newsletter (#12) — ", "technology")]
+    public async Task SendAsync_Should_OnlyMarkMadeUpArticles(bool isDemo, string expectedSubject, string expectedCategory)
+    {
+        // Arrange
+        Mock<IUserStore> users = new();
+        users.Setup(store => store.GetUserEntityByIdAsync(new UserId(2), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("digest@test.example"), Name = "Dieter", IsEmailVerified = true });
+        Mock<INewsletterSubscriptionStore> newsletters = new();
+        newsletters.Setup(store => store.GetNewsByIdAsync(new UserId(2), new NewsletterId(12), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateNews(new NewsletterId(12), new UserId(2), ["Berlin"]));
+        Mock<IArticleFetchingService> articles = new();
+        articles.Setup(service => service.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new NewsArticle("1", null, "Title", "Description", ["technology"], null, isDemo)]);
+        Mock<INewsletterHtmlService> renderer = new();
+        Mock<IEmailProvider> email = new();
+        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, renderer.Object);
+
+        // Act
+        Result<bool> result = await sut.SendAsync(new UserId(2), new NewsletterId(12), DateTime.UtcNow);
+
+        // Assert
+        Assert.True(result.Value);
+        renderer.Verify(r => r.RenderNewsletterAsync(
+            It.Is<NewsletterRenderRequestDto>(request => request.Articles.Single().Category == expectedCategory), It.IsAny<CancellationToken>()));
+        email.Verify(e => e.SendAsync(
+            It.Is<EmailMessageDto>(mail => mail.Subject.StartsWith(expectedSubject)), It.IsAny<CancellationToken>()));
     }
 }
 

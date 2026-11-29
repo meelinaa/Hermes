@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Hermes.Application.DTOs.Email;
 using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 using Microsoft.Extensions.Time.Testing;
@@ -134,6 +135,34 @@ public sealed class NewsletterHtmlServiceTests
         Assert.Contains("<a href=\"https://api.hermes.test/unsubscribe?token=abc&amp;x=&quot;1&quot;\"", html);
         Assert.Contains($"<a href=\"{SETTINGS_URL}\"", html);
         Assert.DoesNotContain("href=\"#\"", html);
+    }
+
+    /// <summary>
+    /// Tests that an article without an image or a link does not get an empty one, e.g. in demo mode (M24).
+    /// </summary>
+    [Fact]
+    public async Task RenderNewsletterAsync_Should_LeaveOutMissingImageAndLink()
+    {
+        // Arrange
+        NewsletterHtmlService sut = new(TimeProvider.System);
+        NewsletterRenderRequestDto request = new(
+            "Erika",
+            [
+                new NewsletterArticleItemDto("Demo", "Title without both", "Content", Url: "", ImageUrl: ""),
+                new NewsletterArticleItemDto("Tech", "Title with both", "Content", "https://news/1", "https://img/1")
+            ],
+            UNSUBSCRIBE_URL,
+            SETTINGS_URL);
+
+        // Act
+        string html = await sut.RenderNewsletterAsync(request);
+
+        // Assert
+        Assert.Contains("Title without both", html);
+        Match image = Assert.Single(Regex.Matches(html, "<img src=\"(.*?)\" alt=\"(.*?)\""));
+        Assert.Equal(("https://img/1", "Title with both"), (image.Groups[1].Value, image.Groups[2].Value));
+        Assert.Equal("https://news/1", Assert.Single(Regex.Matches(html, "<a href=\"([^\"]*)\"[^>]*>Weiterlesen")).Groups[1].Value);
+        Assert.DoesNotContain("{{", html);
     }
 
     /// <summary>

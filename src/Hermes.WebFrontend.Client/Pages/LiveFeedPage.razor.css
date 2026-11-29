@@ -170,6 +170,30 @@
     color: var(--poster-accent, #e03616);
 }
 
+/* Demo Mode: made-up articles */
+.live-feed-demo-notice {
+    margin: 0 0 1.5rem;
+    padding: 0.85rem 1.1rem;
+    border: 2px solid var(--poster-ink, #0d0d0d);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--poster-ink, #0d0d0d);
+}
+
+.live-feed-demo-badge {
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: var(--poster-ink, #0d0d0d);
+    color: var(--poster-beige, #f2efe8);
+}
+
 /* Article Grid */
 .live-feed-grid {
     display: grid;

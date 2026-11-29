@@ -8,7 +8,10 @@ public sealed class NewsArticleDto
     /// <summary>Gets or sets the article's unique ID.</summary>
     public string? ArticleId { get; set; }
 
-    /// <summary>Gets or sets the external URL link to the original article.</summary>
+    /// <summary>Gets or sets whether the article is made up (demo mode) and must be marked.</summary>
+    public bool IsDemo { get; set; }
+
+    /// <summary>Gets or sets the external URL link to the original article. Made-up articles have none.</summary>
     public string? Link { get; set; }
 
     /// <summary>Gets or sets the article title headline.</summary>

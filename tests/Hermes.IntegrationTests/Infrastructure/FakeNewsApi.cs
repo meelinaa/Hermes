@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>
-/// Answers the requests of the real news API client. It can reject requests or hold back its answers.
+/// Answers the requests of the real news API client. It can find nothing, fail, or hold back its answers.
 /// </summary>
 internal sealed class FakeNewsApi : HttpMessageHandler
 {
@@ -15,9 +15,19 @@ internal sealed class FakeNewsApi : HttpMessageHandler
     public int RequestCount => Volatile.Read(ref _requestCount);
 
     /// <summary>
+    /// Finds no articles.
+    /// </summary>
+    public bool IsEmpty { get; set; }
+
+    /// <summary>
     /// Rejects requests with 401, which the client does not retry.
     /// </summary>
     public bool IsFailing { get; set; }
+
+    /// <summary>
+    /// Fails like a broken network connection, which the client retries.
+    /// </summary>
+    public bool IsUnreachable { get; set; }
 
     /// <summary>
     /// Holds back all answers until this task has completed.
@@ -29,16 +39,20 @@ internal sealed class FakeNewsApi : HttpMessageHandler
         Interlocked.Increment(ref _requestCount);
         await Release.WaitAsync(cancellationToken);
 
+        if (IsUnreachable)
+            throw new HttpRequestException("The news API is not reachable.");
+
         if (IsFailing)
             return new HttpResponseMessage(HttpStatusCode.Unauthorized);
 
+        var article = new { title = ARTICLE_TITLE, url = "https://news.example.com/1", description = "Beschreibung" };
         return new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = JsonContent.Create(new
             {
                 status = "ok",
-                totalResults = 1,
-                articles = new[] { new { title = ARTICLE_TITLE, url = "https://news.example.com/1", description = "Beschreibung" } },
+                totalResults = IsEmpty ? 0 : 1,
+                articles = IsEmpty ? [] : new[] { article },
             }),
         };
     }

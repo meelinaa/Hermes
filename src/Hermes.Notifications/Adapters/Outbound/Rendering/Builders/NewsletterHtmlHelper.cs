@@ -33,6 +33,8 @@ public sealed class NewsletterHtmlHelper
 
         string? headerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterHeader.html", cancellationToken).ConfigureAwait(false);
         string? itemTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItem.html", cancellationToken).ConfigureAwait(false);
+        string? imageTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemImage.html", cancellationToken).ConfigureAwait(false);
+        string? linkTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemLink.html", cancellationToken).ConfigureAwait(false);
         string? footerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterFooter.html", cancellationToken).ConfigureAwait(false);
 
         string? headerHtml = headerTpl
@@ -46,7 +48,10 @@ public sealed class NewsletterHtmlHelper
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            // Articles without an image or a link, such as those in demo mode, do not get an empty one.
             string? block = itemTpl
+                .Replace("{{IMAGE}}", string.IsNullOrWhiteSpace(item.ImageUrl) ? string.Empty : imageTpl, StringComparison.Ordinal)
+                .Replace("{{LINK}}", string.IsNullOrWhiteSpace(item.Url) ? string.Empty : linkTpl, StringComparison.Ordinal)
                 .Replace("{{CATEGORY}}", WebUtility.HtmlEncode(item.Category), StringComparison.Ordinal)
                 .Replace("{{TITLE}}", WebUtility.HtmlEncode(item.Title), StringComparison.Ordinal)
                 .Replace("{{CONTENT}}", WebUtility.HtmlEncode(item.Content), StringComparison.Ordinal)

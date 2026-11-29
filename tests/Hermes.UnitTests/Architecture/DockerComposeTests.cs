@@ -42,6 +42,25 @@ public sealed class DockerComposeTests
             Regex.Match(compose, @"^volumes:\s*\n\s+hermes_data:\s*\n(?:\s+#.*\n)*\s+name:\s*(\S+)", RegexOptions.Multiline).Groups[1].Value);
     }
 
+    /// <summary>
+    /// Tests that the API and the worker get the same news settings. Without a key, live searches or newsletters would fail.
+    /// If only one of them used demo mode, users would see a mix of made-up and real news. Demo mode must be off by default.
+    /// </summary>
+    [Fact]
+    public void ApiAndWorker_Should_GetSameNewsSettings()
+    {
+        string compose = ReadComposeFile("docker-compose.yml");
+
+        foreach (string service in new[] { "hermes-api", "hermes-worker" })
+        {
+            string settings = Regex.Match(compose, $@"^  {service}:\n(?:(?:    .*)?\n)+", RegexOptions.Multiline).Value;
+            Assert.Contains("- NewsDataIo__Key=${NEWS_DATA_IO_KEY}\n", settings);
+            Assert.Contains("- NewsDataIo__DemoMode=${NEWS_DEMO_MODE:-false}\n", settings);
+        }
+
+        Assert.Contains("\nNEWS_DEMO_MODE=false\n", ReadComposeFile(".env.example"));
+    }
+
     private static string ReadComposeFile(string fileName) =>
         File.ReadAllText(Path.Combine(FindRepositoryRoot(), "deploy", "docker", fileName)).ReplaceLineEndings("\n");
 
