@@ -44,20 +44,20 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         ], "TestAuthType"));
     }
 
+    /// <summary>
+    /// Tests that the subscription is looked up together with the user. A foreign one is therefore not found and never
+    /// changed, and the response does not reveal that it exists (L3).
+    /// </summary>
     [Fact]
-    public async Task UpdateNews_Should_ReturnForbidden_When_SubscriptionBelongsToDifferentUser()
+    public async Task UpdateNews_Should_ReturnNotFound_When_SubscriptionBelongsToDifferentUser()
     {
-        // Arrange: User 1 tries to update subscription ID 42 belonging to User 2
-        int callerUserId = 1;
-        int ownerUserId = 2;
-        int newsId = 42;
+        // Arrange
+        const int callerUserId = 1;
+        const int newsId = 42;
 
         Mock<INewsletterSubscriptionService> newsServiceMock = new();
-        NewsletterSubscription foreignSubscription = NewsletterSubscription.CreateForUser(new UserId(ownerUserId));
-        typeof(NewsletterSubscription).GetProperty("Id")!.SetValue(foreignSubscription, new NewsletterId(newsId));
-
-        newsServiceMock.Setup(s => s.FindNewsByIdAsync(new NewsletterId(newsId), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(foreignSubscription));
+        newsServiceMock.Setup(s => s.GetNewsByIdAsync(new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail("Not found."));
 
         ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
         NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, user: caller);
@@ -76,9 +76,9 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         // Act
         ActionResult result = await sut.UpdateNews(callerUserId, newsId, request, CancellationToken.None);
 
-        // Assert: Access is forbidden and update is never called
+        // Assert
         ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, objectResult.StatusCode);
         newsServiceMock.Verify(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -93,7 +93,7 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         NewsletterSubscription ownSubscription = NewsletterSubscription.CreateForUser(new UserId(callerUserId));
         typeof(NewsletterSubscription).GetProperty("Id")!.SetValue(ownSubscription, new NewsletterId(newsId));
 
-        newsServiceMock.Setup(s => s.FindNewsByIdAsync(new NewsletterId(newsId), It.IsAny<CancellationToken>()))
+        newsServiceMock.Setup(s => s.GetNewsByIdAsync(new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(ownSubscription));
         newsServiceMock.Setup(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());

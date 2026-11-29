@@ -118,18 +118,6 @@ public sealed class NewsletterSubscriptionService(
         return Result.Ok(news);
     }
 
-    public async ValueTask<Result<NewsletterSubscription>> FindNewsByIdAsync(NewsletterId id, CancellationToken cancellationToken = default)
-    {
-        if (id.Value <= 0)
-            return Result.Fail("News id must be greater than zero.");
-            
-        NewsletterSubscription? news = await db.FindNewsByIdAsync(id, cancellationToken).ConfigureAwait(false);
-        if (news is null)
-            return Result.Fail($"Newsletter subscription with id '{id.Value}' not found.");
-            
-        return Result.Ok(news);
-    }
-
     public async ValueTask<Result<NewsletterSubscriptionListResultDto>> GetNewsListAsync(NewsletterSubscriptionListQueryDto query, CancellationToken cancellationToken = default)
     {
         if (query is null)

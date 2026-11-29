@@ -326,23 +326,6 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
-    /// Tests that attempting to query another user's profile by email returns HTTP 403 Forbidden.
-    /// </summary>
-    [Fact]
-    public async Task Get_foreign_user_by_email_returns_Forbidden()
-    {
-        using HttpClient client = fixture.Factory.CreateClient();
-        (_, string victimEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
-        (_, string attackerEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
-        string attackerAccess = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, attackerEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
-
-        string path = $"/api/v1/users?email={Uri.EscapeDataString(victimEmail)}";
-        using HttpResponseMessage response = await client.SendAsync(AuthorizedGet(path, attackerAccess));
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    /// <summary>
     /// Tests that updating user profiles without an authorization bearer token returns HTTP 401 Unauthorized.
     /// </summary>
     [Fact]
@@ -366,21 +349,32 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
-    /// Tests that querying an unassociated email address returns HTTP 404 NotFound.
+    /// Tests that looking up another user's address gives the same response as an unknown address, so users cannot find out
+    /// who has an account (L3).
     /// </summary>
     [Fact]
-    public async Task Get_unknown_email_returns_NotFound()
+    public async Task Get_foreign_email_looks_like_unknown_email()
     {
+        // Arrange
         using HttpClient client = fixture.Factory.CreateClient();
+        (_, string foreignEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
         (_, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
-        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        string token = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
-        string ghost = $"ghost-{Guid.NewGuid():N}@integration.hermes";
-        string path = $"/api/v1/users?email={Uri.EscapeDataString(ghost)}";
+        // Act
+        (HttpStatusCode Status, string? Title, string? Detail) foreign = await GetAsync(foreignEmail);
+        (HttpStatusCode Status, string? Title, string? Detail) unknown = await GetAsync($"unknown-{Guid.NewGuid():N}@integration.hermes");
 
-        using HttpResponseMessage response = await client.SendAsync(AuthorizedGet(path, access));
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, foreign.Status);
+        Assert.Equal(unknown, foreign);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        async Task<(HttpStatusCode, string?, string?)> GetAsync(string address)
+        {
+            using HttpResponseMessage response = await client.SendAsync(AuthorizedGet($"/api/v1/users?email={Uri.EscapeDataString(address)}", token));
+            JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            return (response.StatusCode, problem.GetProperty("title").GetString(), problem.TryGetProperty("detail", out JsonElement detail) ? detail.GetString() : null);
+        }
     }
 
     private static HttpRequestMessage AuthorizedGet(string relativeUri, string accessToken)

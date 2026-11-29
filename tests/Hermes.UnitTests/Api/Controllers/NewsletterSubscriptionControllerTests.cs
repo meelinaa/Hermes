@@ -198,41 +198,6 @@ public sealed class NewsletterSubscriptionControllerTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterSubscriptionController.UpdateNews"/> returns 403 Forbidden
-    /// when the user attempts to modify a subscription belonging to a different user.
-    /// </summary>
-    [Fact]
-    public async Task UpdateNews_Should_ReturnForbidden_When_ModifyingOtherUserSubscription()
-    {
-        // Arrange (Caller is user 1, existing resource belongs to user 2)
-        NewsletterSubscription existing = NewsletterSubscription.CreateForUser(new UserId(2));
-
-        Mock<INewsletterSubscriptionService> newsService = new();
-        newsService.Setup(s => s.FindNewsByIdAsync(new NewsletterId(5), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(existing));
-
-        NewsletterSubscriptionController sut = CreateController(newsService: newsService.Object, authenticatedUserId: 1);
-        UpdateNewsletterSubscriptionRequestDto request = new()
-        {
-            Id = 5,
-            Category = [NewsCategory.Science],
-            Keywords = [],
-            Languages = [],
-            Countries = [],
-            SendOnWeekdays = [Weekdays.Monday],
-            SendAtTimes = [new TimeOnly(10, 0)],
-            IsEnabled = true
-        };
-
-        // Act
-        ActionResult result = await sut.UpdateNews(1, 5, request, CancellationToken.None);
-
-        // Assert
-        ObjectResult problem = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(StatusCodes.Status403Forbidden, problem.StatusCode);
-    }
-
-    /// <summary>
     /// Tests that <see cref="NewsletterSubscriptionController.DeleteNews"/> removes the subscription through the inbound port.
     /// </summary>
     [Fact]

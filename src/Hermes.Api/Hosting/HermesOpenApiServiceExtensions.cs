@@ -1,9 +1,12 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 using Hermes.Api.Options;
@@ -41,6 +44,34 @@ public static class HermesOpenApiServiceExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Offers the API description. Outside of development, it must be turned on, and clients must send the key. Otherwise, the
+    /// response is the same as if there were no description. The check belongs to the endpoint, so it applies to every path.
+    /// </summary>
+    /// <param name="app">The API.</param>
+    public static void MapHermesOpenApi(this WebApplication app)
+    {
+        HermesOpenApiOptions options = app.Services.GetRequiredService<IOptions<HermesOpenApiOptions>>().Value;
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi(options.RoutePattern);
+        }
+        else if (options.MapInProduction)
+        {
+            byte[] expectedKey = HashKey(options.DocumentationApiKey);
+            app.MapOpenApi(options.RoutePattern).AddEndpointFilter(async (context, next) =>
+            {
+                byte[] key = HashKey(context.HttpContext.Request.Headers[options.DocumentationApiKeyHeader].ToString());
+                return CryptographicOperations.FixedTimeEquals(key, expectedKey) ? await next(context) : Results.NotFound();
+            });
+        }
+    }
+
+    /// <summary>
+    /// All hashes have the same length, so comparing them always takes the same time.
+    /// </summary>
+    private static byte[] HashKey(string key) => SHA256.HashData(Encoding.UTF8.GetBytes(key));
 
     /// <summary>
     /// Applies global document metadata, API title, description, and security schemes to the OpenAPI document.

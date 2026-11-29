@@ -65,14 +65,6 @@ public interface INewsletterSubscriptionStore
     ValueTask<NewsletterSubscription?> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds a newsletter subscription by its unique ID.
-    /// </summary>
-    /// <param name="id">The newsletter subscription ID.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>The newsletter subscription or null if not found.</returns>
-    ValueTask<NewsletterSubscription?> FindNewsByIdAsync(NewsletterId id, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Deletes all newsletter subscriptions belonging to a specified user.
     /// </summary>
     /// <param name="userId">The owner user ID.</param>

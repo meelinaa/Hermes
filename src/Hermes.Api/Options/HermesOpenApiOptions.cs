@@ -3,9 +3,10 @@ using System.ComponentModel.DataAnnotations;
 namespace Hermes.Api.Options;
 
 /// <summary>
-/// Options for configuring OpenAPI documentation, endpoint routing, and security key settings.
+/// Options for the API description (OpenAPI). In development, it is always available. Elsewhere, it is off by default and
+/// always needs a key.
 /// </summary>
-public sealed class HermesOpenApiOptions
+public sealed class HermesOpenApiOptions : IValidatableObject
 {
     /// <summary>
     /// Configuration section name in appsettings.json.
@@ -25,12 +26,12 @@ public sealed class HermesOpenApiOptions
     public string RoutePattern { get; set; } = "openapi/{documentName}.json";
 
     /// <summary>
-    /// Enables OpenAPI documentation endpoints in Production environment when set to true.
+    /// Also offers the API description outside of development. This requires <see cref="DocumentationApiKey"/>.
     /// </summary>
     public bool MapInProduction { get; set; }
 
     /// <summary>
-    /// API secret key required to access production documentation endpoints.
+    /// Secret key that clients must send outside of development.
     /// </summary>
     public string DocumentationApiKey { get; set; } = "";
 
@@ -40,9 +41,14 @@ public sealed class HermesOpenApiOptions
     [Required]
     public string DocumentationApiKeyHeader { get; set; } = "X-Hermes-Documentation-Key";
 
-    /// <summary>
-    /// Path segment prefix for OpenAPI documentation UI routes.
-    /// </summary>
-    [Required]
-    public string DocumentationPathPrefix { get; set; } = "/openapi";
+    /// <inheritdoc />
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (MapInProduction && string.IsNullOrWhiteSpace(DocumentationApiKey))
+        {
+            yield return new ValidationResult(
+                "OpenApi:DocumentationApiKey is required if OpenApi:MapInProduction is on. Otherwise, the API description would be public.",
+                [nameof(DocumentationApiKey)]);
+        }
+    }
 }

@@ -55,6 +55,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 ## Errors
 
 - Validation failures (FluentValidation) return **400** with `application/problem+json` (`ValidationProblemDetails`).
+- Resources of other users look like missing ones (**404**), e.g. subscriptions on your own route or `GET /api/v1/users?email=…`. Only routes of another user return **403**.
 - Domain-specific failures are mapped to **404**, **403**, **409**, **400**, etc. via the global exception handler (see `Hosting/ApiApplicationPipelineExtensions.cs`).
 - Unexpected errors return **500** with a generic problem body (no exception message in production-oriented responses).
 - Requests that take longer than 30 seconds are canceled and return **504** with a problem body.
@@ -333,7 +334,7 @@ Success body: [`NotificationLogResponse`](../Hermes.Application/DTOs/Notificatio
 
 ## OpenAPI and documentation
 
-In the **Development** environment, OpenAPI is mapped for discovery tooling. Run the API with `ASPNETCORE_ENVIRONMENT=Development` and open `**GET /openapi/v1.json*`* (default document) in a browser or import it into an HTTP client.
+In the **Development** environment, OpenAPI is mapped for discovery tooling. Everywhere else, it is **off by default**. If you turn it on (`OpenApi:MapInProduction`), you must also set `OpenApi:DocumentationApiKey`, or the API does not start. Clients must then send this key in the `X-Hermes-Documentation-Key` header, otherwise they get **404**. Run the API with `ASPNETCORE_ENVIRONMENT=Development` and open `**GET /openapi/v1.json*`* (default document) in a browser or import it into an HTTP client.
 
 Controller XML comments (`<summary>`, `<remarks>`) document individual routes and are the best place to keep examples aligned with code, especially `[AuthController](Controllers/AuthController.cs)` and `[UsersController](Controllers/UsersController.cs)`.
 
@@ -379,6 +380,10 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `ReadinessProbeFailureIntegrationTests`: readiness when MySQL stops                                                                                                                                                                                                   |
 | **Auth**              | `AuthIntegrationTests`: login, refresh + replay, **logout** (single session, revoke all, unknown targeted refresh → **401**), credential validation, JWT bearer rejection (`UsersController` as probe), malformed/expired/forged tokens                                       |
 |                       | `LogoutIntegrationTests`: signing out on one or all devices, with replaced tokens, and during a rotation |
+|                       | `EndpointSecurityIntegrationTests`: checks every endpoint of the API, so new ones are included: which ones are public, **401** without a token, **403** for other users, and rate limits for all changes |
+|                       | `AuthRateLimitingIntegrationTests`: the limit of each policy, **429**, and `Retry-After` |
+|                       | `ApiDescriptionIntegrationTests`: who can read the API description in production and staging |
+|                       | `PasswordIntegrationTests`: spaces in passwords and the maximum length |
 |                       | `AuthDtoContractIntegrationTests`: login/refresh JSON **camelCase** fields expected by the SPA; refresh response must omit `userId`                                                                                                                                         |
 |                       | `AuthRefreshConcurrencyIntegrationTests`: parallel refresh with the same token — exactly one **200**, one failure                                                                                                                                                          |
 | **Users**             | `UsersCrudIntegrationTests`: anonymous register (duplicate email → **409 Conflict**), profile GET (by id / by email), update, **password change success**, wrong `currentPassword` → **400** + `type`, delete + GET **404**, cross-account **403**, **401**/ **400** samples |

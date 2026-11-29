@@ -301,10 +301,10 @@ public sealed class UsersControllerTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UsersController.GetUserByEmail"/> enforces email path validation and caller identity scoping.
+    /// Tests that <see cref="UsersController.GetUserByEmail"/> treats the address of another user like an unknown one (L3).
     /// </summary>
     [Fact]
-    public async Task GetUserByEmail_Should_ReturnForbidden_WhenCallerDoesNotOwnEmail()
+    public async Task GetUserByEmail_Should_ReturnNotFound_WhenCallerDoesNotOwnEmail()
     {
         // Arrange
         Mock<IUserService> users = new();
@@ -318,7 +318,7 @@ public sealed class UsersControllerTests
 
         // Assert
         ObjectResult problem = Assert.IsType<ObjectResult>(actionResult.Result);
-        Assert.Equal(StatusCodes.Status403Forbidden, problem.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, problem.StatusCode);
     }
 
     /// <summary>

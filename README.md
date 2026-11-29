@@ -351,7 +351,7 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 |---|---|---|
 | **Frontend Web App** | `https://localhost:7016` | Blazor WASM Client |
 | **Backend REST API** | `http://localhost:5165` / `https://localhost:7017` | ASP.NET Core API |
-| **Swagger / OpenAPI** | `http://localhost:5165/swagger` | Interactive API Documentation |
+| **API description (OpenAPI)** | `http://localhost:5165/openapi/v1.json` | For import into tools like Postman. Only in development (Option A), otherwise see `OpenApi__MapInProduction` |
 | **MailHog Inbox** | `http://localhost:8025` | Local SMTP Email Viewer |
 | **MySQL Database** | `localhost:3308` | Database: `hermes` |
 | **Redis Cache** | `localhost:6379` (Option A only) | Shared rate limits of the workers |
@@ -379,7 +379,8 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for the send times and for the date and greeting in newsletters. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
 | `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
-| `OpenApi__DocumentationApiKey` | String | `""` | Optional | Key to restrict OpenAPI documentation access in production. |
+| `OpenApi__MapInProduction` | Boolean | `false` | Optional | Also offers the API description outside of development. This requires `OpenApi__DocumentationApiKey`, otherwise the API does not start. |
+| `OpenApi__DocumentationApiKey` | String | `""` | Required with `OpenApi__MapInProduction` | Secret key for the API description. Clients must send it in the `X-Hermes-Documentation-Key` header. |
 | `Pagination__DefaultPageSize` | Integer | `20` | Optional | Default page size for paginated API responses. |
 
 ### Local Secrets Setup (.NET User Secrets)
@@ -413,10 +414,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,282 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 870 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,297 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 869 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 197 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 207 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 223 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

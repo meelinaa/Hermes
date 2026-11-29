@@ -354,19 +354,6 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
     }
 
     /// <summary>
-    /// Finds a newsletter subscription by its ID. Returns null if not found.
-    /// </summary>
-    public async ValueTask<NewsletterSubscription?> FindNewsByIdAsync(NewsletterId id, CancellationToken cancellationToken = default)
-    {
-        if (id.Value <= 0)
-            throw new ArgumentOutOfRangeException(nameof(id), id.Value, "News id must be greater than zero.");
-
-        return await db.NewsletterSubscriptions.AsNoTracking()
-            .FirstOrDefaultAsync(newsEntity => newsEntity.Id == id, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>
     /// Deletes all newsletter subscriptions belonging to a user.
     /// </summary>
     public async ValueTask<int> DeleteAllNewsByUserAsync(UserId userId, CancellationToken cancellationToken = default)

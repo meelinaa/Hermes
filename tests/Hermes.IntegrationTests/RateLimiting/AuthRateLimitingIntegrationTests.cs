@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -40,5 +41,48 @@ public sealed class AuthRateLimitingIntegrationTests(MySqlApiFixture fixture)
         // Assert: the first 8 are evaluated (401), the rest is throttled regardless of the header
         Assert.Contains(HttpStatusCode.TooManyRequests, statusCodes);
         Assert.Equal(8, statusCodes.Count(code => code != HttpStatusCode.TooManyRequests));
+    }
+
+    /// <summary>
+    /// Tests the limit of each policy per minute. The response after that says how long to wait.
+    /// </summary>
+    [Theory]
+    [InlineData("POST", "/api/v1/users", 10)]
+    [InlineData("POST", "/api/v1/auth/refresh", 30)]
+    [InlineData("POST", "/api/v1/users/1/email-verifications", 8)]
+    [InlineData("POST", "/api/v1/users/1/email-verifications/confirmations", 10)]
+    [InlineData("POST", "/api/v1/news/preview", 30)]
+    [InlineData("DELETE", "/api/v1/users/1/newsletter-subscriptions", 120)]
+    public async Task Endpoint_Should_Return429WithRetryAfter_When_LimitIsReached(string method, string path, int limit)
+    {
+        // Arrange
+        using WebApplicationFactory<Hermes.Api.ApiWebApplicationMarker> rateLimitedFactory =
+            fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimiting:Enabled", "true"));
+        using HttpClient client = rateLimitedFactory.CreateClient();
+
+        // Act
+        int accepted = 0;
+        HttpResponseMessage response = await SendAsync();
+        while (response.StatusCode != HttpStatusCode.TooManyRequests && accepted <= limit)
+        {
+            accepted++;
+            response.Dispose();
+            response = await SendAsync();
+        }
+
+        // Assert
+        using (response)
+        {
+            Assert.Equal(limit, accepted);
+            Assert.InRange(response.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
+            JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal((429, "Too many requests."), (problem.GetProperty("status").GetInt32(), problem.GetProperty("title").GetString()));
+        }
+
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            using HttpRequestMessage request = new(new HttpMethod(method), path) { Content = JsonContent.Create(new { }) };
+            return await client.SendAsync(request);
+        }
     }
 }

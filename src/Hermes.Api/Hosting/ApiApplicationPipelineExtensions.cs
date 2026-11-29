@@ -7,12 +7,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
 using Serilog;
 
 using Hermes.Api.Middleware;
-using Hermes.Api.Options;
 using Hermes.Api.Constants;
 using Hermes.Domain.Exceptions;
 
@@ -52,34 +49,7 @@ public static class ApiApplicationPipelineExtensions
         // client and returns an empty 499 instead of the 504 response.
         app.UseRequestTimeouts();
 
-        HermesOpenApiOptions openApiOpts = app.Services.GetRequiredService<IOptions<HermesOpenApiOptions>>().Value;
-        bool exposeOpenApi = openApiOpts.MapInProduction || app.Environment.IsProduction() is false;
-
-        if (exposeOpenApi &&
-            app.Environment.IsProduction() &&
-            !string.IsNullOrWhiteSpace(openApiOpts.DocumentationApiKey))
-        {
-            string expectedKey = openApiOpts.DocumentationApiKey;
-            string keyHeader = openApiOpts.DocumentationApiKeyHeader;
-            PathString docsPrefix = new(openApiOpts.DocumentationPathPrefix);
-            app.UseWhen(
-                ctx => ctx.Request.Path.StartsWithSegments(docsPrefix),
-                branch => branch.Use(async (HttpContext ctx, RequestDelegate next) =>
-                {
-                    if (!ctx.Request.Headers.TryGetValue(keyHeader, out StringValues supplied) ||
-                        supplied.Count == 0 ||
-                        !string.Equals(supplied.ToString(), expectedKey, StringComparison.Ordinal))
-                    {
-                        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
-                        return;
-                    }
-
-                    await next(ctx);
-                }));
-        }
-
-        if (exposeOpenApi)
-            app.MapOpenApi(openApiOpts.RoutePattern);
+        app.MapHermesOpenApi();
 
         if (!app.Environment.IsDevelopment())
         {

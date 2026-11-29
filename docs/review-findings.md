@@ -256,7 +256,7 @@ Die Historie umzuschreiben ersetzt das nicht, weil die Schlüssel schon kopiert 
 |---|---|---|---|
 | L1 | Correlation-ID vom Client ungeprüft übernommen (Länge/Inhalt), leerer Header → `""` | `CorrelationIdMiddleware.cs:21-29` | `[AGENT]` |
 | L2 | Der Filter für das Hangfire-Dashboard hätte jeden angemeldeten Nutzer zum Admin gemacht. Das Dashboard war aber nirgends eingebunden. README und `dev.ps1` nannten trotzdem eine Adresse dafür, obwohl der Worker keinen Webserver hat. ✅ **erledigt:** Der ungenutzte Filter samt Tests, die Adresse und der Port sind entfernt. Falls ein Dashboard dazukommt: Es braucht eine Admin-Rolle, und die MySQL-Verbindung braucht `AllowUserVariables=True`, sonst schlagen seine Joblisten fehl | `README.md`, `dev.ps1`, `docker-compose.yml` | `[EMP]` ✅ |
-| L3 | 404 vs 403 verrät Existenz von E-Mails/Abo-IDs | `UsersController.cs:137-142`, `NewsletterSubscriptionController.cs:188-193` | `[AGENT]` |
+| L3 | Nutzer konnten herausfinden, welche fremden E-Mail-Adressen und Abos es gibt, weil dafür 403 statt 404 kam. ✅ **erledigt:** Fremdes sieht jetzt genauso aus wie etwas, das es nicht gibt (404). Abos werden immer zusammen mit ihrem Besitzer gesucht. Die Suche ohne Besitzer (`FindNewsByIdAsync`) ist entfernt. Bei der Registrierung ist weiterhin erkennbar, ob eine Adresse schon verwendet wird (409). Das ist auf 10 Versuche pro Minute und IP-Adresse begrenzt. Nachweis: `Foreign_news_on_own_route_looks_like_missing_news` und `Get_foreign_email_looks_like_unknown_email` | `UsersController.cs`, `NewsletterSubscriptionController.cs` | `[EMP]` ✅ |
 | L4 | Nutzer können beliebige Einträge in ihr eigenes Notification-Audit-Log schreiben | `NotificationLogsController.cs:41-53` | `[AGENT]` |
 | L5 | Verifizierungsmail-Cooldown: statisches Dictionary wächst unbegrenzt, Race, `AddDistributedMemoryCache`, 400 statt 429. ✅ **erledigt** mit M22: Das Limit liegt in der Datenbank, Dictionary und In-Memory-Cache sind entfernt, und die API antwortet mit 429 | `UsersController.cs` | `[AGENT]` ✅ |
 | L6 | Fehlerbehandlung: Der Zweig für `VerificationCodeMismatchException` war unerreichbar, weil `DomainException` schon vorher passte. ✅ **erledigt:** Die Zuordnung ist jetzt eine kurze Tabelle mit den speziellen Typen zuerst, die Antworten sind gleich geblieben. Zwei Punkte des Befunds trafen nicht zu: Vom Client abgebrochene Anfragen fängt ASP.NET Core schon vorher ab, und `DailyQuotaExceededException` tritt nur im Worker auf. Die alten Tests prüften nur den Statuscode, die neuen auch den Inhalt. Sie laufen mit der alten und der neuen Fassung durch. Gegenprobe für L29 und L6: 7 von 7 Eingriffen erkannt | `GlobalExceptionHandler.cs` | `[CODE]` ✅ |
@@ -265,7 +265,7 @@ Die Historie umzuschreiben ersetzt das nicht, weil die Schlüssel schon kopiert 
 | L9 | Reaper erhöht `RetryCount` nur im InMemory-Pfad, nicht relational. ✅ **erledigt** mit H3 (relationaler Pfad zählt jetzt mit; kein eigener MySQL-Test) | `NotificationLogRepository.cs` | `[CODE]` ✅ |
 | L10 | Der minütliche Scheduler-Job hieß `newsletter-scheduler-hourly`. Beim Umbenennen wäre der alte Job in bestehenden Datenbanken weitergelaufen. ✅ **erledigt:** Er heißt jetzt `newsletter-scheduler`, und der Worker entfernt den alten beim Start. Nachweis: `RecurringJobs_Should_DoTheirWork_When_Triggered` mit einem Job unter dem alten Namen | `RecurringJobHostExtensions.cs` | `[EMP]` ✅ |
 | L11 | Datum und Begrüßung im Newsletter und das Datum im Betreff waren in UTC. Um 00:30 Uhr deutscher Zeit stand dort noch der Vortag. ✅ **erledigt:** Beides nutzt jetzt die Zeitzone der Newsletter. Nachweis: Tests um 23:30 UTC und für alle Grenzen der Begrüßung | `NewsletterDigestService.cs`, `NewsletterHtmlService.cs` | `[CODE]` ✅ |
-| L12 | OpenAPI in Staging immer offen; Prod mit leerem Key ohne Prüfung; Key-Vergleich nicht konstantzeitig | `ApiApplicationPipelineExtensions.cs:51-55` | `[AGENT]` |
+| L12 | Die API-Beschreibung (OpenAPI) war in „Staging“ und allen anderen Umgebungen außer „Production“ immer offen. In „Production“ war sie ohne Schutz, sobald man sie ohne Schlüssel einschaltete. **Beim Nachstellen zeigte sich mehr:** Wer den Pfad änderte, schaltete auch mit Schlüssel den Schutz ab, weil er an einer zweiten Pfadangabe hing. ✅ **erledigt:** Außerhalb der Entwicklungsumgebung ist sie standardmäßig aus. Wird sie eingeschaltet, braucht sie einen Schlüssel, sonst startet die API nicht. Die Prüfung gehört jetzt fest zum Endpunkt, gilt also unter jedem Pfad, und der Vergleich dauert immer gleich lang. Die README nannte eine Swagger-Oberfläche, die es nicht gibt. Jetzt steht dort die richtige Adresse. Nachweis: `ApiDescriptionIntegrationTests` | `HermesOpenApiServiceExtensions.cs`, `HermesOpenApiOptions.cs` | `[EMP]` ✅ |
 | L13 | HSTS hinter TLS-terminierendem Proxy nie gesetzt (kein ForwardedHeaders) | `SecurityHeadersMiddleware.cs:33-36` | `[AGENT]` |
 | L14 | Der API-Key stand in der Adresse **und** im Header, die `HttpResponseMessage` wurde nicht freigegeben, und das Tageslimit in Redis wurde nicht atomar gezählt. ✅ **erledigt:** Der Schlüssel steht nur noch im Header. Das empfiehlt auch die [NewsAPI-Doku](https://newsapi.org/docs/authentication), weil er in der Adresse in Logs landen kann. Die Antwort wird freigegeben. Gezählt wird seit H7 in MySQL. `NewsApiClientTests` läuft jetzt mit der echten Registrierung, also auch mit den automatischen Wiederholungen | `NewsApiClient.cs` | `[CODE]` ✅ |
 | L15 | `RedisRateLimiter` ignoriert `permitCount`, kein `RetryAfter`, synchroner Pfad blockiert; Limiter außerhalb Retry | `RedisRateLimiter.cs:52-66`, `Infrastructure/DependencyInjection.cs:121-122` | `[AGENT]` |
@@ -401,7 +401,7 @@ Agent abgeschlossen. `Client/` = `src/Hermes.WebFrontend.Client/`, `Server/` = `
 | K4 Verpasster Slot | Integrationstests nutzen nur den Pfad `NextDigestSlotUtc IS NULL` (Kommentar in `NewsletterScheduleDueQueryIntegrationTests.cs:49`). |
 | H1 Zeitumstellung | Alle 6 Tests in `NewsletterNextRunCalculatorTests.cs` nutzen gewöhnliche Tage. |
 | H2 Zeitplanänderung | Kein Test ändert einen Zeitplan und prüft danach den nächsten Slot. |
-| H4 Rate-Limit-Bypass | Rate-Limiting ist in den Integrationstests abgeschaltet (`HermesApiWebApplicationFactory.cs:24`) → kein 429-Pfad irgendwo getestet. |
+| H4 Rate-Limit-Bypass | Rate-Limiting ist in den meisten Integrationstests abgeschaltet. ✅ Inzwischen testet `AuthRateLimitingIntegrationTests` es mit echter API: jede Grenze, 429 und `Retry-After`. |
 | M1 SMTP-Retry | `SmtpEmailClientTests` bauen eine eigene Catch-All-Pipeline statt der echten `smtp-retry`-Pipeline. |
 | M12 Listenfilter | `GetNewsListAsync` hatte keinen einzigen Test; kein Integrationstest übergab Query-Parameter. ✅ Inzwischen 37 Testfälle. |
 | L9 Reaper | Nur InMemory-Pfad getestet. |
@@ -427,7 +427,7 @@ Agent abgeschlossen. `Client/` = `src/Hermes.WebFrontend.Client/`, `Server/` = `
 - **SMTP:** echte Pipeline mit `SmtpCommandException`, `SocketException`, `AuthenticationException` (kein Retry), 550; Container-Test gegen MailHog.
 - **HTML/XSS:** ✅ unsichere Links und Bilder (M17), Platzhalter in Inhalten (L24) und Footer-Links; Begrüßung in Empfänger-Zeitzone.
 - **Validatoren/Pagination:** `RefreshRequestValidatorTests`, Max/Max+1 für jede Grenze, undefinierter Wochentag, doppelte Zeiten; ✅ erledigt: `List_Should_ClampPageSize…`, `List_Should_FilterByCategory_OnMySql`, `List_Should_PageWithAfterIdCursor_WithoutDuplicates`.
-- **IDOR:** eigene Route + fremde `newsId` bei GET/PUT/DELETE; Happy Path für „alle Abos löschen“ fehlt; Theory über alle Endpoints: `AllProtectedEndpoints_Should_Return401_When_NoBearer`, `AllUserScopedEndpoints_Should_Return403_When_RouteUserIdForeign`.
+- **IDOR:** ✅ erledigt: `EndpointSecurityIntegrationTests` liest alle Endpunkte aus der API, damit auch neue geprüft werden: öffentlich erreichbar sind nur die vorgesehenen, alle anderen liefern ohne Token 401 und bei fremdem Nutzer im Pfad 403. Dazu fremde `newsId` auf der eigenen Route (L3) und „alle Abos löschen“.
 - **Fehlermapping:** ✅ erledigt: `InvalidEmailException` → 400, Zeitüberschreitung → 504 (L29), und Abbrüche durch den Client übernimmt ASP.NET Core (siehe L6). Offen: TraceId in ProblemDetails, Correlation-ID-Sanitizing.
 - **Frontend:** ✅ erledigt: `AuthSessionService` (Idle-Timeout, Refresh innerhalb Skew, Refresh-Fehler, nur ein Refresh bei Parallelaufrufen). Offen: `AuthTokenStore` nach Rotation in anderem Tab, `RedirectToLogin_Should_RejectExternalReturnUrl`, `EmailVerificationModal_Should_DisableSubmit_When_CodeNotSixDigits`.
 
@@ -437,13 +437,13 @@ Agent abgeschlossen. `Client/` = `src/Hermes.WebFrontend.Client/`, `Server/` = `
 | `POST /api/v1/news/preview` | ✅ erledigt mit H7 (`NewsPreviewLimitIntegrationTests`) und M24 (`NewsPreviewResultIntegrationTests`) |
 | OpenAPI-Route (Docs-Key-Gate) | **keine** |
 | `GET …/newsletter-subscriptions` | ✅ erledigt mit M12 (`q`, `category`, `sort`, `page`, `pageSize`, `afterId`) |
-| `DELETE …/newsletter-subscriptions` (alle) | nur 403, **kein Happy Path** |
-| `PUT …/newsletter-subscriptions/{id}` | 404 fehlt, fremde `newsId` auf eigener Route fehlt |
-| `DELETE …/newsletter-subscriptions/{id}` | 403 fehlt |
-| `POST …/email-verifications/confirmations` | fremder User 403, Code außerhalb Bereich, 429 |
+| `DELETE …/newsletter-subscriptions` (alle) | ✅ erledigt (löscht nur eigene Abos) |
+| `PUT …/newsletter-subscriptions/{id}` | ✅ erledigt (404, auch für fremde `newsId` auf der eigenen Route) |
+| `DELETE …/newsletter-subscriptions/{id}` | ✅ erledigt (403, und 404 für fremde `newsId`) |
+| `POST …/email-verifications/confirmations` | Code außerhalb des Bereichs. ✅ fremder Nutzer (403) und 429 erledigt |
 | `POST …/email-verifications` | ✅ erledigt mit M22 (Limit, `Retry-After`, 429) |
 | `PUT /api/v1/users/{id}` | E-Mail-Konflikt, Reset der Verifizierung |
-| alle Auth-Endpunkte | 429 |
+| alle Auth-Endpunkte | ✅ erledigt (429 mit `Retry-After`) |
 
 - **Worker End-to-End:** ✅ erledigt: `WorkerEndToEndTests` startet den echten Worker mit seiner `appsettings.json` und die echte API, dazu MySQL, Redis und MailHog. Nur der Netzwerkzugriff des News-Clients ist ersetzt. Die vier Tests: von der Registrierung bis zum Newsletter; zwei Worker, derselbe Slot dreimal eingereiht; Wiederholung nach einem Fehler; alle vier Recurring Jobs erledigen ihre Arbeit.
 - **Migrationen:** nur implizit angewendet; kein `Migrations_Should_HaveNoPendingModelChanges`, kein `Down()`-Test, kein Schema-Test auf `UX_notification_logs_slot_reservation` – genau dieser Test hätte K1/K2 gefunden.
@@ -475,9 +475,9 @@ Agent abgeschlossen. `Client/` = `src/Hermes.WebFrontend.Client/`, `Server/` = `
 1. ✅ MySQL-Integrationstests für Slot-Reservierung + Migrations-Snapshot-Test (K1–K3).
 2. DST- und Missed-Slot-Tests (H1, H2, K4); vorher `TimeProvider` in `NotificationLogRepository`.
 3. Echte `smtp-retry`-Pipeline (M1). ✅ Worker-E2E mit MailHog erledigt.
-4. Rate-Limiting in eigener Factory einschalten + OTP-Brute-Force-Test (H4).
+4. ✅ Rate-Limiting in eigener Factory eingeschaltet, alle Grenzen und OTP-Brute-Force (H4) getestet.
 5. ✅ Listen-Query-Parameter (M12) und `/news/preview`-Integration (H7).
-6. Theory-Tests über alle Routen (401/403) + fremde `newsId`.
+6. ✅ Test über alle Routen (401/403) und fremde `newsId` erledigt.
 7. ✅ XSS-Tests (erlaubte Links und Bilder, Platzhalter in Inhalten) erledigt mit M17 und L24.
 8. Client-Coverage ins Gate, Branch-Threshold, Stryker auf Domain/Application, OpenAPI-Snapshot.
 
@@ -537,4 +537,5 @@ Folgen nach Abschluss der Frontend-Analyse.
 | 2026-11-30 | ✅ M18, L23, L2 und L31 erledigt: keine nutzbaren Geheimnisse mehr im Repository, veröffentlichte Signaturschlüssel werden abgelehnt, Docker ist besser abgesichert, und das tote Hangfire-Dashboard ist entfernt. **Neu gefunden und behoben: L31** (MySQL wurde bei jedem Stoppen hart abgebrochen). **Neuer Befund: H9** (echte Schlüssel in der Git-Historie). Hermes lehnt die veröffentlichten Signaturschlüssel jetzt ab. Ausgetauscht werden müssen die Schlüssel noch. Geprüft mit einem Wegwerf-Stack (37 Prüfungen). Gegenprobe: 28 von 28 Eingriffen erkannt. Stand: Unit 858/858, bUnit + Web-Host 184/184, Integration 201/201, JS 8/8 grün |
 | 2026-11-30 | ✅ M5 erledigt: Passwörter gelten überall genau so, wie sie eingegeben werden, mit denselben Regeln bei Registrierung und Änderung. Dabei gefunden: Passwörter aus Leerzeichen wurden beim Ändern ohne Hinweis ignoriert, und BCrypt wertet nur 72 Bytes aus (jetzt die Höchstlänge). Gegenprobe: 22 von 22 Eingriffen erkannt. Stand: Unit 869/869, bUnit + Web-Host 197/197, Integration 203/203, JS 8/8 grün |
 | 2026-11-30 | ✅ H6, L8, L10, L17 und L18 erledigt: keine zusätzlichen Scheduler-Läufe mehr, Jobs für gelöschte Abos und Konten werden übersprungen, und endgültige Fehler sind in Hangfire sichtbar, ohne wiederholt zu werden. Gegenprobe: 9 von 9 Eingriffen erkannt. Stand: Unit 870/870, bUnit + Web-Host 197/197, Integration 207/207, JS 8/8 grün |
+| 2026-11-30 | ✅ L3 und L12 erledigt, dazu Sicherheitstests für alle Endpunkte (Anmeldeschutz, fremde Nutzer, Rate-Limits). Bei L12 zusätzlich gefunden: Ein geänderter Pfad schaltete den Schutz der API-Beschreibung ab. Gegenprobe: 22 von 22 Eingriffen erkannt. Stand: Unit 869/869, bUnit + Web-Host 197/197, Integration 223/223, JS 8/8 grün |
 | 2026-11-28 | Frontend-Analyse übernommen (Abschnitt 8.1: F1–F19, A11Y-1–9, Design- und Funktionsinventar); F1, F2, F5 (CSP), F9, F10, A11Y-1, A11Y-2 selbst geprüft |

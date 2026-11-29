@@ -112,7 +112,7 @@ public class UsersController(
 
     /// <summary>
     /// Looks up a user account by email query parameter for the currently authenticated caller.
-    /// Returns 404 if the user is not found, or 403 Forbidden if the requested email belongs to a different user.
+    /// Returns 404 if the address does not belong to the signed-in user, no matter whether anyone else uses it.
     /// </summary>
     /// <param name="email">The email address query string.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -127,11 +127,10 @@ public class UsersController(
             return this.UnauthorizedProblem("Missing user identity.");
 
         Result<UserScopeDto> userResult = await userService.GetUserByEmailAsync(email, cancellationToken).ConfigureAwait(false);
-        if (userResult.IsFailed)
-            return this.NotFoundProblem();
 
-        if (userResult.Value.UserId != currentUserId)
-            return this.ForbiddenProblem();
+        // Same response for unknown and foreign addresses, so users cannot find out who has an account.
+        if (userResult.IsFailed || userResult.Value.UserId != currentUserId)
+            return this.NotFoundProblem();
 
         return Ok(userResult.Value.ToUserResponse());
     }

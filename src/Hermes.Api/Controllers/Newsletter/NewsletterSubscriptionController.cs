@@ -192,12 +192,12 @@ public class NewsletterSubscriptionController(
         [FromBody] UpdateNewsletterSubscriptionRequestDto request,
         CancellationToken cancellationToken)
     {
-        Result<NewsletterSubscription> existingResult = await newsService.FindNewsByIdAsync(new NewsletterId(newsId), cancellationToken).ConfigureAwait(false);
+        // Same response for missing and foreign subscriptions, so users cannot find out which ones exist.
+        Result<NewsletterSubscription> existingResult = await newsService
+            .GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken)
+            .ConfigureAwait(false);
         if (existingResult.IsFailed)
             return this.NotFoundProblem();
-
-        if (existingResult.Value.UserId.Value != userId)
-            return this.ForbiddenProblem("You can only access resources for your own account.");
 
         NewsletterSubscription entity = request.ToEntity(new UserId(userId), existingResult.Value);
         Result updateResult = await newsService.UpdateNewsAsync(entity, cancellationToken).ConfigureAwait(false);

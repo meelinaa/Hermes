@@ -277,6 +277,96 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
+    /// Tests that deleting all subscriptions returns their number and keeps the subscriptions of other users.
+    /// </summary>
+    [Fact]
+    public async Task Delete_all_only_deletes_own_subscriptions()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string token) = await CreateUserWithSubscriptionsAsync(2);
+        (int otherId, string otherToken) = await CreateUserWithSubscriptionsAsync(1);
+
+        // Act
+        using HttpRequestMessage delete = Authorized(HttpMethod.Delete, $"/api/v1/users/{userId}/newsletter-subscriptions", token);
+        using HttpResponseMessage response = await client.SendAsync(delete);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(2, (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateObject().Single().Value.GetInt32());
+        Assert.Equal((0, 1), (await CountAsync(userId, token), await CountAsync(otherId, otherToken)));
+
+        async Task<(int UserId, string Token)> CreateUserWithSubscriptionsAsync(int count)
+        {
+            (int id, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
+            string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+            for (int i = 0; i < count; i++)
+            {
+                using HttpRequestMessage create = Authorized(HttpMethod.Post, $"/api/v1/users/{id}/newsletter-subscriptions", access);
+                create.Content = JsonContent.Create(MinimalNewsCreatePayload(), options: _jsonWeb);
+                using HttpResponseMessage created = await client.SendAsync(create);
+                Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            }
+
+            return (id, access);
+        }
+
+        async Task<int> CountAsync(int id, string access)
+        {
+            using HttpRequestMessage list = Authorized(HttpMethod.Get, $"/api/v1/users/{id}/newsletter-subscriptions", access);
+            using HttpResponseMessage listed = await client.SendAsync(list);
+            return (await listed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").GetArrayLength();
+        }
+    }
+
+    /// <summary>
+    /// Tests that users cannot read, change, or delete another user's subscription through their own route. They get the
+    /// same response as for one that does not exist, so they cannot find out which ones exist (L3).
+    /// </summary>
+    [Fact]
+    public async Task Foreign_news_on_own_route_looks_like_missing_news()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int ownerId, string ownerEmail) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
+        string ownerToken = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, ownerEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        using HttpRequestMessage create = Authorized(HttpMethod.Post, $"/api/v1/users/{ownerId}/newsletter-subscriptions", ownerToken);
+        create.Content = JsonContent.Create(MinimalNewsCreatePayload(), options: _jsonWeb);
+        using HttpResponseMessage created = await client.SendAsync(create);
+        int newsId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("subscriptionId").GetInt32();
+        string before = await ReadAsync(ownerId, ownerToken);
+
+        (int otherId, string otherEmail) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
+        string otherToken = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, otherEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        // Act & Assert 1: same response for a foreign and a missing subscription
+        foreach (HttpMethod method in new[] { HttpMethod.Get, HttpMethod.Put, HttpMethod.Delete })
+            Assert.Equal(await SendAsync(method, int.MaxValue), await SendAsync(method, newsId));
+
+        // Assert 2: nothing has changed
+        Assert.Equal(before, await ReadAsync(ownerId, ownerToken));
+
+        async Task<(HttpStatusCode, string)> SendAsync(HttpMethod method, int id)
+        {
+            using HttpRequestMessage request = Authorized(method, $"/api/v1/users/{otherId}/newsletter-subscriptions/{id}", otherToken);
+            if (method == HttpMethod.Put)
+                request.Content = JsonContent.Create(new { id, sendOnWeekdays = new[] { "Tuesday" }, sendAtTimes = new[] { "10:00:00" }, keywords = new[] { "x" } });
+            using HttpResponseMessage response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            return (response.StatusCode, problem.GetProperty("title").GetString() + problem.TryGetProperty("detail", out JsonElement detail) + detail);
+        }
+
+        async Task<string> ReadAsync(int userId, string token)
+        {
+            using HttpRequestMessage request = Authorized(HttpMethod.Get, $"/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", token);
+            using HttpResponseMessage response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    /// <summary>
     /// Tests that requesting a non-existent subscription ID returns HTTP 404 NotFound.
     /// </summary>
     [Fact]
