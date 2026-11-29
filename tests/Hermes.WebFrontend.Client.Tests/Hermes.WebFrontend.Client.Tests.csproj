@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="bunit" Version="2.8.6" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.10" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
     <PackageReference Include="Moq" Version="4.20.72" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -22,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Hermes.WebFrontend.Client\Hermes.WebFrontend.Client.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.WebFrontend\Hermes.WebFrontend.csproj" />
   </ItemGroup>
 
 </Project>

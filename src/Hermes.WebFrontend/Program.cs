@@ -8,15 +8,6 @@ builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.Events.OnRedirectToLogin = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status200OK;
-            return Task.CompletedTask;
-        };
-    });
 builder.Services.AddAuthorization();
 builder.Services.AddHermesClientServices(builder.Configuration);
 
@@ -41,6 +32,9 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(Hermes.WebFrontend.Client._Imports).Assembly);
+    .AddAdditionalAssemblies(typeof(Hermes.WebFrontend.Client._Imports).Assembly)
+    // The tokens only exist in the browser, so the server cannot know who is signed in. It serves the app to everyone,
+    // because the page contains no user data. The app and the API check the sign-in.
+    .AllowAnonymous();
 
 app.Run();

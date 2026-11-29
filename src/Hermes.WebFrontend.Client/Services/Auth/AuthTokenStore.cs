@@ -12,6 +12,7 @@ public sealed class AuthTokenStore(ILocalStorageService localStorage)
     private const string REFRESH_KEY = "hermes.auth.refreshToken";
     private const string LAST_ACTIVITY_KEY = "hermes.auth.lastActivityUtc";
     private bool _loaded;
+    private Task? _loading;
 
     /// <summary>Gets the current in-memory JWT access token.</summary>
     public string? AccessToken { get; private set; }
@@ -22,28 +23,41 @@ public sealed class AuthTokenStore(ILocalStorageService localStorage)
     /// <summary>Last user activity in the app (UTC), for sliding idle timeout.</summary>
     public DateTimeOffset? LastActivityUtc { get; private set; }
 
-    /// <summary>Loads tokens and session metadata from browser storage once per instance.</summary>
+    /// <summary>
+    /// Loads tokens and session metadata from browser storage once. Parallel callers wait for the same load. Otherwise,
+    /// they would see no tokens yet, and reloading a page would send a signed-in user to the login page.
+    /// </summary>
     public async Task EnsureLoadedFromStorageAsync(CancellationToken cancellationToken = default)
     {
         if (_loaded)
             return;
+
+        if (_loading is null or { IsCompleted: true })
+            _loading = LoadFromStorageAsync();
+
+        await _loading.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task LoadFromStorageAsync()
+    {
         try
         {
-            _loaded = true;
-            cancellationToken.ThrowIfCancellationRequested();
-            AccessToken = await localStorage.GetItemAsync<string>(ACCESS_KEY, cancellationToken).ConfigureAwait(false);
-            RefreshToken = await localStorage.GetItemAsync<string>(REFRESH_KEY, cancellationToken).ConfigureAwait(false);
-            string? activityRaw = await localStorage.GetItemAsync<string>(LAST_ACTIVITY_KEY, cancellationToken).ConfigureAwait(false);
+            string? accessToken = await localStorage.GetItemAsync<string>(ACCESS_KEY).ConfigureAwait(false);
+            string? refreshToken = await localStorage.GetItemAsync<string>(REFRESH_KEY).ConfigureAwait(false);
+            string? activityRaw = await localStorage.GetItemAsync<string>(LAST_ACTIVITY_KEY).ConfigureAwait(false);
+
+            // A login may have finished in the meantime; its tokens are newer.
+            if (_loaded)
+                return;
+
+            AccessToken = accessToken;
+            RefreshToken = refreshToken;
             LastActivityUtc = ParseActivity(activityRaw);
-        }
-        catch (InvalidOperationException)
-        {
-            // During static server-side rendering (SSR), JavaScript interop (localStorage) is unavailable.
-            _loaded = false;
+            _loaded = true;
         }
         catch (Exception)
         {
-            _loaded = false;
+            // Not loaded, so the next call tries again. Expected on the server, where JavaScript (localStorage) is not available.
         }
     }
 

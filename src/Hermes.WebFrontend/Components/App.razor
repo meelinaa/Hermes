@@ -32,15 +32,7 @@
     <script src="@Assets["hermes-dropdown.js"]"></script>
     <script src="@Assets["hermes-push.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
-                navigator.serviceWorker.register('/service-worker.js').catch(function(err) {
-                    console.warn('Service worker registration failed:', err);
-                });
-            });
-        }
-    </script>
+    <script src="@Assets["hermes-pwa.js"]" data-version="@Assets["offline.html"]"></script>
 </body>
 
 </html>

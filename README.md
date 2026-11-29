@@ -74,7 +74,8 @@ Hermes/
 ├── tests/                        All automated tests (mirrors src/)
 │   ├── Hermes.UnitTests/         Unit + architecture tests (Api, Application, Domain, Infrastructure, ...)
 │   ├── Hermes.IntegrationTests/  Testcontainers-based API/DB integration tests
-│   └── Hermes.WebFrontend.Client.Tests/  bUnit component tests
+│   ├── Hermes.WebFrontend.Client.Tests/  bUnit component tests + web host tests
+│   └── Hermes.WebFrontend.JsTests/  Service worker tests (Node.js, no packages)
 ├── deploy/
 │   └── docker/                   Dockerfiles, docker-compose (full stack + infra only), .env.example
 ├── docs/
@@ -301,6 +302,9 @@ The solution includes comprehensive unit and integration test suites covering th
 dotnet test tests/Hermes.UnitTests/Hermes.UnitTests.csproj
 dotnet test tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj
 dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
+
+# Run the service worker tests (requires Node.js 20 or newer)
+node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
 **Test Suite Coverage (810 Tests Total):**

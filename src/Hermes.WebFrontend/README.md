@@ -162,8 +162,18 @@ Error pages: server components under `Hermes.WebFrontend/Components/Pages/` (e.g
 - **`AuthSessionService`**: session checks, refresh, idle timeout; uses the **named** `HttpClient` without Bearer for `POST api/v1/auth/refresh`.
 - **`GlobalAuthGuard`**: wired in `App.razor`; on navigation, public paths (`/`, `/login`, `/register`, `/Error`) vs. protected routes; redirect to `/login` when there is no token.
 - **`AuthLogoutService`**: sign-out including API logout and clearing tokens locally.
+- **Server:** the web host serves every page to everyone (`AllowAnonymous` in `Program.cs`). The tokens only exist in the browser, so the server cannot know who is signed in, and the page contains no user data. The client and the API check the sign-in.
 
 Public API endpoints include registration, login, and refresh. Protected calls use the JWT from the store.
+
+---
+
+## Service worker and offline page
+
+- **`service-worker.js`** shows `offline.html` if Hermes cannot be reached. It only handles page visits, and these always come from the network. API calls and static files bypass it, so its cache contains only the offline page: no user data and no outdated files. Files with a hash in their name are already cached by the browser (`immutable`).
+- **The app deliberately does not start offline**, because it has nothing to show without the API.
+- **`hermes-pwa.js`** registers the service worker. It must be a separate file, because the Content-Security-Policy blocks inline scripts. `App.razor` passes the hashed name of `offline.html` as the version, so changing the page automatically updates the service worker and its cache.
+- **Tests** (Node.js 20 or newer, from the repository root): `node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs`
 
 ---
 
