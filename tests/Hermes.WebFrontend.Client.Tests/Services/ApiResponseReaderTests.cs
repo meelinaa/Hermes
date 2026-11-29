@@ -71,6 +71,24 @@ public sealed class ApiResponseReaderTests
     }
 
     /// <summary>
+    /// Tests the message if the API is not available (F6). The website returns an empty 502 if it cannot reach the API, and
+    /// a 504 if the API takes too long. The API returns 504 with an English text, and a proxy may return a web page.
+    /// </summary>
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway, "")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "<html>Error</html>")]
+    [InlineData(HttpStatusCode.GatewayTimeout, "")]
+    [InlineData(HttpStatusCode.GatewayTimeout, """{ "title": "Gateway Timeout", "detail": "The server took too long to respond." }""")]
+    public async Task ReadErrorAsync_Should_ExplainThatHermesIsNotAvailable(HttpStatusCode statusCode, string body)
+    {
+        using HttpResponseMessage response = CreateProblem(statusCode, body);
+
+        (string message, _, _) = await ApiResponseReader.ReadErrorAsync(response);
+
+        Assert.Equal("Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.", message);
+    }
+
+    /// <summary>
     /// Tests the fallback order for all other problems: detail, then title, then the status code.
     /// </summary>
     [Theory]

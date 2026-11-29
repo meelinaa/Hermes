@@ -100,12 +100,12 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
-    /// Tests that only the API and the website can be reached from other computers (L23). MailHog, for example, shows the
+    /// Tests that only the website can be reached from other computers (L23). It also forwards the API requests (F6). MailHog, for example, shows the
     /// codes that confirm e-mail addresses to everyone. For development, "::1" is needed as well, because Windows tries it
     /// first for "localhost" and otherwise waits about 2 seconds per connection.
     /// </summary>
     [Theory]
-    [InlineData("docker-compose.yml", false, "5165:5165", "7016:7016")]
+    [InlineData("docker-compose.yml", false, "7016:7016")]
     [InlineData("docker-compose.infra.yml", true)]
     public void Ports_Should_OnlyBeOpenOnThisComputer(string fileName, bool needsIpv6, params string[] publicPorts)
     {
@@ -130,6 +130,30 @@ public sealed class DockerComposeTests
         Assert.Equal(["hermes-migrate"], services.Where(service => !service.Settings.Contains("\n    restart: unless-stopped\n")).Select(service => service.Name));
         Assert.Contains("GET /health/ready ", services.Single(service => service.Name == "hermes-api").Settings);
         Assert.Contains("hermes-api:\n        condition: service_healthy\n", services.Single(service => service.Name == "hermes-web").Settings);
+    }
+
+    /// <summary>
+    /// Tests that the website starts together with everything else, reaches the API in the Docker network, and can be
+    /// checked (F6). The API trusts the addresses of visitors that the website passes on, so its rate limits do not count
+    /// all visitors together. Links in mails lead to the website by default.
+    /// </summary>
+    [Fact]
+    public void Website_Should_ForwardRequestsToApi()
+    {
+        (string Name, string Settings)[] services = GetServices(ReadComposeFile("docker-compose.yml"));
+        string website = services.Single(service => service.Name == "hermes-web").Settings;
+        string api = services.Single(service => service.Name == "hermes-api").Settings;
+        string worker = services.Single(service => service.Name == "hermes-worker").Settings;
+
+        Assert.DoesNotContain("profiles:", website);
+        Assert.Contains("\n      - ApiBaseUrl=http://hermes-api:5165\n", website);
+        Assert.Contains("GET /login ", website);
+        Assert.Contains("\n      - ForwardedHeaders__KnownNetworks__0=172.16.0.0/12\n      - ForwardedHeaders__KnownNetworks__1=192.168.0.0/16\n", api);
+        Assert.All([api, worker], settings => Assert.Contains(
+            "\n      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}"
+                + "\n      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}\n",
+            settings));
+        Assert.Contains("\nPUBLIC_WEB_BASE_URL=http://localhost:7016\n", ReadComposeFile(".env.example"));
     }
 
     /// <summary>

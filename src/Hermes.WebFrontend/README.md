@@ -1,6 +1,6 @@
 # Hermes Web Frontend
 
-Blazor **Web App** (.NET 10) with **Interactive WebAssembly**: the server host serves HTML and static assets; interactive UI runs in the browser as **WebAssembly** and calls **Hermes.Api** over HTTP (JWT + refresh token).
+Blazor **Web App** (.NET 10) with **Interactive WebAssembly**: the server host serves HTML and static assets; interactive UI runs in the browser as **WebAssembly**. It sends its API requests (JWT + refresh token) to the website, which **forwards everything that starts with `/api/` to Hermes.Api** (`Hosting/ApiProxyExtensions.cs`). So the browser only needs the address of the website, and the API does not have to be public.
 
 Full API documentation: [`../Hermes.Api/README.md`](../Hermes.Api/README.md).
 
@@ -109,20 +109,26 @@ The router loads routes from **both** assemblies; the default layout is **MainLa
 
 - **.NET SDK** (solution targets .NET 10)
 - **Hermes.Api** running (often `http://localhost:5165/` in docs) and a reachable **MySQL** database
-- **CORS:** the API only allows configured origins (`Cors:AllowedOrigins` in `Hermes.Api`). For local Blazor debugging, add the actual frontend origin (e.g. `http://localhost:5269` from `Properties/launchSettings.json`).
+- **No CORS needed:** the browser only talks to the website. Only other websites need to be allowed in `Cors:AllowedOrigins` of `Hermes.Api`.
 
 ---
 
-## Configuration (client)
+## Configuration
 
-Files: `Hermes.WebFrontend.Client/wwwroot/appsettings.json` and optionally `appsettings.Development.json`.
+**Website** (`Hermes.WebFrontend/appsettings.json` or environment variables):
 
 | Key | Meaning |
 |-----|---------|
-| **`ApiBaseUrl`** | API base URL **with** trailing `/`, e.g. `http://localhost:5165/`. If empty, the client falls back to its own origin (`BaseAddress`). |
+| **`ApiBaseUrl`** | Where the website reaches the API, e.g. `http://localhost:5165` (default). The website does not start if this is not an `http` or `https` address. |
+| **`ForwardedHeaders:KnownProxies`** / **`KnownNetworks`** | Trusted proxies in front of the website, e.g. one that handles HTTPS. The website uses the visitor's address and HTTPS information only from them, and passes both on to the API. |
+
+**App in the browser** (`Hermes.WebFrontend.Client/wwwroot/appsettings.json`):
+
+| Key | Meaning |
+|-----|---------|
 | **`Session:IdleTimeoutDays`** | Idle window for the client session (used with `AuthSessionService` / token handling). |
 
-The scoped WASM `HttpClient` sets `BaseAddress` from this config. A separate **named** `HttpClient` without the auth handler is used for anonymous calls (e.g. refresh).
+All requests go to the address of the website (`HostEnvironment.BaseAddress`). A separate **named** `HttpClient` without the auth handler is used for anonymous calls (e.g. refresh).
 
 ---
 
@@ -136,7 +142,7 @@ dotnet run
 
 `Properties/launchSettings.json` profiles typically use **HTTPS** (`https://localhost:7016`) and **HTTP** (`http://localhost:5269`).
 
-**Order:** start the API (and DB) first, then the frontend. If the browser console shows CORS errors, add the real frontend origin under `Hermes.Api` → `Cors:AllowedOrigins`.
+**Order:** start the API (and DB) first, then the website. If requests fail with **502**, the website cannot reach the API. In this case, check `ApiBaseUrl`.
 
 ---
 

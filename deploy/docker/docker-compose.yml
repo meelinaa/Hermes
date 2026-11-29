@@ -2,7 +2,7 @@
 name: hermes
 
 services:
-  # Only the API and the website can be reached from other computers. Ports with 127.0.0.1 are only open on this computer.
+  # Only the website can be reached from other computers. Ports with 127.0.0.1 are only open on this computer.
   # Containers do not need open ports to reach each other.
   hermes-jaeger:
     image: jaegertracing/all-in-one:latest
@@ -66,14 +66,18 @@ services:
     # To finish its requests, the API needs up to 30 seconds.
     stop_grace_period: 40s
     ports:
-      - "5165:5165"
+      - "127.0.0.1:5165:5165" # For tools like Postman. Browsers reach the API through the website.
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
+      # The website passes on the addresses of visitors. Docker uses these networks for containers. This is only safe
+      # because the port of the API is not open to other computers. Otherwise, they could send any address.
+      - ForwardedHeaders__KnownNetworks__0=172.16.0.0/12
+      - ForwardedHeaders__KnownNetworks__1=192.168.0.0/16
       - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
       - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in deploy/docker/.env, see .env.example}
       - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
-      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
-      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
+      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
+      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}
       - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
       - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
       - TZ=Europe/Berlin
@@ -106,8 +110,8 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
       - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
-      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
-      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
+      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
+      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}
       - Email__Host=${MAIL_HOST}
       - Email__Port=${MAIL_PORT}
       - MailHog__BaseUrl=http://hermes-mailhog:8025
@@ -140,13 +144,17 @@ services:
       - "7016:7016"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ApiBaseUrl=http://localhost:5165
+      # Where the website reaches the API. Browsers do not need this address.
+      - ApiBaseUrl=http://hermes-api:5165
     depends_on:
       hermes-api:
         condition: service_healthy
-    profiles:
-      - full
-      - web
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7016 && printf 'GET /login HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1.1 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
 
 volumes:
   hermes_data:

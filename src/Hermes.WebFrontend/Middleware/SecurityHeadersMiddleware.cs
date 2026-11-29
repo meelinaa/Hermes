@@ -8,7 +8,7 @@ namespace Hermes.WebFrontend.Middleware;
 /// Scripts must come from the website itself. The only inline script is Blazor's import map, which needs the nonce of the
 /// response (see <see cref="CspNonceExtensions.GetCspNonce"/>).
 /// </summary>
-public sealed class SecurityHeadersMiddleware(RequestDelegate next)
+public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnvironment environment)
 {
     private const string CSP_POLICY =
         "default-src 'self'; " +
@@ -16,13 +16,18 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: https:; " +
         "font-src 'self' data:; " +
-        "connect-src 'self' http://localhost:* https://localhost:* ws://localhost:* wss://localhost:*; " +
+        "connect-src 'self'{1}; " +
         "frame-ancestors 'none'; " +
         "object-src 'none'; " +
         "base-uri 'self';";
 
     private const string PERMISSIONS_POLICY = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
     private const string HSTS_POLICY = "max-age=31536000; includeSubDomains";
+
+    /// <summary>
+    /// The app only connects to the website, which also forwards its API requests. Hot reload needs a WebSocket as well.
+    /// </summary>
+    private readonly string _moreConnections = environment.IsDevelopment() ? " ws://localhost:* wss://localhost:*" : string.Empty;
 
     /// <summary>
     /// Attaches security headers to all outgoing responses.
@@ -43,7 +48,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         await next(context).ConfigureAwait(false);
     }
 
-    private static void AddHeaders(HttpContext context)
+    private void AddHeaders(HttpContext context)
     {
         IHeaderDictionary headers = context.Response.Headers;
 
@@ -52,7 +57,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
         headers.TryAdd("X-XSS-Protection", "0");
         headers.TryAdd("Permissions-Policy", PERMISSIONS_POLICY);
-        headers.TryAdd("Content-Security-Policy", string.Format(CSP_POLICY, context.GetCspNonce()));
+        headers.TryAdd("Content-Security-Policy", string.Format(CSP_POLICY, context.GetCspNonce(), _moreConnections));
 
         if (context.Request.IsHttps)
         {

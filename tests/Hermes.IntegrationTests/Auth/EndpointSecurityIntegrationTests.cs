@@ -80,6 +80,26 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
         Assert.DoesNotContain(results, result => !result.EndsWith("without a token: Unauthorized") && !result.EndsWith("for another user: Forbidden"));
     }
 
+    /// <summary>
+    /// Tests that other websites cannot use the API by default, not even the address of the Hermes website. It forwards its
+    /// requests and does not need this (F6).
+    /// </summary>
+    [Theory]
+    [InlineData("https://localhost:7016")]
+    [InlineData("http://localhost:5269")]
+    [InlineData("https://attacker.example")]
+    public async Task OtherWebsites_Should_HaveNoAccessByDefault(string origin)
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        using HttpRequestMessage preflight = new(HttpMethod.Options, "/api/v1/auth/login");
+        preflight.Headers.Add("Origin", origin);
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+
+        using HttpResponseMessage response = await client.SendAsync(preflight);
+
+        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     private static async Task<HttpStatusCode> SendAsync(HttpClient client, string method, string url, string? token)
     {
         using HttpRequestMessage request = new(new HttpMethod(method), url);

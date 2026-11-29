@@ -40,7 +40,7 @@ Hermes is built as a modular, decoupled system following the **Hexagonal Archite
 ```mermaid
 flowchart TD
     User(["User"]) -->|"HTTP / Blazor WASM"| Web["Hermes.WebFrontend\n(Blazor WASM, Swiss UI)"]
-    Web -->|"REST API / JWT"| API["Hermes.Api\n(Controllers, Auth, OpenAPI)"]
+    Web -->|"Forwards /api (REST, JWT)"| API["Hermes.Api\n(Controllers, Auth, OpenAPI)"]
     
     API -->|"Reads / Writes"| DB[("MySQL 8.4\n(Hermes DB & Hangfire Storage)")]
     API -->|"Distributes Cache"| Redis[("Redis Cache")]
@@ -243,16 +243,12 @@ scripts\dev.cmd
    ```
    The file explains how to create the secrets. If one is missing, the next step stops and names it.
 
-3. **Start backend & database via Docker**
+3. **Start everything via Docker**
    ```bash
    docker compose up -d --build
    ```
 
-4. **Start the Web Frontend (Blazor)**
-   ```bash
-   cd ../../src/Hermes.WebFrontend
-   dotnet run
-   ```
+4. **Open the website:** `http://localhost:7016`
 
 ---
 
@@ -309,9 +305,13 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
   ```
   Finally, enter the same passwords in `.env` and run `docker compose up -d`.
 
+**Website (Option B):** The website now also runs in Docker, at `http://localhost:7016`, and forwards all API requests. Stop your own `dotnet run` of the website before you start Docker, because both use port 7016. If your `.env` still contains `PUBLIC_WEB_BASE_URL=https://localhost:7016`, change it to `http://localhost:7016`, or the links in mails will not work. Remove `PUBLIC_API_BASE_URL` unless your API has its own public address.
+
+**Other frontends:** The Hermes website no longer needs CORS, so the API does not allow any other websites by default. Add your own ones to `Cors:AllowedOrigins`.
+
 **Stopping:** MySQL now gets up to one minute to save its data when you stop it. Docker's default can be too short. This applies as soon as Compose recreates the container, e.g. with `docker compose up -d` (Option B) or `./scripts/dev.ps1` (Option A).
 
-**Ports:** MySQL, Redis, MailHog, and Jaeger can now only be reached from your computer, and Option B does not open the Redis port at all. Previously, anyone in the same network could read the mails in MailHog, for example. The API and the website can still be reached from other computers.
+**Ports:** MySQL, Redis, MailHog, and Jaeger can now only be reached from your computer, and Option B does not open the Redis port at all. Previously, anyone in the same network could read the mails in MailHog, for example. Only the website can be reached from other computers. It also forwards the API requests.
 
 ---
 
@@ -349,8 +349,8 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 
 | Service | URL | Description |
 |---|---|---|
-| **Frontend Web App** | `https://localhost:7016` | Blazor WASM Client |
-| **Backend REST API** | `http://localhost:5165` / `https://localhost:7017` | ASP.NET Core API |
+| **Website** | `https://localhost:7016` (Option A) or `http://localhost:7016` (Option B) | Blazor WASM app. It also forwards requests to `/api/…` to the API |
+| **Backend REST API** | `http://localhost:5165` | Direct access for tools like Postman, only from this computer in Option B |
 | **API description (OpenAPI)** | `http://localhost:5165/openapi/v1.json` | For import into tools like Postman. Only in development (Option A), otherwise see `OpenApi__MapInProduction` |
 | **MailHog Inbox** | `http://localhost:8025` | Local SMTP Email Viewer |
 | **MySQL Database** | `localhost:3308` | Database: `hermes` |
@@ -367,7 +367,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `ConnectionStrings__DefaultConnection` | String | `""` | **[Required]** | MySQL connection string for application and Hangfire storage. |
 | `Jwt__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing access tokens. Only the API needs it. Anyone who knows it can log in as any user. |
 | `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
-| `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public URL of the API, used in the unsubscribe link. Must be `https`, except on localhost (RFC 8058). |
+| `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public address for the unsubscribe link: either the website, because it forwards API requests, or the API itself. Must be `https`, except on localhost (RFC 8058). |
 | `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
 | `NewsApi__Key` | String | `""` | **[Required]**, except in demo mode | API key from NewsAPI.org. Without it, the worker does not start, and live searches show an error message. |
 | `NewsApi__DemoMode` | Boolean | `false` | Optional | Uses made-up articles instead of real news (see [Demo mode](#demo-mode-no-api-key-needed)). Use **the same value for the API and the worker**. |
@@ -381,6 +381,9 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
 | `OpenApi__MapInProduction` | Boolean | `false` | Optional | Also offers the API description outside of development. This requires `OpenApi__DocumentationApiKey`, otherwise the API does not start. |
 | `OpenApi__DocumentationApiKey` | String | `""` | Required with `OpenApi__MapInProduction` | Secret key for the API description. Clients must send it in the `X-Hermes-Documentation-Key` header. |
+| `ApiBaseUrl` | URL | `"http://localhost:5165"` | **Website only** | Where the website reaches the API. Browsers do not need this address. The website does not start if it is invalid. |
+| `ForwardedHeaders__KnownNetworks__0` | CIDR | none | Optional | Network of a proxy in front of the API or website, e.g. one that handles HTTPS. Only its information about the visitor's address and HTTPS is trusted. Use `ForwardedHeaders__KnownProxies__0` for single IP addresses. **Never trust networks from which visitors connect directly**, or they could bypass the rate limits. |
+| `Cors__AllowedOrigins__0` | URL | none | Optional | API only: address of another website that may use the API, e.g. `https://app.example.com`. The Hermes website does not need this. |
 | `Pagination__DefaultPageSize` | Integer | `20` | Optional | Default page size for paginated API responses. |
 
 ### Local Secrets Setup (.NET User Secrets)
@@ -414,10 +417,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,301 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 870 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 200 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 223 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,324 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 871 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 219 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 226 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

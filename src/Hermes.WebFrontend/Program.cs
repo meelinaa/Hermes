@@ -1,5 +1,5 @@
-using Hermes.WebFrontend.Client;
 using Hermes.WebFrontend.Components;
+using Hermes.WebFrontend.Hosting;
 using Hermes.WebFrontend.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,12 +7,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
-builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization();
-builder.Services.AddHermesClientServices(builder.Configuration);
+builder.Services.AddHermesForwardedHeaders(builder.Configuration);
+builder.Services.AddHermesApiProxy();
 
 var app = builder.Build();
 
+// Must run first, so everything else sees the address of the visitor and whether they use HTTPS.
+app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -29,6 +31,7 @@ app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
+app.MapHermesApi();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()

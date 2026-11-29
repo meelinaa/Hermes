@@ -7,7 +7,6 @@ using Hermes.WebFrontend.Client.Services.Theme;
 using Hermes.WebFrontend.Client.Services.User;
 using Hermes.WebFrontend.Client.ViewModels;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Hermes.WebFrontend.Client;
@@ -21,12 +20,12 @@ public static class ServiceCollectionExtensions
     /// Registers all shared Hermes client services, view models, and HTTP clients in the dependency injection container.
     /// </summary>
     /// <param name="services">The service collection to add services to.</param>
-    /// <param name="configuration">The application configuration for API endpoint resolution.</param>
+    /// <param name="websiteAddress">The address of the website, which forwards the API requests.</param>
     /// <returns>The modified service collection.</returns>
-    public static IServiceCollection AddHermesClientServices(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddHermesClientServices(this IServiceCollection services, Uri websiteAddress)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(websiteAddress);
 
         services.AddBlazoredLocalStorage();
         services.AddAuthorizationCore();
@@ -50,30 +49,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HomeViewModel>();
         services.AddScoped<LiveFeedViewModel>();
 
-        services.AddHttpClient(AuthSessionService.ANONYMOUS_HTTP_CLIENT_NAME, (sp, client) =>
-        {
-            string? baseUrl = configuration["ApiBaseUrl"]?.Trim();
-            if (!string.IsNullOrWhiteSpace(baseUrl) && Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri? validUri))
-            {
-                client.BaseAddress = validUri;
-            }
-            else
-            {
-                client.BaseAddress = new Uri("http://localhost:5165");
-            }
-        });
+        services.AddHttpClient(AuthSessionService.ANONYMOUS_HTTP_CLIENT_NAME, client => client.BaseAddress = websiteAddress);
 
         services.AddScoped(sp =>
         {
             AuthTokenStore store = sp.GetRequiredService<AuthTokenStore>();
             AuthSessionService session = sp.GetRequiredService<AuthSessionService>();
-            string? baseUrl = configuration["ApiBaseUrl"]?.Trim();
-            Uri baseAddress = !string.IsNullOrWhiteSpace(baseUrl) && Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri? validUri)
-                ? validUri
-                : new Uri("http://localhost:5165");
-
-            AuthMessageMiddleware pipeline = new(store, session, baseAddress) { InnerHandler = new HttpClientHandler() };
-            HttpClient client = new(pipeline) { BaseAddress = baseAddress };
+            AuthMessageMiddleware pipeline = new(store, session, websiteAddress) { InnerHandler = new HttpClientHandler() };
+            HttpClient client = new(pipeline) { BaseAddress = websiteAddress };
             return client;
         });
 

@@ -1,4 +1,7 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Hosting;
+using Hermes.Api;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -200,19 +203,23 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
-    /// Tests that the browser may read the wait time: without this CORS header, the frontend cannot see <c>Retry-After</c>.
+    /// Tests that other websites that are allowed to use the API can read the wait time. The Hermes website does not need
+    /// this, because it forwards its requests (F6).
     /// </summary>
     [Fact]
-    public async Task Rejected_request_exposes_wait_time_to_the_frontend()
+    public async Task Rejected_request_exposes_wait_time_to_allowed_websites()
     {
         // Arrange
-        using HttpClient client = fixture.Factory.CreateClient();
+        const string WEBSITE = "https://frontend.example";
+        using WebApplicationFactory<ApiWebApplicationMarker> factory =
+            fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting("Cors:AllowedOrigins:0", WEBSITE));
+        using HttpClient client = factory.CreateClient();
         (UserId userId, Email email) = await RegisterAsync(client);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email.Value, AuthIntegrationFlows.DEFAULT_PASSWORD);
         Assert.True(await SendMailLikeWorkerAsync(userId));
 
         // Act
-        using HttpResponseMessage response = await RequestMailAsync(client, userId, access, origin: "https://localhost:7016");
+        using HttpResponseMessage response = await RequestMailAsync(client, userId, access, origin: WEBSITE);
 
         // Assert
         await AssertLimitReachedAsync(response);

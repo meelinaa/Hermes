@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 
@@ -18,11 +19,17 @@ public static class ApiResponseReader
         HttpResponseMessage response,
         CancellationToken cancellationToken = default)
     {
+        // Neither an empty response nor the English text of the API helps the user here.
+        string? unavailable = response.StatusCode is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout
+            ? "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal."
+            : null;
+        string fallback = unavailable ?? $"Anfrage fehlgeschlagen ({(int)response.StatusCode}).";
+
         try
         {
             using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             if (stream.Length == 0)
-                return ($"Anfrage fehlgeschlagen ({(int)response.StatusCode}).", null, null);
+                return (fallback, null, null);
 
             using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
             JsonElement root = doc.RootElement;
@@ -60,17 +67,18 @@ public static class ApiResponseReader
             }
 
             string message = GetMessageForKnownProblem(type, response.Headers.RetryAfter?.Delta)
+                ?? unavailable
                 ?? (!string.IsNullOrWhiteSpace(detail)
                     ? detail
                     : !string.IsNullOrWhiteSpace(title)
                         ? title
-                        : $"Anfrage fehlgeschlagen ({(int)response.StatusCode}).");
+                        : fallback);
 
             return (message, type, validationErrors);
         }
         catch
         {
-            return ($"Anfrage fehlgeschlagen ({(int)response.StatusCode}).", null, null);
+            return (fallback, null, null);
         }
     }
 

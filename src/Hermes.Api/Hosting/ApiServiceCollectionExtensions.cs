@@ -104,8 +104,8 @@ public static class ApiServiceCollectionExtensions
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
-        string[] allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-                                  ?? ["http://localhost:5269", "https://localhost:7016"];
+        // The Hermes website forwards its API requests, so it does not need this. Only websites on other addresses do.
+        string[] allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 
         EnsureProductionAllowedOrigins(allowedOrigins, environment);
 
@@ -243,12 +243,6 @@ public static class ApiServiceCollectionExtensions
     {
         if (!environment.IsProduction())
             return;
-
-        if (origins.Length == 0)
-        {
-            throw new InvalidOperationException(
-                "Cors:AllowedOrigins must contain at least one origin in Production. Wildcards are not allowed.");
-        }
 
         foreach (string origin in origins)
         {
