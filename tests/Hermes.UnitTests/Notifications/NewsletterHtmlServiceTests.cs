@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using Hermes.Application.DTOs.Email;
 using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
-using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace Hermes.UnitTests.Notifications;
@@ -15,6 +14,8 @@ public sealed class NewsletterHtmlServiceTests
     private const string UNSUBSCRIBE_URL = "https://api.hermes.test/unsubscribe?token=abc";
     private const string SETTINGS_URL = "https://hermes.test/news-settings";
 
+    private static readonly DateTime _localTime = new(2026, 8, 17, 9, 0, 0);
+
     /// <summary>
     /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> throws <see cref="ArgumentNullException"/>
     /// when the request is null.
@@ -23,28 +24,30 @@ public sealed class NewsletterHtmlServiceTests
     public async Task RenderNewsletterAsync_Should_ThrowArgumentNullException_WhenRequestIsNull()
     {
         // Arrange
-        NewsletterHtmlService sut = new(TimeProvider.System);
+        NewsletterHtmlService sut = new();
 
         // Act & Assert
         await Assert.ThrowsAsync<ArgumentNullException>(() => sut.RenderNewsletterAsync(null!));
     }
 
     /// <summary>
-    /// Tests time-of-day greeting branches based on the hour of the day (Morning < 12, Afternoon < 18, Evening >= 18).
+    /// Tests that the date and the greeting use the given local time: morning until 12:00, then day until 18:00, then
+    /// evening.
     /// </summary>
     [Theory]
-    [InlineData(8, "Guten Morgen")]
-    [InlineData(14, "Guten Tag")]
-    [InlineData(20, "Guten Abend")]
+    [InlineData(0, "Guten Morgen")]
+    [InlineData(11, "Guten Morgen")]
+    [InlineData(12, "Guten Tag")]
+    [InlineData(17, "Guten Tag")]
+    [InlineData(18, "Guten Abend")]
     public async Task RenderNewsletterAsync_Should_SelectCorrectGreeting_BasedOnTimeOfDay(int hour, string expectedGreeting)
     {
         // Arrange
-        DateTime fixedInstant = new(2026, 8, 17, hour, 0, 0, DateTimeKind.Utc);
-        FakeTimeProvider timeProvider = new(fixedInstant);
-        NewsletterHtmlService sut = new(timeProvider);
+        NewsletterHtmlService sut = new();
 
         NewsletterRenderRequestDto request = new(
             UserDisplayName: "Erika",
+            LocalTime: new DateTime(2026, 8, 17, hour, 59, 0),
             Articles: [
                 new NewsletterArticleItemDto("Tech", "Title 1", "Content 1", "https://news/1", "https://img/1")
             ],
@@ -56,6 +59,7 @@ public sealed class NewsletterHtmlServiceTests
 
         // Assert
         Assert.Contains($"{expectedGreeting}, Erika!", html);
+        Assert.Contains("Montag, 17. August 2026", html);
     }
 
     /// <summary>
@@ -69,12 +73,11 @@ public sealed class NewsletterHtmlServiceTests
     public async Task RenderNewsletterAsync_Should_OmitNameInGreeting_WhenDisplayNameBlank(string? blankName)
     {
         // Arrange
-        DateTime fixedInstant = new(2026, 8, 17, 9, 0, 0, DateTimeKind.Utc);
-        FakeTimeProvider timeProvider = new(fixedInstant);
-        NewsletterHtmlService sut = new(timeProvider);
+        NewsletterHtmlService sut = new();
 
         NewsletterRenderRequestDto request = new(
             UserDisplayName: blankName,
+            LocalTime: _localTime,
             Articles: [
                 new NewsletterArticleItemDto("Tech", "Title 1", "Content 1", "https://news/1", "https://img/1")
             ],
@@ -95,9 +98,10 @@ public sealed class NewsletterHtmlServiceTests
     public async Task RenderNewsletterAsync_Should_HtmlEncodeArticleFields()
     {
         // Arrange
-        NewsletterHtmlService sut = new(TimeProvider.System);
+        NewsletterHtmlService sut = new();
         NewsletterRenderRequestDto request = new(
             UserDisplayName: "<Admin & Tester>",
+            LocalTime: _localTime,
             Articles: [
                 new NewsletterArticleItemDto("Tech & Science", "<b>Bold Title</b>", "Description with \"quotes\" & <tags>", "https://news?a=1&b=2", "https://img?x=1&y=2")
             ],
@@ -121,9 +125,10 @@ public sealed class NewsletterHtmlServiceTests
     public async Task RenderNewsletterAsync_Should_LinkToUnsubscribeAndSettingsPages()
     {
         // Arrange
-        NewsletterHtmlService sut = new(TimeProvider.System);
+        NewsletterHtmlService sut = new();
         NewsletterRenderRequestDto request = new(
             "Erika",
+            _localTime,
             [new NewsletterArticleItemDto("Tech", "Title", "Content", "https://news/1", "https://img/1")],
             UnsubscribeUrl: "https://api.hermes.test/unsubscribe?token=abc&x=\"1\"",
             SettingsUrl: SETTINGS_URL);
@@ -144,9 +149,10 @@ public sealed class NewsletterHtmlServiceTests
     public async Task RenderNewsletterAsync_Should_LeaveOutMissingImageAndLink()
     {
         // Arrange
-        NewsletterHtmlService sut = new(TimeProvider.System);
+        NewsletterHtmlService sut = new();
         NewsletterRenderRequestDto request = new(
             "Erika",
+            _localTime,
             [
                 new NewsletterArticleItemDto("Demo", "Title without both", "Content", Url: "", ImageUrl: ""),
                 new NewsletterArticleItemDto("Tech", "Title with both", "Content", "https://news/1", "https://img/1")
@@ -172,8 +178,8 @@ public sealed class NewsletterHtmlServiceTests
     public async Task RenderNewsletterAsync_Should_RespectCancellationToken()
     {
         // Arrange
-        NewsletterHtmlService sut = new(TimeProvider.System);
-        NewsletterRenderRequestDto request = new("User", [new("Cat", "Tit", "Con", "Url", "Img")], UNSUBSCRIBE_URL, SETTINGS_URL);
+        NewsletterHtmlService sut = new();
+        NewsletterRenderRequestDto request = new("User", _localTime, [new("Cat", "Tit", "Con", "Url", "Img")], UNSUBSCRIBE_URL, SETTINGS_URL);
         using CancellationTokenSource cts = new();
         cts.Cancel();
 

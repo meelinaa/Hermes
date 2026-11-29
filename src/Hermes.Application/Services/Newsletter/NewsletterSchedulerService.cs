@@ -22,10 +22,10 @@ public sealed class NewsletterSchedulerService(
     INewsletterSchedulerStore schedulerStore,
     INewsDigestJobService digestJobs,
     ILogger<NewsletterSchedulerService> logger,
-    IOptions<NewsletterOptions> newsletterOptions) : INewsletterSchedulerRunner
+    IOptions<NewsletterOptions> newsletterOptions,
+    TimeProvider timeProvider) : INewsletterSchedulerRunner
 {
-    private readonly TimeZoneInfo _newsletterTimeZone =
-        NewsletterSchedulingProvider.ResolveTimeZone(newsletterOptions.Value.TimeZoneId);
+    private readonly TimeZoneInfo _newsletterTimeZone = newsletterOptions.Value.GetTimeZone();
 
     private readonly int _maxCatchUpMinutes = newsletterOptions.Value.MaxCatchUpMinutes;
 
@@ -34,17 +34,16 @@ public sealed class NewsletterSchedulerService(
     {
         using (logger.BeginScope(new Dictionary<string, object> { ["SchedulerRunId"] = Guid.NewGuid().ToString("N") }))
         {
-            DateTime wallNow = NewsletterSchedulingProvider.GetWallClockNow(_newsletterTimeZone);
-            DateTime slotStartWall = NewsletterSchedulingProvider.GetWallClockMinuteStart(_newsletterTimeZone);
-            DateTime slotStartUtc = NewsletterSchedulingProvider.ConvertWallMinuteStartToUtc(slotStartWall, _newsletterTimeZone);
+            DateTime slotStartUtc = NewsletterSlot.Containing(timeProvider.GetUtcNow().UtcDateTime);
+            DateTime slotStartLocal = TimeZoneInfo.ConvertTimeFromUtc(slotStartUtc, _newsletterTimeZone);
 
-            logger.LogRunStart(_newsletterTimeZone.Id, wallNow, slotStartWall, slotStartUtc);
+            logger.LogRunStart(_newsletterTimeZone.Id, slotStartLocal, slotStartUtc);
 
             DateTime slotEndUtc = slotStartUtc.AddMinutes(1);
             DateTime catchUpFromUtc = slotStartUtc.AddMinutes(-_maxCatchUpMinutes);
 
             IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> due = await newsletterScheduleService
-                .GetDueItemsAsync(wallNow, slotStartUtc, slotEndUtc, cancellationToken)
+                .GetDueItemsAsync(slotStartLocal, slotStartUtc, slotEndUtc, cancellationToken)
                 .ConfigureAwait(false);
 
             if (due.Count > 0)

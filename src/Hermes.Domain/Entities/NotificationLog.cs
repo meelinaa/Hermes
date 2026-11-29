@@ -112,6 +112,16 @@ public class NotificationLog
     }
 
     /// <summary>
+    /// Marks the notification as completed without sending anything, e.g. because there were no articles. This is final.
+    /// </summary>
+    public void MarkAsSkipped()
+    {
+        Status = NotificationStatus.Skipped;
+        ErrorMessage = null;
+        NextRetryAt = null;
+    }
+
+    /// <summary>
     /// Marks the notification as successfully sent at the specified timestamp.
     /// </summary>
     /// <param name="sentAtUtc">The UTC timestamp of successful transmission.</param>

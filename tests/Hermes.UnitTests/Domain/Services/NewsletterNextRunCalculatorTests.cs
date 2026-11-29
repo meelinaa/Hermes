@@ -63,24 +63,26 @@ public sealed class NewsletterNextRunCalculatorTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter"/> correctly handles
-    /// reference dates provided with <see cref="DateTimeKind.Unspecified"/> or <see cref="DateTimeKind.Local"/>.
+    /// Tests that a reference without a kind is treated as UTC (L22). Values from the database have no kind. If they were
+    /// treated as local time, the result would depend on the time zone of the computer.
     /// </summary>
     [Fact]
-    public void ComputeNextOccurrenceUtcAfter_Should_HandleNonUtcDateTimeKinds()
+    public void ComputeNextOccurrenceUtcAfter_Should_TreatReferenceWithoutKindAsUtc()
     {
-        // Arrange
-        Weekdays[] weekdays = [Weekdays.Wednesday];
-        TimeOnly[] times = [new TimeOnly(12, 0)];
-        DateTime unspecifiedRef = new(2026, 8, 18, 10, 0, 0, DateTimeKind.Unspecified);
+        // Arrange: every minute, so each reference has its own result
+        TimeOnly[] times = [.. Enumerable.Range(0, 1440).Select(minute => new TimeOnly(minute / 60, minute % 60))];
+        DateTime utc = new(2026, 8, 18, 10, 0, 0, DateTimeKind.Utc);
 
         // Act
-        DateTime? nextOccurrence = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
-            weekdays, times, _berlinZone, unspecifiedRef);
+        DateTime?[] results =
+        [
+            .. new[] { utc, DateTime.SpecifyKind(utc, DateTimeKind.Unspecified), utc.ToLocalTime() }
+                .Select(reference => NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+                    Enum.GetValues<Weekdays>(), times, _berlinZone, reference))
+        ];
 
         // Assert
-        Assert.NotNull(nextOccurrence);
-        Assert.Equal(DateTimeKind.Utc, nextOccurrence.Value.Kind);
+        Assert.All(results, result => Assert.Equal(utc.AddMinutes(1), result));
     }
 
     /// <summary>

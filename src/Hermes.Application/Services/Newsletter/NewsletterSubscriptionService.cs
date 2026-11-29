@@ -95,7 +95,7 @@ public sealed class NewsletterSubscriptionService(
 
     private async ValueTask AdvanceDigestSlotAfterMutationAsync(NewsletterSubscription news, CancellationToken cancellationToken)
     {
-        TimeZoneInfo zone = NewsletterSchedulingProvider.ResolveTimeZone(newsletterOptions.Value.TimeZoneId);
+        TimeZoneInfo zone = newsletterOptions.Value.GetTimeZone();
         await db.AdvanceNextDigestSlotAsync(news.Id, news.UserId, zone, timeProvider.GetUtcNow().UtcDateTime, cancellationToken)
             .ConfigureAwait(false);
     }

@@ -11,6 +11,7 @@ using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 using Hermes.Application.Ports.Outbound.Persistence;
@@ -31,7 +32,8 @@ public sealed class NewsletterDigestServiceTests
         INewsletterSubscriptionStore newsletters,
         IArticleFetchingService articles,
         IEmailProvider email,
-        INewsletterHtmlService renderer)
+        INewsletterHtmlService renderer,
+        TimeProvider? timeProvider = null)
     {
         Mock<IUnsubscribeTokenProvider> tokens = new();
         tokens.Setup(provider => provider.CreateToken(It.IsAny<UserId>(), It.IsAny<NewsletterId>()))
@@ -42,7 +44,9 @@ public sealed class NewsletterDigestServiceTests
             ApiBaseUrl = "https://api.hermes.test/",
             SupportEmail = "support@hermes.test",
         });
-        return new NewsletterDigestService(users, newsletters, articles, email, renderer, tokens.Object, siteUrls, TimeProvider.System);
+        return new NewsletterDigestService(
+            users, newsletters, articles, email, renderer, tokens.Object, siteUrls,
+            Options.Create(new NewsletterOptions()), timeProvider ?? TimeProvider.System);
     }
 
     private static NewsletterSubscription CreateNews(NewsletterId id, UserId userId, string[]? keywords = null, bool isEnabled = true)
@@ -293,11 +297,12 @@ public sealed class NewsletterDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that the subject and the category only mark made-up articles (M24).
+    /// Tests that the subject and the category only mark made-up articles (M24). The date and the time for the greeting are
+    /// in German time (L11). At 23:30 UTC, it is already the next day in Germany.
     /// </summary>
     [Theory]
-    [InlineData(true, "[Demo] Hermes Newsletter (#12) — ", "Demo")]
-    [InlineData(false, "Hermes Newsletter (#12) — ", "technology")]
+    [InlineData(true, "[Demo] Hermes Newsletter (#12) — 02.12.2026", "Demo")]
+    [InlineData(false, "Hermes Newsletter (#12) — 02.12.2026", "technology")]
     public async Task SendAsync_Should_OnlyMarkMadeUpArticles(bool isDemo, string expectedSubject, string expectedCategory)
     {
         // Arrange
@@ -312,17 +317,20 @@ public sealed class NewsletterDigestServiceTests
             .ReturnsAsync([new NewsArticle("1", null, "Title", "Description", ["technology"], null, isDemo)]);
         Mock<INewsletterHtmlService> renderer = new();
         Mock<IEmailProvider> email = new();
-        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, renderer.Object);
+        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero));
+        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, renderer.Object, time);
 
         // Act
-        Result<bool> result = await sut.SendAsync(new UserId(2), new NewsletterId(12), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(new UserId(2), new NewsletterId(12), time.GetUtcNow().UtcDateTime);
 
         // Assert
         Assert.True(result.Value);
         renderer.Verify(r => r.RenderNewsletterAsync(
-            It.Is<NewsletterRenderRequestDto>(request => request.Articles.Single().Category == expectedCategory), It.IsAny<CancellationToken>()));
+            It.Is<NewsletterRenderRequestDto>(request =>
+                request.Articles.Single().Category == expectedCategory && request.LocalTime == new DateTime(2026, 12, 2, 0, 30, 0)),
+            It.IsAny<CancellationToken>()));
         email.Verify(e => e.SendAsync(
-            It.Is<EmailMessageDto>(mail => mail.Subject.StartsWith(expectedSubject)), It.IsAny<CancellationToken>()));
+            It.Is<EmailMessageDto>(mail => mail.Subject == expectedSubject), It.IsAny<CancellationToken>()));
     }
 }
 

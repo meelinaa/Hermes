@@ -7,6 +7,7 @@ using Hermes.Application.Constants;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Application.Options.External;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
@@ -30,6 +31,7 @@ public sealed class NewsletterDigestService(
     INewsletterHtmlService newsletterRenderer,
     IUnsubscribeTokenProvider unsubscribeTokens,
     IOptions<HermesSiteUrlsOptions> siteUrls,
+    IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterDigestService
 {
     private const int MAX_ARTICLES_IN_NEWSLETTER = 5;
@@ -81,9 +83,11 @@ public sealed class NewsletterDigestService(
         if (deduplicatedArticles.Count == 0)
             return Result.Ok(false);
 
+        DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, newsletterOptions.Value.GetTimeZone());
+
         // Made-up articles are marked in the subject and in each article.
         string demoPrefix = deduplicatedArticles.Any(a => a.IsDemo) ? "[Demo] " : string.Empty;
-        string? subject = $"{demoPrefix}Hermes Newsletter (#{newsId.Value}) — {timeProvider.GetUtcNow().UtcDateTime.ToString("d", _digestCulture)}";
+        string? subject = $"{demoPrefix}Hermes Newsletter (#{newsId.Value}) — {localTime.ToString("d", _digestCulture)}";
 
         List<NewsletterArticleItemDto> articleItems = deduplicatedArticles
             .Take(MAX_ARTICLES_IN_NEWSLETTER)
@@ -98,7 +102,7 @@ public sealed class NewsletterDigestService(
         string unsubscribeUrl = BuildUnsubscribeUrl(userId, newsId);
         string settingsUrl = $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.SETTINGS_PATH}";
 
-        NewsletterRenderRequestDto renderRequest = new(user.Name, articleItems, unsubscribeUrl, settingsUrl);
+        NewsletterRenderRequestDto renderRequest = new(user.Name, localTime, articleItems, unsubscribeUrl, settingsUrl);
         string body = await newsletterRenderer
             .RenderNewsletterAsync(renderRequest, cancellationToken)
             .ConfigureAwait(false);

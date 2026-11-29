@@ -28,10 +28,10 @@ public static class NewsletterNextRunCalculator
         if (weekdays.Count == 0 || times.Count == 0)
             throw new ArgumentException("Schedule requires at least one weekday and one send time.");
 
-        DateTime refUtc = referenceUtcExclusive.Kind == DateTimeKind.Utc
-            ? referenceUtcExclusive
-            : referenceUtcExclusive.ToUniversalTime();
-        refUtc = DateTime.SpecifyKind(refUtc, DateTimeKind.Utc);
+        // Values from the database have no kind, but they are always UTC.
+        DateTime refUtc = referenceUtcExclusive.Kind == DateTimeKind.Local
+            ? referenceUtcExclusive.ToUniversalTime()
+            : DateTime.SpecifyKind(referenceUtcExclusive, DateTimeKind.Utc);
 
         DateTime refLocal = TimeZoneInfo.ConvertTimeFromUtc(refUtc, zone);
 

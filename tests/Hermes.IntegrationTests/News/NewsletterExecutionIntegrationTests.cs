@@ -78,7 +78,8 @@ public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
             Mock.Of<INewsletterSchedulerStore>(),
             new NewsDigestJobWrapper(jobClientMock.Object),
             NullLogger<NewsletterSchedulerService>.Instance,
-            options);
+            options,
+            TimeProvider.System);
 
         // Act
         await worker.RunAsync(CancellationToken.None);
@@ -150,6 +151,7 @@ public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
             htmlRendererMock.Object,
             scope.ServiceProvider.GetRequiredService<IUnsubscribeTokenProvider>(),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<NewsletterOptions>>(),
             timeProvider);
 
         // Act

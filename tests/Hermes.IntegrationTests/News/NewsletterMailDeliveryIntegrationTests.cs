@@ -122,9 +122,10 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
             scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>(),
             articles.Object,
             _mailHog.CreateSmtpClient(),
-            new NewsletterHtmlService(TimeProvider.System),
+            new NewsletterHtmlService(),
             new HmacUnsubscribeTokenProvider(Options.Create(new UnsubscribeOptions { SigningKey = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY })),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<NewsletterOptions>>(),
             TimeProvider.System);
 
         return await digestService.SendAsync(userId, newsId, DateTime.UtcNow);

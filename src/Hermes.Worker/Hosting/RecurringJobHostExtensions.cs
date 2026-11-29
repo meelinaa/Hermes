@@ -20,13 +20,13 @@ public static class RecurringJobHostExtensions
     public static void AddHermesRecurringJobs(this IHost host)
     {
         IRecurringJobManager recurringJobs = host.Services.GetRequiredService<IRecurringJobManager>();
-        string timeZoneId = host.Services.GetRequiredService<IOptions<NewsletterOptions>>().Value.TimeZoneId;
+        TimeZoneInfo timeZone = host.Services.GetRequiredService<IOptions<NewsletterOptions>>().Value.GetTimeZone();
 
         recurringJobs.AddOrUpdate<INewsletterSchedulerRunner>(
             RecurringJobConstants.ID,
             scheduler => scheduler.RunAsync(CancellationToken.None),
             Cron.Minutely(),
-            new RecurringJobOptions { TimeZone = NewsletterSchedulingProvider.ResolveTimeZone(timeZoneId) });
+            new RecurringJobOptions { TimeZone = timeZone });
 
         recurringJobs.AddOrUpdate<IOutboxMessageProcessor>(
             "outbox-message-processor",

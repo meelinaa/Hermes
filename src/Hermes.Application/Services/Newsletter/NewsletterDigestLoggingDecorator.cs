@@ -66,12 +66,10 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     /// <returns>A Result indicating true if sent, or false if skipped.</returns>
     public async Task<Result<bool>> SendAsync(UserId userId, NewsletterId newsId, DateTime digestSlotStartUtc, CancellationToken cancellationToken = default)
     {
-        DateTime windowStart = DateTime.SpecifyKind(digestSlotStartUtc, DateTimeKind.Utc);
-        windowStart = new DateTime(windowStart.Year, windowStart.Month, windowStart.Day, windowStart.Hour, windowStart.Minute, 0, DateTimeKind.Utc);
-        DateTime windowEnd = windowStart.AddMinutes(1);
+        DateTime slot = NewsletterSlot.Containing(digestSlotStartUtc);
 
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
-        var proposedLog = NotificationLog.Create(userId, DeliveryChannel.Email, windowStart, newsId, nowUtc);
+        var proposedLog = NotificationLog.Create(userId, DeliveryChannel.Email, slot, newsId, nowUtc);
 
         SlotReservationResult reservation = await _notificationLogs
             .TryReserveSlotAsync(proposedLog, ActiveLeaseGracePeriod, cancellationToken)
@@ -81,12 +79,12 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         {
             _logger.LogInformation(
                 "Slot {Slot} for user {UserId} and news {NewsId} is not acquired (Status: {Status}). Skipping duplicate/in-flight dispatch.",
-                windowStart,
+                slot,
                 userId.Value,
                 newsId.Value,
                 reservation.Status);
 
-            await AdvanceNextDigestSlotAsync(newsId, userId, windowEnd, cancellationToken).ConfigureAwait(false);
+            await AdvanceNextDigestSlotAsync(newsId, userId, slot, cancellationToken).ConfigureAwait(false);
             return Result.Ok(false);
         }
 
@@ -106,6 +104,11 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
                 string error = result.Errors.FirstOrDefault()?.Message ?? "Unknown error";
                 _logger.LogError("Newsletter digest failed for user {UserId} and news {NewsId}: {Error}", userId.Value, newsId.Value, error);
                 activeLog.MarkAsFailed(error, null);
+                await _notificationLogs.UpdateNotificationLogAsync(activeLog, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                activeLog.MarkAsSkipped();
                 await _notificationLogs.UpdateNotificationLogAsync(activeLog, cancellationToken).ConfigureAwait(false);
             }
 
@@ -140,25 +143,23 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         }
         finally
         {
-            await AdvanceNextDigestSlotAsync(newsId, userId, windowEnd, cancellationToken).ConfigureAwait(false);
+            await AdvanceNextDigestSlotAsync(newsId, userId, slot, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>
-    /// Advances the next schedule execution slot timestamp for the target subscription.
-    /// The reference is the later of the slot window end and the current time, so a late (caught-up) delivery
-    /// also covers further missed occurrences instead of triggering one catch-up mail per missed slot.
+    /// Continues with the next slot that is still due. A slot in the current minute must not be skipped. Older ones are
+    /// skipped, so several missed slots cause only one mail.
     /// </summary>
-    /// <param name="newsId">The newsletter subscription ID.</param>
-    /// <param name="userId">The recipient user ID.</param>
-    /// <param name="windowEnd">The reference window end timestamp.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A ValueTask representing the async operation.</returns>
-    private ValueTask AdvanceNextDigestSlotAsync(NewsletterId newsId, UserId userId, DateTime windowEnd, CancellationToken cancellationToken)
+    /// <param name="newsId">The subscription.</param>
+    /// <param name="userId">The owner of the subscription.</param>
+    /// <param name="slot">The slot that was just handled.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    private ValueTask AdvanceNextDigestSlotAsync(NewsletterId newsId, UserId userId, DateTime slot, CancellationToken cancellationToken)
     {
-        TimeZoneInfo zone = NewsletterSchedulingProvider.ResolveTimeZone(_newsletterOptions.Value.TimeZoneId);
-        DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
-        DateTime reference = nowUtc > windowEnd ? nowUtc : windowEnd;
-        return _newsletterSubscriptions.AdvanceNextDigestSlotAsync(newsId, userId, zone, reference, cancellationToken);
+        DateTime beforeCurrentSlot = NewsletterSlot.Containing(_timeProvider.GetUtcNow().UtcDateTime).AddTicks(-1);
+        DateTime reference = slot > beforeCurrentSlot ? slot : beforeCurrentSlot;
+        return _newsletterSubscriptions.AdvanceNextDigestSlotAsync(
+            newsId, userId, _newsletterOptions.Value.GetTimeZone(), reference, cancellationToken);
     }
 }

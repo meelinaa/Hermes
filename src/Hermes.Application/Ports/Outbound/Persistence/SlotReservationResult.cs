@@ -16,6 +16,9 @@ public enum SlotReservationStatus
     /// <summary>The slot was already successfully sent in a previous attempt. Dispatch should be skipped.</summary>
     AlreadySent,
 
+    /// <summary>The slot was already completed without sending anything, e.g. because there were no articles.</summary>
+    AlreadySkipped,
+
     /// <summary>An active in-flight worker lease is currently executing this slot. Dispatch should back off.</summary>
     ActiveLeaseInProgress,
 
@@ -43,6 +46,9 @@ public sealed record SlotReservationResult(SlotReservationStatus Status, Notific
 
     /// <summary>Factory method creating an already sent outcome.</summary>
     public static SlotReservationResult AlreadySent() => new(SlotReservationStatus.AlreadySent, null);
+
+    /// <summary>Creates a result for a slot that was already completed without sending anything.</summary>
+    public static SlotReservationResult AlreadySkipped() => new(SlotReservationStatus.AlreadySkipped, null);
 
     /// <summary>Factory method creating an active lease in-progress outcome.</summary>
     public static SlotReservationResult ActiveLease() => new(SlotReservationStatus.ActiveLeaseInProgress, null);

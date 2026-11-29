@@ -398,7 +398,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
 
         DateTime? slotAfter = await ReadNextDigestSlotUtcAsync(newsId);
         DateTime? expected = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
-            everyDay, [newTime], NewsletterSchedulingProvider.ResolveTimeZone("Europe/Berlin"), DateTime.UtcNow);
+            everyDay, [newTime], TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin"), DateTime.UtcNow);
 
         Assert.NotNull(slotBefore);
         Assert.Equal(expected, slotAfter);

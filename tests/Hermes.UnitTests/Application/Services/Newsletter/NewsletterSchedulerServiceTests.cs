@@ -6,6 +6,7 @@ using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 
@@ -18,6 +19,8 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 /// </summary>
 public sealed class NewsletterSchedulerServiceTests
 {
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 1, 8, 30, 20, TimeSpan.Zero));
+
     private static Mock<INewsletterScheduleService> ScheduleReturning(params (NewsletterId, UserId, DateTime)[] items)
     {
         Mock<INewsletterScheduleService> schedule = new();
@@ -26,7 +29,7 @@ public sealed class NewsletterSchedulerServiceTests
         return schedule;
     }
 
-    private static NewsletterSchedulerService CreateSut(
+    private NewsletterSchedulerService CreateSut(
         INewsletterScheduleService schedule,
         INewsDigestJobService? jobs = null,
         INewsletterSchedulerStore? store = null,
@@ -36,12 +39,41 @@ public sealed class NewsletterSchedulerServiceTests
             store ?? Mock.Of<INewsletterSchedulerStore>(),
             jobs ?? Mock.Of<INewsDigestJobService>(),
             NullLogger<NewsletterSchedulerService>.Instance,
-            Options.Create(new NewsletterOptions { MaxCatchUpMinutes = maxCatchUpMinutes }));
+            Options.Create(new NewsletterOptions { MaxCatchUpMinutes = maxCatchUpMinutes }),
+            _time);
 
-    private static DateTime CurrentMinuteUtc()
+    private static DateTime CurrentMinuteUtc() => new(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
+
+    /// <summary>
+    /// Tests the current slot around the end of summer time, when the hour from 2:00 to 3:00 occurs twice (L30). If the
+    /// scheduler calculated the slot from the local time, it would be an hour too late during the first of these hours. It
+    /// would send newsletters an hour early and skip those that are only a minute late.
+    /// </summary>
+    [Theory]
+    [InlineData("2026-10-24T23:59:59.999Z", "23:59", "01:59")]
+    [InlineData("2026-10-25T00:00:00Z", "00:00", "02:00")]
+    [InlineData("2026-10-25T00:30:20Z", "00:30", "02:30")]
+    [InlineData("2026-10-25T01:30:20Z", "01:30", "02:30")]
+    [InlineData("2026-03-29T01:00:00Z", "01:00", "03:00")]
+    public async Task RunAsync_Should_UseCurrentSlot_When_ClocksChange(string now, string expectedUtc, string expectedLocal)
     {
-        DateTime now = DateTime.UtcNow;
-        return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc);
+        // Arrange
+        _time.AutoAdvanceAmount = TimeSpan.FromMinutes(5);
+        _time.AdjustTime(DateTimeOffset.Parse(now));
+        DateTime lateSlot = DateTime.SpecifyKind(DateTimeOffset.Parse(now).UtcDateTime.Date.Add(TimeSpan.Parse(expectedUtc)).AddMinutes(-1), DateTimeKind.Utc);
+        Mock<INewsletterScheduleService> schedule = ScheduleReturning((new NewsletterId(1), new UserId(1), lateSlot));
+        Mock<INewsDigestJobService> jobs = new();
+
+        // Act
+        await CreateSut(schedule.Object, jobs.Object).RunAsync();
+
+        // Assert
+        schedule.Verify(s => s.GetDueItemsAsync(
+            It.Is<DateTime>(local => $"{local:HH:mm:ss}" == $"{expectedLocal}:00"),
+            It.Is<DateTime>(slot => $"{slot:HH:mm:ss}" == $"{expectedUtc}:00" && slot.Kind == DateTimeKind.Utc),
+            lateSlot.AddMinutes(2),
+            It.IsAny<CancellationToken>()));
+        jobs.Verify(j => j.EnqueueSendNewsDigest(new UserId(1), new NewsletterId(1), lateSlot));
     }
 
     /// <summary>

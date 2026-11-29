@@ -4,8 +4,8 @@ namespace Hermes.Application.Logging;
 
 public static partial class SchedulerLogExtensions
 {
-    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "[NewsletterScheduler] === Run START === wall-now (newsletter TZ={TzId})={Wall:o} | minute start wall={SlotWall:o} | slotUtc={SlotUtc:o} | source=UtcNow->TZ")]
-    public static partial void LogRunStart(this ILogger logger, string tzId, DateTime wall, DateTime slotWall, DateTime slotUtc);
+    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "[NewsletterScheduler] === Run START === newsletter TZ={TzId} | minute start local={SlotLocal:o} | slotUtc={SlotUtc:o}")]
+    public static partial void LogRunStart(this ILogger logger, string tzId, DateTime slotLocal, DateTime slotUtc);
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "[NewsletterScheduler] Found {Count} due newsletter subscription items. Enqueuing jobs for SubscriptionIds: {SubscriptionIds}")]
     public static partial void LogFoundDueItems(this ILogger logger, int count, string subscriptionIds);

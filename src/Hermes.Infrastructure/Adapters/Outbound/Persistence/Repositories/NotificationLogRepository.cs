@@ -74,6 +74,9 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                 if (inMemoryExisting.Status == NotificationStatus.Sent)
                     return SlotReservationResult.AlreadySent();
 
+                if (inMemoryExisting.Status == NotificationStatus.Skipped)
+                    return SlotReservationResult.AlreadySkipped();
+
                 if (inMemoryExisting.Status == NotificationStatus.Pending)
                 {
                     if (inMemoryExisting.CreatedAtUtc > staleThresholdUtc)
@@ -123,6 +126,9 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
 
             if (existing.Status == NotificationStatus.Sent)
                 return SlotReservationResult.AlreadySent();
+
+            if (existing.Status == NotificationStatus.Skipped)
+                return SlotReservationResult.AlreadySkipped();
 
             if (existing.Status == NotificationStatus.Pending)
             {
