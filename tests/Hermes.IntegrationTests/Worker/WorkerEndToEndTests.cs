@@ -15,6 +15,7 @@ using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MimeKit;
 using MySqlConnector;
 
@@ -232,6 +233,21 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
             NotificationStatus.Failed,
             (await db.NotificationLogs.AsNoTracking().SingleAsync(log => log.Id == stoppedDelivery.Id)).Status);
         Assert.False(await db.VerificationMails.AnyAsync(mail => mail.Id == outdatedMail.Id));
+    }
+
+    /// <summary>
+    /// Tests that the worker does not start with a signing key that has been published (M18). Anyone could use it to cancel
+    /// the newsletters of other users.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_NotStart_When_SigningKeyIsPublished()
+    {
+        await using WorkerTestHost worker = WorkerTestHost.Create(
+            _connectionString, containers, _newsApi, demoMode: false, unsubscribeSigningKey: "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET");
+
+        OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(worker.StartAsync);
+
+        Assert.Contains("Unsubscribe:SigningKey has been published", exception.Message);
     }
 
     private WorkerTestHost CreateWorker(bool demoMode = false) =>

@@ -4,15 +4,20 @@
 # Different from docker-compose.yml, so Compose does not replace the containers of one setup with those of the other.
 name: hermes-dev
 
+# These ports are only open on this computer. "::1" is needed as well: Windows tries it first for "localhost" and otherwise
+# waits about 2 seconds per connection. Remove these lines if your computer does not support IPv6.
 services:
   hermes-jaeger:
     container_name: hermes-jaeger
     image: jaegertracing/all-in-one:latest
     restart: unless-stopped
     ports:
-      - "16686:16686" # Jaeger Web UI (http://localhost:16686)
-      - "4317:4317"   # OTLP gRPC receiver
-      - "4318:4318"   # OTLP HTTP receiver
+      - "127.0.0.1:16686:16686" # Jaeger Web UI (http://localhost:16686)
+      - "[::1]:16686:16686"
+      - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
+      - "[::1]:4317:4317"
+      - "127.0.0.1:4318:4318"   # OTLP HTTP receiver
+      - "[::1]:4318:4318"
     environment:
       - COLLECTOR_OTLP_ENABLED=true
 
@@ -21,23 +26,25 @@ services:
     image: mailhog/mailhog:latest
     restart: unless-stopped
     ports:
-      - "1025:1025" # SMTP Port (for Hermes backend dispatch)
-      - "8025:8025" # Web UI (http://localhost:8025 to inspect outgoing emails)
+      - "127.0.0.1:1025:1025" # SMTP Port (for Hermes backend dispatch)
+      - "[::1]:1025:1025"
+      - "127.0.0.1:8025:8025" # Web UI (http://localhost:8025 to inspect outgoing emails)
+      - "[::1]:8025:8025"
 
   hermes-redis:
     container_name: hermes-redis
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
+      - "[::1]:6379:6379"
 
   hermes-mysql:
     container_name: hermes-mysql
     image: mysql:8.4
     restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
+    # Docker's default can be too short, so MySQL would be stopped while it still saves data.
+    stop_grace_period: 1m
     environment:
       MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-password1234!}"
       MYSQL_DATABASE: "${MYSQL_DATABASE:-hermes}"
@@ -45,11 +52,12 @@ services:
       MYSQL_PASSWORD: "${MYSQL_PASSWORD:-hermes_pass}"
       TZ: Europe/Berlin
     ports:
-      - "${MYSQL_PORT:-3308}:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3308}:3306"
+      - "[::1]:${MYSQL_PORT:-3308}:3306"
     volumes:
       - hermes_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD:-password1234!} --silent"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 3s
       retries: 20

@@ -62,6 +62,95 @@ public sealed class DockerComposeTests
         Assert.Contains("\nNEWS_DEMO_MODE=false\n", ReadComposeFile(".env.example"));
     }
 
+    /// <summary>
+    /// Tests that Compose does not start without the secrets, and that the template does not contain usable ones (M18).
+    /// Otherwise, setups would share secrets that anyone can read in this repository.
+    /// </summary>
+    [Theory]
+    [InlineData("MYSQL_ROOT_PASSWORD")]
+    [InlineData("MYSQL_PASSWORD")]
+    [InlineData("JWT_SIGNING_KEY")]
+    [InlineData("UNSUBSCRIBE_SIGNING_KEY")]
+    public void Secrets_Should_BeRequired(string name)
+    {
+        // "$${" is not filled in by Compose but by the shell in the container.
+        string[] uses = [.. Regex.Matches(ReadComposeFile("docker-compose.yml"), $@"(?<!\$)\$\{{{name}\b[^}}]*\}}").Select(match => match.Value)];
+
+        Assert.NotEmpty(uses);
+        Assert.All(uses, use => Assert.StartsWith($"${{{name}:?", use));
+        Assert.Contains($"\n{name}=\n", ReadComposeFile(".env.example"));
+    }
+
+    [Fact]
+    public void Template_Should_NotContainSecrets() =>
+        Assert.Empty(Regex.Matches(ReadComposeFile(".env.example"), @"^\w*(PASSWORD|KEY|SECRET|CONNECTION)\w*=.*\S.*$", RegexOptions.Multiline));
+
+    /// <summary>
+    /// Tests that services only get the secrets they need (L23). With the JWT key, the worker could log in as any user.
+    /// With "env_file", MySQL would get all secrets.
+    /// </summary>
+    [Fact]
+    public void Services_Should_OnlyGetNeededSecrets()
+    {
+        string compose = ReadComposeFile("docker-compose.yml");
+
+        Assert.Equal(["hermes-api"], GetServices(compose).Where(service => service.Settings.Contains("JWT_SIGNING_KEY")).Select(service => service.Name));
+        Assert.DoesNotContain("env_file", compose);
+        Assert.DoesNotContain("env_file", ReadComposeFile("docker-compose.infra.yml"));
+    }
+
+    /// <summary>
+    /// Tests that only the API and the website can be reached from other computers (L23). MailHog, for example, shows the
+    /// codes that confirm e-mail addresses to everyone. For development, "::1" is needed as well, because Windows tries it
+    /// first for "localhost" and otherwise waits about 2 seconds per connection.
+    /// </summary>
+    [Theory]
+    [InlineData("docker-compose.yml", false, "5165:5165", "7016:7016")]
+    [InlineData("docker-compose.infra.yml", true)]
+    public void Ports_Should_OnlyBeOpenOnThisComputer(string fileName, bool needsIpv6, params string[] publicPorts)
+    {
+        string[] ports = [.. Regex.Matches(ReadComposeFile(fileName), @"^      - ""(.+)""", RegexOptions.Multiline).Select(match => match.Groups[1].Value)];
+        string[] ipv4 = [.. ports.Where(port => port.StartsWith("127.0.0.1:")).Select(port => port["127.0.0.1:".Length..])];
+        string[] ipv6 = [.. ports.Where(port => port.StartsWith("[::1]:")).Select(port => port["[::1]:".Length..])];
+
+        Assert.NotEmpty(ipv4);
+        Assert.Equal(needsIpv6 ? ipv4 : [], ipv6);
+        Assert.Equal(publicPorts, ports.Where(port => !port.StartsWith("127.0.0.1:") && !port.StartsWith("[::1]:")));
+    }
+
+    /// <summary>
+    /// Tests that everything except the one-time database migration restarts after a crash or reboot (L23), and that the
+    /// website only starts when the API is ready.
+    /// </summary>
+    [Fact]
+    public void Services_Should_RestartAutomatically()
+    {
+        (string Name, string Settings)[] services = GetServices(ReadComposeFile("docker-compose.yml"));
+
+        Assert.Equal(["hermes-migrate"], services.Where(service => !service.Settings.Contains("\n    restart: unless-stopped\n")).Select(service => service.Name));
+        Assert.Contains("GET /health/ready ", services.Single(service => service.Name == "hermes-api").Settings);
+        Assert.Contains("hermes-api:\n        condition: service_healthy\n", services.Single(service => service.Name == "hermes-web").Settings);
+    }
+
+    /// <summary>
+    /// Tests that services get enough time to stop, e.g. to save data or finish sending a mail (L31). Docker's default is
+    /// not reliable: it is usually 10 seconds, but only one with some versions of Docker Desktop. After that, Docker ends
+    /// the service by force.
+    /// </summary>
+    [Theory]
+    [InlineData("docker-compose.yml", "hermes-mysql", "1m")]
+    [InlineData("docker-compose.yml", "hermes-api", "40s")]
+    [InlineData("docker-compose.yml", "hermes-worker", "40s")]
+    [InlineData("docker-compose.infra.yml", "hermes-mysql", "1m")]
+    public void Services_Should_HaveEnoughTimeToStop(string fileName, string serviceName, string time) =>
+        Assert.Contains(
+            $"\n    stop_grace_period: {time}\n",
+            GetServices(ReadComposeFile(fileName)).Single(service => service.Name == serviceName).Settings);
+
+    private static (string Name, string Settings)[] GetServices(string compose) =>
+        [.. Regex.Matches(compose, @"^  (hermes-[a-z]+):\n((?:(?:    .*)?\n)+)", RegexOptions.Multiline)
+            .Select(match => (match.Groups[1].Value, "\n" + match.Groups[2].Value))];
+
     private static string ReadComposeFile(string fileName) =>
         File.ReadAllText(Path.Combine(FindRepositoryRoot(), "deploy", "docker", fileName)).ReplaceLineEndings("\n");
 

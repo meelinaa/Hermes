@@ -9,14 +9,22 @@ public sealed class JwtOptions
 {
     public const string SECTION_NAME = "Jwt";
 
-    [Required]
+    /// <summary>
+    /// 256 bits, as required for HS256.
+    /// </summary>
+    public const int MIN_SIGNING_KEY_LENGTH = 32;
+
+    [Required(ErrorMessage = "Jwt:Issuer is required.")]
     public string Issuer { get; set; } = null!;
 
-    [Required]
+    [Required(ErrorMessage = "Jwt:Audience is required.")]
     public string Audience { get; set; } = null!;
 
-    /// <summary>Symmetric HS256 secret — use a long random value outside source control in production.</summary>
-    [Required]
+    /// <summary>
+    /// Secret for signing access tokens (HS256). Anyone who knows it can log in as any user, so only the API gets it.
+    /// </summary>
+    [Required(ErrorMessage = "Jwt:SigningKey is required. Use a random value.")]
+    [MinLength(MIN_SIGNING_KEY_LENGTH, ErrorMessage = "Jwt:SigningKey must be at least 32 characters long.")]
     public string SigningKey { get; set; } = null!;
 
     [Range(1, 10080)]

@@ -17,7 +17,7 @@ REST API for user management, JWT-based authentication, personalized news config
 - Access tokens are short-lived; use **refresh** to obtain a new pair without re-entering credentials.
 - Refresh tokens are opaque strings returned once by login/refresh; only a hash is stored server-side.
 
-Configuration for signing and validation lives under the `Jwt` section (see `appsettings*.json`). Production secrets should be supplied via environment variables (e.g. `Jwt__SigningKey`), not committed to source control.
+Configuration for signing and validation lives under the `Jwt` section (see `appsettings*.json`). Production secrets should be supplied via environment variables (e.g. `Jwt__SigningKey`), not committed to source control. Except in development, the API does not start with a signing key that was ever published in this repository.
 
 ---
 

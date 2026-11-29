@@ -18,6 +18,7 @@ namespace Hermes.UnitTests.Api.Integration;
 /// Contains integration pipeline tests verifying HTTP status codes, security headers, correlation IDs,
 /// health probes, cross-account authorization restrictions, and controller query flows using <see cref="InMemoryApiWebApplicationFactory"/>.
 /// </summary>
+[Collection(nameof(ApiHostCollection))]
 public sealed class ApiPipelineIntegrationTests : IClassFixture<InMemoryApiWebApplicationFactory>
 {
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web)

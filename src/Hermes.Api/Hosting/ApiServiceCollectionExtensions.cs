@@ -27,6 +27,7 @@ using Hermes.Application.Options.Newsletter;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.Infrastructure.Adapters.Outbound.Security;
 
 namespace Hermes.Api.Hosting;
 
@@ -69,7 +70,11 @@ public static class ApiServiceCollectionExtensions
         services.AddOptions<HermesSiteUrlsOptions>().BindConfiguration(HermesSiteUrlsOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<PaginationOptions>().BindConfiguration(PaginationOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<NewsletterOptions>().BindConfiguration(NewsletterOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
-        services.AddOptions<UnsubscribeOptions>().BindConfiguration(UnsubscribeOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<UnsubscribeOptions>()
+            .BindConfiguration(UnsubscribeOptions.SECTION_NAME)
+            .ValidateDataAnnotations()
+            .RejectPublishedSigningKey($"{UnsubscribeOptions.SECTION_NAME}:{nameof(UnsubscribeOptions.SigningKey)}", options => options.SigningKey)
+            .ValidateOnStart();
         services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddHttpContextAccessor();
@@ -92,7 +97,7 @@ public static class ApiServiceCollectionExtensions
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
         services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
-        services.AddHermesJwtAuthentication(configuration);
+        services.AddHermesJwtAuthentication();
         services.AddHermesOpenApiDocument(configuration);
         Log.Information("Added controllers, JWT authentication, FluentValidation, and OpenAPI services");
 

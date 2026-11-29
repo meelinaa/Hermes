@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Xunit;
@@ -6,24 +7,24 @@ using Xunit;
 namespace Hermes.UnitTests.Application.Configuration;
 
 /// <summary>
-/// Verifies the options needed for unsubscribe links. Both hosts validate them on startup, so a wrong configuration
-/// stops the host instead of sending mails with unusable links.
+/// Verifies the signing keys and the options needed for unsubscribe links. The hosts validate them on startup, so a wrong
+/// configuration stops the host instead of sending mails with unusable links.
 /// </summary>
 public sealed class UnsubscribeConfigurationTests
 {
     /// <summary>
-    /// Tests that the signing key is required and must have at least 32 characters.
+    /// Tests that both signing keys are required and must have at least 32 characters.
     /// </summary>
     [Theory]
     [InlineData(null, false)]
     [InlineData("", false)]
+    [InlineData("                                ", false)]
     [InlineData("1234567890123456789012345678901", false)]
     [InlineData("12345678901234567890123456789012", true)]
     public void SigningKey_Should_HaveAtLeast32Characters(string? signingKey, bool isValid)
     {
-        UnsubscribeOptions options = new() { SigningKey = signingKey! };
-
-        Assert.Equal(isValid, IsValid(options));
+        Assert.Equal(isValid, IsValid(new UnsubscribeOptions { SigningKey = signingKey! }));
+        Assert.Equal(isValid, IsValid(new JwtOptions { Issuer = "Hermes", Audience = "Hermes.Api", SigningKey = signingKey! }));
     }
 
     /// <summary>

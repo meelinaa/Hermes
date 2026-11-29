@@ -239,8 +239,9 @@ scripts\dev.cmd
    ```bash
    cd deploy/docker
    cp .env.example .env
-   # Edit .env: enter your JWT secret, unsubscribe secret, and News API key (or set NEWS_DEMO_MODE=true)
+   # Edit .env: fill in the empty secrets and the News API key (or set NEWS_DEMO_MODE=true)
    ```
+   The file explains how to create the secrets. If one is missing, the next step stops and names it.
 
 3. **Start backend & database via Docker**
    ```bash
@@ -279,19 +280,38 @@ To turn it off again, repeat the steps with `false` instead of `true`.
 
 ### Updating from an older version
 
-The Compose projects used to be called `docker`. Now they are called `hermes-dev` (Option A) and `hermes` (Option B). If starting fails because a container name or port is already in use, containers from the older version may still exist. Remove them once by running the matching command in `deploy/docker`. Your data is kept.
+**Containers:** The Compose projects used to be called `docker`. Now they are called `hermes-dev` (Option A) and `hermes` (Option B). If starting fails because a container name or port is already in use, containers from the older version may still exist. Remove them once by running the matching command in `deploy/docker`. Your data is kept.
 
 ```bash
 docker compose -p docker -f docker-compose.infra.yml down  # Option A
 docker compose -p docker down                              # Option B
 ```
 
-The news settings used to be called `NewsDataIo`, although Hermes uses NewsAPI.org. Now they are called `NewsApi`, e.g. `NewsApi__Key`, and `NEWS_API_KEY` in `.env`. The old names still work, but the new ones take precedence.
-
 - Never add `-v`, because it deletes the database.
 - Never add `--remove-orphans`, because it deletes the containers of all other projects called `docker`.
 
 After that, start Hermes as usual. Compose may warn that the volume was created for the project `docker`, which is harmless. Containers of Option A and Option B use the same ports, so only run one of them at a time.
+
+**News settings:** They used to be called `NewsDataIo`, although Hermes uses NewsAPI.org. Now they are called `NewsApi`, e.g. `NewsApi__Key`, and `NEWS_API_KEY` in `.env`. The old names still work, but the new ones take precedence.
+
+**Secrets:** `.env.example` used to contain real values, and anyone can read them in this repository. If you still use them, replace them in your `.env`:
+
+- **JWT key:** Except in development, Hermes no longer starts with a signing key that was published here. After you set a new `JWT_SIGNING_KEY`, everyone has to log in again, because old tokens are no longer valid.
+- **Database passwords:** MySQL only reads them from `.env` when it creates the database. To change them later, open the MySQL console in `deploy/docker`:
+  ```bash
+  docker compose exec hermes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
+  ```
+  Enter these commands with your new passwords (and your user name, if it is not `hermes_user`), then `exit`:
+  ```sql
+  ALTER USER 'hermes_user'@'%' IDENTIFIED BY 'new MYSQL_PASSWORD';
+  ALTER USER 'root'@'%' IDENTIFIED BY 'new MYSQL_ROOT_PASSWORD';
+  ALTER USER 'root'@'localhost' IDENTIFIED BY 'new MYSQL_ROOT_PASSWORD';
+  ```
+  Finally, enter the same passwords in `.env` and run `docker compose up -d`.
+
+**Stopping:** MySQL now gets up to one minute to save its data when you stop it. Docker's default can be too short. This applies as soon as Compose recreates the container, e.g. with `docker compose up -d` (Option B) or `./scripts/dev.ps1` (Option A).
+
+**Ports:** MySQL, Redis, MailHog, and Jaeger can now only be reached from your computer, and Option B does not open the Redis port at all. Previously, anyone in the same network could read the mails in MailHog, for example. The API and the website can still be reached from other computers.
 
 ---
 
@@ -332,10 +352,9 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 | **Frontend Web App** | `https://localhost:7016` | Blazor WASM Client |
 | **Backend REST API** | `http://localhost:5165` / `https://localhost:7017` | ASP.NET Core API |
 | **Swagger / OpenAPI** | `http://localhost:5165/swagger` | Interactive API Documentation |
-| **Worker Hangfire Dashboard** | `http://localhost:5166/hangfire` | Background Job Monitor |
 | **MailHog Inbox** | `http://localhost:8025` | Local SMTP Email Viewer |
 | **MySQL Database** | `localhost:3308` | Database: `hermes` |
-| **Redis Cache** | `localhost:6379` | Distributed Cache |
+| **Redis Cache** | `localhost:6379` (Option A only) | Shared rate limits of the workers |
 
 ---
 
@@ -346,7 +365,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | Key / Environment Variable | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `ConnectionStrings__DefaultConnection` | String | `""` | **[Required]** | MySQL connection string for application and Hangfire storage. |
-| `Jwt__SigningKey` | String | `""` | **[Required]** | Secret signing key (min. 32 characters) for JWT token signing. |
+| `Jwt__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing access tokens. Only the API needs it. Anyone who knows it can log in as any user. |
 | `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public URL of the API, used in the unsubscribe link. Must be `https`, except on localhost (RFC 8058). |
 | `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
@@ -364,10 +383,16 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Pagination__DefaultPageSize` | Integer | `20` | Optional | Default page size for paginated API responses. |
 
 ### Local Secrets Setup (.NET User Secrets)
+Run these commands in Bash. On Windows, use Git Bash, which includes `openssl`.
+
 ```bash
-dotnet user-secrets set "Jwt:SigningKey" "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET" --project src/Hermes.Api
-dotnet user-secrets set "Unsubscribe:SigningKey" "DEV_LOCAL_UNSUBSCRIBE_KEY_MIN_32_CHARS" --project src/Hermes.Api
-dotnet user-secrets set "Unsubscribe:SigningKey" "DEV_LOCAL_UNSUBSCRIBE_KEY_MIN_32_CHARS" --project src/Hermes.Worker
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/Hermes.Api
+
+# The API and the worker need the same value.
+UNSUBSCRIBE_KEY="$(openssl rand -base64 48)"
+dotnet user-secrets set "Unsubscribe:SigningKey" "$UNSUBSCRIBE_KEY" --project src/Hermes.Api
+dotnet user-secrets set "Unsubscribe:SigningKey" "$UNSUBSCRIBE_KEY" --project src/Hermes.Worker
+
 dotnet user-secrets set "NewsApi:Key" "your_news_api_key_here" --project src/Hermes.Api
 dotnet user-secrets set "NewsApi:Key" "your_news_api_key_here" --project src/Hermes.Worker
 ```
@@ -388,10 +413,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,232 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 840 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,251 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 858 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 184 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 200 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 201 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

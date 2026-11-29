@@ -84,7 +84,6 @@ function Show-HermesStatus {
         @{ Name = "MailHog SMTP"; Port = 1025 },
         @{ Name = "MailHog Web UI"; Port = 8025 },
         @{ Name = "Hermes.Api"; Port = 5165 },
-        @{ Name = "Hermes.Worker"; Port = 5166 },
         @{ Name = "Hermes.WebFrontend"; Port = 7016 }
     )
 
@@ -170,7 +169,7 @@ Write-Host " [3/4] Launching .NET services with 'dotnet $commandType' (Hot-Reloa
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Api (Port 5165)'; dotnet $commandType --project src/Hermes.Api"
 
 # Start Worker
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Worker (Port 5166)'; dotnet $commandType --project src/Hermes.Worker"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.Worker'; dotnet $commandType --project src/Hermes.Worker"
 
 # Start WebFrontend
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$RepoRoot`"; `$Host.UI.RawUI.WindowTitle = 'Hermes.WebFrontend (Port 7016)'; dotnet $commandType --project src/Hermes.WebFrontend --launch-profile https"
@@ -184,7 +183,6 @@ Write-Host "   SERVICE OVERVIEW & DASHBOARDS                        " -Foregroun
 Write-Host " ========================================================" -ForegroundColor White
 Write-Host "   Frontend Web App : https://localhost:7016" -ForegroundColor Green
 Write-Host "   Backend API      : http://localhost:5165" -ForegroundColor Cyan
-Write-Host "   Worker Hangfire  : http://localhost:5166/hangfire" -ForegroundColor Cyan
 Write-Host "   MailHog Inbox    : http://localhost:8025" -ForegroundColor Yellow
 Write-Host "   Jaeger Traces    : http://localhost:16686" -ForegroundColor Magenta
 Write-Host "   MySQL Database   : localhost:3308 (Database: hermes)" -ForegroundColor Gray

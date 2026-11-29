@@ -3,11 +3,13 @@ using System.Text;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 using Hermes.Api.Authorization;
 using Hermes.Api.Constants;
 using Hermes.Application.Options.Auth;
+using Hermes.Infrastructure.Adapters.Outbound.Security;
 
 namespace Hermes.Api.Hosting;
 
@@ -20,42 +22,29 @@ public static class JwtAuthenticationExtensions
     /// Configures JWT bearer authentication parameters, registers token issuer services, and sets up route authorization policies.
     /// </summary>
     /// <param name="services">The service collection instance.</param>
-    /// <param name="configuration">The application configuration root.</param>
     /// <returns>The updated service collection instance.</returns>
-    public static IServiceCollection AddHermesJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddHermesJwtAuthentication(this IServiceCollection services)
     {
-        IConfigurationSection jwtSection = configuration.GetSection(JwtOptions.SECTION_NAME);
-        services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
-
-        JwtOptions jwt = jwtSection.Get<JwtOptions>()
-            ?? throw new InvalidOperationException($"Missing configuration section '{JwtOptions.SECTION_NAME}'.");
-
-        if (string.IsNullOrWhiteSpace(jwt.SigningKey) || jwt.SigningKey.Length < 32)
-        {
-            throw new InvalidOperationException(
-                $"{JwtOptions.SECTION_NAME}:SigningKey must be at least 32 characters (256-bit entropy for HS256).");
-        }
-
-        if (string.IsNullOrWhiteSpace(jwt.Issuer) || string.IsNullOrWhiteSpace(jwt.Audience))
-        {
-            throw new InvalidOperationException(
-                $"{JwtOptions.SECTION_NAME}:Issuer and Audience must be set.");
-        }
-
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SECTION_NAME)
+            .ValidateDataAnnotations()
+            .RejectPublishedSigningKey($"{JwtOptions.SECTION_NAME}:{nameof(JwtOptions.SigningKey)}", options => options.SigningKey)
+            .ValidateOnStart();
 
         services.AddSingleton<IAuthorizationHandler, RouteUserMatchesClaimHandler>();
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((options, jwt) =>
             {
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Value.SigningKey)),
                     ValidateIssuer = true,
-                    ValidIssuer = jwt.Issuer,
+                    ValidIssuer = jwt.Value.Issuer,
                     ValidateAudience = true,
-                    ValidAudience = jwt.Audience,
+                    ValidAudience = jwt.Value.Audience,
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromMinutes(1),
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256],

@@ -42,7 +42,11 @@ internal sealed class WorkerTestHost : IAsyncDisposable
     /// Creates a worker that has not been started. In demo mode, it has no API key.
     /// </summary>
     public static WorkerTestHost Create(
-        string connectionString, WorkerContainersFixture containers, HttpMessageHandler newsApi, bool demoMode)
+        string connectionString,
+        WorkerContainersFixture containers,
+        HttpMessageHandler newsApi,
+        bool demoMode,
+        string unsubscribeSigningKey = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY)
     {
         HostApplicationBuilder builder = new(new HostApplicationBuilderSettings { DisableDefaults = true, EnvironmentName = "Testing" });
         builder.Configuration
@@ -53,7 +57,7 @@ internal sealed class WorkerTestHost : IAsyncDisposable
                 ["ConnectionStrings:Redis"] = containers.RedisConnectionString,
                 ["Email:Host"] = containers.MailHog.Host,
                 ["Email:Port"] = containers.MailHog.SmtpPort.ToString(CultureInfo.InvariantCulture),
-                ["Unsubscribe:SigningKey"] = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY,
+                ["Unsubscribe:SigningKey"] = unsubscribeSigningKey,
                 ["NewsApi:Key"] = demoMode ? "" : "test-key",
                 ["NewsApi:DemoMode"] = demoMode.ToString(),
 

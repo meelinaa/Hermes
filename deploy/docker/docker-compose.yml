@@ -2,58 +2,56 @@
 name: hermes
 
 services:
+  # Only the API and the website can be reached from other computers. Ports with 127.0.0.1 are only open on this computer.
+  # Containers do not need open ports to reach each other.
   hermes-jaeger:
     image: jaegertracing/all-in-one:latest
-    restart: always
+    restart: unless-stopped
     ports:
-      - "16686:16686" # Jaeger Web UI
-      - "4317:4317"   # OTLP gRPC
-      - "4318:4318"   # OTLP HTTP
+      - "127.0.0.1:16686:16686" # Web page with the traces
     environment:
       - COLLECTOR_OTLP_ENABLED=true
 
   hermes-mailhog:
     image: mailhog/mailhog:latest
-    restart: always
+    restart: unless-stopped
     ports:
-      - "1025:1025" # SMTP Port
-      - "8025:8025" # Web UI Port
+      - "127.0.0.1:8025:8025" # Web page with all mails, including the codes that confirm e-mail addresses
 
   hermes-redis:
     image: redis:7-alpine
-    restart: always
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
 
   hermes-mysql:
     image: mysql:8.4
     restart: unless-stopped
-    env_file:
-      - .env
+    # Docker's default can be too short, so MySQL would be stopped while it still saves data.
+    stop_grace_period: 1m
     environment:
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in deploy/docker/.env, see .env.example}"
       MYSQL_DATABASE: "${MYSQL_DATABASE}"
       MYSQL_USER: "${MYSQL_USER}"
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example}"
       TZ: Europe/Berlin
     ports:
-      - "${MYSQL_PORT:-3308}:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3308}:3306"
     volumes:
       - hermes_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${MYSQL_ROOT_PASSWORD} --silent"]
+      # "$$": the shell in the container reads the password from its environment.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 20s
-    
+
   hermes-migrate:
     image: docker-hermes-migrate
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.Migrate
     environment:
-      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=${MYSQL_INTERNAL_PORT};Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SslMode=none;AllowPublicKeyRetrieval=True;
+      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
       - TZ=Europe/Berlin
     depends_on:
       hermes-mysql:
@@ -61,16 +59,19 @@ services:
     restart: "no"
 
   hermes-api:
-    build: 
+    build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.Api
+    restart: unless-stopped
+    # To finish its requests, the API needs up to 30 seconds.
+    stop_grace_period: 40s
     ports:
       - "5165:5165"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=${MYSQL_INTERNAL_PORT};Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SslMode=none;AllowPublicKeyRetrieval=True;
-      - Jwt__SigningKey=${JWT_SIGNING_KEY}
-      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY}
+      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in deploy/docker/.env, see .env.example}
+      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
       - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
       - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
       - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
@@ -86,18 +87,25 @@ services:
         condition: service_completed_successfully
       hermes-jaeger:
         condition: service_started
+    healthcheck:
+      # Uses bash because the image has neither curl nor wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5165 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1.1 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
 
   hermes-worker:
-    build: 
+    build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.Worker
-    ports:
-      - "5166:5166"
+    restart: unless-stopped
+    # To finish its jobs, the worker needs up to 30 seconds.
+    stop_grace_period: 40s
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=${MYSQL_INTERNAL_PORT};Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD};SslMode=none;AllowPublicKeyRetrieval=True;
-      - Jwt__SigningKey=${JWT_SIGNING_KEY}
-      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY}
+      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
+      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
       - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-https://localhost:7016}
       - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-http://localhost:5165}
       - Email__Host=${MAIL_HOST}
@@ -127,13 +135,15 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.Web
+    restart: unless-stopped
     ports:
       - "7016:7016"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ApiBaseUrl=http://localhost:5165  
+      - ApiBaseUrl=http://localhost:5165
     depends_on:
-      - hermes-api
+      hermes-api:
+        condition: service_healthy
     profiles:
       - full
       - web

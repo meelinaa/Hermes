@@ -1,11 +1,32 @@
-# One-shot EF Core migrations (Hermes.Infrastructure). Same connection string env as API/worker via HermesDbContextFactory.
+# Applies the database migrations once. Reads the same connection string as the API and the worker (HermesDbContextFactory).
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
-RUN dotnet tool install --global dotnet-ef --version 9.0.10
 ENV PATH="${PATH}:/root/.dotnet/tools"
+RUN dotnet tool install --global dotnet-ef --version 9.0.10
 
-COPY . .
+# Copy project files for optimal layer caching
+COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
+COPY ["src/Hermes.Domain/Hermes.Domain.csproj", "src/Hermes.Domain/"]
+COPY ["src/Hermes.Application/Hermes.Application.csproj", "src/Hermes.Application/"]
+COPY ["src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "src/Hermes.Infrastructure/"]
+
 RUN dotnet restore "src/Hermes.Infrastructure/Hermes.Infrastructure.csproj"
 
-ENTRYPOINT ["dotnet", "ef", "database", "update", "--project", "src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "--startup-project", "src/Hermes.Infrastructure/Hermes.Infrastructure.csproj"]
+# Packs the migrations into one program, so the final image needs neither the SDK nor the source code. This does not
+# connect to a database, but the connection string must not be empty.
+COPY . .
+RUN ConnectionStrings__DefaultConnection="Server=not-used" dotnet ef migrations bundle \
+    --project "src/Hermes.Infrastructure/Hermes.Infrastructure.csproj" \
+    --startup-project "src/Hermes.Infrastructure/Hermes.Infrastructure.csproj" \
+    --output /app/migrate
+
+# Runtime stage
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/migrate .
+
+# Run as non-root user for container security
+USER $APP_UID
+
+ENTRYPOINT ["./migrate"]

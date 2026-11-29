@@ -12,6 +12,7 @@ using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
+using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Hermes.Notifications;
 using Hermes.Worker.Filters.Hangfire;
 using Hermes.Worker.Logging;
@@ -48,7 +49,11 @@ public static class WorkerServiceCollectionExtensions
         builder.Services.AddOptions<HttpResilienceOptions>().BindConfiguration(HttpResilienceOptions.SECTION_NAME);
         builder.Services.AddOptions<HermesSiteUrlsOptions>().BindConfiguration(HermesSiteUrlsOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddOptions<NewsletterOptions>().BindConfiguration(NewsletterOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
-        builder.Services.AddOptions<UnsubscribeOptions>().BindConfiguration(UnsubscribeOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
+        builder.Services.AddOptions<UnsubscribeOptions>()
+            .BindConfiguration(UnsubscribeOptions.SECTION_NAME)
+            .ValidateDataAnnotations()
+            .RejectPublishedSigningKey($"{UnsubscribeOptions.SECTION_NAME}:{nameof(UnsubscribeOptions.SigningKey)}", options => options.SigningKey)
+            .ValidateOnStart();
         builder.Services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
 
         // Outbound adapters (driven side)
