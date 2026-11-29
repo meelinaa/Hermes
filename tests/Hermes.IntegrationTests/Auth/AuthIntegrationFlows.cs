@@ -12,27 +12,19 @@ public static class AuthIntegrationFlows
     public const string DEFAULT_PASSWORD = "Integration_Auth_Pwd_1!";
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
 
-    public static async Task<(int UserId, string Email)> RegisterUserAsync(HttpClient client)
+    public static async Task<(int UserId, string Email)> RegisterUserAsync(HttpClient client, string password = DEFAULT_PASSWORD)
     {
         string email = $"auth-{Guid.NewGuid():N}@integration.hermes";
-        var dto = new
-        {
-            id = 0,
-            name = "Integration Auth User",
-            email,
-            password = DEFAULT_PASSWORD,
-            isEmailVerified = false,
-            twoFactorCode = (string?)null,
-            twoFactorExpiry = (DateTime?)null,
-        };
-
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/users", dto, _jsonWeb);
+        using HttpResponseMessage response = await RegisterResponseAsync(client, email, password);
         response.EnsureSuccessStatusCode();
 
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         int userId = json.RootElement.GetProperty("userId").GetInt32();
         return (userId, email);
     }
+
+    public static Task<HttpResponseMessage> RegisterResponseAsync(HttpClient client, string email, string password) =>
+        client.PostAsJsonAsync("/api/v1/users", new { name = "Integration Auth User", email, password }, _jsonWeb);
 
     /// <summary>Registers a user with a verified email address, as required for active newsletter subscriptions.</summary>
     public static async Task<(int UserId, string Email)> RegisterVerifiedUserAsync(HttpClient client, MySqlApiFixture fixture)

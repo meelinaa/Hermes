@@ -78,6 +78,58 @@ public sealed class UserSettingsViewModelTests
         _userApiMock.Verify(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// Tests that a new password that breaks the rules is never ignored or sent (M5), even if it only consists of spaces.
+    /// </summary>
+    [Theory]
+    [InlineData("          ")]
+    [InlineData("Aa1!xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")]
+    public async Task UpdateProfileAsync_Should_Reject_When_NewPasswordIsSpacesOrTooLong(string newPassword)
+    {
+        // Arrange
+        UserSettingsViewModel sut = CreateSut();
+        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
+        sut.ProfileName = "Name";
+        sut.ProfileEmail = "mail@test.de";
+        sut.OldPassword = "CurrentPassword123!";
+        sut.NewPassword = newPassword;
+
+        // Act
+        bool success = await sut.UpdateProfileAsync();
+
+        // Assert
+        Assert.False(success);
+        Assert.False(sut.CanSaveProfile);
+        Assert.Contains("erfüllt nicht alle Anforderungen", sut.ProfileFeedback);
+        _userApiMock.Verify(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that passwords are sent exactly as entered, including spaces (M5).
+    /// </summary>
+    [Fact]
+    public async Task UpdateProfileAsync_Should_SendPasswordsAsEntered()
+    {
+        // Arrange
+        UserSettingsViewModel sut = CreateSut();
+        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
+        sut.ProfileName = "Name";
+        sut.ProfileEmail = "mail@test.de";
+        sut.OldPassword = "   ";
+        sut.NewPassword = " NewPassword123! ";
+        UserProfileUpdateRequestDto? sent = null;
+        _userApiMock.Setup(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()))
+            .Callback((UserProfileUpdateRequestDto request, CancellationToken _) => sent = request)
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto()));
+
+        // Act
+        bool success = sut.CanSaveProfile && await sut.UpdateProfileAsync();
+
+        // Assert
+        Assert.True(success);
+        Assert.Equal(("   ", " NewPassword123! "), (sent!.CurrentPassword, sent.NewPassword));
+    }
+
     [Fact]
     public async Task UpdateProfileAsync_Should_SetOldPasswordFieldError_When_CurrentPasswordIsWrong()
     {

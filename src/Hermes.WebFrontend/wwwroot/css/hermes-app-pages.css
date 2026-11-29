@@ -697,12 +697,6 @@
     color: #b91c1c;
 }
 
-/* Password rules under profile „Neues Passwort“ (same tokens as Register). */
-.user-profile-new-pw-rules {
-    margin-top: 0.5rem;
-    margin-bottom: 0;
-}
-
 /* News settings: pill toggle switch (list + detail). */
 .hermes-toggle-switch {
     position: relative;

@@ -351,7 +351,7 @@
     <tr data-sev="m"><td class="id">M2</td><td><span class="sev m">Mittel</span></td><td>Redis-Limiter ist äußerste Strategie und lehnt ab statt zu warten → Burst lässt Jobs scheitern, nachdem der API-Call schon verbraucht ist.</td><td class="path">WorkerServiceCollectionExtensions.cs:62,74</td><td><span class="proof agent">Analyse</span></td><td>Wartendes Acquire, Limiter innerhalb des Retry.</td></tr>
     <tr data-sev="m"><td class="id">M3</td><td><span class="sev m">Mittel</span></td><td>Worker stürzt ab, wenn Redis beim Start nicht erreichbar ist; Rate-Limiter ohne Fail-Open.</td><td class="path">WorkerServiceCollectionExtensions.cs:42</td><td><span class="proof emp">reproduziert</span></td><td><code>AbortOnConnectFail=false</code>, Healthcheck, Restart-Policy.</td></tr>
     <tr data-sev="m" class="is-done"><td class="id">M4</td><td><span class="sev m">Mittel</span></td><td>Alter Verifizierungscode bestätigt nach E-Mail-Änderung die neue (fremde) Adresse.</td><td class="path">Domain/Entities/User.cs:67-77</td><td><span class="proof code">im Code geprüft</span></td><td>In <code>ChangePrimaryEmail</code> Code verwerfen. <span class="done">✓ erledigt (mit H5, auch bei parallelen Anfragen)</span></td></tr>
-    <tr data-sev="m"><td class="id">M5</td><td><span class="sev m">Mittel</span></td><td>Passwörter werden nur bei Änderung getrimmt, nicht bei Registrierung/Login → Aussperrung; <code>"       a"</code> besteht das 8-Zeichen-Minimum.</td><td class="path">UserAuthenticationService.cs:56,107,164,176</td><td><span class="proof code">im Code geprüft</span></td><td>Nie trimmen.</td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M5</td><td><span class="sev m">Mittel</span></td><td>Leerzeichen am Rand wurden nur beim Ändern entfernt. Man sperrte sich aus oder konnte das Passwort nicht ändern. BCrypt ignorierte alles nach <b>72 Bytes</b>, erlaubt waren 128 Zeichen.</td><td class="path">UserAuthenticationService.cs<br>NewPasswordRules.cs<br>PasswordRules.cs</td><td><span class="proof emp">reproduziert</span></td><td>Passwörter gelten überall wie eingegeben, mit denselben Regeln und höchstens 72 Bytes. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="m"><td class="id">M6</td><td><span class="sev m">Mittel</span></td><td>Paralleler Refresh widerruft die ganze Familie; Ablauf wird vor Widerruf geprüft.</td><td class="path">AuthTokenService.cs:75-101</td><td><span class="proof agent">Analyse</span></td><td>Erst <code>RevokedAt</code> prüfen; kurze Grace-Periode nach Rotation.</td></tr>
     <tr data-sev="m"><td class="id">M7</td><td><span class="sev m">Mittel</span></td><td>Partielle Updates unmöglich (Listen defaulten auf <code>[]</code>); fehlende Filter werden mit <code>null</code> überschrieben → Digests stoppen still.</td><td class="path">UpdateNewsletterSubscriptionRequestDto.cs:39,44</td><td><span class="proof agent">Analyse</span></td><td>Nullable ohne Default, nur gesetzte Felder übernehmen (oder PATCH).</td></tr>
     <tr data-sev="m" class="is-done"><td class="id">M8</td><td><span class="sev m">Mittel</span></td><td>Gab es nichts zu senden, blieb der Eintrag auf Pending. Der Reaper meldete später fälschlich „Worker lease expired“.</td><td class="path">NewsletterDigestLoggingDecorator.cs<br>NotificationLogRepository.cs</td><td><span class="proof emp">reproduziert</span></td><td>Neuer, endgültiger Status <code>Skipped</code>, ohne Migration. <span class="done">✓ erledigt</span></td></tr>
@@ -452,7 +452,7 @@
   <li><b>PATCH</b> für Abos (oder echte Partial-Semantik) statt PUT mit Default-Listen.</li>
   <li>Validierungsmeldungen lokalisieren (UI deutsch, API englisch).</li>
   <li>Options vollständig validieren (<code>JwtOptions</code>, <code>HttpResilienceOptions</code>, <code>NewsDataIoOptions</code>, <code>PaginationOptions</code>).</li>
-  <li>BCrypt Work-Factor ≥ 12 explizit, Passwortlänge auf 72 Byte begrenzen.</li>
+  <li>BCrypt Work-Factor ≥ 12 explizit <span class="done">✓ Passwortlänge auf 72 Bytes begrenzt (M5)</span></li>
 </ul>
 
 <h3>Performance</h3>
@@ -954,7 +954,7 @@
     <div class="phase">Phase 2 · ca. 1 Woche</div>
     <h4>Sicherheit &amp; Missbrauch</h4>
     <ul class="tight">
-      <li><b>H9: veröffentlichte Schlüssel austauschen</b>, M5, H6 (nur noch niedrig) <span class="done">✓ H4, H5, H7, H8, M4, M15, M17, M18, M22, M23, M24, L2, L23, L24, L31, F22 erledigt</span></li>
+      <li><b>H9: veröffentlichte Schlüssel austauschen</b>, H6 (nur noch niedrig) <span class="done">✓ H4, H5, H7, H8, M4, M5, M15, M17, M18, M22, M23, M24, L2, L23, L24, L31, F22 erledigt</span></li>
       <li>CSP und Konfiguration (F2, F6, F23) <span class="done">✓ Service Worker (F1) erledigt</span></li>
       <li>Rate-Limit-Integrationstests, IDOR-Theory</li>
       <li class="is-done">Verwundbare Pakete aktualisieren <span class="done">✓ erledigt</span></li>

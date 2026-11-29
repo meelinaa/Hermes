@@ -28,30 +28,6 @@ public sealed class RegisterViewModelTests
     }
 
     [Theory]
-    [InlineData("short", false, false, false, false)]
-    [InlineData("lowercase1!", true, false, true, true)]
-    [InlineData("UPPERCASE1!", true, false, true, true)]
-    [InlineData("NoDigitsSymbol!", true, true, false, true)]
-    [InlineData("ValidPassword123!", true, true, true, true)]
-    public void PasswordRules_Should_EvaluateExpectedComplexity(
-        string password,
-        bool expectLength,
-        bool expectCase,
-        bool expectDigit,
-        bool expectSymbol)
-    {
-        // Arrange
-        RegisterViewModel sut = CreateSut();
-        sut.Password = password;
-
-        // Assert
-        Assert.Equal(expectLength, sut.PasswordLenOk);
-        Assert.Equal(expectCase, sut.PasswordCaseOk);
-        Assert.Equal(expectDigit, sut.PasswordDigitOk);
-        Assert.Equal(expectSymbol, sut.PasswordSymbolOk);
-    }
-
-    [Theory]
     [InlineData("valid@domain.com", true)]
     [InlineData("not-an-email", false)]
     [InlineData("", false)]
@@ -65,20 +41,27 @@ public sealed class RegisterViewModelTests
         Assert.Equal(expectedValid, sut.EmailFormatOk);
     }
 
-    [Fact]
-    public async Task RegisterAsync_Should_PreventExecution_When_FormInvalid()
+    /// <summary>
+    /// Tests each field on its own, so a missing check is always noticed.
+    /// </summary>
+    [Theory]
+    [InlineData(" ", "valid@domain.com", "StrongPassword123!")]
+    [InlineData("user", "invalid-email", "StrongPassword123!")]
+    [InlineData("user", "valid@domain.com", "weak")]
+    public async Task RegisterAsync_Should_PreventExecution_When_OneFieldIsInvalid(string username, string email, string password)
     {
         // Arrange
         RegisterViewModel sut = CreateSut();
-        sut.Username = "user";
-        sut.Email = "invalid-email";
-        sut.Password = "weak";
+        sut.Username = username;
+        sut.Email = email;
+        sut.Password = password;
 
         // Act
         bool success = await sut.RegisterAsync();
 
         // Assert
         Assert.False(success);
+        Assert.False(sut.CanRegister);
         Assert.False(sut.IsBusy);
         _authApiMock.Verify(a => a.RegisterAsync(It.IsAny<RegisterRequestDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }

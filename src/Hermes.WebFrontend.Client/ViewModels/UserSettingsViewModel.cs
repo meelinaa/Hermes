@@ -76,23 +76,8 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets or sets general profile operation feedback displayed to the user.</summary>
     public string? ProfileFeedback { get; set; }
 
-    /// <summary>Gets whether new password meets minimum length requirement.</summary>
-    public bool PasswordLenOk => NewPassword.Length >= 8;
-
-    /// <summary>Gets whether new password contains uppercase and lowercase characters.</summary>
-    public bool PasswordCaseOk => NewPassword.Any(char.IsUpper) && NewPassword.Any(char.IsLower);
-
-    /// <summary>Gets whether new password contains at least one digit.</summary>
-    public bool PasswordDigitOk => NewPassword.Any(char.IsDigit);
-
-    /// <summary>Gets whether new password contains at least one punctuation or symbol character.</summary>
-    public bool PasswordSymbolOk => NewPassword.Any(static c => char.IsPunctuation(c) || char.IsSymbol(c));
-
-    /// <summary>Gets whether all new password complexity rules are satisfied.</summary>
-    public bool NewPasswordRulesSatisfied => PasswordLenOk && PasswordCaseOk && PasswordDigitOk && PasswordSymbolOk;
-
     /// <summary>Gets whether the user has entered characters in the new password field.</summary>
-    public bool IsAttemptingPasswordChange => !string.IsNullOrWhiteSpace(NewPassword);
+    public bool IsAttemptingPasswordChange => NewPassword.Length > 0;
 
     /// <summary>Gets whether the form passes all requirements to submit profile updates.</summary>
     public bool CanSaveProfile =>
@@ -101,7 +86,7 @@ public sealed class UserSettingsViewModel(
         && !string.IsNullOrWhiteSpace(ProfileName)
         && !string.IsNullOrWhiteSpace(ProfileEmail)
         && (!IsAttemptingPasswordChange
-            || (!string.IsNullOrWhiteSpace(OldPassword) && NewPasswordRulesSatisfied));
+            || (OldPassword.Length > 0 && PasswordRules.AreMet(NewPassword)));
 
     /// <summary>Gets whether submit button should visually appear inactive.</summary>
     public bool ProfileSubmitLooksInactive => !CanSaveProfile && !ProfileBusy;
@@ -215,8 +200,8 @@ public sealed class UserSettingsViewModel(
             return false;
         }
 
-        string? newPw = string.IsNullOrWhiteSpace(NewPassword) ? null : NewPassword;
-        string? curPw = string.IsNullOrWhiteSpace(OldPassword) ? null : OldPassword;
+        string? newPw = NewPassword.Length == 0 ? null : NewPassword;
+        string? curPw = OldPassword.Length == 0 ? null : OldPassword;
         if (newPw is not null && curPw is null)
         {
             ProfileFeedback = "Bitte das aktuelle Passwort eingeben, wenn du ein neues Passwort setzen möchtest.";
@@ -224,9 +209,9 @@ public sealed class UserSettingsViewModel(
             return false;
         }
 
-        if (newPw is not null && !NewPasswordRulesSatisfied)
+        if (newPw is not null && !PasswordRules.AreMet(newPw))
         {
-            ProfileFeedback = "Das neue Passwort erfüllt nicht alle Anforderungen: mindestens 8 Zeichen, Groß- und Kleinbuchstaben, mindestens eine Zahl und ein Symbol.";
+            ProfileFeedback = $"Das neue Passwort erfüllt nicht alle Anforderungen: {PasswordRules.DESCRIPTION}.";
             NotifyStateChanged();
             return false;
         }

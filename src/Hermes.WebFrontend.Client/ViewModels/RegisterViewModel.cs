@@ -34,21 +34,6 @@ public sealed class RegisterViewModel(
     /// <summary>Gets or sets whether a registration request is currently being processed.</summary>
     public bool IsBusy { get; set; }
 
-    /// <summary>Checks whether the password meets the minimum 8-character length rule.</summary>
-    public bool PasswordLenOk => Password.Length >= 8;
-
-    /// <summary>Checks whether the password contains both uppercase and lowercase letters.</summary>
-    public bool PasswordCaseOk => Password.Any(char.IsUpper) && Password.Any(char.IsLower);
-
-    /// <summary>Checks whether the password contains at least one numeric digit.</summary>
-    public bool PasswordDigitOk => Password.Any(char.IsDigit);
-
-    /// <summary>Checks whether the password contains at least one special character or symbol.</summary>
-    public bool PasswordSymbolOk => Password.Any(static c => char.IsPunctuation(c) || char.IsSymbol(c));
-
-    /// <summary>Evaluates whether all four password complexity rules are satisfied.</summary>
-    public bool PasswordRulesSatisfied => PasswordLenOk && PasswordCaseOk && PasswordDigitOk && PasswordSymbolOk;
-
     /// <summary>Checks whether the entered email address is formatted correctly.</summary>
     public bool EmailFormatOk => !string.IsNullOrWhiteSpace(Email) && _emailValidator.IsValid(Email.Trim());
 
@@ -56,7 +41,7 @@ public sealed class RegisterViewModel(
     public bool ShowEmailFormatError => !string.IsNullOrWhiteSpace(Email) && !EmailFormatOk;
 
     /// <summary>Gets whether the registration form is valid and ready for submission.</summary>
-    public bool CanRegister => !string.IsNullOrWhiteSpace(Username) && EmailFormatOk && PasswordRulesSatisfied;
+    public bool CanRegister => !string.IsNullOrWhiteSpace(Username) && EmailFormatOk && PasswordRules.AreMet(Password);
 
     /// <summary>
     /// Initializes the view state and redirects already authenticated users to the home dashboard.
@@ -67,11 +52,6 @@ public sealed class RegisterViewModel(
         if (!string.IsNullOrEmpty(tokenStore.AccessToken))
             navigation.NavigateTo("/home", forceLoad: false, replace: true);
     }
-
-    /// <summary>
-    /// Returns the CSS class for password requirement items based on their satisfied state.
-    /// </summary>
-    public static string RuleClass(bool ok) => ok ? "hermes-reg-rule hermes-reg-rule--ok" : "hermes-reg-rule";
 
     /// <summary>
     /// Validates registration details, creates the account, logs the user in, and redirects to dashboard.

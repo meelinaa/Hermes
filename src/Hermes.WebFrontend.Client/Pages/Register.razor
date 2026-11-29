@@ -35,15 +35,7 @@
                     <label class="hermes-auth-label" for="reg-password">Passwort</label>
                     <input id="reg-password" class="hermes-auth-input" type="password" autocomplete="new-password"
                            placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
-                    @if (Model.Password.Length > 0)
-                    {
-                        <ul class="hermes-reg-rules" aria-label="Passwortanforderungen">
-                            <li class="@RegisterViewModel.RuleClass(Model.PasswordLenOk)">mind. 8 Zeichen</li>
-                            <li class="@RegisterViewModel.RuleClass(Model.PasswordCaseOk)">Groß- und Kleinbuchstaben</li>
-                            <li class="@RegisterViewModel.RuleClass(Model.PasswordDigitOk)">mindestens eine Zahl</li>
-                            <li class="@RegisterViewModel.RuleClass(Model.PasswordSymbolOk)">mindestens ein Symbol</li>
-                        </ul>
-                    }
+                    <PasswordRuleList Password="@Model.Password" />
                 </div>
             </div>
 

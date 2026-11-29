@@ -123,7 +123,7 @@ public sealed class UserAuthenticationService(
     /// <param name="userId">The unique identifier of the user to update.</param>
     /// <param name="name">The new display name.</param>
     /// <param name="email">The new primary email address.</param>
-    /// <param name="newPasswordPlain">Optional new plain password.</param>
+    /// <param name="newPasswordPlain">Optional new plain password. Like everywhere else, spaces at the start and end are part of it.</param>
     /// <param name="currentPasswordPlain">The current plain password, required if setting a new password.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>A result indicating success or detailing validation/authentication failures.</returns>
@@ -150,9 +150,9 @@ public sealed class UserAuthenticationService(
         }
 
         bool passwordChanged = false;
-        if (!string.IsNullOrWhiteSpace(newPasswordPlain))
+        if (!string.IsNullOrEmpty(newPasswordPlain))
         {
-            if (string.IsNullOrWhiteSpace(currentPasswordPlain))
+            if (string.IsNullOrEmpty(currentPasswordPlain))
                 return Result.Fail(new ValidationError("Current password is required when setting a new password."));
 
             if (string.IsNullOrEmpty(existing.PasswordHash))
@@ -161,7 +161,7 @@ public sealed class UserAuthenticationService(
             bool valid;
             try
             {
-                valid = passwordHasher.VerifyPassword(currentPasswordPlain.Trim(), existing.PasswordHash);
+                valid = passwordHasher.VerifyPassword(currentPasswordPlain, existing.PasswordHash);
             }
             catch (Exception)
             {
@@ -173,7 +173,7 @@ public sealed class UserAuthenticationService(
 
             try
             {
-                existing.ReplacePasswordHash(passwordHasher.HashPassword(newPasswordPlain.Trim()));
+                existing.ReplacePasswordHash(passwordHasher.HashPassword(newPasswordPlain));
                 passwordChanged = true;
             }
             catch (DomainValidationException ex)
