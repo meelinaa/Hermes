@@ -41,7 +41,8 @@ public static class DependencyInjection
 
     /// <summary>
     /// Registers the use cases driven by background jobs (worker): scheduler tick, digest and verification
-    /// delivery, and stale notification cleanup. Includes <see cref="AddHermesApplicationCore"/>.
+    /// delivery, and cleanup of stale notifications and old verification mail records.
+    /// Includes <see cref="AddHermesApplicationCore"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection for chaining.</returns>
@@ -63,6 +64,7 @@ public static class DependencyInjection
         services.TryAddScoped<NotificationJobService>();
         services.TryAddScoped<INewsletterSchedulerRunner, NewsletterSchedulerService>();
         services.TryAddScoped<IStaleNotificationReaper, StaleNotificationReaperService>();
+        services.TryAddScoped<IVerificationMailCleanup, VerificationMailCleanupService>();
 
         return services;
     }

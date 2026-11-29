@@ -8,7 +8,9 @@ using Hermes.Application.Services.Users;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 using Hermes.Application.Ports.Outbound.Persistence;
@@ -22,12 +24,25 @@ namespace Hermes.UnitTests.Application.Services.Users;
 /// </summary>
 public sealed class VerificationDigestServiceTests
 {
+    private const long MAIL_ID = 77;
+
+    private static Mock<IUserRepository> CreateRepository(User user, VerificationMailReservation reservation)
+    {
+        Mock<IUserRepository> db = new();
+        db.Setup(store => store.GetUserEntityByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        db.Setup(store => store.TryReserveVerificationMailAsync(
+                user.Id, user.Email, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(reservation);
+        return db;
+    }
+
     private static VerificationDigestService CreateSut(
         IUserRepository db,
         IEmailProvider? emailSender = null,
         IVerificationHtmlService? verificationRenderer = null,
         HermesSiteUrlsOptions? siteUrls = null,
-        bool hashEmailVerificationCodes = true)
+        bool hashEmailVerificationCodes = true,
+        TimeProvider? timeProvider = null)
     {
         if (verificationRenderer is null)
         {
@@ -54,7 +69,8 @@ public sealed class VerificationDigestServiceTests
             verificationRenderer,
             site,
             security,
-            TimeProvider.System);
+            timeProvider ?? TimeProvider.System,
+            NullLogger<VerificationDigestService>.Instance);
     }
 
     /// <summary>
@@ -70,13 +86,14 @@ public sealed class VerificationDigestServiceTests
         var dummySite = Options.Create(new HermesSiteUrlsOptions());
         var dummySec = Options.Create(new SecurityOptions());
         var dummyTime = TimeProvider.System;
+        var dummyLogger = NullLogger<VerificationDigestService>.Instance;
 
         // Act & Assert
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyMail, dummyHtml, dummySite, dummySec, dummyTime));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, null!, dummyHtml, dummySite, dummySec, dummyTime));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, null!, dummySite, dummySec, dummyTime));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, null!, dummySec, dummyTime));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, dummySite, null!, dummyTime));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyMail, dummyHtml, dummySite, dummySec, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, null!, dummyHtml, dummySite, dummySec, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, null!, dummySite, dummySec, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, null!, dummySec, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, dummySite, null!, dummyTime, dummyLogger));
     }
 
     /// <summary>
@@ -150,12 +167,14 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User user = new() { Id = new UserId(10), Name = "Pat", Email = Email.Parse("pat@test.dev") };
+        DateTimeOffset now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
         Mock<IUserRepository> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(10), It.IsAny<CancellationToken>())).ReturnsAsync(user);
         string? capturedCode = null;
-        db.Setup(dataStore => dataStore.SetUserEmailVerificationChallengeAsync(new UserId(10), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
-            .Callback<UserId, string, DateTime, CancellationToken>((_, code, _, _) => capturedCode = code)
-            .Returns(ValueTask.CompletedTask);
+        db.Setup(dataStore => dataStore.TryReserveVerificationMailAsync(
+                new UserId(10), user.Email, It.IsAny<string>(), now.UtcDateTime.AddMinutes(15), now.UtcDateTime, It.IsAny<CancellationToken>()))
+            .Callback<UserId, Email, string, DateTime, DateTime, CancellationToken>((_, _, code, _, _, _) => capturedCode = code)
+            .ReturnsAsync(VerificationMailReservation.Reserved(MAIL_ID));
 
         Mock<IEmailProvider> mail = new();
         mail.Setup(emailSender => emailSender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()))
@@ -167,7 +186,7 @@ public sealed class VerificationDigestServiceTests
                 Assert.Equal("Pat", msg.To.DisplayName);
             });
 
-        var sut = CreateSut(db.Object, mail.Object);
+        var sut = CreateSut(db.Object, mail.Object, timeProvider: new FakeTimeProvider(now));
 
         // Act
         var result = await sut.SendAsync(new UserId(10));
@@ -177,8 +196,76 @@ public sealed class VerificationDigestServiceTests
         Assert.True(result.Value);
         Assert.NotNull(capturedCode);
         Assert.Matches("^[0-9A-F]{64}$", capturedCode!);
-        db.Verify(dataStore => dataStore.SetUserEmailVerificationChallengeAsync(new UserId(10), capturedCode!, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
         mail.Verify(emailSender => emailSender.SendAsync(It.Is<EmailMessageDto>(m => Regex.IsMatch(m.Body, @"\b\d{6}\b")), It.IsAny<CancellationToken>()), Times.Once);
+        db.Verify(store => store.ReleaseVerificationMailAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that no mail is sent if the address changed in parallel (M4) or too many mails were sent recently (M22).
+    /// </summary>
+    [Theory]
+    [InlineData(VerificationMailReservationStatus.AddressChanged)]
+    [InlineData(VerificationMailReservationStatus.LimitReached)]
+    public async Task SendAsync_Should_NotSendMail_When_NothingWasReserved(VerificationMailReservationStatus status)
+    {
+        // Arrange
+        User user = new() { Id = new UserId(12), Name = "Pat", Email = Email.Parse("old@test.dev") };
+        Mock<IUserRepository> db = CreateRepository(user, status == VerificationMailReservationStatus.LimitReached
+            ? VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(30))
+            : VerificationMailReservation.AddressChanged());
+        Mock<IEmailProvider> mail = new();
+        VerificationDigestService sut = CreateSut(db.Object, mail.Object);
+
+        // Act
+        Result<bool> result = await sut.SendAsync(new UserId(12));
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value);
+        mail.Verify(sender => sender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        db.Verify(store => store.ReleaseVerificationMailAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that a failed mail does not count towards the limit (M22) and the error still reaches Hangfire, so the retry
+    /// is not blocked. The release must not use the job's token, because it may already be canceled.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_ReleaseMailAndRethrow_When_SendingFails()
+    {
+        // Arrange
+        using CancellationTokenSource cts = new();
+        User user = new() { Id = new UserId(13), Name = "Pat", Email = Email.Parse("pat@test.dev") };
+        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IEmailProvider> mail = new();
+        mail.Setup(sender => sender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()))
+            .Callback(cts.Cancel)
+            .ThrowsAsync(new InvalidOperationException("SMTP down"));
+        VerificationDigestService sut = CreateSut(db.Object, mail.Object);
+
+        // Act & Assert
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SendAsync(user.Id, cts.Token));
+        Assert.Equal("SMTP down", error.Message);
+        db.Verify(store => store.ReleaseVerificationMailAsync(MAIL_ID, CancellationToken.None), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that a mail that cannot be rendered does not count towards the limit either (M22).
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_ReleaseMail_When_RenderingFails()
+    {
+        // Arrange
+        User user = new() { Id = new UserId(14), Name = "Pat", Email = Email.Parse("pat@test.dev") };
+        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IVerificationHtmlService> renderer = new();
+        renderer.Setup(r => r.RenderVerificationAsync(It.IsAny<VerificationRenderRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("template missing"));
+        VerificationDigestService sut = CreateSut(db.Object, verificationRenderer: renderer.Object);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SendAsync(user.Id));
+        db.Verify(store => store.ReleaseVerificationMailAsync(MAIL_ID, CancellationToken.None), Times.Once);
     }
 
     /// <summary>
@@ -193,9 +280,10 @@ public sealed class VerificationDigestServiceTests
         Mock<IUserRepository> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(11), It.IsAny<CancellationToken>())).ReturnsAsync(user);
         string? capturedCode = null;
-        db.Setup(dataStore => dataStore.SetUserEmailVerificationChallengeAsync(new UserId(11), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
-            .Callback<UserId, string, DateTime, CancellationToken>((_, code, _, _) => capturedCode = code)
-            .Returns(ValueTask.CompletedTask);
+        db.Setup(dataStore => dataStore.TryReserveVerificationMailAsync(
+                new UserId(11), user.Email, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback<UserId, Email, string, DateTime, DateTime, CancellationToken>((_, _, code, _, _, _) => capturedCode = code)
+            .ReturnsAsync(VerificationMailReservation.Reserved(MAIL_ID));
 
         Mock<IEmailProvider> mail = new();
         mail.Setup(emailSender => emailSender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()))
@@ -223,8 +311,7 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User user = new() { Id = new UserId(15), Name = "", Email = Email.Parse("no-name@test.dev") };
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(15), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
 
         VerificationRenderRequest? capturedRequest = null;
         Mock<IVerificationHtmlService> renderer = new();
@@ -253,8 +340,7 @@ public sealed class VerificationDigestServiceTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);
         Assert.NotNull(capturedRequest);
-        Assert.Equal("https://hermes.de/settings", capturedRequest!.SettingsUrl);
-        Assert.Equal("https://hermes.de/unsubscribe", capturedRequest.UnsubscribeUrl);
+        Assert.Equal("https://hermes.de/user-settings", capturedRequest!.SettingsUrl);
         Assert.Equal("support@hermes.de", capturedRequest.SupportEmail);
         Assert.NotNull(capturedEmail);
         Assert.Null(capturedEmail!.To.DisplayName);

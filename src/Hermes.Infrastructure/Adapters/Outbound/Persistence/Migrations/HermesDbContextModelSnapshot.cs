@@ -235,12 +235,48 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
                     b.Property<DateTime?>("TwoFactorExpiry")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int>("VerificationFailedAttempts")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("Hermes.Domain.Entities.VerificationMail", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("RecipientHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SentAtUtc")
+                        .HasDatabaseName("IX_verification_mails_cleanup");
+
+                    b.HasIndex("RecipientHash", "SentAtUtc")
+                        .HasDatabaseName("IX_verification_mails_recipient");
+
+                    b.HasIndex("UserId", "SentAtUtc")
+                        .HasDatabaseName("IX_verification_mails_user");
+
+                    b.ToTable("verification_mails", (string)null);
                 });
 
             modelBuilder.Entity("Hermes.Domain.Entities.NewsletterSubscription", b =>

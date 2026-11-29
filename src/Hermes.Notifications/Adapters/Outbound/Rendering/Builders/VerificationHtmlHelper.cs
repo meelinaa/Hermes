@@ -37,7 +37,6 @@ public class VerificationHtmlHelper
             .Replace("{{VERIFICATION_CODE}}", Enc(verificationContent.VerificationCode), StringComparison.Ordinal)
             .Replace("{{SUPPORTMAIL}}", Enc(verificationContent.SupportMail), StringComparison.Ordinal)
             .Replace("{{INFOFOOTER}}", Enc(verificationContent.InfoFooter), StringComparison.Ordinal)
-            .Replace("{{DEABOURLFOOTER}}", Enc(verificationContent.DeaboUrl), StringComparison.Ordinal)
             .Replace("{{SETTINGSFOOTER}}", Enc(verificationContent.SettingsUrl), StringComparison.Ordinal);
     }
 }

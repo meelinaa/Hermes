@@ -167,6 +167,29 @@ public sealed class InvalidUnsubscribeTokenError : DomainError
 }
 
 /// <summary>
+/// Error representing a request for another verification mail although too many were sent recently.
+/// Maps to HTTP 429 Too Many Requests with a <c>Retry-After</c> header and custom Problem Type
+/// (https://hermes.dev/problems/verification-mail-limit-reached).
+/// </summary>
+public sealed class VerificationMailLimitReachedError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="VerificationMailLimitReachedError"/> class.
+    /// </summary>
+    /// <param name="retryAfter">How long to wait until the next mail may be sent.</param>
+    public VerificationMailLimitReachedError(TimeSpan retryAfter)
+        : base("Too many verification emails were sent recently. Please try again later.")
+    {
+        RetryAfter = retryAfter;
+    }
+
+    /// <summary>
+    /// Gets how long to wait until the next mail may be sent.
+    /// </summary>
+    public TimeSpan RetryAfter { get; }
+}
+
+/// <summary>
 /// Error representing an invalid, expired, or missing two-factor email verification code.
 /// Maps to HTTP 400 Bad Request.
 /// </summary>

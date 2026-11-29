@@ -100,6 +100,24 @@ public sealed class ApiProblemResultPatternMatchingTests
         Assert.Contains("10", problem.Detail);
     }
 
+    [Theory]
+    [InlineData(41.2, "42")]
+    [InlineData(60, "60")]
+    [InlineData(0.001, "1")]
+    [InlineData(86_400, "86400")]
+    public void ToProblemResult_VerificationMailLimitReachedError_Returns_429_With_RoundedUp_RetryAfter(double seconds, string expectedRetryAfter)
+    {
+        TestController controller = new() { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+
+        ActionResult result = controller.ToProblemResult(new VerificationMailLimitReachedError(TimeSpan.FromSeconds(seconds)));
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, objectResult.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        Assert.Equal(HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, problem.Type);
+        Assert.Equal(expectedRetryAfter, controller.Response.Headers.RetryAfter.ToString());
+    }
+
     [Fact]
     public void ToProblemResult_GenericError_Returns_BadRequest400()
     {

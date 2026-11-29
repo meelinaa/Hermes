@@ -29,6 +29,8 @@ public static class ApiApplicationPipelineExtensions
     /// <param name="app">The WebApplication host instance.</param>
     public static void UseHermesApiPipeline(this WebApplication app)
     {
+        // Must run first so rate limiting, logging and HTTPS detection see the real client IP / scheme behind a trusted proxy.
+        app.UseForwardedHeaders();
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
 

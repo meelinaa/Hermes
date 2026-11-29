@@ -41,8 +41,7 @@ public sealed class VerificationHtmlServiceTests
             RecipientEmail: "max@example.org",
             VerificationCode: "481516",
             SupportEmail: "support@hermes.de",
-            UnsubscribeUrl: "https://hermes.de/unsubscribe",
-            SettingsUrl: "https://hermes.de/settings");
+            SettingsUrl: "https://hermes.de/user-settings");
 
         // Act
         string html = await sut.RenderVerificationAsync(request);
@@ -53,6 +52,9 @@ public sealed class VerificationHtmlServiceTests
         Assert.Contains("481516", html);
         Assert.Contains("support@hermes.de", html);
         Assert.Contains("max@example.org", html);
+        Assert.Contains("<a href=\"https://hermes.de/user-settings\"", html);
+        Assert.DoesNotContain("Abmelden", html);
+        Assert.DoesNotContain("{{", html);
     }
 
     /// <summary>
@@ -73,8 +75,7 @@ public sealed class VerificationHtmlServiceTests
             RecipientEmail: "anon@example.org",
             VerificationCode: "123456",
             SupportEmail: "support@hermes.de",
-            UnsubscribeUrl: "https://hermes.de/unsubscribe",
-            SettingsUrl: "https://hermes.de/settings");
+            SettingsUrl: "https://hermes.de/user-settings");
 
         // Act
         string html = await sut.RenderVerificationAsync(request);
@@ -97,8 +98,7 @@ public sealed class VerificationHtmlServiceTests
             RecipientEmail: "user&test@example.org",
             VerificationCode: "999999",
             SupportEmail: "support@hermes.de",
-            UnsubscribeUrl: "https://hermes.de/unsub?a=1&b=2",
-            SettingsUrl: "https://hermes.de/settings");
+            SettingsUrl: "https://hermes.de/user-settings?a=1&b=2");
 
         // Act
         string html = await sut.RenderVerificationAsync(request);
@@ -106,5 +106,6 @@ public sealed class VerificationHtmlServiceTests
         // Assert
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", html);
         Assert.Contains("user&amp;test@example.org", html);
+        Assert.Contains("https://hermes.de/user-settings?a=1&amp;b=2", html);
     }
 }

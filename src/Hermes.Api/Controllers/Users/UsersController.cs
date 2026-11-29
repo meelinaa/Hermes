@@ -1,9 +1,6 @@
-using System.Collections.Concurrent;
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Caching.Distributed;
 
 using Hermes.Api.Constants;
 using Hermes.Api.Http;
@@ -26,13 +23,8 @@ namespace Hermes.Api.Controllers.Users;
 public class UsersController(
     IUserService userService,
     IUserAuthenticationService authService,
-    IUserVerificationService verificationService,
-    IDistributedCache? distributedCache = null,
-    TimeProvider? timeProvider = null) : ControllerBase
+    IUserVerificationService verificationService) : ControllerBase
 {
-    private static readonly TimeSpan _verificationMailCooldown = TimeSpan.FromSeconds(60);
-    private static readonly ConcurrentDictionary<int, DateTimeOffset> _lastVerificationMailByUserId = new();
-
     /// <summary>
     /// Creates a new user identity and provisions their initial data structures.
     /// Acts as the public entry point for new customers to join the platform.
@@ -147,7 +139,8 @@ public class UsersController(
     /// <summary>
     /// Dispatches an email containing a 6-digit OTP to prove domain ownership.
     /// Returns 202 Accepted when the verification email delivery task is enqueued.
-    /// Protects against spam by enforcing a strict in-memory cooldown period per user.
+    /// Returns 429 Too Many Requests with a Retry-After header if too many verification mails were sent recently.
+    /// This limit is stored in the database and also covers mails triggered by registration and email changes.
     /// </summary>
     /// <param name="id">The target user ID.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -161,14 +154,10 @@ public class UsersController(
         if (userResult.IsFailed || string.IsNullOrWhiteSpace(userResult.Value.Email))
             return this.NotFoundProblem();
 
-        if (await TryGetVerificationMailCooldownResponseAsync(id, cancellationToken).ConfigureAwait(false) is { } cooldownResult)
-            return cooldownResult;
-
         Result sendResult = await verificationService.SendVerificationMailAsync(userResult.Value.Email, cancellationToken).ConfigureAwait(false);
         if (sendResult.IsFailed)
             return this.ToProblemResult(sendResult.Errors.First());
 
-        await RegisterVerificationMailSendAsync(id, cancellationToken).ConfigureAwait(false);
         return Accepted(new SendVerificationMailResponseDto(id, userResult.Value.Email));
     }
 
@@ -197,63 +186,5 @@ public class UsersController(
 
         Result<UserScopeDto> refreshedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
         return refreshedResult.IsFailed ? this.ToProblemResult(refreshedResult.Errors.First()) : Ok(refreshedResult.Value.ToUserResponse());
-    }
-
-    /// <summary>
-    /// Evaluates the time elapsed since the last OTP dispatch across distributed instances to prevent SMTP abuse.
-    /// Returns a Retry-After header hint if the cooldown is still active.
-    /// </summary>
-    private async Task<ActionResult?> TryGetVerificationMailCooldownResponseAsync(int userId, CancellationToken cancellationToken)
-    {
-        DateTimeOffset now = (timeProvider ?? TimeProvider.System).GetUtcNow();
-        string cacheKey = $"cooldown:email-verify:{userId}";
-
-        if (distributedCache is not null)
-        {
-            string? cachedTimestamp = await distributedCache.GetStringAsync(cacheKey, cancellationToken).ConfigureAwait(false);
-            if (!string.IsNullOrEmpty(cachedTimestamp) && long.TryParse(cachedTimestamp, out long unixSeconds))
-            {
-                DateTimeOffset lastSentAt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
-                TimeSpan elapsed = now - lastSentAt;
-                if (elapsed < _verificationMailCooldown)
-                {
-                    int remainingSeconds = Math.Max(1, (int)Math.Ceiling((_verificationMailCooldown - elapsed).TotalSeconds));
-                    Response.Headers.RetryAfter = remainingSeconds.ToString();
-                    return this.BadRequestProblem($"Please wait {remainingSeconds}s before requesting another verification email.");
-                }
-            }
-        }
-        else if (_lastVerificationMailByUserId.TryGetValue(userId, out DateTimeOffset lastSentAt))
-        {
-            TimeSpan elapsed = now - lastSentAt;
-            if (elapsed < _verificationMailCooldown)
-            {
-                int remainingSeconds = Math.Max(1, (int)Math.Ceiling((_verificationMailCooldown - elapsed).TotalSeconds));
-                Response.Headers.RetryAfter = remainingSeconds.ToString();
-                return this.BadRequestProblem($"Please wait {remainingSeconds}s before requesting another verification email.");
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Updates the distributed cache and in-memory fallback with the current UTC timestamp after a successful dispatch.
-    /// </summary>
-    private async Task RegisterVerificationMailSendAsync(int userId, CancellationToken cancellationToken)
-    {
-        DateTimeOffset now = (timeProvider ?? TimeProvider.System).GetUtcNow();
-        string cacheKey = $"cooldown:email-verify:{userId}";
-
-        if (distributedCache is not null)
-        {
-            var options = new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = _verificationMailCooldown
-            };
-            await distributedCache.SetStringAsync(cacheKey, now.ToUnixTimeSeconds().ToString(), options, cancellationToken).ConfigureAwait(false);
-        }
-
-        _lastVerificationMailByUserId[userId] = now;
     }
 }

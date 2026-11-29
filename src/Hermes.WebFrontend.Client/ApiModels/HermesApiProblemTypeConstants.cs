@@ -11,4 +11,7 @@ public static class HermesApiProblemTypeConstants
 
     /// <summary>The user already has the maximum number of newsletter subscriptions.</summary>
     public const string SUBSCRIPTION_LIMIT_REACHED = "https://hermes.dev/problems/subscription-limit-reached";
+
+    /// <summary>Too many verification mails were sent recently; <c>Retry-After</c> contains the wait time.</summary>
+    public const string VERIFICATION_MAIL_LIMIT_REACHED = "https://hermes.dev/problems/verification-mail-limit-reached";
 }

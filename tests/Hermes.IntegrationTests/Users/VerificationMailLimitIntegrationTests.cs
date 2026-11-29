@@ -1,0 +1,341 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Hermes.Api.Constants;
+using Hermes.Application.Options.Auth;
+using Hermes.Application.Options.External;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Services.Users;
+using Hermes.Domain.Entities;
+using Hermes.Domain.Services;
+using Hermes.Domain.ValueObjects;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.IntegrationTests.Infrastructure;
+using Hermes.Notifications.Adapters.Outbound.Email;
+using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using MimeKit;
+
+namespace Hermes.IntegrationTests.Users;
+
+/// <summary>
+/// Verifies on MySQL that verification mails cannot be used to flood inboxes (M22): the limits apply per user and
+/// per address, to every trigger, and to parallel requests.
+/// </summary>
+[Trait("Integration", "Docker")]
+[Collection(nameof(HermesIntegrationCollection))]
+public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixture) : IAsyncLifetime
+{
+    private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
+    private static readonly DateTime _start = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+
+    private readonly MailHogServer _mailHog = new();
+
+    public Task InitializeAsync() => _mailHog.StartAsync();
+
+    public Task DisposeAsync() => _mailHog.DisposeAsync().AsTask();
+
+    /// <summary>
+    /// Tests the cooldown: a rejected mail does not replace the code of the previous one. Once the cooldown is over,
+    /// the new code is stored and starts with a fresh number of attempts.
+    /// </summary>
+    [Fact]
+    public async Task Cooldown_rejects_next_mail_and_keeps_previous_code()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, Email email) = await RegisterAsync(client);
+
+        // Act & Assert
+        Assert.Equal(VerificationMailReservationStatus.Reserved, (await ReserveAsync(userId, email, _start, "111111")).Status);
+        Assert.True(await UseStoreAsync(store => store.TryConsumeVerificationAttemptAsync(userId, User.MAX_VERIFICATION_ATTEMPTS)));
+
+        VerificationMailReservation tooEarly = await ReserveAsync(userId, email, _start.AddSeconds(59), "222222");
+        Assert.Equal(VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(1)), tooEarly);
+        User user = await LoadUserAsync(userId);
+        Assert.Equal("111111", user.TwoFactorCode);
+        Assert.Equal(1, user.VerificationFailedAttempts);
+
+        Assert.Equal(VerificationMailReservationStatus.Reserved, (await ReserveAsync(userId, email, _start.AddSeconds(60), "333333")).Status);
+        user = await LoadUserAsync(userId);
+        Assert.Equal("333333", user.TwoFactorCode);
+        Assert.Equal(_start.AddMinutes(16), user.TwoFactorExpiry);
+        Assert.Equal(0, user.VerificationFailedAttempts);
+    }
+
+    /// <summary>
+    /// Tests the maximum per sliding window, including when the next mail is allowed again.
+    /// </summary>
+    [Fact]
+    public async Task Maximum_per_window_rejects_next_mail_until_oldest_one_no_longer_counts()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, Email email) = await RegisterAsync(client);
+
+        // Act & Assert
+        for (int i = 0; i < VerificationMailLimit.MAX_MAILS_PER_WINDOW; i++)
+            Assert.Equal(VerificationMailReservationStatus.Reserved, (await ReserveAsync(userId, email, _start.AddHours(i))).Status);
+
+        Assert.Equal(
+            VerificationMailReservation.LimitReached(TimeSpan.FromHours(4)),
+            await ReserveAsync(userId, email, _start.AddHours(20)));
+        Assert.Equal(VerificationMailReservationStatus.Reserved, (await ReserveAsync(userId, email, _start.AddHours(24))).Status);
+        Assert.Equal(VerificationMailReservationStatus.LimitReached, (await ReserveAsync(userId, email, _start.AddHours(24.5))).Status);
+    }
+
+    /// <summary>
+    /// Tests that parallel jobs for the same user send exactly one mail. Without the row lock, they would all see "no mail sent yet".
+    /// </summary>
+    [Fact]
+    public async Task Parallel_reservations_allow_exactly_one_mail()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, Email email) = await RegisterAsync(client);
+
+        // Act
+        VerificationMailReservation[] results = await Task.WhenAll(
+            Enumerable.Range(0, 20).Select(_ => Task.Run(() => ReserveAsync(userId, email, _start))));
+
+        // Assert
+        Assert.Single(results, result => result.Status == VerificationMailReservationStatus.Reserved);
+        Assert.Equal(19, results.Count(result => result.Status == VerificationMailReservationStatus.LimitReached));
+        Assert.Equal(1, await CountMailsAsync(mail => mail.UserId == userId));
+    }
+
+    /// <summary>
+    /// Tests the reported attack (M22) with real mails: switching between other people's addresses sends no further mails,
+    /// and requesting one explicitly returns 429.
+    /// </summary>
+    [Fact]
+    public async Task Changing_the_address_repeatedly_sends_no_further_mails()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, Email email) = await RegisterAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email.Value, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        Assert.True(await SendMailLikeWorkerAsync(userId));
+        using MimeMessage firstMail = Assert.Single(await _mailHog.GetMailsAsync(email.Value));
+
+        // Act & Assert: every change triggers another mail job, but none of them sends a mail
+        for (int i = 0; i < 5; i++)
+        {
+            string victim = $"victim-{Guid.NewGuid():N}@integration.hermes";
+            using HttpResponseMessage changed = await ChangeEmailAsync(client, userId, access, victim);
+            Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+            Assert.False(await SendMailLikeWorkerAsync(userId));
+            Assert.Empty(await _mailHog.GetMailsAsync(victim));
+        }
+
+        using HttpResponseMessage requested = await RequestMailAsync(client, userId, access);
+        await AssertLimitReachedAsync(requested);
+        Assert.Equal(1, await CountMailsAsync(mail => mail.UserId == userId));
+    }
+
+    /// <summary>
+    /// Tests the bypass via a new account: deleting the account and registering again with the same address
+    /// must not send that address another mail.
+    /// </summary>
+    [Fact]
+    public async Task Deleting_and_registering_again_sends_no_further_mail_to_the_same_address()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        Email victim = Email.Parse($"victim-{Guid.NewGuid():N}@integration.hermes");
+        UserId firstUserId = await RegisterAsync(client, victim);
+        Assert.True(await SendMailLikeWorkerAsync(firstUserId));
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, victim.Value, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        // Act
+        using HttpRequestMessage delete = new(HttpMethod.Delete, $"/api/v1/users/{firstUserId.Value}");
+        delete.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        using HttpResponseMessage deleted = await client.SendAsync(delete);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        UserId secondUserId = await RegisterAsync(client, victim);
+
+        // Assert
+        Assert.NotEqual(firstUserId, secondUserId);
+        Assert.False(await SendMailLikeWorkerAsync(secondUserId));
+        using MimeMessage onlyMail = Assert.Single(await _mailHog.GetMailsAsync(victim.Value));
+        string hash = VerificationMail.HashRecipient(victim);
+        Assert.Equal(1, await CountMailsAsync(mail => mail.RecipientHash == hash));
+    }
+
+    /// <summary>
+    /// Tests that an outage of the mail server does not count: the retry sends the mail right away, and its code verifies the address.
+    /// </summary>
+    [Fact]
+    public async Task Failed_mail_does_not_block_the_retry()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, Email email) = await RegisterAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email.Value, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        // Act & Assert: mail server not reachable
+        await Assert.ThrowsAnyAsync<SocketException>(() => SendMailLikeWorkerAsync(userId, _mailHog.CreateSmtpClient(port: GetClosedPort())));
+        Assert.Equal(0, await CountMailsAsync(mail => mail.UserId == userId));
+
+        // Act & Assert: retry
+        Assert.True(await SendMailLikeWorkerAsync(userId));
+        using MimeMessage mail = Assert.Single(await _mailHog.GetMailsAsync(email.Value));
+        string code = Regex.Match(mail.HtmlBody ?? string.Empty, @">\s*(\d{6})\s*<").Groups[1].Value;
+
+        using HttpRequestMessage confirm = new(HttpMethod.Post, $"/api/v1/users/{userId.Value}/email-verifications/confirmations");
+        confirm.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        confirm.Content = JsonContent.Create(
+            new { userId = userId.Value, code = int.Parse(code, CultureInfo.InvariantCulture) },
+            options: _jsonWeb);
+        using HttpResponseMessage confirmed = await client.SendAsync(confirm);
+        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        Assert.True((await LoadUserAsync(userId)).IsEmailVerified);
+    }
+
+    /// <summary>
+    /// Tests that the browser may read the wait time: without this CORS header, the frontend cannot see <c>Retry-After</c>.
+    /// </summary>
+    [Fact]
+    public async Task Rejected_request_exposes_wait_time_to_the_frontend()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, Email email) = await RegisterAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email.Value, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        Assert.True(await SendMailLikeWorkerAsync(userId));
+
+        // Act
+        using HttpResponseMessage response = await RequestMailAsync(client, userId, access, origin: "https://localhost:7016");
+
+        // Assert
+        await AssertLimitReachedAsync(response);
+        Assert.Contains("Retry-After", response.Headers.GetValues("Access-Control-Expose-Headers"));
+    }
+
+    /// <summary>
+    /// Tests that the cleanup deletes expired records up to and including the cutoff and keeps newer ones.
+    /// </summary>
+    [Fact]
+    public async Task Cleanup_deletes_only_expired_records()
+    {
+        // Arrange: far in the past, so no records of other tests are affected
+        DateTime cutoff = new(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        UserId userId = new(int.MaxValue);
+        using (IServiceScope scope = fixture.Factory.Services.CreateScope())
+        {
+            HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+            db.VerificationMails.AddRange(
+                new[] { cutoff.AddDays(-1), cutoff, cutoff.AddMilliseconds(1) }
+                    .Select(sentAt => VerificationMail.Create(userId, Email.Parse("cleanup@integration.hermes"), sentAt)));
+            await db.SaveChangesAsync();
+        }
+
+        // Act
+        int deleted = await UseStoreAsync(store => store.DeleteVerificationMailsUpToAsync(cutoff));
+
+        // Assert
+        Assert.Equal(2, deleted);
+        Assert.Equal(1, await CountMailsAsync(mail => mail.UserId == userId));
+        Assert.Equal(1, await UseStoreAsync(store => store.DeleteVerificationMailsUpToAsync(cutoff.AddDays(1))));
+    }
+
+    private static async Task<(UserId UserId, Email Email)> RegisterAsync(HttpClient client)
+    {
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        return (new UserId(userId), Email.Parse(email));
+    }
+
+    private static async Task<UserId> RegisterAsync(HttpClient client, Email email)
+    {
+        using HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/v1/users",
+            new { name = "Integration User", email = email.Value, password = AuthIntegrationFlows.DEFAULT_PASSWORD },
+            _jsonWeb);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return new UserId(json.RootElement.GetProperty("userId").GetInt32());
+    }
+
+    private static async Task<HttpResponseMessage> ChangeEmailAsync(HttpClient client, UserId userId, string access, string email)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Put, $"/api/v1/users/{userId.Value}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        request.Content = JsonContent.Create(new { id = userId.Value, name = "Integration User", email }, options: _jsonWeb);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> RequestMailAsync(HttpClient client, UserId userId, string access, string? origin = null)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, $"/api/v1/users/{userId.Value}/email-verifications");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        if (origin is not null)
+            request.Headers.Add("Origin", origin);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task AssertLimitReachedAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.InRange(response.Headers.RetryAfter?.Delta ?? TimeSpan.Zero, TimeSpan.FromSeconds(1), VerificationMailLimit.Cooldown);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, json.RootElement.GetProperty("type").GetString());
+    }
+
+    /// <summary>
+    /// Sends the verification mail like the worker does when it runs the queued job: with the real service, renderer, SMTP client, and database.
+    /// </summary>
+    /// <returns>Whether a mail was sent.</returns>
+    private async Task<bool> SendMailLikeWorkerAsync(UserId userId, SmtpEmailClient? smtpClient = null)
+    {
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        VerificationDigestService service = new(
+            scope.ServiceProvider.GetRequiredService<IUserRepository>(),
+            smtpClient ?? _mailHog.CreateSmtpClient(),
+            new VerificationHtmlService(TimeProvider.System),
+            scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<SecurityOptions>>(),
+            TimeProvider.System,
+            NullLogger<VerificationDigestService>.Instance);
+        return (await service.SendAsync(userId)).Value;
+    }
+
+    private Task<VerificationMailReservation> ReserveAsync(UserId userId, Email recipient, DateTime nowUtc, string code = "123456") =>
+        UseStoreAsync(store => store.TryReserveVerificationMailAsync(userId, recipient, code, nowUtc.AddMinutes(15), nowUtc));
+
+    private async Task<T> UseStoreAsync<T>(Func<IUserVerificationStore, ValueTask<T>> action)
+    {
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<IUserVerificationStore>());
+    }
+
+    private async Task<User> LoadUserAsync(UserId userId)
+    {
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        return await db.Users.AsNoTracking().FirstAsync(user => user.Id == userId);
+    }
+
+    private async Task<int> CountMailsAsync(System.Linq.Expressions.Expression<Func<VerificationMail, bool>> filter)
+    {
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        return await db.VerificationMails.CountAsync(filter);
+    }
+
+    /// <summary>
+    /// Returns a local port nothing listens on.
+    /// </summary>
+    private static int GetClosedPort()
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+}

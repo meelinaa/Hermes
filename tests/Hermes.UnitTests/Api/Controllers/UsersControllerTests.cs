@@ -345,39 +345,35 @@ public sealed class UsersControllerTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UsersController.SendVerificationMail"/> sends mail and returns 202 Accepted,
-    /// and enforces cooldown on consecutive requests.
+    /// Tests that <see cref="UsersController.SendVerificationMail"/> returns 202 Accepted when the mail was requested,
+    /// and 429 with a Retry-After header when too many mails were sent recently (M22).
     /// </summary>
     [Fact]
-    public async Task SendVerificationMail_Should_SendMail_AndEnforceCooldownOnSubsequentRequest()
+    public async Task SendVerificationMail_Should_ReturnAccepted_Or429WithRetryAfter()
     {
         // Arrange
-        int uniqueUserId = 99123;
         Mock<IUserService> users = new();
-        users.Setup(u => u.GetUserByIdAsync(new UserId(uniqueUserId), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(new UserScopeDto { UserId = uniqueUserId, Email = "cooldown@hermes.de", Name = "Cooldown" }));
+        users.Setup(u => u.GetUserByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new UserScopeDto { UserId = 5, Email = "limit@hermes.de", Name = "Limit" }));
 
         Mock<IUserVerificationService> verification = new();
-        verification.Setup(v => v.SendVerificationMailAsync("cooldown@hermes.de", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok());
+        verification.SetupSequence(v => v.SendVerificationMailAsync("limit@hermes.de", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok())
+            .ReturnsAsync(Result.Fail(new VerificationMailLimitReachedError(TimeSpan.FromSeconds(42))));
 
-        UsersController sut = CreateController(userService: users.Object, verificationService: verification.Object, authenticatedUserId: uniqueUserId);
+        UsersController sut = CreateController(userService: users.Object, verificationService: verification.Object, authenticatedUserId: 5);
 
-        // Act 1 (First dispatch -> Success)
-        ActionResult<SendVerificationMailResponseDto> actionResult1 = await sut.SendVerificationMail(uniqueUserId, CancellationToken.None);
+        // Act
+        ActionResult<SendVerificationMailResponseDto> first = await sut.SendVerificationMail(5, CancellationToken.None);
+        ActionResult<SendVerificationMailResponseDto> second = await sut.SendVerificationMail(5, CancellationToken.None);
 
-        // Assert 1
-        AcceptedResult accepted = Assert.IsType<AcceptedResult>(actionResult1.Result);
-        SendVerificationMailResponseDto response = Assert.IsType<SendVerificationMailResponseDto>(accepted.Value);
-        Assert.Equal(uniqueUserId, response.UserId);
+        // Assert
+        AcceptedResult accepted = Assert.IsType<AcceptedResult>(first.Result);
+        Assert.Equal(new SendVerificationMailResponseDto(5, "limit@hermes.de"), accepted.Value);
 
-        // Act 2 (Immediate second dispatch -> 400 with Retry-After header)
-        ActionResult<SendVerificationMailResponseDto> actionResult2 = await sut.SendVerificationMail(uniqueUserId, CancellationToken.None);
-
-        // Assert 2
-        ObjectResult problem = Assert.IsType<ObjectResult>(actionResult2.Result);
-        Assert.Equal(StatusCodes.Status400BadRequest, problem.StatusCode);
-        Assert.False(string.IsNullOrEmpty(sut.Response.Headers.RetryAfter.ToString()));
+        ObjectResult problem = Assert.IsType<ObjectResult>(second.Result);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, problem.StatusCode);
+        Assert.Equal("42", sut.Response.Headers.RetryAfter.ToString());
     }
 
     /// <summary>

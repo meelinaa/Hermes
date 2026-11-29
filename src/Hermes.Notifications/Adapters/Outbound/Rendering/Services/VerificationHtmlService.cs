@@ -48,7 +48,6 @@ public sealed class VerificationHtmlService(TimeProvider timeProvider) : IVerifi
             VerificationCode: request.VerificationCode,
             SupportMail: request.SupportEmail,
             InfoFooter: infoFooter,
-            DeaboUrl: request.UnsubscribeUrl,
             SettingsUrl: request.SettingsUrl);
 
         return await VerificationHtmlHelper

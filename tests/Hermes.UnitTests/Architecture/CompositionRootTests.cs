@@ -33,7 +33,6 @@ public sealed class CompositionRootTests
     {
         // Arrange
         ServiceCollection services = CreateHostBaseline();
-        services.AddDistributedMemoryCache();
         services.AddSingleton(Mock.Of<IHttpContextAccessor>());
 
         services.AddHermesPersistence(DUMMY_CONNECTION, HermesMySqlServerVersionConstants.PinnedMysql84);
@@ -75,6 +74,7 @@ public sealed class CompositionRootTests
         // Assert
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterSchedulerRunner>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IStaleNotificationReaper>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IVerificationMailCleanup>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterDigestService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IVerificationDigestService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IOutboxMessageProcessor>());

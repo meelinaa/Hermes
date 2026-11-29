@@ -158,6 +158,45 @@ public sealed class UserTests
     }
 
     /// <summary>
+    /// Tests that changing the address discards a pending code, so a code sent to the old address cannot confirm the new one (M4).
+    /// </summary>
+    [Fact]
+    public void ChangePrimaryEmail_Should_ClearPendingTwoFactorCode_When_EmailIsDifferent()
+    {
+        // Arrange
+        User sut = new() { Email = Email.Parse("old@example.com") };
+        sut.EnableTwoFactor("HASH", DateTime.UtcNow.AddMinutes(15));
+        Assert.True(sut.TryRegisterVerificationAttempt());
+
+        // Act
+        bool hasChanged = sut.ChangePrimaryEmail(Email.Parse("new@example.com"));
+
+        // Assert
+        Assert.True(hasChanged);
+        Assert.Null(sut.TwoFactorCode);
+        Assert.Null(sut.TwoFactorExpiry);
+        Assert.Equal(0, sut.VerificationFailedAttempts);
+    }
+
+    /// <summary>
+    /// Tests that saving the profile with an unchanged address keeps a pending code usable.
+    /// </summary>
+    [Fact]
+    public void ChangePrimaryEmail_Should_KeepPendingTwoFactorCode_When_EmailIsSame()
+    {
+        // Arrange
+        User sut = new() { Email = Email.Parse("same@example.com") };
+        sut.EnableTwoFactor("HASH", DateTime.UtcNow.AddMinutes(15));
+
+        // Act
+        bool hasChanged = sut.ChangePrimaryEmail(Email.Parse("same@example.com"));
+
+        // Assert
+        Assert.False(hasChanged);
+        Assert.Equal("HASH", sut.TwoFactorCode);
+    }
+
+    /// <summary>
     /// Tests that <see cref="User.VerifyEmail"/> updates <see cref="User.IsEmailVerified"/> to true.
     /// </summary>
     [Fact]
@@ -262,5 +301,45 @@ public sealed class UserTests
         // Assert
         Assert.Null(sut.TwoFactorCode);
         Assert.Null(sut.TwoFactorExpiry);
+    }
+
+    /// <summary>
+    /// Tests that verification attempts are allowed up to <see cref="User.MAX_VERIFICATION_ATTEMPTS"/> per issued code.
+    /// </summary>
+    [Fact]
+    public void TryRegisterVerificationAttempt_Should_RefuseAttempts_When_LimitReached()
+    {
+        // Arrange
+        User sut = new();
+        sut.EnableTwoFactor("hash", DateTime.UtcNow.AddMinutes(15));
+
+        // Act
+        bool[] attempts = Enumerable.Range(0, User.MAX_VERIFICATION_ATTEMPTS + 1).Select(_ => sut.TryRegisterVerificationAttempt()).ToArray();
+
+        // Assert
+        Assert.All(attempts.Take(User.MAX_VERIFICATION_ATTEMPTS), Assert.True);
+        Assert.False(attempts[^1]);
+        Assert.Equal(User.MAX_VERIFICATION_ATTEMPTS, sut.VerificationFailedAttempts);
+    }
+
+    /// <summary>
+    /// Tests that issuing a new code resets the attempt counter, and that no attempt is possible without an issued code.
+    /// </summary>
+    [Fact]
+    public void EnableTwoFactor_Should_ResetVerificationAttempts()
+    {
+        // Arrange
+        User sut = new();
+        Assert.False(sut.TryRegisterVerificationAttempt());
+        sut.EnableTwoFactor("hash-1", DateTime.UtcNow.AddMinutes(15));
+        for (int i = 0; i < User.MAX_VERIFICATION_ATTEMPTS; i++)
+            sut.TryRegisterVerificationAttempt();
+
+        // Act
+        sut.EnableTwoFactor("hash-2", DateTime.UtcNow.AddMinutes(15));
+
+        // Assert
+        Assert.Equal(0, sut.VerificationFailedAttempts);
+        Assert.True(sut.TryRegisterVerificationAttempt());
     }
 }

@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Domain.Entities;
+using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -136,5 +138,179 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         using HttpResponseMessage response = await client.SendAsync(post);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Tests the brute-force protection of the six-digit code (H4): a burst of parallel wrong guesses consumes at most
+    /// <see cref="User.MAX_VERIFICATION_ATTEMPTS"/> attempts, after which even the correct code is rejected.
+    /// </summary>
+    [Fact]
+    public async Task Post_verify_code_is_locked_after_max_attempts_even_for_parallel_guesses()
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        await SeedVerificationChallengeAsync(fixture.Factory, userId, "654321", DateTime.UtcNow.AddMinutes(10));
+
+        Task<HttpResponseMessage> Guess(int code)
+        {
+            HttpRequestMessage post = new(HttpMethod.Post, $"/api/v1/users/{userId}/email-verifications/confirmations");
+            post.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+            post.Content = JsonContent.Create(new { userId, code }, options: _jsonWeb);
+            return client.SendAsync(post);
+        }
+
+        HttpResponseMessage[] wrongGuesses = await Task.WhenAll(Enumerable.Range(100000, 12).Select(Guess));
+        Assert.All(wrongGuesses, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+
+        using HttpResponseMessage correct = await Guess(654321);
+        Assert.Equal(HttpStatusCode.BadRequest, correct.StatusCode);
+        Assert.Contains("Too many failed attempts", await correct.Content.ReadAsStringAsync());
+
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        User stored = await db.Users.AsNoTracking().FirstAsync(u => u.Id == new Hermes.Domain.ValueObjects.UserId(userId));
+        Assert.Equal(User.MAX_VERIFICATION_ATTEMPTS, stored.VerificationFailedAttempts);
+        Assert.False(stored.IsEmailVerified);
+    }
+
+    /// <summary>
+    /// Tests that a code sent to the old address cannot confirm a new one (M4). Otherwise an attacker could request a code
+    /// for their own address, switch to a foreign one, confirm it, and send newsletters there.
+    /// </summary>
+    [Fact]
+    public async Task Update_email_old_code_cannot_verify_new_address()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        await SeedVerificationChallengeAsync(fixture.Factory, userId, "654321", DateTime.UtcNow.AddMinutes(10));
+
+        // Act
+        using HttpRequestMessage changeEmail = new(HttpMethod.Put, $"/api/v1/users/{userId}");
+        changeEmail.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        changeEmail.Content = JsonContent.Create(
+            new { id = userId, name = "Integration Auth User", email = $"victim-{Guid.NewGuid():N}@integration.hermes" },
+            options: _jsonWeb);
+        using HttpResponseMessage changed = await client.SendAsync(changeEmail);
+        changed.EnsureSuccessStatusCode();
+
+        using HttpRequestMessage confirm = new(HttpMethod.Post, $"/api/v1/users/{userId}/email-verifications/confirmations");
+        confirm.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        confirm.Content = JsonContent.Create(new { userId, code = 654321 }, options: _jsonWeb);
+        using HttpResponseMessage confirmed = await client.SendAsync(confirm);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, confirmed.StatusCode);
+        Assert.False((await LoadUserAsync(userId)).IsEmailVerified);
+    }
+
+    /// <summary>
+    /// Tests the race "confirm the code and change the address at the same time" (M4): the address change loads the user
+    /// as unverified, then the old address is verified in parallel, then the new address is saved.
+    /// The new address must end up unverified although the loaded value already was "unverified".
+    /// </summary>
+    [Fact]
+    public async Task Email_change_based_on_stale_data_leaves_new_address_unverified()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int id, _) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        UserId userId = new(id);
+        Email newEmail = Email.Parse($"new-{Guid.NewGuid():N}@integration.hermes");
+
+        using IServiceScope changeScope = fixture.Factory.Services.CreateScope();
+        HermesDbContext changeDb = changeScope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        User loadedBeforeVerification = await changeDb.Users.FirstAsync(u => u.Id == userId);
+        Assert.False(loadedBeforeVerification.IsEmailVerified);
+
+        await SeedVerificationChallengeAsync(fixture.Factory, id, "654321", DateTime.UtcNow.AddMinutes(10));
+        Assert.True(await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(userId, "654321")));
+        Assert.True((await LoadUserAsync(id)).IsEmailVerified);
+
+        // Act (the repository reuses the user that this scope loaded earlier)
+        User update = await LoadUserAsync(id);
+        update.ChangePrimaryEmail(newEmail);
+        await changeScope.ServiceProvider.GetRequiredService<IUserRepository>().UpdateUserAsync(update);
+
+        // Assert
+        User stored = await LoadUserAsync(id);
+        Assert.Equal(newEmail, stored.Email);
+        Assert.False(stored.IsEmailVerified);
+    }
+
+    /// <summary>
+    /// Tests the reverse order of the same race (M4): once the address has changed, confirming the previously checked code fails.
+    /// </summary>
+    [Fact]
+    public async Task Checked_code_cannot_complete_verification_after_email_change()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int id, _) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        await SeedVerificationChallengeAsync(fixture.Factory, id, "654321", DateTime.UtcNow.AddMinutes(10));
+        await ChangeEmailAsync(id, Email.Parse($"new-{Guid.NewGuid():N}@integration.hermes"));
+
+        // Act
+        bool completed = await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(new UserId(id), "654321"));
+
+        // Assert
+        Assert.False(completed);
+        Assert.False((await LoadUserAsync(id)).IsEmailVerified);
+    }
+
+    /// <summary>
+    /// Tests that the worker cannot store a code for an address the user no longer has (M4). The comparison must be exact:
+    /// the default collation treats "ss" and "ß" as equal, although they are different mailboxes.
+    /// </summary>
+    [Theory]
+    [InlineData("mail", "other")]
+    [InlineData("strasse", "straße")]
+    public async Task Code_for_old_address_is_not_stored_after_email_change(string oldLocalPart, string newLocalPart)
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int id, _) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string domain = $"{Guid.NewGuid():N}.hermes";
+        Email oldEmail = Email.Parse($"{oldLocalPart}@{domain}");
+        Email newEmail = Email.Parse($"{newLocalPart}@{domain}");
+        await ChangeEmailAsync(id, oldEmail);
+        await ChangeEmailAsync(id, newEmail);
+
+        // Act
+        Task<VerificationMailReservation> StoreCodeFor(Email recipient) => UseVerificationStoreAsync(store =>
+            store.TryReserveVerificationMailAsync(new UserId(id), recipient, "123456", DateTime.UtcNow.AddMinutes(15), DateTime.UtcNow));
+        VerificationMailReservation forOldEmail = await StoreCodeFor(oldEmail);
+        string? codeAfterOldEmail = (await LoadUserAsync(id)).TwoFactorCode;
+        VerificationMailReservation forNewEmail = await StoreCodeFor(newEmail);
+
+        // Assert: the rejected code was not counted either, otherwise the second one would be rejected
+        Assert.Equal(VerificationMailReservation.AddressChanged(), forOldEmail);
+        Assert.Null(codeAfterOldEmail);
+        Assert.Equal(VerificationMailReservationStatus.Reserved, forNewEmail.Status);
+        Assert.Equal("123456", (await LoadUserAsync(id)).TwoFactorCode);
+    }
+
+    private async Task<User> LoadUserAsync(int userId)
+    {
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        return await db.Users.AsNoTracking().FirstAsync(u => u.Id == new UserId(userId));
+    }
+
+    private async Task ChangeEmailAsync(int userId, Email email)
+    {
+        User user = await LoadUserAsync(userId);
+        user.ChangePrimaryEmail(email);
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IUserRepository>().UpdateUserAsync(user);
+    }
+
+    private async Task<T> UseVerificationStoreAsync<T>(Func<IUserVerificationStore, ValueTask<T>> action)
+    {
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<IUserVerificationStore>());
     }
 }

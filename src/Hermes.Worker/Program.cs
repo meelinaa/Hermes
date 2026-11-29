@@ -51,6 +51,11 @@ try
         reaper => reaper.RunAsync(CancellationToken.None),
         "*/5 * * * *");
 
+    RecurringJob.AddOrUpdate<IVerificationMailCleanup>(
+        "verification-mail-cleanup",
+        cleanup => cleanup.RunAsync(CancellationToken.None),
+        Cron.Hourly());
+
     host.Run();
 }
 catch (Exception ex)

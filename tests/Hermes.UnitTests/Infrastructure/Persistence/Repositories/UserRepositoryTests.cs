@@ -234,11 +234,11 @@ public sealed class UserRepositoryTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UserRepository.SetUserEmailVerificationChallengeAsync"/> and
-    /// <see cref="UserRepository.CompleteUserEmailVerificationAsync"/> update two-factor properties.
+    /// Tests that <see cref="UserRepository.TryCompleteUserEmailVerificationAsync"/> only accepts the stored code,
+    /// marks the address as verified, and discards the code.
     /// </summary>
     [Fact]
-    public async Task VerificationWorkflow_Should_UpdateTwoFactorAndEmailVerifiedFlags()
+    public async Task TryCompleteUserEmailVerificationAsync_Should_VerifyAddressAndDiscardCode_When_CodeMatches()
     {
         // Arrange
         await using HermesDbContext ctx = CreateInMemoryContext();
@@ -251,20 +251,13 @@ public sealed class UserRepositoryTests
             Email = Email.Parse("verify@test.dev"),
             PasswordHash = "hash"
         };
+        user.EnableTwoFactor("123456", DateTime.UtcNow.AddMinutes(15));
         ctx.Users.Add(user);
         await ctx.SaveChangesAsync();
 
-        // Act 1: Set verification challenge
-        DateTime expires = DateTime.UtcNow.AddMinutes(15);
-        await sut.SetUserEmailVerificationChallengeAsync(new UserId(7), "123456", expires);
-
-        User? challenged = await ctx.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == new UserId(7));
-        Assert.NotNull(challenged);
-        Assert.Equal("123456", challenged!.TwoFactorCode);
-        Assert.NotNull(challenged.TwoFactorExpiry);
-
-        // Act 2: Complete verification
-        await sut.CompleteUserEmailVerificationAsync(new UserId(7));
+        // Act & Assert
+        Assert.False(await sut.TryCompleteUserEmailVerificationAsync(new UserId(7), "999999"));
+        Assert.True(await sut.TryCompleteUserEmailVerificationAsync(new UserId(7), "123456"));
 
         User? completed = await ctx.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == new UserId(7));
         Assert.NotNull(completed);

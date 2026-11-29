@@ -42,7 +42,7 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ![Modal prompting for the six-digit verification code.](../../docs/assets/screenshots/VerificationPopup.png)
 
-*Triggered from **`/user-settings`**; submits the code with `POST /api/v1/users/verify/code`. Resend and cooldown semantics follow the API behavior described under **Routing**.*
+*Triggered from **`/user-settings`**; submits the code with `POST /api/v1/users/{id}/email-verifications/confirmations`. Resend and cooldown semantics follow the API behavior described under **Routing**.*
 
 ![MailHog web UI displaying the Hermes verification message.](../../docs/assets/screenshots/MailHogVerificationCode.png)
 

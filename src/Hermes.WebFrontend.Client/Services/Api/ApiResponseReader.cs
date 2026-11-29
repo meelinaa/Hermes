@@ -59,7 +59,7 @@ public static class ApiResponseReader
                 }
             }
 
-            string message = GetMessageForKnownProblem(type)
+            string message = GetMessageForKnownProblem(type, response.Headers.RetryAfter?.Delta)
                 ?? (!string.IsNullOrWhiteSpace(detail)
                     ? detail
                     : !string.IsNullOrWhiteSpace(title)
@@ -78,13 +78,30 @@ public static class ApiResponseReader
     /// Returns a German message that tells the user what to do, or null if the API's own (English) text should be shown.
     /// </summary>
     /// <param name="problemType">The problem type returned by the API.</param>
+    /// <param name="retryAfter">The wait time returned by the API, if any.</param>
     /// <returns>The message, or null for all other problem types.</returns>
-    private static string? GetMessageForKnownProblem(string? problemType) => problemType switch
+    private static string? GetMessageForKnownProblem(string? problemType, TimeSpan? retryAfter) => problemType switch
     {
         HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED =>
             "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
         HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>
             "Du hast schon die maximale Anzahl an Abos. Lösche eines, um ein neues anzulegen.",
+        HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED =>
+            $"Vor Kurzem wurde schon ein Code verschickt. Ein neuer kann {FormatWaitTime(retryAfter)} angefordert werden.",
         _ => null
+    };
+
+    /// <summary>
+    /// Describes a wait time in German. Always rounds up, so a retry is never too early.
+    /// </summary>
+    /// <param name="waitTime">The wait time, if known.</param>
+    /// <returns>For example "in 45 Sekunden" or "in etwa 3 Stunden".</returns>
+    private static string FormatWaitTime(TimeSpan? waitTime) => waitTime switch
+    {
+        null => "etwas später",
+        { TotalSeconds: <= 1 } => "in 1 Sekunde",
+        { TotalMinutes: < 2 } time => $"in {Math.Ceiling(time.TotalSeconds)} Sekunden",
+        { TotalHours: <= 2 } time => $"in etwa {Math.Ceiling(time.TotalMinutes)} Minuten",
+        { } time => $"in etwa {Math.Ceiling(time.TotalHours)} Stunden"
     };
 }

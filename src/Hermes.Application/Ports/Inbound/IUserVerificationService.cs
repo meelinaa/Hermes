@@ -13,7 +13,10 @@ public interface IUserVerificationService
     /// </summary>
     /// <param name="email">The user email address to verify.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A <see cref="Result"/> indicating success or a domain error (e.g. <see cref="Hermes.Application.Errors.UserNotFoundError"/>).</returns>
+    /// <returns>
+    /// A <see cref="Result"/> indicating success or a domain error (e.g. <see cref="Hermes.Application.Errors.UserNotFoundError"/>
+    /// or <see cref="Hermes.Application.Errors.VerificationMailLimitReachedError"/>).
+    /// </returns>
     Task<Result> SendVerificationMailAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>

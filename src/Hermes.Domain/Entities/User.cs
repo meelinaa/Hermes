@@ -43,6 +43,25 @@ public class User : AggregateRoot
     public string? TwoFactorCode { get; internal set; }
     public DateTime? TwoFactorExpiry { get; internal set; }
 
+    /// <summary>Maximum number of verification code attempts per issued code; afterwards a new code must be requested.</summary>
+    public const int MAX_VERIFICATION_ATTEMPTS = 5;
+
+    /// <summary>Number of verification attempts made against the currently issued code (reset when a new code is issued).</summary>
+    public int VerificationFailedAttempts { get; internal set; }
+
+    /// <summary>
+    /// Counts one attempt against the currently issued verification code.
+    /// </summary>
+    /// <returns><see langword="true"/> if the attempt was allowed; <see langword="false"/> if no code is issued or the limit is reached.</returns>
+    public bool TryRegisterVerificationAttempt()
+    {
+        if (TwoFactorCode is null || VerificationFailedAttempts >= MAX_VERIFICATION_ATTEMPTS)
+            return false;
+
+        VerificationFailedAttempts++;
+        return true;
+    }
+
     public IReadOnlyList<NewsletterSubscription> NewsletterSubscriptions => _newsletterSubscriptions.AsReadOnly();
     public IReadOnlyList<NotificationLog> NotificationLogs => _notificationLogs.AsReadOnly();
     public IReadOnlyList<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
@@ -60,20 +79,24 @@ public class User : AggregateRoot
     }
 
     /// <summary>
-    /// Updates the user's primary email address, resetting email verification status if the address changed,
-    /// and emitting a <see cref="UserEmailChangedEvent"/> domain event.
+    /// Updates the user's primary email address. If the address changed, the new one counts as unverified,
+    /// a verification code issued for the old address is discarded, and a <see cref="UserEmailChangedEvent"/> is emitted.
     /// </summary>
     /// <param name="nextEmail">The new primary email value object.</param>
-    public void ChangePrimaryEmail(Email nextEmail)
+    /// <returns><see langword="true"/> if the address changed; <see langword="false"/> if it stayed the same.</returns>
+    public bool ChangePrimaryEmail(Email nextEmail)
     {
         Email previous = Email;
         Email = nextEmail;
-        if (!string.Equals(previous.Value, nextEmail.Value, StringComparison.OrdinalIgnoreCase))
-        {
-            IsEmailVerified = false;
-            // The event uses the string values
-            AddDomainEvent(new UserEmailChangedEvent(Id, previous.Value, nextEmail.Value));
-        }
+        if (string.Equals(previous.Value, nextEmail.Value, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        IsEmailVerified = false;
+        // A code proves access to the address it was sent to, so it must never confirm a different one.
+        DisableTwoFactor();
+        // The event uses the string values
+        AddDomainEvent(new UserEmailChangedEvent(Id, previous.Value, nextEmail.Value));
+        return true;
     }
 
     /// <summary>
@@ -109,6 +132,7 @@ public class User : AggregateRoot
         
         TwoFactorCode = code;
         TwoFactorExpiry = expiry;
+        VerificationFailedAttempts = 0;
     }
 
     /// <summary>
@@ -118,5 +142,6 @@ public class User : AggregateRoot
     {
         TwoFactorCode = null;
         TwoFactorExpiry = null;
+        VerificationFailedAttempts = 0;
     }
 }

@@ -14,7 +14,7 @@
 | Database & EF Core | `Hermes.Infrastructure` (`HermesDbContext`, repositories) |
 | News HTTP client (NewsData.io) | `Hermes.Infrastructure` (`NewsDataIoClient` implements `INewsArticleProvider`) |
 | Email HTML + SMTP abstraction | `Hermes.Notifications` (`NewsletterHtmlService`, `IEmailProvider` / `SmtpEmailClient`) |
-| Scheduler tick, stale-notification reaper, outbox processing | `Hermes.Application` (`INewsletterSchedulerRunner`, `IStaleNotificationReaper`, `IOutboxMessageProcessor`) |
+| Scheduler tick, outbox processing, cleanup jobs | `Hermes.Application` (`INewsletterSchedulerRunner`, `IOutboxMessageProcessor`, `IStaleNotificationReaper`, `IVerificationMailCleanup`) |
 | **When to run** (recurring triggers + Hangfire server) | **This project** (Hangfire + MySQL storage) |
 
 The worker is a thin **driving adapter**: it composes the adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, ...) and the background use cases (`AddHermesBackgroundUseCases`) and lets Hangfire call **Application inbound ports**. It contains no business logic of its own.
@@ -28,6 +28,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
    - `INewsletterSchedulerRunner.RunAsync` every minute (`RecurringJobConstants.ID`), using the newsletter time zone.
    - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
+   - `IVerificationMailCleanup.RunAsync` every hour: deletes the records of verification e-mails older than 24 hours.
 
 2. **Due detection**  
    `NewsletterSchedulerService` (Application) calls `INewsletterScheduleService.GetDueItemsAsync` for the current minute slot. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user. Users **without a verified email address are skipped**; after verification, a slot missed by up to `Newsletter:MaxCatchUpMinutes` is still delivered.
@@ -35,7 +36,10 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 3. **Background jobs**  
    For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC).
 
-4. **Shared storage with the API**  
+4. **Verification e-mails**
+   Right before sending, `VerificationDigestService` records each e-mail in `verification_mails` and stores its code in the same transaction. This enforces the limit (60 seconds apart, at most 10 in 24 hours, per user and per address) for **every** trigger, even if jobs run in parallel. If sending fails, the record is removed, so the Hangfire retry is not blocked. The address is only stored as a **hash**. The records are kept when the account is deleted, because the limit could otherwise be bypassed, and deleted after 24 hours.
+
+5. **Shared storage with the API**  
    Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. After subscription mutations, `NewsletterSubscriptionService` calls `INewsletterSchedulerJobService`, whose Hangfire adapter **triggers** the recurring scheduler job early. Because the recurring job targets an Application interface, the API can trigger it without referencing `Hermes.Worker`.
 
 ---

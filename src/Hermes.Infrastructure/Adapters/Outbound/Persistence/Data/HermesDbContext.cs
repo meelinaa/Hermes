@@ -30,6 +30,11 @@ public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainE
     public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
 
     /// <summary>
+    /// Recently sent verification mails, used to limit them per user and per address.
+    /// </summary>
+    public DbSet<VerificationMail> VerificationMails { get; set; } = null!;
+
+    /// <summary>
     /// Transactional outbox messages for reliable, at-least-once domain event dispatching.
     /// </summary>
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
@@ -167,6 +172,22 @@ public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainE
                 .HasForeignKey(refreshToken => refreshToken.ReplacedByTokenId)
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<VerificationMail>(entity =>
+        {
+            // No foreign key to users: the records must survive deleting the account (see VerificationMail).
+            entity.ToTable("verification_mails");
+            entity.HasKey(mail => mail.Id);
+            entity.Property(mail => mail.UserId).HasConversion(id => id.Value, val => new UserId(val));
+            entity.Property(mail => mail.RecipientHash).HasMaxLength(64);
+
+            entity.HasIndex(mail => new { mail.UserId, mail.SentAtUtc })
+                .HasDatabaseName("IX_verification_mails_user");
+            entity.HasIndex(mail => new { mail.RecipientHash, mail.SentAtUtc })
+                .HasDatabaseName("IX_verification_mails_recipient");
+            entity.HasIndex(mail => mail.SentAtUtc)
+                .HasDatabaseName("IX_verification_mails_cleanup");
         });
 
         modelBuilder.Entity<OutboxMessage>(entity =>

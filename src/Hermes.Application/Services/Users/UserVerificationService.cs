@@ -50,6 +50,13 @@ public sealed class UserVerificationService(
         if (user is null)
             return Result.Fail(new UserNotFoundError(normalized.Value, isEmail: true));
 
+        // Tells the user right away that no mail will be sent. The worker enforces the limit.
+        TimeSpan? waitTime = await verificationStore
+            .GetVerificationMailWaitTimeAsync(user.Id, user.Email, timeProvider.GetUtcNow().UtcDateTime, cancellationToken)
+            .ConfigureAwait(false);
+        if (waitTime is { } retryAfter)
+            return Result.Fail(new VerificationMailLimitReachedError(retryAfter));
+
         verificationMailJobTrigger.EnqueueSendVerificationMail(user.Id);
         return Result.Ok();
     }
@@ -84,12 +91,24 @@ public sealed class UserVerificationService(
         if (timeProvider.GetUtcNow().UtcDateTime >= expiresUtc)
             return Result.Fail(new VerificationCodeMismatchError("Verification code has expired."));
 
+        // Brute-force protection: consume the attempt atomically before comparing, so even parallel guesses
+        // get at most User.MAX_VERIFICATION_ATTEMPTS tries per issued code (10^6 possible codes).
+        bool attemptGranted = await verificationStore
+            .TryConsumeVerificationAttemptAsync(userId, User.MAX_VERIFICATION_ATTEMPTS, cancellationToken)
+            .ConfigureAwait(false);
+        if (!attemptGranted)
+            return Result.Fail(new VerificationCodeMismatchError("Too many failed attempts. Request a new verification code."));
+
         string provided = code.ToString("D6", CultureInfo.InvariantCulture);
         if (!VerificationCodeMatchesStored(stored.Trim(), provided))
             return Result.Fail(new VerificationCodeMismatchError());
 
-        await verificationStore.CompleteUserEmailVerificationAsync(userId, cancellationToken).ConfigureAwait(false);
-        return Result.Ok();
+        bool completed = await verificationStore
+            .TryCompleteUserEmailVerificationAsync(userId, stored, cancellationToken)
+            .ConfigureAwait(false);
+
+        // False if the code was replaced or the address changed since it was loaded: the check above no longer applies.
+        return completed ? Result.Ok() : Result.Fail(new VerificationCodeMismatchError());
     }
 
     /// <summary>

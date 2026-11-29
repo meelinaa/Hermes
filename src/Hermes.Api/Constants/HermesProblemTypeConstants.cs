@@ -19,4 +19,9 @@ public static class HermesProblemTypeConstants
     /// Type URI for creating more newsletter subscriptions than allowed per user.
     /// </summary>
     public const string SUBSCRIPTION_LIMIT_REACHED = "https://hermes.dev/problems/subscription-limit-reached";
+
+    /// <summary>
+    /// Type URI for requesting another verification mail although too many were sent recently.
+    /// </summary>
+    public const string VERIFICATION_MAIL_LIMIT_REACHED = "https://hermes.dev/problems/verification-mail-limit-reached";
 }

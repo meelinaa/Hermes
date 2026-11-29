@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
@@ -5,11 +6,13 @@ using FluentValidation;
 using Hangfire;
 using Hangfire.MySql;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Net.Http.Headers;
 using Serilog;
 using Serilog.Enrichers.Span;
 
@@ -69,7 +72,6 @@ public static class ApiServiceCollectionExtensions
         services.AddOptions<UnsubscribeOptions>().BindConfiguration(UnsubscribeOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
 
-        services.AddDistributedMemoryCache();
         services.AddHttpContextAccessor();
 
         // Hangfire client only: jobs are enqueued here and executed by Hermes.Worker against the same storage.
@@ -108,7 +110,9 @@ public static class ApiServiceCollectionExtensions
             {
                 policy.WithOrigins(allowedOrigins)
                     .AllowAnyMethod()
-                    .AllowAnyHeader();
+                    .AllowAnyHeader()
+                    // Lets the frontend read the wait time of 429 responses.
+                    .WithExposedHeaders(HeaderNames.RetryAfter);
             });
         });
         Log.Information("Configured CORS with allowed origins: {AllowedOrigins}", string.Join(", ", allowedOrigins));
@@ -142,6 +146,8 @@ public static class ApiServiceCollectionExtensions
                 }
             };
         });
+
+        services.AddHermesForwardedHeaders(configuration);
 
         bool rateLimitingEnabled = configuration.GetValue("RateLimiting:Enabled", true);
         services.AddRateLimiter(options =>
@@ -200,6 +206,30 @@ public static class ApiServiceCollectionExtensions
         });
     }
 
+    /// <summary>
+    /// Configures <c>X-Forwarded-For</c> / <c>X-Forwarded-Proto</c> handling so the real client IP is used for rate limiting
+    /// (and HTTPS is detected) behind a reverse proxy. Forwarded headers are only accepted from trusted proxies:
+    /// loopback by default, plus <c>ForwardedHeaders:KnownProxies</c> (IP addresses) and <c>ForwardedHeaders:KnownNetworks</c> (CIDR).
+    /// Without trusted proxies a client cannot spoof its IP via the header.
+    /// </summary>
+    private static void AddHermesForwardedHeaders(this IServiceCollection services, IConfiguration configuration)
+    {
+        string[] knownProxies = configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+        string[] knownNetworks = configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
+
+            foreach (string proxy in knownProxies.Where(p => !string.IsNullOrWhiteSpace(p)))
+                options.KnownProxies.Add(IPAddress.Parse(proxy.Trim()));
+
+            foreach (string network in knownNetworks.Where(n => !string.IsNullOrWhiteSpace(n)))
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network.Trim()));
+        });
+    }
+
     private static void EnsureProductionAllowedOrigins(string[] origins, IHostEnvironment environment)
     {
         if (!environment.IsProduction())
@@ -237,14 +267,14 @@ public static class ApiServiceCollectionExtensions
         }
     }
 
-    private static RateLimitPartition<string> CreateAuthPartition(HttpContext httpContext, int permitLimit, TimeSpan window)
+    /// <summary>
+    /// Creates a fixed-window partition keyed by the client IP only. Client-controlled values (headers, body) must never be
+    /// part of the key, otherwise rotating them yields a fresh bucket per request. Behind a reverse proxy the IP comes from
+    /// <c>X-Forwarded-For</c>, which <see cref="AddHermesForwardedHeaders"/> only honours for trusted proxies.
+    /// </summary>
+    internal static RateLimitPartition<string> CreateAuthPartition(HttpContext httpContext, int permitLimit, TimeSpan window)
     {
-        string? ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown-ip";
-        string? clientKey = httpContext.Request.Headers["X-Client-Key"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(clientKey))
-            clientKey = "anonymous-client";
-
-        string partitionKey = $"ip:{ip}|client:{clientKey.Trim()}";
+        string partitionKey = "ip:" + (httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown-ip");
 
         return RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: partitionKey,

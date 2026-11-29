@@ -21,4 +21,7 @@ public static partial class DigestLogExtensions
 
     [LoggerMessage(EventId = 5, Level = LogLevel.Information, Message = "Unsubscribe link used for user {UserId}, news {NewsId} (subscription was active: {WasActive}).")]
     public static partial void LogNewsletterUnsubscribed(this ILogger logger, int userId, int newsId, bool wasActive);
+
+    [LoggerMessage(EventId = 6, Level = LogLevel.Information, Message = "Verification e-mail for user {UserId} was not sent because too many were sent recently (next one allowed in {RetryAfter}).")]
+    public static partial void LogVerificationMailLimitReached(this ILogger logger, int userId, TimeSpan retryAfter);
 }

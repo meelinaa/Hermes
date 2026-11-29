@@ -12,5 +12,4 @@ public sealed record VerificationContentDto(
     string VerificationCode,
     string SupportMail,
     string InfoFooter,
-    string DeaboUrl,
     string SettingsUrl);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentResults;
 using Hermes.Application.Errors;
 using Hermes.Api.Constants;
@@ -34,6 +35,7 @@ public static class ApiProblemResultExtensions
             VerificationCodeMismatchError mismatch => controller.BadRequestProblem(mismatch.Message),
             EmailNotVerifiedError notVerified => controller.EmailNotVerifiedProblem(notVerified.Message),
             SubscriptionLimitReachedError limitReached => controller.SubscriptionLimitReachedProblem(limitReached.Message),
+            VerificationMailLimitReachedError mailLimit => controller.VerificationMailLimitReachedProblem(mailLimit.Message, mailLimit.RetryAfter),
             _ => controller.BadRequestProblem(error.Message)
         };
     }
@@ -128,6 +130,26 @@ public static class ApiProblemResultExtensions
             statusCode: StatusCodes.Status409Conflict,
             title: "Subscription limit reached",
             type: HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED);
+
+    /// <summary>
+    /// Generates an HTTP 429 Too Many Requests ProblemDetails response with a <c>Retry-After</c> header (seconds, rounded up)
+    /// when too many verification mails were sent recently.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description of the limit.</param>
+    /// <param name="retryAfter">How long to wait until the next mail may be sent.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult VerificationMailLimitReachedProblem(this ControllerBase controller, string detail, TimeSpan retryAfter)
+    {
+        int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+        controller.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+
+        return controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status429TooManyRequests,
+            title: "Too many verification emails",
+            type: HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED);
+    }
 
     /// <summary>
     /// Generates an HTTP 409 Conflict ProblemDetails response with specified detail message.

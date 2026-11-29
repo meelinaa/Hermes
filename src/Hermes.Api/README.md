@@ -31,8 +31,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `POST`   | `/api/v1/auth/logout`                                | Yes  | Revoke one refresh session or all sessions for the user                                               |
 | `POST`   | `/api/v1/users`                                      | No   | Register a new user                                                                                   |
 | `PUT`    | `/api/v1/users`                                      | Yes  | Update user (caller must match user id)                                                               |
-| `POST`   | `/api/v1/users/{id}/verify`                          | Yes  | Queue verification e-mail for the authenticated user id (ownership checked)                            |
-| `POST`   | `/api/v1/users/verify/code`                          | Yes  | Submit six-digit e-mail verification code (`userId` + `code` in body)                                 |
+| `POST`   | `/api/v1/users/{id}/email-verifications`             | Yes  | Queue verification e-mail for the authenticated user id (ownership checked, limited)                   |
+| `POST`   | `/api/v1/users/{id}/email-verifications/confirmations` | Yes | Submit six-digit e-mail verification code (`userId` + `code` in body)                                |
 | `GET`    | `/api/v1/users/{id}`                                 | Yes  | Get user by id                                                                                        |
 | `GET`    | `/api/v1/users/by-email/{email}`                     | Yes  | Get user by email (URL-encode `@` as `%40`)                                                           |
 | `DELETE` | `/api/v1/users/{id}`                                 | Yes  | Delete user                                                                                           |
@@ -65,6 +65,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Password change: `currentPassword` does not match the stored BCrypt hash | **400** | `https://hermes.dev/problems/wrong-current-password`  |
 | Saving an **active** subscription without a verified email address       | **403** | `https://hermes.dev/problems/email-not-verified`      |
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
+| Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
@@ -180,7 +181,7 @@ Password change example:
 }
 ```
 
-If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `false` until the user completes verification again.
+If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `false` until the user completes verification again. A code sent to the old address can no longer be used, and no newsletters are sent until the new address is verified.
 
 **Get user**: success body is **`UserResponse`**:
 
@@ -195,9 +196,11 @@ If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `
 
 **E-mail verification**: queue mail for account id (same auth rules as other user routes):
 
-`POST /api/v1/users/1/verify` → **200** with **`SendVerificationMailResponse`** `{ "userId": 1, "email": "max@example.com" }` (implementation queues the message with a time-limited code). The caller must be authorized to access the user id.
+`POST /api/v1/users/1/email-verifications` → **202** with **`SendVerificationMailResponse`** `{ "userId": 1, "email": "max@example.com" }` (implementation queues the message with a time-limited code). The caller must be authorized to access the user id.
 
-Confirm code: body `[UserVerificationCodeRequest](../Hermes.Application/DTOs/User/UserVerificationCodeRequest.cs)`:
+To prevent spam, verification e-mails are limited to **one every 60 seconds and 10 in 24 hours, per user and per address**. This includes the e-mails sent after registration and after an e-mail change, and deleting the account does not reset the limit. If it is reached, this endpoint returns **429** with a `Retry-After` header (in seconds, also readable by the browser). A registration or e-mail change still succeeds, but no e-mail is sent. E-mails that could not be sent do not count.
+
+Confirm code (`POST /api/v1/users/1/email-verifications/confirmations`): body `[UserVerificationCodeRequest](../Hermes.Application/DTOs/User/UserVerificationCodeRequest.cs)`:
 
 ```json
 {
@@ -330,7 +333,8 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `AuthDtoContractIntegrationTests`: login/refresh JSON **camelCase** fields expected by the SPA; refresh response must omit `userId`                                                                                                                                         |
 |                       | `AuthRefreshConcurrencyIntegrationTests`: parallel refresh with the same token — exactly one **200**, one failure                                                                                                                                                          |
 | **Users**             | `UsersCrudIntegrationTests`: anonymous register (duplicate email → **409 Conflict**), profile GET (by id / by email), update, **password change success**, wrong `currentPassword` → **400** + `type`, delete + GET **404**, cross-account **403**, **401**/ **400** samples |
-|                       | `UsersEmailVerificationIntegrationTests`: `POST …/users/{id}/verify` and `POST …/users/verify/code` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
+|                       | `VerificationMailLimitIntegrationTests`: limits for verification e-mails, including parallel requests, e-mail changes, and deleted accounts (delivered to MailHog) |
+|                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
 | **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `newsId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |
 | **Notification logs** | `NotificationLogsIntegrationTests`: `POST …/notification-logs` happy path, extraneous body `userId` ignored, cross-user **403**, **401**/ malformed bearer                                                                                                              |
 
