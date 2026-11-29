@@ -327,8 +327,8 @@ public sealed class VerificationDigestServiceTests
 
         var siteUrls = new HermesSiteUrlsOptions
         {
-            PublicBaseUrl = null,
-            SupportEmail = null
+            PublicBaseUrl = null!,
+            SupportEmail = null!
         };
 
         var sut = CreateSut(db.Object, mail.Object, renderer.Object, siteUrls);

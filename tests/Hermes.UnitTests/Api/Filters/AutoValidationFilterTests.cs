@@ -51,7 +51,7 @@ public sealed class AutoValidationFilterTests
             ["model"] = model
         });
 
-        serviceProviderMock.Setup(sp => sp.GetService(typeof(IValidator<RegisterUserRequestDto>))).Returns(null);
+        serviceProviderMock.Setup(sp => sp.GetService(typeof(IValidator<RegisterUserRequestDto>))).Returns((object?)null);
 
         AutoValidationFilter filter = new();
         bool nextInvoked = false;

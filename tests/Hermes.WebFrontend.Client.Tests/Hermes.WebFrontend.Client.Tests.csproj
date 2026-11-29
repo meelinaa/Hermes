@@ -1,9 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <RootNamespace>Hermes.WebFrontend.Client.Tests</RootNamespace>
     <!-- Coverlet hooks live on Hermes.UnitTests/Hermes.IntegrationTests; omit here unless coverage for Razor is needed. -->

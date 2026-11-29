@@ -174,23 +174,26 @@ public static class HermesOpenApiServiceExtensions
         Type? type = context.JsonTypeInfo?.Type;
         if (type == typeof(LoginRequestDto))
         {
-            schema.Example = new JsonObject
-            {
-                ["nameOrEmail"] = "max@example.com",
-                ["password"] = "(plain password)"
-            };
+            schema.Examples =
+            [
+                new JsonObject
+                {
+                    ["nameOrEmail"] = "max@example.com",
+                    ["password"] = "(plain password)"
+                }
+            ];
             return Task.CompletedTask;
         }
 
         if (type == typeof(RefreshRequestDto))
         {
-            schema.Example = new JsonObject { ["refreshToken"] = "(opaque refresh token from login)" };
+            schema.Examples = [new JsonObject { ["refreshToken"] = "(opaque refresh token from login)" }];
             return Task.CompletedTask;
         }
 
         if (type == typeof(LogoutRequestDto))
         {
-            schema.Example = new JsonObject { ["refreshToken"] = "(optional; omit to revoke all sessions)" };
+            schema.Examples = [new JsonObject { ["refreshToken"] = "(optional; omit to revoke all sessions)" }];
             return Task.CompletedTask;
         }
 

@@ -473,20 +473,21 @@ Folgen nach Abschluss der Frontend-Analyse.
 
 ## 9. Pakete und Tooling
 
-**Verwundbare Pakete** (`dotnet list package --vulnerable --include-transitive`):
+**Verwundbare Pakete:** ✅ **erledigt**, `dotnet list package --vulnerable --include-transitive` findet nichts mehr. Die CI bricht jetzt ab, wenn es etwas findet. Vorher war der Schritt immer grün, weil der Befehl auch dann Erfolg meldet. Auch wenn die Prüfung selbst scheitert (z. B. ohne Verbindung zu nuget.org), schlägt der Schritt fehl.
 
-| Paket | Version | Schwere |
-|---|---|---|
-| `Microsoft.OpenApi` | 2.0.0 | High |
-| `Newtonsoft.Json` (transitiv) | 11.0.1 | High |
-| `System.Security.Cryptography.Pkcs` | 10.0.0 | High + Moderate |
-| `SSH.NET` (transitiv, Testcontainers) | 2025.1.0 | High (2×) |
-| `Microsoft.AspNetCore.Components.WebAssembly.Server` | 10.0.10 | High (2×) |
+| Paket | Vorher → jetzt | Schwere | Bedeutung für Hermes |
+|---|---|---|---|
+| `Microsoft.AspNetCore.Components.WebAssembly.Server` | 10.0.10 → 10.0.15 | High (2×) | Am wichtigsten: Wer beim Debuggen der Blazor-Oberfläche einen Ausdruck mit fremden Daten auswertete, konnte auf seinem Rechner fremden Code ausführen ([GHSA-g27p-qf6j-c96c](https://github.com/advisories/GHSA-g27p-qf6j-c96c)) |
+| `System.Security.Cryptography.Pkcs` (transitiv) | 10.0.0 → 10.0.15 | High + Moderate | Betroffen ist die Prüfung von Signaturen, die Hermes nicht nutzt ([GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx)) |
+| `Newtonsoft.Json` (transitiv) | 11.0.1 → 13.0.4 | High | Nur in Infrastructure noch veraltet ([GHSA-5crp-9r3c-p9vr](https://github.com/advisories/GHSA-5crp-9r3c-p9vr)) |
+| `Microsoft.OpenApi` (transitiv) | 2.0.0 → 2.13.0 | High | Betrifft nur das Einlesen fremder Dokumente ([GHSA-v5pm-xwqc-g5wc](https://github.com/advisories/GHSA-v5pm-xwqc-g5wc)). Die erzeugte API-Beschreibung ist gleich geblieben |
+| `SSH.NET` (transitiv, Testcontainers) | 2025.1.0 → 2026.0.0 | High (2×) | Nur in den Tests ([GHSA-q939-rpr3-3284](https://github.com/advisories/GHSA-q939-rpr3-3284)) |
 
 **Versionen/Struktur:**
 - EF Core 9.0.2 / Pomelo 9.0.0 / `HealthChecks.EntityFrameworkCore` 9.0.2 auf .NET 10; `OpenTelemetry.Instrumentation.EntityFrameworkCore` 1.14.0-beta.1.
-- Kein `Directory.Build.props`, kein `Directory.Packages.props` (Central Package Management), kein `global.json` – Versionen sind über 9 Projekte verstreut.
-- Lokales SDK 11.0.100, Container-SDK 10.0 → ohne `global.json` keine reproduzierbaren Builds.
+- ✅ **erledigt:** `Directory.Packages.props` enthält die Versionen aller 58 verwendeten Pakete und legt zusätzlich `System.Security.Cryptography.Pkcs` fest, das nur andere Pakete mitbringen. Beim Umstellen blieben alle 634 aufgelösten Versionen gleich. `Directory.Build.props` enthält die Einstellungen, die vorher in allen 11 Projekten standen. Beide Dateien kopieren auch die Dockerfiles; alle vier Images sind damit gebaut.
+- ✅ **erledigt:** Der Build hat 0 statt 39 Warnungen, mit SDK 11 und mit SDK 10. In der CI schlägt er bei neuen Warnungen fehl, lokal nicht. Beides ist mit einer absichtlichen Warnung geprüft.
+- Offen: kein `global.json`. Lokal ist nur SDK 11.0.100 installiert, CI und Container nutzen SDK 10. Eine feste Angabe von SDK 10 würde die lokale Entwicklung blockieren, solange es dort nicht installiert ist.
 
 ---
 
@@ -516,4 +517,5 @@ Folgen nach Abschluss der Frontend-Analyse.
 | 2026-11-29 | ✅ M13 und L14 erledigt: Adapter und Einstellungen in `NewsApi` umbenannt (alte Namen gelten weiter). Mit zwei echten Anfragen belegt, dass `country=de` nichts findet und eine Anfrage ohne Filter abgelehnt wird. Deutsche Nachrichten kommen jetzt über `everything`, und nicht unterstützte Suchen und aktive Abos bekommen eine klare Meldung. Vorschau und Newsletter nutzen dieselbe Abfrage (Teil von F17). Der API-Schlüssel steht nur noch im Header. Gegenprobe: 49 von 49 Eingriffen erkannt. Stand: Unit 797/797, bUnit + Web-Host 184/184, Integration 198/198, JS 8/8 grün |
 | 2026-11-29 | ✅ L29 und L6 erledigt: Zeitüberschreitungen der API liefern wie vorgesehen 504 mit Beschreibung statt eines leeren 499, und die Fehlerbehandlung ist kürzer und vollständig getestet. Gegenprobe: 7 von 7 Eingriffen erkannt. Stand: Unit 798/798, bUnit + Web-Host 184/184, Integration 199/199, JS 8/8 grün |
 | 2026-11-29 | ✅ Phase 1 der Roadmap erledigt (M8, M9, M10, L11, L22): Termine in der laufenden Minute gehen nicht mehr verloren, übersprungene Newsletter haben einen eigenen Status, unbekannte Zeitzonen verhindern den Start, und Datum und Begrüßung stimmen. **Neu gefunden und behoben: L30** (am Ende der Sommerzeit eine Stunde zu früh). Gegenprobe: 20 von 20 Eingriffen erkannt. Stand: Unit 813/813, bUnit + Web-Host 184/184, Integration 200/200, JS 8/8 grün |
+| 2026-11-29 | ✅ Verwundbare Pakete aktualisiert (5 gemeldete, jetzt 0), alle Paketversionen und gemeinsamen Einstellungen zentral, 0 statt 39 Warnungen. Die CI bricht bei neuen Warnungen und bei verwundbaren Paketen ab. Geprüft mit SDK 10 und 11 und mit allen vier Docker-Images. Stand: Unit 813/813, bUnit + Web-Host 184/184, Integration 200/200, JS 8/8 grün |
 | 2026-11-28 | Frontend-Analyse übernommen (Abschnitt 8.1: F1–F19, A11Y-1–9, Design- und Funktionsinventar); F1, F2, F5 (CSP), F9, F10, A11Y-1, A11Y-2 selbst geprüft |

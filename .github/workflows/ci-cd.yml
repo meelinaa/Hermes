@@ -45,7 +45,14 @@ jobs:
         run: dotnet restore Hermes.sln
 
       - name: Check for Vulnerable Packages
-        run: dotnet list Hermes.sln package --vulnerable --include-transitive
+        # The command itself also succeeds if it finds something.
+        run: |
+          set -o pipefail
+          dotnet list Hermes.sln package --vulnerable --include-transitive | tee vulnerable-packages.txt
+          if grep -qE '^ +> ' vulnerable-packages.txt; then
+            echo "::error::Some packages have known vulnerabilities. Update them in Directory.Packages.props."
+            exit 1
+          fi
 
   test:
     name: Run Tests

@@ -85,6 +85,8 @@ Hermes/
 │   └── guides/                   Longer-form guides (e.g. interview guide)
 ├── scripts/                      Developer tooling (dev.ps1 / dev.cmd all-in-one runner)
 ├── .github/workflows/            CI/CD pipeline
+├── Directory.Build.props         Settings of all projects (target framework, nullable, warnings)
+├── Directory.Packages.props      Versions of all NuGet packages
 ├── Hermes.sln / Hermes.slnx      Solution files
 └── README.md
 ```
@@ -391,6 +393,8 @@ node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 184 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 200 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
+
+The CI build also fails if there are compiler warnings or packages with known vulnerabilities.
 
 ---
 

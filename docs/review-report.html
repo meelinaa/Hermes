@@ -254,7 +254,7 @@
   <div class="score mid"><div class="label">Sicherheit</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Refresh-Rotation und JWT vorbildlich. Aber Rate-Limit per Header umgehbar, OTP ohne Fehlversuchslimit, Mails an Unbestätigte, Tokens in localStorage.</p></div>
   <div class="score mid"><div class="label">Codequalität</div><div class="val">7<small>/10</small></div><div class="bar"><i style="width:70%"></i></div><p>Konsistent, gut dokumentiert, Source-generated Logging. Minus: gemischtes Fehlermodell, direkte Uhrzeitzugriffe, toter Code.</p></div>
   <div class="score mid"><div class="label">Tests</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Viele Tests, aber blinde Flecken exakt an den kritischen Stellen (InMemory, gemockte „Integration“, kein Worker-E2E, kein Migrationstest).</p></div>
-  <div class="score mid"><div class="label">Betrieb / DevOps</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Docker, CI mit Coverage-Gate, OpenTelemetry. Minus: keine Healthchecks/Restart, Modell-Drift unentdeckt, Versionen verstreut, 5 verwundbare Pakete.</p></div>
+  <div class="score mid"><div class="label">Betrieb / DevOps</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Docker, CI mit Coverage-Gate, OpenTelemetry. Minus: keine Healthchecks/Restart, Modell-Drift unentdeckt, Versionen verstreut, 5 verwundbare Pakete (beides inzwischen behoben).</p></div>
   <div class="score low"><div class="label">Frontend-UX</div><div class="val">5<small>/10</small></div><div class="bar"><i style="width:50%"></i></div><p>Eigenständiger Stil, Skeletons, Dark Mode. Aber Home ohne Inhalt, kein Mobile-Menü, Schrift lädt nicht. Der Service Worker lief nie (F1, inzwischen behoben).</p></div>
   <div class="score low"><div class="label">Barrierefreiheit</div><div class="val">3<small>/10</small></div><div class="bar"><i style="width:30%"></i></div><p>Kein <code>&lt;form&gt;</code>, <code>lang="en"</code>, Modals ohne Fokusführung, Rot/Orange unter AA-Kontrast.</p></div>
   <div class="score good"><div class="label">Dokumentation</div><div class="val">8<small>/10</small></div><div class="bar"><i style="width:80%"></i></div><p>READMEs pro Projekt, ADRs, Interview-Guide. Minus: News-Provider falsch benannt (NewsData.io vs. newsapi.org).</p></div>
@@ -394,15 +394,15 @@
   </tbody>
 </table>
 
-<h3>Verwundbare Pakete</h3>
+<h3>Verwundbare Pakete <span class="done">✓ alle aktualisiert</span></h3>
 <table>
-  <thead><tr><th>Paket</th><th>Version</th><th>Schwere</th><th>Hinweis</th></tr></thead>
+  <thead><tr><th>Paket</th><th>Vorher → jetzt</th><th>Schwere</th><th>Hinweis</th></tr></thead>
   <tbody>
-    <tr><td><code>Microsoft.OpenApi</code></td><td>2.0.0</td><td><span class="sev h">High</span></td><td>direkt</td></tr>
-    <tr><td><code>Newtonsoft.Json</code></td><td>11.0.1</td><td><span class="sev h">High</span></td><td>transitiv</td></tr>
-    <tr><td><code>System.Security.Cryptography.Pkcs</code></td><td>10.0.0</td><td><span class="sev h">High</span></td><td>+ Moderate</td></tr>
-    <tr><td><code>SSH.NET</code></td><td>2025.1.0</td><td><span class="sev h">High ×2</span></td><td>transitiv über Testcontainers</td></tr>
-    <tr><td><code>Microsoft.AspNetCore.Components.WebAssembly.Server</code></td><td>10.0.10</td><td><span class="sev h">High ×2</span></td><td>WebFrontend</td></tr>
+    <tr><td><code>Microsoft.OpenApi</code></td><td>2.0.0 → 2.13.0</td><td><span class="sev h">High</span></td><td>transitiv; betrifft nur das Einlesen fremder Dokumente</td></tr>
+    <tr><td><code>Newtonsoft.Json</code></td><td>11.0.1 → 13.0.4</td><td><span class="sev h">High</span></td><td>transitiv</td></tr>
+    <tr><td><code>System.Security.Cryptography.Pkcs</code></td><td>10.0.0 → 10.0.15</td><td><span class="sev h">High</span></td><td>+ Moderate; transitiv, von Hermes nicht genutzt</td></tr>
+    <tr><td><code>SSH.NET</code></td><td>2025.1.0 → 2026.0.0</td><td><span class="sev h">High ×2</span></td><td>transitiv über Testcontainers, nur in Tests</td></tr>
+    <tr><td><code>Microsoft.AspNetCore.Components.WebAssembly.Server</code></td><td>10.0.10 → 10.0.15</td><td><span class="sev h">High ×2</span></td><td>am wichtigsten: konnte beim Debuggen fremden Code auf dem Entwicklerrechner ausführen</td></tr>
   </tbody>
 </table>
 
@@ -414,12 +414,12 @@
 <div>
 <h3>Build &amp; Abhängigkeiten</h3>
 <ul class="tight">
-  <li><b>Central Package Management</b> (<code>Directory.Packages.props</code>): Versionen sind über 9 Projekte verstreut.</li>
-  <li><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code>, <code>TreatWarningsAsErrors</code>, Analyzer zentral.</li>
-  <li><b><code>global.json</code></b>: lokal läuft SDK 11, im Container SDK 10 – Builds sind nicht reproduzierbar.</li>
+  <li class="is-done"><b>Central Package Management</b> (<code>Directory.Packages.props</code>) für alle 58 Pakete. <span class="done">✓ erledigt</span></li>
+  <li><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code> und <code>TreatWarningsAsErrors</code> (in der CI) zentral, 0 statt 39 Warnungen <span class="done">✓ erledigt</span>. Offen: zusätzliche Analyzer.</li>
+  <li><b><code>global.json</code></b>: lokal läuft SDK 11, in CI und Containern SDK 10. Eine feste Angabe ist erst sinnvoll, wenn SDK 10 auch lokal installiert ist.</li>
   <li><b>EF Core auf 10.x</b> heben (aktuell 9.0.2/Pomelo 9.0.0 auf .NET 10), Beta-Paket <code>OpenTelemetry.Instrumentation.EntityFrameworkCore</code> ersetzen.</li>
   <li><b>BannedApiAnalyzers</b>: <code>DateTime.UtcNow</code>/<code>DateTimeOffset.UtcNow</code> in Application/Infrastructure verbieten – <code>TimeProvider</code> überall.</li>
-  <li><b>Renovate/Dependabot</b> + <code>dotnet list package --vulnerable</code> als CI-Fehler.</li>
+  <li><b>Renovate/Dependabot</b>. <code>dotnet list package --vulnerable</code> als CI-Fehler <span class="done">✓ erledigt</span></li>
 </ul>
 
 <h3>Datenhaltung</h3>
@@ -955,14 +955,14 @@
       <li>M5, M17, M18, H6 (nur noch niedrig) <span class="done">✓ H4, H5, H7, H8, M4, M15, M22, M23, M24, F22 erledigt</span></li>
       <li>CSP und Konfiguration (F2, F6, F23) <span class="done">✓ Service Worker (F1) erledigt</span></li>
       <li>Rate-Limit-Integrationstests, IDOR-Theory</li>
-      <li>Verwundbare Pakete aktualisieren</li>
+      <li class="is-done">Verwundbare Pakete aktualisieren <span class="done">✓ erledigt</span></li>
     </ul>
   </div>
   <div>
     <div class="phase">Phase 3 · 1–2 Wochen</div>
     <h4>Fundament &amp; Tests</h4>
     <ul class="tight">
-      <li>Central Package Management, <code>global.json</code>, Analyzer</li>
+      <li><code>global.json</code>, Analyzer <span class="done">✓ Central Package Management und Warnungen erledigt</span></li>
       <li>Claim-then-enqueue, Hangfire-Queues</li>
       <li>BFF-Auth (F4, F5)</li>
       <li>Playwright, Stryker <span class="done">✓ Worker-E2E mit MailHog erledigt</span></li>
