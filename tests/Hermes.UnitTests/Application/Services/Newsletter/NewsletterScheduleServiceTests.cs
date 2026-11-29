@@ -43,7 +43,7 @@ public sealed class NewsletterScheduleServiceTests
         NewsletterScheduleService sut = new(store.Object);
 
         // Act
-        IReadOnlyList<(NewsletterId NewsId, UserId UserId)> result =
+        IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> result =
             await sut.GetDueItemsAsync(MondayAt(9, 30), _sampleSlotStartUtc, _sampleSlotEndUtc);
 
         // Assert
@@ -66,17 +66,17 @@ public sealed class NewsletterScheduleServiceTests
                 _sampleSlotStartUtc,
                 _sampleSlotEndUtc,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([(new NewsletterId(42), new UserId(7)), (new NewsletterId(43), new UserId(7))]);
+            .ReturnsAsync([(new NewsletterId(42), new UserId(7), _sampleSlotStartUtc), (new NewsletterId(43), new UserId(7), _sampleSlotStartUtc)]);
         NewsletterScheduleService sut = new(store.Object);
 
         // Act
-        IReadOnlyList<(NewsletterId NewsId, UserId UserId)> result =
+        IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> result =
             await sut.GetDueItemsAsync(MondayAt(9, 30), _sampleSlotStartUtc, _sampleSlotEndUtc);
 
         // Assert
         Assert.Equal(2, result.Count);
-        Assert.Contains((new NewsletterId(42), new UserId(7)), result);
-        Assert.Contains((new NewsletterId(43), new UserId(7)), result);
+        Assert.Contains((new NewsletterId(42), new UserId(7), _sampleSlotStartUtc), result);
+        Assert.Contains((new NewsletterId(43), new UserId(7), _sampleSlotStartUtc), result);
     }
 
     // [R]IGHT: Maps local clock time to store slot query parameters correctly
@@ -96,11 +96,11 @@ public sealed class NewsletterScheduleServiceTests
                 _sampleSlotStartUtc,
                 _sampleSlotEndUtc,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([(new NewsletterId(1), new UserId(2))]);
+            .ReturnsAsync([(new NewsletterId(1), new UserId(2), _sampleSlotStartUtc)]);
         NewsletterScheduleService sut = new(store.Object);
 
         // Act
-        IReadOnlyList<(NewsletterId NewsId, UserId UserId)> result =
+        IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> result =
             await sut.GetDueItemsAsync(slot, _sampleSlotStartUtc, _sampleSlotEndUtc);
 
         // Assert

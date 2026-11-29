@@ -89,6 +89,61 @@ public sealed class NotificationLogRepositoryIdempotencyTests
     }
 
     /// <summary>
+    /// Tests that a failed delivery is reopened for a retry while attempts are left (H3), instead of being treated as sent.
+    /// </summary>
+    [Fact]
+    public async Task TryReserveSlotAsync_Should_ReopenFailedLog_When_AttemptsRemain()
+    {
+        // Arrange
+        await using HermesDbContext ctx = CreateContext();
+        User user = await SeedUserAsync(ctx);
+        NotificationLogRepository sut = new(ctx);
+
+        DateTime slot = new(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc);
+        NotificationLog existing = NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(1));
+        existing.MarkAsFailed("SMTP timeout");
+        ctx.NotificationLogs.Add(existing);
+        await ctx.SaveChangesAsync();
+
+        // Act
+        SlotReservationResult result = await sut.TryReserveSlotAsync(
+            NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(1)), TimeSpan.FromSeconds(60));
+
+        // Assert
+        Assert.Equal(SlotReservationStatus.Reclaimed, result.Status);
+        Assert.Equal(existing.Id, result.Log!.Id);
+        Assert.Equal(NotificationStatus.Pending, result.Log.Status);
+        Assert.Equal(1, result.Log.RetryCount);
+    }
+
+    /// <summary>
+    /// Tests that a failed delivery that used up all attempts is final.
+    /// </summary>
+    [Fact]
+    public async Task TryReserveSlotAsync_Should_ReturnRetryLimitReached_When_AttemptsExhausted()
+    {
+        // Arrange
+        await using HermesDbContext ctx = CreateContext();
+        User user = await SeedUserAsync(ctx);
+        NotificationLogRepository sut = new(ctx);
+
+        DateTime slot = new(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc);
+        NotificationLog existing = NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(1));
+        for (int attempt = 0; attempt < NotificationLog.MAX_DELIVERY_ATTEMPTS; attempt++)
+            existing.MarkAsFailed("SMTP timeout");
+        ctx.NotificationLogs.Add(existing);
+        await ctx.SaveChangesAsync();
+
+        // Act
+        SlotReservationResult result = await sut.TryReserveSlotAsync(
+            NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(1)), TimeSpan.FromSeconds(60));
+
+        // Assert
+        Assert.False(result.IsAcquired);
+        Assert.Equal(SlotReservationStatus.RetryLimitReached, result.Status);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NotificationLogRepository.TryReserveSlotAsync"/> protects active in-flight delivery leases when pending log is less than 60s old.
     /// </summary>
     [Fact]

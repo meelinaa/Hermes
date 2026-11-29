@@ -24,4 +24,13 @@ public static partial class SchedulerLogExtensions
 
     [LoggerMessage(EventId = 7, Level = LogLevel.Debug, Message = "No stale pending notifications found during reaper cycle.")]
     public static partial void LogNothingReaped(this ILogger logger);
+
+    [LoggerMessage(EventId = 8, Level = LogLevel.Information, Message = "[NewsletterScheduler] Catching up missed slot {SlotUtc:o} for newsId={NewsId} ({LateMinutes:F0} min late).")]
+    public static partial void LogCatchingUpMissedSlot(this ILogger logger, int newsId, DateTime slotUtc, double lateMinutes);
+
+    [LoggerMessage(EventId = 9, Level = LogLevel.Warning, Message = "[NewsletterScheduler] Skipping missed slot {SlotUtc:o} for newsId={NewsId}: older than the catch-up window of {MaxCatchUpMinutes} min. Rescheduling to the next occurrence.")]
+    public static partial void LogSkippingStaleSlot(this ILogger logger, int newsId, DateTime slotUtc, int maxCatchUpMinutes);
+
+    [LoggerMessage(EventId = 10, Level = LogLevel.Error, Message = "[NewsletterScheduler] Failed to schedule newsId={NewsId} userId={UserId} for slot {SlotUtc:o}; continuing with remaining items.")]
+    public static partial void LogScheduleItemFailed(this ILogger logger, Exception exception, int newsId, int userId, DateTime slotUtc);
 }

@@ -18,8 +18,8 @@ public sealed class NewsletterScheduleService(INewsletterSchedulerStore schedule
     /// <param name="slotStartUtc">The UTC timestamp marking the beginning of the evaluation time slot.</param>
     /// <param name="slotEndUtc">The UTC timestamp marking the end of the evaluation time slot.</param>
     /// <param name="cancellationToken">Token to monitor for cancellation requests during async database lookup.</param>
-    /// <returns>A collection of tuple pairs containing the due subscription ID (<c>NewsId</c>) and owning user ID (<c>UserId</c>).</returns>
-    public async Task<IReadOnlyList<(NewsletterId NewsId, UserId UserId)>> GetDueItemsAsync(
+    /// <returns>Due subscriptions (<c>NewsId</c>, owning <c>UserId</c>) with the UTC slot identifying the delivery; overdue rows keep their stored slot.</returns>
+    public async Task<IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueItemsAsync(
         DateTime nowLocal,
         DateTime slotStartUtc,
         DateTime slotEndUtc,

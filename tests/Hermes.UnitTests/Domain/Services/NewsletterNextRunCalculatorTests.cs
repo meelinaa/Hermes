@@ -107,6 +107,78 @@ public sealed class NewsletterNextRunCalculatorTests
     }
 
     /// <summary>
+    /// Tests that a send time inside the spring-forward gap (02:30 does not exist on 2027-03-28 in Berlin)
+    /// is shifted forward by the gap length instead of throwing.
+    /// </summary>
+    [Fact]
+    public void ComputeNextOccurrenceUtcAfter_Should_ShiftForwardByGap_When_SendTimeFallsInSpringForwardGap()
+    {
+        // Arrange: Saturday 2027-03-27 12:00 UTC, next day is the last Sunday of March (DST starts 02:00 → 03:00)
+        DateTime saturdayUtc = new(2027, 3, 27, 12, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        DateTime? nextOccurrence = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            [Weekdays.Sunday], [new TimeOnly(2, 30)], _berlinZone, saturdayUtc);
+
+        // Assert (02:30 CET offset before the gap → 01:30 UTC = 03:30 CEST)
+        Assert.Equal(new DateTime(2027, 3, 28, 1, 30, 0, DateTimeKind.Utc), nextOccurrence);
+    }
+
+    /// <summary>
+    /// Tests the original failure: a schedule containing a gap time crashed on every call, because the
+    /// calculator always scanned 400 days and therefore always reached the next March transition.
+    /// </summary>
+    [Fact]
+    public void ComputeNextOccurrenceUtcAfter_Should_NotThrow_When_ScheduleHasGapTimeAndTransitionIsMonthsAway()
+    {
+        // Arrange: Monday 2026-11-30, DST transition is in March 2027
+        DateTime mondayUtc = new(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        DateTime? nextOccurrence = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            [Weekdays.Sunday], [new TimeOnly(2, 30)], _berlinZone, mondayUtc);
+
+        // Assert (Sunday 2026-12-06 02:30 CET = 01:30 UTC)
+        Assert.Equal(new DateTime(2026, 12, 6, 1, 30, 0, DateTimeKind.Utc), nextOccurrence);
+    }
+
+    /// <summary>
+    /// Tests that an ambiguous local time in the fall-back overlap (02:30 occurs twice on 2026-10-25 in Berlin)
+    /// resolves deterministically to standard time.
+    /// </summary>
+    [Fact]
+    public void ComputeNextOccurrenceUtcAfter_Should_ResolveToStandardTime_When_LocalTimeIsAmbiguous()
+    {
+        // Arrange: Saturday 2026-10-24 12:00 UTC, next day is the last Sunday of October (03:00 → 02:00)
+        DateTime saturdayUtc = new(2026, 10, 24, 12, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        DateTime? nextOccurrence = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            [Weekdays.Sunday], [new TimeOnly(2, 30)], _berlinZone, saturdayUtc);
+
+        // Assert (02:30 CET = 01:30 UTC)
+        Assert.Equal(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc), nextOccurrence);
+    }
+
+    /// <summary>
+    /// Tests that when only today's weekday is configured and its time has passed, the same weekday next week is returned
+    /// (upper bound of the scan window).
+    /// </summary>
+    [Fact]
+    public void ComputeNextOccurrenceUtcAfter_Should_WrapSevenDays_When_OnlyTodayConfiguredAndTimePassed()
+    {
+        // Arrange: Monday 2026-08-17 10:00 Berlin (08:00 UTC), schedule Monday 09:00
+        DateTime monday10AmBerlinUtc = new(2026, 8, 17, 8, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        DateTime? nextOccurrence = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            [Weekdays.Monday], [new TimeOnly(9, 0)], _berlinZone, monday10AmBerlinUtc);
+
+        // Assert (Monday 2026-08-24 09:00 Berlin = 07:00 UTC)
+        Assert.Equal(new DateTime(2026, 8, 24, 7, 0, 0, DateTimeKind.Utc), nextOccurrence);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter"/> throws <see cref="ArgumentNullException"/>
     /// when the time zone is null.
     /// </summary>

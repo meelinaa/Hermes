@@ -84,7 +84,13 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                     return SlotReservationResult.Reclaimed(inMemoryExisting);
                 }
 
-                return SlotReservationResult.AlreadySent();
+                // Failed: retry while attempts are left, then final.
+                if (!inMemoryExisting.CanRetryDelivery)
+                    return SlotReservationResult.RetryLimitReached();
+
+                inMemoryExisting.ReopenForRetry(nowUtc);
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                return SlotReservationResult.Reclaimed(inMemoryExisting);
             }
 
             await db.NotificationLogs.AddAsync(log, cancellationToken).ConfigureAwait(false);
@@ -145,7 +151,29 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                 return SlotReservationResult.ActiveLease();
             }
 
-            return SlotReservationResult.AlreadySent();
+            // Failed: a transient error (SMTP, news API) must not be final. Reopen atomically while attempts are left.
+            if (!existing.CanRetryDelivery)
+                return SlotReservationResult.RetryLimitReached();
+
+            int reopenedRows = await db.NotificationLogs
+                .Where(n => n.Id == existing.Id
+                    && n.Status == NotificationStatus.Failed
+                    && n.RetryCount < NotificationLog.MAX_DELIVERY_ATTEMPTS)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(n => n.Status, NotificationStatus.Pending)
+                    .SetProperty(n => n.CreatedAtUtc, nowUtc)
+                    .SetProperty(n => n.NextRetryAt, (DateTime?)null),
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (reopenedRows == 1)
+            {
+                existing.ReopenForRetry(nowUtc);
+                return SlotReservationResult.Reclaimed(existing);
+            }
+
+            // Another worker reopened it first
+            return SlotReservationResult.ActiveLease();
         }
     }
 
@@ -174,11 +202,13 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
             return staleLogs.Count;
         }
 
+        // Same semantics as MarkAsFailed: a crashed attempt counts towards NotificationLog.MAX_DELIVERY_ATTEMPTS.
         return await db.NotificationLogs
             .Where(n => n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= cutoffUtc)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(n => n.Status, NotificationStatus.Failed)
-                .SetProperty(n => n.ErrorMessage, "Worker lease expired before completion"),
+                .SetProperty(n => n.ErrorMessage, "Worker lease expired before completion")
+                .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
                 cancellationToken)
             .ConfigureAwait(false);
     }

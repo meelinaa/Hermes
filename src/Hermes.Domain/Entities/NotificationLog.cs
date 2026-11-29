@@ -133,4 +133,30 @@ public class NotificationLog
         CreatedAtUtc = reclaimedAtUtc;
         RetryCount++;
     }
+
+    /// <summary>
+    /// Maximum number of failed delivery attempts per slot. After that a failed delivery is final.
+    /// </summary>
+    public const int MAX_DELIVERY_ATTEMPTS = 3;
+
+    /// <summary>
+    /// Gets whether a failed delivery may be attempted again (only <see cref="NotificationStatus.Sent"/> is final otherwise).
+    /// </summary>
+    public bool CanRetryDelivery => Status == NotificationStatus.Failed && RetryCount < MAX_DELIVERY_ATTEMPTS;
+
+    /// <summary>
+    /// Reopens a failed delivery as pending for a new attempt (e.g. a Hangfire retry after a transient SMTP or API error).
+    /// The failure was already counted by <see cref="MarkAsFailed"/>, so <see cref="RetryCount"/> is not incremented again.
+    /// </summary>
+    /// <param name="reopenedAtUtc">The UTC timestamp at which the new attempt starts its lease.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the delivery is not failed or has no attempts left.</exception>
+    public void ReopenForRetry(DateTime reopenedAtUtc)
+    {
+        if (!CanRetryDelivery)
+            throw new InvalidOperationException($"Notification log {Id} cannot be retried (status {Status}, attempts {RetryCount}).");
+
+        Status = NotificationStatus.Pending;
+        CreatedAtUtc = reopenedAtUtc;
+        NextRetryAt = null;
+    }
 }

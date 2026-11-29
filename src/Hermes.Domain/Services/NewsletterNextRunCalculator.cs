@@ -5,7 +5,19 @@ namespace Hermes.Domain.Services;
 /// <summary>Computes the next UTC instant for a newsletter digest given weekday/time-of-day rules in a time zone.</summary>
 public static class NewsletterNextRunCalculator
 {
-    /// <summary>Returns the earliest scheduled send strictly after <paramref name="referenceUtcExclusive"/>.</summary>
+    /// <summary>
+    /// Weekdays repeat weekly, so today plus the next seven civil days always contain the next occurrence
+    /// (covers "today is configured but all of today's times have passed").
+    /// </summary>
+    private const int MAX_DAYS_TO_SCAN = 8;
+
+    /// <summary>
+    /// Returns the earliest scheduled send strictly after <paramref name="referenceUtcExclusive"/>.
+    /// <list type="bullet">
+    /// <item>Local times inside a DST spring-forward gap are shifted forward by the gap length (02:30 → 03:30 in Europe/Berlin).</item>
+    /// <item>Ambiguous local times in a DST fall-back overlap resolve to standard time (the second occurrence).</item>
+    /// </list>
+    /// </summary>
     public static DateTime? ComputeNextOccurrenceUtcAfter(
         IReadOnlyList<Weekdays> weekdays,
         IReadOnlyList<TimeOnly> times,
@@ -22,30 +34,43 @@ public static class NewsletterNextRunCalculator
         refUtc = DateTime.SpecifyKind(refUtc, DateTimeKind.Utc);
 
         DateTime refLocal = TimeZoneInfo.ConvertTimeFromUtc(refUtc, zone);
-        DateTime? bestUtc = null;
 
-        for (int dayOffset = 0; dayOffset < 400; dayOffset++)
+        for (int dayOffset = 0; dayOffset < MAX_DAYS_TO_SCAN; dayOffset++)
         {
             DateTime civilMidnight = refLocal.Date.AddDays(dayOffset);
-            DateTime localNoon = civilMidnight.AddHours(12);
-            Weekdays wd = WeekdayMapper.ToHermesWeekday(localNoon);
+            Weekdays wd = WeekdayMapper.ToHermesWeekday(civilMidnight.AddHours(12));
             if (!weekdays.Contains(wd))
                 continue;
 
+            DateTime? bestOfDay = null;
             foreach (TimeOnly to in times)
             {
-                DateTime localCandidate = civilMidnight.Date + to.ToTimeSpan();
-                DateTime utcCandidate = TimeZoneInfo.ConvertTimeToUtc(
-                    DateTime.SpecifyKind(localCandidate, DateTimeKind.Unspecified),
-                    zone);
-                if (utcCandidate > refUtc && (bestUtc is null || utcCandidate < bestUtc.Value))
-                    bestUtc = utcCandidate;
+                DateTime utcCandidate = LocalToUtc(civilMidnight + to.ToTimeSpan(), zone);
+                if (utcCandidate > refUtc && (bestOfDay is null || utcCandidate < bestOfDay.Value))
+                    bestOfDay = utcCandidate;
             }
+
+            // Local days map to strictly increasing UTC ranges, so the first day with a candidate holds the earliest one.
+            if (bestOfDay is not null)
+                return DateTime.SpecifyKind(bestOfDay.Value, DateTimeKind.Utc);
         }
 
-        if (bestUtc is null)
-            return null;
+        return null;
+    }
 
-        return DateTime.SpecifyKind(bestUtc.Value, DateTimeKind.Utc);
+    /// <summary>
+    /// Converts a civil local time to UTC without throwing for times that do not exist (DST gap).
+    /// A skipped local time is interpreted with the offset in effect before the transition, which moves it
+    /// forward by the gap length.
+    /// </summary>
+    private static DateTime LocalToUtc(DateTime localTime, TimeZoneInfo zone)
+    {
+        DateTime local = DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified);
+        if (!zone.IsInvalidTime(local))
+            return TimeZoneInfo.ConvertTimeToUtc(local, zone);
+
+        // DST transitions are never a day apart, so the offset one day earlier is the pre-transition offset.
+        TimeSpan offsetBeforeGap = zone.GetUtcOffset(local.AddDays(-1));
+        return DateTime.SpecifyKind(local - offsetBeforeGap, DateTimeKind.Utc);
     }
 }

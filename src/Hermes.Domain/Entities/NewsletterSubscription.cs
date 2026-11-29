@@ -102,7 +102,18 @@ public class NewsletterSubscription
     /// <summary>
     /// Enables this newsletter subscription so it is considered active during recurring background scheduling.
     /// </summary>
-    public void Enable() => IsEnabled = true;
+    /// <remarks>
+    /// Re-enabling a paused subscription clears <see cref="NextDigestSlotUtc"/>, so the next slot is computed from the time
+    /// of re-enabling instead of delivering a slot that passed while the subscription was paused.
+    /// </remarks>
+    public void Enable()
+    {
+        if (IsEnabled)
+            return;
+
+        IsEnabled = true;
+        NextDigestSlotUtc = null;
+    }
 
     /// <summary>
     /// Disables this newsletter subscription to pause recurring background scheduling without deleting configuration.
@@ -138,10 +149,21 @@ public class NewsletterSubscription
     /// </summary>
     /// <param name="weekdays">The collection of active weekdays.</param>
     /// <param name="times">The collection of active daily send times.</param>
+    /// <remarks>
+    /// When the weekdays or times actually change, <see cref="NextDigestSlotUtc"/> belongs to the old schedule and is cleared,
+    /// so the next slot advance recomputes it from the new schedule. Re-assigning an identical schedule keeps the slot.
+    /// </remarks>
     internal void SetSchedule(IReadOnlyList<Weekdays> weekdays, IReadOnlyList<TimeOnly> times)
     {
+        bool scheduleChanged =
+            !(SendOnWeekdays ?? []).ToHashSet().SetEquals(weekdays)
+            || !(SendAtTimes ?? []).ToHashSet().SetEquals(times);
+
         SendOnWeekdays = weekdays;
         SendAtTimes = times;
+
+        if (scheduleChanged)
+            NextDigestSlotUtc = null;
     }
 
     /// <summary>

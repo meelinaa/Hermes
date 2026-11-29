@@ -4,7 +4,7 @@ namespace Hermes.Application.Ports.Inbound;
 
 public interface INewsletterScheduleService
 {
-    Task<IReadOnlyList<(NewsletterId NewsId, UserId UserId)>> GetDueItemsAsync(
+    Task<IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueItemsAsync(
         DateTime nowLocal,
         DateTime slotStartUtc,
         DateTime slotEndUtc,

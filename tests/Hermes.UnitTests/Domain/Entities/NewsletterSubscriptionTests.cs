@@ -175,4 +175,60 @@ public sealed class NewsletterSubscriptionTests
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() => sut.AssignDigestSchedule(null!));
     }
+
+    /// <summary>
+    /// Tests that changing the schedule clears the slot computed for the old schedule, so it is recomputed (H2).
+    /// </summary>
+    [Fact]
+    public void AssignDigestSchedule_Should_ClearNextDigestSlot_When_ScheduleChanges()
+    {
+        // Arrange
+        NewsletterSubscription sut = NewsletterSubscription.CreateForUser(new UserId(1));
+        sut.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(9, 0)]));
+        sut.SetNextDigestSlot(new DateTime(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc));
+
+        // Act
+        sut.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling([Weekdays.Wednesday], [new TimeOnly(18, 0)]));
+
+        // Assert
+        Assert.Null(sut.NextDigestSlotUtc);
+    }
+
+    /// <summary>
+    /// Tests that re-assigning an identical schedule (e.g. an update that only changes filters) keeps the slot.
+    /// </summary>
+    [Fact]
+    public void AssignDigestSchedule_Should_KeepNextDigestSlot_When_ScheduleIsUnchanged()
+    {
+        // Arrange
+        DateTime slot = new(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc);
+        NewsletterSubscription sut = NewsletterSubscription.CreateForUser(new UserId(1));
+        sut.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday, Weekdays.Friday], [new TimeOnly(9, 0)]));
+        sut.SetNextDigestSlot(slot);
+
+        // Act: same days in a different order
+        sut.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling([Weekdays.Friday, Weekdays.Monday], [new TimeOnly(9, 0)]));
+
+        // Assert
+        Assert.Equal(slot, sut.NextDigestSlotUtc);
+    }
+
+    /// <summary>
+    /// Tests that re-enabling a paused subscription clears the slot so no slot that passed during the pause is delivered.
+    /// </summary>
+    [Fact]
+    public void Enable_Should_ClearNextDigestSlot_When_SubscriptionWasDisabled()
+    {
+        // Arrange
+        NewsletterSubscription sut = NewsletterSubscription.CreateForUser(new UserId(1));
+        sut.SetNextDigestSlot(new DateTime(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc));
+        sut.Disable();
+
+        // Act
+        sut.Enable();
+
+        // Assert
+        Assert.True(sut.IsEnabled);
+        Assert.Null(sut.NextDigestSlotUtc);
+    }
 }

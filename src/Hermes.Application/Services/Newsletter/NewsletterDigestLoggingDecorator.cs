@@ -17,7 +17,12 @@ namespace Hermes.Application.Services.Newsletter;
 /// </summary>
 public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
 {
-    private static readonly TimeSpan ActiveLeaseGracePeriod = TimeSpan.FromSeconds(60);
+    /// <summary>
+    /// How long an in-flight delivery is protected from being reclaimed by a duplicate job.
+    /// Must exceed the worst-case delivery time (news API total timeout 30 s + SMTP retries) because the scheduler
+    /// re-queues overdue slots every minute until they are advanced; must stay below the 5 min stale-notification reaper.
+    /// </summary>
+    internal static readonly TimeSpan ActiveLeaseGracePeriod = TimeSpan.FromMinutes(4);
 
     private readonly INewsletterDigestService _inner;
     private readonly INotificationLogRepository _notificationLogs;
@@ -141,6 +146,8 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
 
     /// <summary>
     /// Advances the next schedule execution slot timestamp for the target subscription.
+    /// The reference is the later of the slot window end and the current time, so a late (caught-up) delivery
+    /// also covers further missed occurrences instead of triggering one catch-up mail per missed slot.
     /// </summary>
     /// <param name="newsId">The newsletter subscription ID.</param>
     /// <param name="userId">The recipient user ID.</param>
@@ -150,6 +157,8 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     private ValueTask AdvanceNextDigestSlotAsync(NewsletterId newsId, UserId userId, DateTime windowEnd, CancellationToken cancellationToken)
     {
         TimeZoneInfo zone = NewsletterSchedulingProvider.ResolveTimeZone(_newsletterOptions.Value.TimeZoneId);
-        return _newsletterSubscriptions.AdvanceNextDigestSlotAsync(newsId, userId, zone, windowEnd, cancellationToken);
+        DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        DateTime reference = nowUtc > windowEnd ? nowUtc : windowEnd;
+        return _newsletterSubscriptions.AdvanceNextDigestSlotAsync(newsId, userId, zone, reference, cancellationToken);
     }
 }

@@ -17,7 +17,10 @@ public enum SlotReservationStatus
     AlreadySent,
 
     /// <summary>An active in-flight worker lease is currently executing this slot. Dispatch should back off.</summary>
-    ActiveLeaseInProgress
+    ActiveLeaseInProgress,
+
+    /// <summary>The previous delivery for this slot failed and used up all attempts; it will not be retried.</summary>
+    RetryLimitReached
 }
 
 /// <summary>
@@ -43,4 +46,7 @@ public sealed record SlotReservationResult(SlotReservationStatus Status, Notific
 
     /// <summary>Factory method creating an active lease in-progress outcome.</summary>
     public static SlotReservationResult ActiveLease() => new(SlotReservationStatus.ActiveLeaseInProgress, null);
+
+    /// <summary>Creates a result indicating that the failed delivery has no attempts left.</summary>
+    public static SlotReservationResult RetryLimitReached() => new(SlotReservationStatus.RetryLimitReached, null);
 }

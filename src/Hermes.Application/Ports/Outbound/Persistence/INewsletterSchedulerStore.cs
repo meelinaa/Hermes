@@ -9,7 +9,12 @@ namespace Hermes.Application.Ports.Outbound.Persistence;
 public interface INewsletterSchedulerStore
 {
     /// <summary>
-    /// Retrieves newsletter subscription schedules that are due for delivery in the specified slot.
+    /// Retrieves enabled newsletter subscriptions that are due up to the end of the specified slot.
+    /// <list type="bullet">
+    /// <item>Rows with a stored <c>NextDigestSlotUtc</c> before <paramref name="slotEndUtc"/> are returned with that stored slot,
+    /// including overdue rows whose slot was missed (worker down, late tick). The caller decides whether to catch up or skip.</item>
+    /// <item>Legacy rows without <c>NextDigestSlotUtc</c> are matched by weekday/time and returned with <paramref name="slotStartUtc"/>.</item>
+    /// </list>
     /// </summary>
     /// <param name="weekday">The target weekday.</param>
     /// <param name="hour">The target hour in local subscriber timezone.</param>
@@ -17,8 +22,8 @@ public interface INewsletterSchedulerStore
     /// <param name="slotStartUtc">The UTC slot start timestamp.</param>
     /// <param name="slotEndUtc">The UTC slot end timestamp.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A list of tuples identifying due subscriptions and owner user IDs.</returns>
-    ValueTask<List<(NewsletterId NewsId, UserId UserId)>> GetDueNewsScheduleForSlotAsync(
+    /// <returns>Due subscriptions with owner and the UTC slot that identifies the delivery.</returns>
+    ValueTask<List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueNewsScheduleForSlotAsync(
         Weekdays weekday,
         int hour,
         int minute,

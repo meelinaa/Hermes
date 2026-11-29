@@ -143,10 +143,10 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
     }
 
     /// <summary>
-    /// Retrieves newsletter subscription schedules that are due for delivery in the specified slot.
+    /// Retrieves enabled subscriptions due up to the end of the specified slot, including overdue ones (see port docs).
     /// Uses database SQL queries for complex JSON searches (MySQL specific).
     /// </summary>
-    public async ValueTask<List<(NewsletterId NewsId, UserId UserId)>> GetDueNewsScheduleForSlotAsync(
+    public async ValueTask<List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueNewsScheduleForSlotAsync(
         Weekdays weekday,
         int hour,
         int minute,
@@ -162,17 +162,15 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         DateTime slotStart = DateTime.SpecifyKind(slotStartUtc, DateTimeKind.Utc);
         DateTime slotEnd = DateTime.SpecifyKind(slotEndUtc, DateTimeKind.Utc);
 
-        var rawMaterialized = await db.NewsletterSubscriptions.AsNoTracking()
+        // No lower bound: overdue slots (missed minutes) must stay selectable, otherwise the subscription never fires again.
+        var materialized = await db.NewsletterSubscriptions.AsNoTracking()
             .Where(n => n.IsEnabled
                 && n.NextDigestSlotUtc != null
-                && n.NextDigestSlotUtc >= slotStart
                 && n.NextDigestSlotUtc < slotEnd)
             .OrderBy(n => n.Id)
-            .Select(n => new { n.Id, n.UserId })
+            .Select(n => new { n.Id, n.UserId, Slot = n.NextDigestSlotUtc!.Value })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-
-        List<(int Id, int UserId)> materialized = rawMaterialized.Select(x => (x.Id.Value, x.UserId.Value)).ToList();
 
         string weekdayLabel = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(weekday, HermesJsonOptions._forEnums))!;
         string timeLabel = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(new TimeOnly(hour, minute)))!;
@@ -213,13 +211,14 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        HashSet<(NewsletterId Id, UserId UserId)> merged = new();
+        // Both sources are disjoint (NextDigestSlotUtc set vs. NULL); the dictionary only guards against duplicates.
+        Dictionary<int, (NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> merged = new();
         foreach (var item in materialized)
-            merged.Add((new NewsletterId(item.Id), new UserId(item.UserId)));
+            merged.TryAdd(item.Id.Value, (item.Id, item.UserId, DateTime.SpecifyKind(item.Slot, DateTimeKind.Utc)));
         foreach (DueNewsScheduleSlotRow row in fromJson)
-            merged.Add((new NewsletterId(row.Id), new UserId(row.UserId)));
+            merged.TryAdd(row.Id, (new NewsletterId(row.Id), new UserId(row.UserId), slotStart));
 
-        return merged.OrderBy(t => t.Id.Value).Select(t => (t.Id, t.UserId)).ToList();
+        return merged.OrderBy(kv => kv.Key).Select(kv => kv.Value).ToList();
     }
 
     /// <summary>

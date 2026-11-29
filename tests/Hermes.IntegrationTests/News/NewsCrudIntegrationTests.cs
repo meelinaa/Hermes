@@ -3,8 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Enums;
+using Hermes.Domain.Services;
 using Hermes.IntegrationTests.Auth;
+using MySqlConnector;
 using Hermes.IntegrationTests.Infrastructure;
 using Xunit;
 
@@ -320,6 +323,97 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
             Authorized(HttpMethod.Delete, $"/api/v1/users/{victimId}/newsletter-subscriptions", access));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Tests that a schedule with a send time inside the DST spring-forward gap (Sunday 02:30, Europe/Berlin) is accepted.
+    /// Previously the next-slot calculation threw, the API returned 500 although the row was already stored,
+    /// and a client retry created a duplicate subscription.
+    /// </summary>
+    [Fact]
+    public async Task Post_news_with_send_time_in_dst_gap_returns_Created()
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        using HttpRequestMessage createReq = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);
+        createReq.Content = JsonContent.Create(
+            new
+            {
+                keywords = new[] { "dst-gap" },
+                category = new[] { (int)NewsCategory.Technology },
+                languages = new[] { (int)Language.English },
+                countries = new[] { (int)Country.Germany },
+                sendOnWeekdays = new[] { (int)Weekdays.Sunday },
+                sendAtTimes = new[] { "02:30:00" },
+            },
+            options: _jsonWeb);
+
+        using HttpResponseMessage create = await client.SendAsync(createReq);
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        using HttpResponseMessage list = await client.SendAsync(Authorized(HttpMethod.Get, $"/api/v1/users/{userId}/newsletter-subscriptions", access));
+        list.EnsureSuccessStatusCode();
+        using JsonDocument listJson = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        Assert.Equal(1, listJson.RootElement.GetProperty("totalCount").GetInt32());
+    }
+
+    /// <summary>
+    /// Tests that changing the schedule recomputes the stored next slot from the new schedule (H2).
+    /// Previously the slot of the old schedule was kept, so the next mail still went out at the old time.
+    /// </summary>
+    [Fact]
+    public async Task Put_news_with_changed_schedule_recomputes_next_digest_slot()
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        using HttpRequestMessage createReq = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);
+        createReq.Content = JsonContent.Create(MinimalNewsCreatePayload(), options: _jsonWeb); // Monday 09:00
+        using HttpResponseMessage create = await client.SendAsync(createReq);
+        create.EnsureSuccessStatusCode();
+        using JsonDocument created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        int newsId = created.RootElement.GetProperty("subscriptionId").GetInt32();
+        DateTime? slotBefore = await ReadNextDigestSlotUtcAsync(newsId);
+
+        Weekdays[] everyDay = [Weekdays.Monday, Weekdays.Tuesday, Weekdays.Wednesday, Weekdays.Thursday, Weekdays.Friday, Weekdays.Saturday, Weekdays.Sunday];
+        TimeOnly newTime = new(5, 17);
+        using HttpRequestMessage putReq = Authorized(HttpMethod.Put, $"/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", access);
+        putReq.Content = JsonContent.Create(
+            new
+            {
+                id = newsId,
+                keywords = new[] { "integration-news" },
+                category = new[] { (int)NewsCategory.Technology },
+                languages = new[] { (int)Language.English },
+                countries = new[] { (int)Country.Germany },
+                sendOnWeekdays = everyDay.Select(d => (int)d).ToArray(),
+                sendAtTimes = new[] { "05:17:00" },
+            },
+            options: _jsonWeb);
+        using HttpResponseMessage put = await client.SendAsync(putReq);
+        Assert.Equal(HttpStatusCode.NoContent, put.StatusCode);
+
+        DateTime? slotAfter = await ReadNextDigestSlotUtcAsync(newsId);
+        DateTime? expected = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            everyDay, [newTime], NewsletterSchedulingProvider.ResolveTimeZone("Europe/Berlin"), DateTime.UtcNow);
+
+        Assert.NotNull(slotBefore);
+        Assert.Equal(expected, slotAfter);
+        Assert.NotEqual(slotBefore, slotAfter);
+    }
+
+    private async Task<DateTime?> ReadNextDigestSlotUtcAsync(int newsId)
+    {
+        await using MySqlConnection connection = new(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using MySqlCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT NextDigestSlotUtc FROM news WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", newsId);
+        object? value = await command.ExecuteScalarAsync();
+        return value is DateTime slot ? DateTime.SpecifyKind(slot, DateTimeKind.Utc) : null;
     }
 
     private static HttpRequestMessage Authorized(HttpMethod method, string relativeUri, string accessToken)

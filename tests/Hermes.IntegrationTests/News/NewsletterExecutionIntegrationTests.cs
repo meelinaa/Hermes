@@ -68,11 +68,12 @@ public sealed class NewsletterExecutionIntegrationTests(MySqlApiFixture fixture)
         Mock<IBackgroundJobClient> jobClientMock = new();
         Mock<INewsletterScheduleService> scheduleServiceMock = new();
         scheduleServiceMock.Setup(s => s.GetDueItemsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([(sub.Id, user.Id)]);
+            .ReturnsAsync([(sub.Id, user.Id, currentSlotUtc)]);
 
         var options = Options.Create(new NewsletterOptions { TimeZoneId = "UTC" });
         var worker = new NewsletterSchedulerService(
             scheduleServiceMock.Object,
+            Mock.Of<INewsletterSchedulerStore>(),
             new NewsDigestJobWrapper(jobClientMock.Object),
             NullLogger<NewsletterSchedulerService>.Instance,
             options);
