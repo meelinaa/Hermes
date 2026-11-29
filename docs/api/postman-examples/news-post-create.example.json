@@ -1,6 +1,6 @@
 {
   "method": "POST",
-  "url": "http://localhost:5165/api/v1/users/news",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions",
   "body": {
     "keywords": ["ai", "climate"],
     "category": [1, 12],
@@ -9,5 +9,5 @@
     "sendOnWeekdays": [0, 2],
     "sendAtTimes": ["08:00:00", "18:30:00"]
   },
-  "note": "Owning user comes from JWT (omit userId). Enum arrays use numeric values; JsonStringEnumConverter also allows string member names."
+  "note": "The user id in the URL must match the JWT. Enum arrays use numeric values; JsonStringEnumConverter also allows string member names."
 }

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -129,19 +130,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         if (existsResult.IsFailed)
             throw new UserNotFoundException(existsResult.Errors[0].Message);
 
-        IQueryable<NewsletterSubscription> filtered = db.NewsletterSubscriptions.AsNoTracking().Where(n => n.UserId == new UserId(query.UserId));
-
-        if (query.Category is NewsCategory category)
-            filtered = filtered.Where(n => n.Category != null && n.Category.Contains(category));
-
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            string term = query.Search.Trim();
-            if (term.Length > 200)
-                term = term[..200];
-
-            filtered = filtered.Where(n => n.Keywords != null && n.Keywords.Any(k => k.Contains(term)));
-        }
+        IQueryable<NewsletterSubscription> filtered = FilterNews(query).AsNoTracking();
 
         if (query.AfterId is int after)
         {
@@ -163,16 +152,58 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             : filtered.OrderBy(n => n.Id);
 
         int total = await ordered.CountAsync(cancellationToken).ConfigureAwait(false);
-        int skip = (query.Page - 1) * query.PageSize;
-        List<NewsletterSubscription> items = await ordered
-            .Skip(skip)
-            .Take(query.PageSize)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+
+        // Calculated as long, because a very high page number would exceed the int range and result in a negative offset.
+        long skip = (long)(query.Page - 1) * query.PageSize;
+        List<NewsletterSubscription> items = skip >= total
+            ? []
+            : await ordered
+                .Skip((int)skip)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
         int totalPages = query.PageSize > 0 ? (int)Math.Ceiling(total / (double)query.PageSize) : 0;
         bool hasNextPage = skip + items.Count < total;
         return new NewsletterSubscriptionListResultDto(items, query.Page, query.PageSize, total, totalPages, hasNextPage, null);
     }
+
+    /// <summary>
+    /// Selects the user's subscriptions that match the search and the category. Uses SQL because LINQ cannot filter JSON columns.
+    /// A filter that is <see langword="null"/> is skipped.
+    /// </summary>
+    private IQueryable<NewsletterSubscription> FilterNews(NewsletterSubscriptionListQueryDto query)
+    {
+        // Same format as in the column, e.g. "Technology" including the quotes.
+        string? category = query.Category is { } value ? JsonSerializer.Serialize(value, HermesJsonOptions._forEnums) : null;
+        string? keywordPattern = CreateContainsPattern(query.Search);
+
+        // - CAST decodes the JSON. In the column, "ü" is stored as "\u00FC", for example.
+        // - JSON_SEARCH is case-sensitive, so both sides are lowercase. The search term uses the collation of JSON text,
+        //   because other collations convert some letters differently, e.g. "ẞ".
+        // - JSON_VALID skips old rows with an empty value. Otherwise, a single one would make the whole query fail.
+        // - Do not use a subquery with JSON_TABLE here. EF wraps this SQL in another query, and MySQL 8.0 and 8.4 then
+        //   evaluate JSON_TABLE only once instead of for each row, so matching rows are missing.
+        return db.NewsletterSubscriptions.FromSql(
+            $"""
+            SELECT *
+            FROM news
+            WHERE UserId = {query.UserId}
+              AND ({category} IS NULL OR JSON_CONTAINS(IF(JSON_VALID(Category), Category, '[]'), {category}))
+              AND ({keywordPattern} IS NULL OR JSON_SEARCH(
+                LOWER(CAST(IF(JSON_VALID(Keywords), Keywords, '[]') AS JSON)),
+                'one',
+                LOWER(CONVERT({keywordPattern} USING utf8mb4) COLLATE utf8mb4_bin),
+                '!',
+                '$[*]') IS NOT NULL)
+            """);
+    }
+
+    /// <summary>
+    /// Creates a search pattern that finds the text anywhere. "!" escapes the wildcards, so they are treated as normal characters.
+    /// </summary>
+    /// <returns>The pattern, or <see langword="null"/> if there is nothing to search for.</returns>
+    private static string? CreateContainsPattern(string? search) =>
+        string.IsNullOrWhiteSpace(search) ? null : $"%{Regex.Replace(search.Trim(), "[!%_]", "!$0")}%";
 
     /// <summary>
     /// Retrieves enabled subscriptions due up to the end of the specified slot, including overdue ones (see port docs).

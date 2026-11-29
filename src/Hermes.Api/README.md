@@ -36,12 +36,12 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `GET`    | `/api/v1/users/{id}`                                 | Yes  | Get user by id                                                                                        |
 | `GET`    | `/api/v1/users/by-email/{email}`                     | Yes  | Get user by email (URL-encode `@` as `%40`)                                                           |
 | `DELETE` | `/api/v1/users/{id}`                                 | Yes  | Delete user                                                                                           |
-| `GET`    | `/api/v1/users/{userId}/news`                     | Yes  | Paged list (`page`, `pageSize`, `afterId`, `sort`, `q`, `category`) — see OpenAPI / notes below          |
-| `GET`    | `/api/v1/users/{userId}/news/{newsId}`          | Yes  | Get one news row                                                                                      |
-| `POST`   | `/api/v1/users/news`                             | Yes  | Create news configuration                                                                             |
-| `PUT`    | `/api/v1/users/news`                             | Yes  | Update news (body must include `id`)                                                                  |
-| `DELETE` | `/api/v1/users/{userId}/news/{newsId}`          | Yes  | Delete one news row                                                                                   |
-| `DELETE` | `/api/v1/users/{userId}/news/all`               | Yes  | Delete all news for a user                                                                            |
+| `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Paged list (`page`, `pageSize`, `afterId`, `sort`, `q`, `category`), see notes below                  |
+| `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Get one subscription                                                                             |
+| `POST`   | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Create a subscription                                                                                 |
+| `PUT`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Update a subscription                                                                            |
+| `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Delete one subscription                                                                          |
+| `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Delete all subscriptions of the user                                                                  |
 | `POST`   | `/api/v1/users/{userId}/notification-logs`           | Yes  | Append a notification log entry                                                                       |
 | `GET`    | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | HTML confirmation page for the unsubscribe link (`token`); changes nothing                            |
 | `POST`   | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | Unsubscribes (`token`), also as one-click request from mail clients (RFC 8058)                        |
@@ -223,7 +223,7 @@ Entity: `[News](../Hermes.Domain/Entities/News.cs)`. Enums: `[NewsCategory](../H
 
 The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`), so enum fields appear as enum member names in JSON (e.g. `"Technology"`, `"Monday"`).
 
-**Create** (`POST /api/v1/users/news`): example (owner from JWT — omit `userId`/`id`):
+**Create** (`POST /api/v1/users/{userId}/newsletter-subscriptions`): example (the user id in the URL must match the JWT):
 
 ```json
 {
@@ -241,11 +241,11 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 ```json
 {
   "userId": 1,
-  "newsId": 42
+  "subscriptionId": 42
 }
 ```
 
-**Update** (`PUT /api/v1/users/news`): same editable fields as create plus required `id`; owner remains the JWT user (no `userId` in JSON).
+**Update** (`PUT /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): same editable fields as create, plus `id` (required, greater than 0). The subscription is selected by the id in the URL.
 
 **List / get**: response items are [`NewsResponse`](../Hermes.Application/DTOs/News/NewsResponse.cs) (API projection of persisted `[News](../Hermes.Domain/Entities/News.cs)` rows).
 
@@ -257,7 +257,15 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 **Unsubscribe link:** every newsletter contains a signed link to `/api/v1/newsletter-subscriptions/unsubscribe`, in the footer and in the `List-Unsubscribe` header. Opening it (`GET`) only shows a confirmation page, because mail scanners open links automatically. `POST` pauses exactly this subscription. The link works without login, does not expire, and needs the same `Unsubscribe:SigningKey` in the API and the worker. For one-click unsubscribe, mail providers also require the mail to be DKIM-signed, including the `List-Unsubscribe` and `List-Unsubscribe-Post` headers. Configure this on the SMTP server.
 
-*Path notes:* news collection is **`GET /api/v1/users/{userId}/news`** with optional query **`page`**, **`pageSize`** (capped by `Pagination:MaxPageSize`), **`afterId`** (cursor; ascending id only; incompatible with **`sort=-id`**), **`sort`** (`id` or `-id`), **`q`** (keyword substring, max 200 chars), **`category`** (`NewsCategory`). Response: **`items`** plus **`totalCount`**, **`totalPages`** (offset mode), **`hasNextPage`**, **`nextAfterId`** (cursor). A single row is **`GET|DELETE /api/v1/users/{userId}/news/{newsId}`**; bulk delete is **`DELETE /api/v1/users/{userId}/news/all`**. Create/update remain **`POST|PUT /api/v1/users/news`** (owner from JWT).
+**List:** `GET /api/v1/users/{userId}/newsletter-subscriptions` accepts these optional query parameters:
+
+- **`q`**: finds subscriptions with a keyword that contains this text (max. 200 characters). Upper and lower case do not matter, also for umlauts. Accents do: `kunst` does not find `Künstliche`. All other characters are taken literally, including `%` and `_`.
+- **`category`**: finds subscriptions with this category (name or number). Subscriptions without a category are not included. Can be combined with `q`.
+- **`sort`**: `id` (default) or `-id`.
+- **`page`** and **`pageSize`**: the maximum page size is `Pagination:MaxPageSize`. A page beyond the last one is empty.
+- **`afterId`**: cursor that can be used instead of `page`. Always sorts by ascending id, regardless of `sort`. Start with `0` and continue with `nextAfterId` from the response until it is `null`.
+
+The response contains **`items`** and **`hasNextPage`**, plus **`totalCount`** and **`totalPages`** (with `page`) or **`nextAfterId`** (with `afterId`).
 
 ---
 

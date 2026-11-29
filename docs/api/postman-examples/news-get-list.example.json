@@ -1,5 +1,5 @@
 {
   "method": "GET",
-  "url": "http://localhost:5165/api/v1/users/1/news?page=1&pageSize=20&sort=id",
-  "note": "Paged news list: page, pageSize (<= MaxPageSize), optional afterId (cursor), sort (id|-id), q, category."
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions?page=1&pageSize=20&sort=id&q=climate&category=Technology",
+  "note": "Paged list: page, pageSize (<= MaxPageSize), sort (id|-id), and the optional filters q (part of a keyword, case-insensitive) and category (name or number). afterId can be used as a cursor instead of page."
 }
