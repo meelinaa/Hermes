@@ -190,6 +190,29 @@ public sealed class VerificationMailLimitReachedError : DomainError
 }
 
 /// <summary>
+/// Error representing a live news search after the daily limit has been reached, either for the user or for all users.
+/// Maps to HTTP 429 Too Many Requests with a <c>Retry-After</c> header and custom Problem Type
+/// (https://hermes.dev/problems/news-preview-limit-reached).
+/// </summary>
+public sealed class NewsPreviewLimitReachedError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NewsPreviewLimitReachedError"/> class.
+    /// </summary>
+    /// <param name="retryAfter">How long to wait until the limit is reset.</param>
+    public NewsPreviewLimitReachedError(TimeSpan retryAfter)
+        : base("The daily limit for live news searches has been reached. Please try again later.")
+    {
+        RetryAfter = retryAfter;
+    }
+
+    /// <summary>
+    /// Gets how long to wait until the limit is reset.
+    /// </summary>
+    public TimeSpan RetryAfter { get; }
+}
+
+/// <summary>
 /// Error representing an invalid, expired, or missing two-factor email verification code.
 /// Maps to HTTP 400 Bad Request.
 /// </summary>

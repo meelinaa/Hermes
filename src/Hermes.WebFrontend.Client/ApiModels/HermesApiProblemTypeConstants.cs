@@ -14,4 +14,7 @@ public static class HermesApiProblemTypeConstants
 
     /// <summary>Too many verification mails were sent recently; <c>Retry-After</c> contains the wait time.</summary>
     public const string VERIFICATION_MAIL_LIMIT_REACHED = "https://hermes.dev/problems/verification-mail-limit-reached";
+
+    /// <summary>The daily limit for live searches is reached; <c>Retry-After</c> contains the time until it is reset.</summary>
+    public const string NEWS_PREVIEW_LIMIT_REACHED = "https://hermes.dev/problems/news-preview-limit-reached";
 }

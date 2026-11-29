@@ -21,6 +21,7 @@ public sealed class ApiResponseReaderTests
     [Theory]
     [InlineData(HttpStatusCode.Forbidden, HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED, "verifiziere zuerst deine E-Mail-Adresse")]
     [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, "maximale Anzahl an Abos")]
+    [InlineData(HttpStatusCode.TooManyRequests, HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED, "Neue Suchen sind etwas später wieder möglich")]
     public async Task ReadErrorAsync_Should_ReturnGermanMessage_When_ProblemTypeIsKnown(
         HttpStatusCode statusCode, string problemType, string expectedText)
     {

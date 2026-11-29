@@ -178,11 +178,10 @@ public sealed class ApiPipelineIntegrationTests : IClassFixture<InMemoryApiWebAp
         using HttpClient client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Test-UserId", "1");
 
-        _factory.ArticleFetchingServiceMock.Setup(s => s.FetchPreviewArticlesAsync(It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(
-            [
-                new NewsArticle("art-1", "https://news.com/1", "Integration Headline", "Snippet", ["tech"], null)
-            ]);
+        IReadOnlyList<NewsArticle> found = [new NewsArticle("art-1", "https://news.com/1", "Integration Headline", "Snippet", ["tech"], null)];
+        _factory.ArticleFetchingServiceMock
+            .Setup(s => s.FetchPreviewArticlesAsync(new UserId(1), It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(found));
 
         NewsPreviewRequestDto requestDto = new() { Keywords = "dotnet" };
 

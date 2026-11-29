@@ -24,4 +24,9 @@ public static class HermesProblemTypeConstants
     /// Type URI for requesting another verification mail although too many were sent recently.
     /// </summary>
     public const string VERIFICATION_MAIL_LIMIT_REACHED = "https://hermes.dev/problems/verification-mail-limit-reached";
+
+    /// <summary>
+    /// Type URI for a live news search after the daily limit has been reached.
+    /// </summary>
+    public const string NEWS_PREVIEW_LIMIT_REACHED = "https://hermes.dev/problems/news-preview-limit-reached";
 }

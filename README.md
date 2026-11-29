@@ -324,6 +324,10 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public URL of the API, used in the unsubscribe link. Must be `https`, except on localhost (RFC 8058). |
 | `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
 | `NewsDataIo__Key` / `NewsApi__Key` | String | `""` | **[Required]** | API key from NewsAPI.org or NewsData.io for fetching news articles. |
+| `NewsDataIo__MaxDailyRequests` | Integer | `100` | Optional | Maximum number of requests to the news API per day (UTC). Newsletters and live searches share this limit, so use **the same value for the API and the worker**. |
+| `NewsDataIo__MaxDailyPreviewRequests` | Integer | `30` | Optional | API only: how many of these requests all live searches together may use. The rest is reserved for newsletters. `0` turns off new live searches. |
+| `NewsDataIo__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
+| `NewsDataIo__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
 | `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
 | `OpenApi__DocumentationApiKey` | String | `""` | Optional | Key to restrict OpenAPI documentation access in production. |
@@ -354,10 +358,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,098 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 733 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 177 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 180 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,113 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 742 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 178 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 185 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 ---

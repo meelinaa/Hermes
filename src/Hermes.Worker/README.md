@@ -52,6 +52,7 @@ Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and
 | `ConnectionStrings:DefaultConnection` | MySQL for Hermes app data (required). |
 | `ConnectionStrings:Hangfire` | Optional; if omitted, Hangfire uses `DefaultConnection`. |
 | `NewsDataIo:Key` | NewsData.io API key (required for newsletter article fetches). Can be set in `appsettings.json` or via environment variables (e.g., `NewsDataIo__Key`). |
+| `NewsDataIo:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
 | `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailOptions`). |
 | `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links. |
 | `HermesSite` | Public URLs used in mails: `ApiBaseUrl` (unsubscribe link; `https`, except on localhost) and `PublicBaseUrl` (settings link). |

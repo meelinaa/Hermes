@@ -192,12 +192,16 @@ public static class ApiServiceCollectionExtensions
 
                 options.AddPolicy("SensitiveWritePolicy", httpContext =>
                     CreateAuthPartition(httpContext, permitLimit: 120, window: TimeSpan.FromMinutes(1)));
+
+                options.AddPolicy("NewsPreviewPolicy", httpContext =>
+                    CreateAuthPartition(httpContext, permitLimit: 30, window: TimeSpan.FromMinutes(1)));
             }
             else
             {
                 foreach (string policyName in new[]
                          {
                              "AuthLoginPolicy", "AuthRegisterPolicy", "AuthRefreshPolicy", "VerifyCodePolicy", "VerifyMailPolicy", "SensitiveWritePolicy",
+                             "NewsPreviewPolicy",
                          })
                 {
                     options.AddPolicy(policyName, _ => RateLimitPartition.GetNoLimiter("testing-" + policyName));

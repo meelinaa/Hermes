@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 
-namespace Hermes.IntegrationTests.Worker;
+namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Answers the requests of the real news API client. It can reject requests or hold back its answers.

@@ -114,9 +114,12 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         newsApiAnswer.SetResult();
         await WaitUntilAsync(firstWorker, "all jobs", () => CountSucceeded(firstWorker, jobIds) == 3);
 
-        // Assert
+        // Assert: only one request, which counts towards the limit that the worker shares with the API
         Assert.Equal(1, _newsApi.RequestCount);
         await AssertDeliveredOnceAsync(firstWorker, email, newsId, slotUtc);
+        await using HermesDbContext db = CreateDbContext();
+        NewsApiUsage usage = Assert.Single(await db.NewsApiUsage.AsNoTracking().ToListAsync());
+        Assert.Equal(("total", 1), (usage.Scope, usage.Requests));
     }
 
     /// <summary>

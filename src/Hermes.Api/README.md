@@ -43,6 +43,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Delete one subscription                                                                          |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Delete all subscriptions of the user                                                                  |
 | `POST`   | `/api/v1/users/{userId}/notification-logs`           | Yes  | Append a notification log entry                                                                       |
+| `POST`   | `/api/v1/news/preview`                               | Yes  | Live search with a daily limit (`keywords`, `categories`, `languages`, `countries`), see notes below |
 | `GET`    | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | HTML confirmation page for the unsubscribe link (`token`); changes nothing                            |
 | `POST`   | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | Unsubscribes (`token`), also as one-click request from mail clients (RFC 8058)                        |
 
@@ -66,6 +67,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Saving an **active** subscription without a verified email address       | **403** | `https://hermes.dev/problems/email-not-verified`      |
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
+| Starting a live search after the daily limit has been reached (see `Retry-After`) | **429** | `https://hermes.dev/problems/news-preview-limit-reached` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
@@ -267,6 +269,14 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 The response contains **`items`** and **`hasNextPage`**, plus **`totalCount`** and **`totalPages`** (with `page`) or **`nextAfterId`** (with `afterId`).
 
+**Live search:** `POST /api/v1/news/preview` accepts these optional filters: `keywords` (max. 200 characters), `categories`, `languages`, and `countries`. If `NewsDataIo:Key` is set, every new search uses a request to the news API, even if it finds nothing or fails. The API and the worker count these requests together in the `news_api_usage` table. The default limits per day (UTC) are:
+
+- **10** live searches per user
+- **30** live searches for all users, so someone with several accounts cannot use up the requests for newsletters
+- **100** requests in total, including newsletters
+
+After that, new searches return **429**, and `Retry-After` contains the number of seconds until the limits are reset. Repeating the same search within 10 minutes uses the stored result, which does not count and works even after the limit has been reached. There is also a limit of 30 searches per minute and IP address. You can change all limits except this one (see [Configuration](../../README.md#️-configuration--environment-variables)).
+
 ---
 
 ### Notification logs
@@ -347,6 +357,7 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `VerificationMailLimitIntegrationTests`: limits for verification e-mails, including parallel requests, e-mail changes, and deleted accounts (delivered to MailHog) |
 |                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
 | **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `newsId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |
+|                       | `NewsPreviewLimitIntegrationTests`: limits for live searches, including parallel requests, requests reserved for newsletters, repeated searches, and the next day |
 | **Notification logs** | `NotificationLogsIntegrationTests`: `POST …/notification-logs` happy path, extraneous body `userId` ignored, cross-user **403**, **401**/ malformed bearer                                                                                                              |
 
 

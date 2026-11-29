@@ -1,20 +1,16 @@
 using System.Net;
 using System.Text.Json;
 using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Options.External;
-using Hermes.Domain.Exceptions;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsDataIo.Client;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Moq;
 using Moq.Protected;
-using StackExchange.Redis;
 using Xunit;
 
 namespace Hermes.UnitTests.Infrastructure.External.NewsDataIo;
 
 /// <summary>
-/// Contains unit tests for <see cref="NewsDataIoClient"/>, verifying HTTP error propagation, API key sanitization, and daily quota guard.
+/// Contains unit tests for <see cref="NewsDataIoClient"/>, verifying HTTP error propagation and API key sanitization.
 /// </summary>
 public sealed class NewsDataIoClientTests
 {
@@ -80,37 +76,6 @@ public sealed class NewsDataIoClientTests
         // Act & Assert
         var ex = await Assert.ThrowsAsync<HttpRequestException>(() => sut.GetLatestAsync(query));
         Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="NewsDataIoClient.GetLatestAsync"/> throws a DailyQuotaExceededException when Redis reports usage beyond MaxDailyRequests.
-    /// </summary>
-    [Fact]
-    public async Task GetLatestAsync_Should_ThrowDailyQuotaExceededException_WhenDailyBudgetExhausted()
-    {
-        // Arrange
-        HttpClient httpClient = CreateMockHttpClient(HttpStatusCode.OK, "{}");
-        Mock<ILogger<NewsDataIoClient>> loggerMock = new();
-
-        Mock<IDatabase> redisDb = new();
-        redisDb.Setup(db => db.StringIncrementAsync(It.IsAny<RedisKey>(), 1, CommandFlags.None))
-            .ReturnsAsync(101); // Exceeds limit 100
-
-        Mock<IConnectionMultiplexer> redisMock = new();
-        redisMock.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object>()))
-            .Returns(redisDb.Object);
-
-        var options = Options.Create(new NewsDataIoOptions { Key = "test-key", MaxDailyRequests = 100 });
-        NewsDataIoClient sut = new(httpClient, loggerMock.Object, redisMock.Object, options);
-
-        NewsArticleQueryDto query = new()
-        {
-            ApiKey = "test-key",
-            KeywordsQuery = "sports"
-        };
-
-        // Act & Assert
-        await Assert.ThrowsAsync<DailyQuotaExceededException>(() => sut.GetLatestAsync(query));
     }
 
     /// <summary>

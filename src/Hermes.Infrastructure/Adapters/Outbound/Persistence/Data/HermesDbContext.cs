@@ -35,6 +35,11 @@ public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainE
     public DbSet<VerificationMail> VerificationMails { get; set; } = null!;
 
     /// <summary>
+    /// Daily counters of the requests to the news API.
+    /// </summary>
+    public DbSet<NewsApiUsage> NewsApiUsage { get; set; } = null!;
+
+    /// <summary>
     /// Transactional outbox messages for reliable, at-least-once domain event dispatching.
     /// </summary>
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
@@ -188,6 +193,13 @@ public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainE
                 .HasDatabaseName("IX_verification_mails_recipient");
             entity.HasIndex(mail => mail.SentAtUtc)
                 .HasDatabaseName("IX_verification_mails_cleanup");
+        });
+
+        modelBuilder.Entity<NewsApiUsage>(entity =>
+        {
+            entity.ToTable("news_api_usage");
+            entity.HasKey(usage => new { usage.Day, usage.Scope });
+            entity.Property(usage => usage.Scope).HasMaxLength(32);
         });
 
         modelBuilder.Entity<OutboxMessage>(entity =>

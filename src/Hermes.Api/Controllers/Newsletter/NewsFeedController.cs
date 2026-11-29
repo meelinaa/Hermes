@@ -1,7 +1,11 @@
+using FluentResults;
+using Hermes.Api.Http;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Ports.Inbound;
+using Hermes.Domain.ValueObjects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Hermes.Application.Ports.Inbound;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Hermes.Api.Controllers.Newsletter;
 
@@ -18,16 +22,23 @@ public class NewsFeedController(IArticleFetchingService articleFetchingService) 
     /// </summary>
     /// <param name="request">The news preview filter criteria.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A list of matching news articles.</returns>
+    /// <returns>
+    /// A list of matching news articles, or 429 Too Many Requests with a <c>Retry-After</c> header if the daily limit of the
+    /// user or of all users is reached.
+    /// </returns>
     [HttpPost("preview")]
+    [EnableRateLimiting("NewsPreviewPolicy")]
     public async Task<ActionResult<IReadOnlyList<NewsArticle>>> GetNewsPreview(
         [FromBody] NewsPreviewRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<NewsArticle> articles = await articleFetchingService
-            .FetchPreviewArticlesAsync(request, cancellationToken)
+        if (!this.TryGetCurrentUserId(out int userId))
+            return this.UnauthorizedProblem("Missing user identity.");
+
+        Result<IReadOnlyList<NewsArticle>> result = await articleFetchingService
+            .FetchPreviewArticlesAsync(new UserId(userId), request, cancellationToken)
             .ConfigureAwait(false);
 
-        return Ok(articles);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors.First());
     }
 }

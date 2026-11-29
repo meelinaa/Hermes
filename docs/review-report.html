@@ -337,7 +337,7 @@
     <tr data-sev="h" class="is-done"><td class="id">H4</td><td><span class="sev h">Hoch</span></td><td><b>Rate-Limit per Header umgehbar, OTP brute-forcebar.</b> Partition <code>ip|X-Client-Key</code> – Header frei wählbar. Kein Fehlversuchszähler für den 6-stelligen Code (15 min gültig). Kein ForwardedHeaders → hinter Proxy ein Bucket für alle.</td><td class="path">Api/Hosting/ApiServiceCollectionExtensions.cs:242-246<br>UserVerificationService.cs:64-93</td><td><span class="proof code">im Code geprüft</span></td><td>Nur IP partitionieren, pro Konto drosseln, Code nach 5 Fehlversuchen ungültig. <span class="done">✓ erledigt (IP + Code-Sperre; Login-Drosselung pro Konto offen)</span></td></tr>
     <tr data-sev="h" class="is-done"><td class="id">H5</td><td><span class="sev h">Hoch</span></td><td><b>Newsletter an unbestätigte Adressen, keine Mengenlimits.</b> <code>IsEmailVerified</code> wird im Versand nie geprüft; beliebig viele Abos und Sendezeiten → Mailbombing fremder Adressen, NewsAPI-Kontingent aller Nutzer verbraucht.</td><td class="path">NewsletterDigestService.cs:56-62<br>NewsletterSubscriptionService.cs:23-36</td><td><span class="proof code">im Code geprüft</span></td><td>Verifizierung voraussetzen; z. B. max. 10 Abos, 24 Zeiten, eindeutig pro Minute. <span class="done">✓ erledigt (auch bei parallelen Anfragen)</span></td></tr>
     <tr data-sev="l"><td class="id">H6</td><td><span class="sev l">Niedrig</span></td><td><b>Zusätzliche Scheduler-Läufe erzeugen unnötige Jobs</b> (vorher „Hoch“). Jede Abo-Änderung startet den Scheduler für alle Nutzer. Der Doppelversand entstand durch K2 und ist seitdem behoben: Auch mit zwei Workern und drei Jobs für denselben Slot kommt genau eine Mail an (bei Aufgabe 10 geprüft).</td><td class="path">NewsletterSchedulerJobWrapper.cs:19</td><td><span class="proof emp">reproduziert</span></td><td>Fällige Zeilen atomar claimen und vorrücken; globalen Trigger entfernen.</td></tr>
-    <tr data-sev="h"><td class="id">H7</td><td><span class="sev h">Hoch</span></td><td><b>Preview kann das Tageskontingent aller verbrauchen.</b> <code>/news/preview</code> ohne Rate-Limit, API ohne Redis-Quota-Zähler.</td><td class="path">NewsFeedController.cs:22-32</td><td><span class="proof agent">Analyse</span></td><td>Per-User-Limit, gemeinsamer Quota-Zähler, Ergebnis-Cache.</td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">H7</td><td><span class="sev h">Hoch</span></td><td><b>Preview kann das Tageskontingent aller verbrauchen.</b> <code>/news/preview</code> hatte kein Limit, und nur der Worker zählte seine Anfragen. Dadurch konnten Live-Suchen die Newsletter blockieren.</td><td class="path">NewsFeedController.cs<br>ArticleFetchingService.cs<br>NewsApiUsageRepository.cs</td><td><span class="proof emp">reproduziert</span></td><td>API und Worker zählen gemeinsam in MySQL. Limits pro Nutzer und für alle Live-Suchen, Rest für Newsletter reserviert. Wiederholte Suchen zählen nicht. <span class="done">✓ erledigt (neue Migration)</span></td></tr>
     <tr data-sev="h" class="is-done"><td class="id">H8</td><td><span class="sev h">Hoch</span></td><td><b>Logout meldet alle Geräte ab.</b> Frontend sendet <code>{}</code>; API interpretiert fehlendes Refresh-Token als „alle Sitzungen widerrufen“.</td><td class="path">Client/Services/Auth/AuthLogoutService.cs:23</td><td><span class="proof code">im Code geprüft</span></td><td>Refresh-Token mitsenden; „Überall abmelden“ separat anbieten. <span class="done">✓ erledigt (auch mit zwischenzeitlich erneuertem Token, L20)</span></td></tr>
     <tr data-sev="h" class="is-done"><td class="id">F1</td><td><span class="sev h">Hoch</span></td><td><b>Service Worker war nie aktiv und hätte veraltete Dateien geliefert</b> (bei Aufgabe 8 korrigiert). Die CSP blockierte das Inline-Skript zur Registrierung. Sonst hätte er 7 Dateien samt HTML immer zuerst aus dem Cache geliefert, nach einem Deploy also zunächst veraltet. API-Antworten speicherte er entgegen dem ersten Befund <b>nicht</b>.</td><td class="path">WebFrontend/wwwroot/service-worker.js<br>hermes-pwa.js, offline.html</td><td><span class="proof emp">im Browser geprüft</span></td><td>Nur Seitenaufrufe, immer aus dem Netz, sonst eine statische Offline-Seite; versionierter Cache ohne Nutzerdaten. Leeren beim Logout ist dadurch unnötig. <span class="done">✓ erledigt (erstmals aktiv)</span></td></tr>
     <tr data-sev="h"><td class="id">F2</td><td><span class="sev h">Hoch</span></td><td><b>CSP blockiert die Schrift.</b> <code>style-src</code>/<code>font-src</code> erlauben nur <code>'self'</code>; Google Fonts lädt nie, alle sehen Helvetica/Arial.</td><td class="path">WebFrontend/Middleware/SecurityHeadersMiddleware.cs:14,16</td><td><span class="proof code">im Code geprüft</span></td><td>Schrift selbst hosten (<code>wwwroot/fonts</code>).</td></tr>
@@ -368,6 +368,7 @@
     <tr data-sev="m"><td class="id">M21</td><td><span class="sev m">Mittel</span></td><td>Domain-Events werden vor dem Speichern geleert → gehen bei fehlgeschlagenem Save verloren.</td><td class="path">HermesDbContext.cs:204-207</td><td><span class="proof agent">Analyse</span></td><td>Erst nach erfolgreichem Save leeren.</td></tr>
     <tr data-sev="m" class="is-done"><td class="id">M22</td><td><span class="sev m">Mittel</span></td><td><b>Verifizierungsmails als Spam nutzbar</b> (bei Aufgabe 7 gefunden). Jeder Adresswechsel verschickte sofort eine Verifizierungsmail; der 60-s-Cooldown galt nur für den eigenen Endpunkt.</td><td class="path">VerificationMailLimit.cs<br>UserRepository.cs<br>VerificationDigestService.cs</td><td><span class="proof code">im Code geprüft</span></td><td>60 s Abstand und höchstens 10 Mails in 24 h, pro Nutzer <b>und</b> pro Adresse, für jeden Auslöser. Gilt auch nach dem Löschen des Kontos. <span class="done">✓ erledigt (neue Migration, mit L5)</span></td></tr>
     <tr data-sev="m" class="is-done"><td class="id">M23</td><td><span class="sev m">Mittel</span></td><td><b>Docker-Compose nutzte MySQL 8.0</b> (bei Aufgabe 9 gefunden). Diese Version bekommt seit April 2026 keine Updates mehr. Außerdem liefen die Tests mit 8.4.</td><td class="path">deploy/docker/docker-compose.yml<br>docker-compose.infra.yml<br>DockerComposeTests.cs</td><td><span class="proof code">im Code geprüft</span></td><td>Beide Dateien nutzen <code>mysql:8.4</code>, ein Test meldet Abweichungen. Sicherung, Umstieg und Rückweg stehen im README. <span class="done">✓ erledigt (auch mit vorhandenen Daten getestet)</span></td></tr>
+    <tr data-sev="m"><td class="id">M24</td><td><span class="sev m">Mittel</span></td><td><b>Live-Suche zeigt nicht gekennzeichnete Beispielartikel</b> unter Namen echter Medien wie heise, Tagesschau oder BBC, mit offenbar erfundenen Titeln und Links. Das passiert ohne API-Schlüssel, bei Fehlern und wenn eine Suche nichts findet. Ausfälle der News-API stehen nicht im Log (bei H7 gefunden).</td><td class="path">ArticleFetchingService.cs<br>LiveFeedPage.razor</td><td><span class="proof emp">im Browser geprüft</span></td><td>Fehler loggen und stattdessen eine Meldung oder ein leeres Ergebnis anzeigen. Eine Demo nur bewusst einschalten, kennzeichnen und mit neutralen Quellen.</td></tr>
     <tr data-sev="m"><td class="id">F7</td><td><span class="sev m">Mittel</span></td><td>Retry nach 401 nutzt dasselbe Token (Refresh nur bei abgelaufenem <code>exp</code>); danach kein Logout, UI bleibt „angemeldet“.</td><td class="path">AuthMessageMiddleware.cs:28-36</td><td><span class="proof agent">Analyse</span></td><td><code>ForceRefreshAsync</code>, bei Fehler Tokens löschen.</td></tr>
     <tr data-sev="m"><td class="id">F8</td><td><span class="sev m">Mittel</span></td><td>AuthenticationStateProvider prüft <code>exp</code> nicht; Parse ohne try/catch.</td><td class="path">HermesAuthenticationStateProvider.cs:35-63</td><td><span class="proof agent">Analyse</span></td><td>Ablauf prüfen, Parse absichern.</td></tr>
     <tr data-sev="m"><td class="id">F9</td><td><span class="sev m">Mittel</span></td><td>Event-Leak: <code>StateChanged</code> wird nie abgemeldet, ViewModel lebt app-weit.</td><td class="path">Client/Components/NewsSettingsPanel.razor:101</td><td><span class="proof code">im Code geprüft</span></td><td><code>IDisposable</code> + Abmelden.</td></tr>
@@ -452,7 +453,7 @@
 
 <h3>Performance</h3>
 <ul class="tight">
-  <li>Preview-Ergebnisse cachen (Redis, 5–10 min pro Query).</li>
+  <li class="is-done">Preview-Ergebnisse 10 Minuten zwischenspeichern. <span class="done">✓ erledigt (im Speicher der API)</span></li>
   <li>Mail-Templates einmal laden; SMTP-Verbindung pro Batch wiederverwenden; Text-Alternative zu HTML-Mails.</li>
   <li>Abo-Update braucht ~6 Queries – auf 2 reduzierbar.</li>
   <li>Bootstrap entfernen, eigenes Token-CSS (kleineres Bundle, keine Stilkonflikte).</li>
@@ -596,7 +597,7 @@
 <table>
   <thead><tr><th>Route</th><th>Lücke</th></tr></thead>
   <tbody>
-    <tr><td><code>POST /api/v1/news/preview</code></td><td><b>keine</b> Integration (nur In-Memory mit Mock)</td></tr>
+    <tr><td><code>POST /api/v1/news/preview</code></td><td>Limits, parallele Suchen und Reserve für Newsletter <span class="done">✓ erledigt</span></td></tr>
     <tr><td>OpenAPI-Route</td><td><b>keine</b> (Docs-Key-Gate ungetestet)</td></tr>
     <tr><td><code>GET …/newsletter-subscriptions</code></td><td><code>q</code>, <code>category</code>, <code>sort</code>, <code>page</code>, <code>pageSize</code> und <code>afterId</code> <span class="done">✓ erledigt</span></td></tr>
     <tr><td><code>DELETE …/newsletter-subscriptions</code></td><td>nur 403, kein Happy Path</td></tr>
@@ -666,7 +667,7 @@
     <tr><td>Zeit-Inputs ohne Label, Icon-Buttons nur mit <code>title</code></td><td>Keine verständlichen Namen.</td></tr>
     <tr><td>Toasts <code>role="alert"</code> in <code>aria-live="polite"</code>, nicht pausierbar</td><td>Doppelte Ansage, verschwinden zu schnell.</td></tr>
     <tr><td>Kontrast <code>#ff0000</code> 4,0:1, <code>#ff6b00</code> 2,9:1 auf Weiß</td><td>Unter WCAG AA für Fließtext.</td></tr>
-    <tr><td>Dark Mode auf der News-Seite: Werte der Abo-Karten 1,43:1, Seitenangabe 1,96:1, Beschriftungen 2,42:1, Hinweistext 3,44:1 (A11Y-10, bei Aufgabe 9 gefunden)</td><td>Kaum lesbar, nötig sind 4,5:1. Feste Grautöne im Komponenten-CSS durch Farb-Tokens ersetzen.</td></tr>
+    <tr><td>Dark Mode auf der News-Seite: Werte der Abo-Karten 1,43:1, Seitenangabe 1,96:1, Beschriftungen 2,42:1, Hinweistext 3,44:1; Meldungen auf anderen Seiten 3,69:1 (A11Y-10, bei Aufgabe 9 und H7 gefunden)</td><td>Kaum lesbar, nötig sind 4,5:1. Feste Grautöne im Komponenten-CSS durch Farb-Tokens ersetzen.</td></tr>
   </tbody>
 </table>
 
@@ -949,7 +950,7 @@
     <div class="phase">Phase 2 · ca. 1 Woche</div>
     <h4>Sicherheit &amp; Missbrauch</h4>
     <ul class="tight">
-      <li>H7, M5, M17, M18, H6 (nur noch niedrig) <span class="done">✓ H4, H5, H8, M4, M15, M22, M23, F22 erledigt</span></li>
+      <li>M5, M17, M18, M24, H6 (nur noch niedrig) <span class="done">✓ H4, H5, H7, H8, M4, M15, M22, M23, F22 erledigt</span></li>
       <li>CSP und Konfiguration (F2, F6, F23) <span class="done">✓ Service Worker (F1) erledigt</span></li>
       <li>Rate-Limit-Integrationstests, IDOR-Theory</li>
       <li>Verwundbare Pakete aktualisieren</li>
@@ -1011,6 +1012,8 @@
       <tr><td><code>JSON_TABLE</code> in <code>EXISTS</code> oder eingepacktem <code>COUNT</code> (M12)</td><td>Falsche oder gar keine Treffer auf MySQL 8.0 und 8.4</td></tr>
       <tr><td>Kopie der vorhandenen Daten auf MySQL 8.4 umstellen (M23)</td><td>klappt in etwa 6 s, zurück nur mit Sicherung</td></tr>
       <tr><td>Zwei Worker, derselbe Slot dreimal eingereiht (H6)</td><td>eine Mail, ein News-API-Aufruf</td></tr>
+      <tr><td>Elf Live-Suchen eines Nutzers (H7, behoben)</td><td>alle erlaubt</td></tr>
+      <tr><td>Alte Zähler in der Zähl-Transaktion löschen (H7, erster Entwurf)</td><td>Deadlocks auf MySQL 8.4</td></tr>
     </tbody>
   </table>
 </div>

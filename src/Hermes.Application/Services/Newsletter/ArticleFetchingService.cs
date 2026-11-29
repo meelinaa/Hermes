@@ -3,23 +3,32 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentResults;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Errors;
 using Hermes.Application.Options.External;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
+using Hermes.Domain.Exceptions;
+using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using Hermes.Application.Mapping;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Ports.Outbound.External;
+using Hermes.Application.Ports.Outbound.Persistence;
 
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
 /// Service implementation for fetching live articles from news data providers with fallback support.
+/// Every request counts towards the daily limit of the news API, which newsletters and live searches share.
 /// </summary>
 public sealed class ArticleFetchingService(
     INewsArticleProvider newsArticleProvider,
-    IOptions<NewsDataIoOptions> newsDataOptions) : IArticleFetchingService
+    INewsApiUsageStore usage,
+    INewsPreviewCache previewCache,
+    IOptions<NewsDataIoOptions> newsDataOptions,
+    TimeProvider timeProvider) : IArticleFetchingService
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<NewsArticle>> FetchArticlesForSubscriptionAsync(NewsletterSubscription subscription, CancellationToken cancellationToken = default)
@@ -32,17 +41,24 @@ public sealed class ArticleFetchingService(
         if (query is null)
             return Array.Empty<NewsArticle>();
 
+        int maxRequests = newsDataOptions.Value.MaxDailyRequests;
+        if (!await usage.TryReserveRequestAsync(TodayUtc(), [NewsApiUsageLimit.Total(maxRequests)], cancellationToken).ConfigureAwait(false))
+            throw new DailyQuotaExceededException($"The daily limit of {maxRequests} requests to the news API is reached.");
+
         return await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<NewsArticle>> FetchPreviewArticlesAsync(NewsPreviewRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<NewsArticle>>> FetchPreviewArticlesAsync(
+        UserId userId,
+        NewsPreviewRequestDto request,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         string? apiKey = newsDataOptions.Value.Key?.Trim();
 
         if (string.IsNullOrWhiteSpace(apiKey))
-            return GetFallbackPreviewArticles(request);
+            return Result.Ok(GetFallbackPreviewArticles(request));
 
         List<string>? countries = request.Countries is { Count: > 0 }
             ? request.Countries.Select(CountryIsoCodeMapper.ToIso3166Alpha2).ToList()
@@ -71,16 +87,64 @@ public sealed class ArticleFetchingService(
             KeywordsQuery = keywordsQuery
         };
 
-        try
+        string cacheKey = CreateCacheKey(query);
+        IReadOnlyList<NewsArticle>? articles = previewCache.Get(cacheKey);
+        if (articles is null)
         {
-            IReadOnlyList<NewsArticle> articles = await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false);
-            return articles.Count > 0 ? articles : GetFallbackPreviewArticles(request);
+            if (!await TryReservePreviewRequestAsync(userId, cancellationToken).ConfigureAwait(false))
+                return Result.Fail(new NewsPreviewLimitReachedError(GetTimeUntilNextDayUtc()));
+
+            try
+            {
+                articles = await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                return Result.Ok(GetFallbackPreviewArticles(request));
+            }
+
+            if (newsDataOptions.Value.PreviewCacheMinutes > 0)
+                previewCache.Set(cacheKey, articles, TimeSpan.FromMinutes(newsDataOptions.Value.PreviewCacheMinutes));
         }
-        catch
-        {
-            return GetFallbackPreviewArticles(request);
-        }
+
+        return Result.Ok(articles.Count > 0 ? articles : GetFallbackPreviewArticles(request));
     }
+
+    /// <summary>
+    /// Counts a live search. The limit for all live searches keeps some requests free for newsletters, even if someone
+    /// uses several accounts.
+    /// </summary>
+    private ValueTask<bool> TryReservePreviewRequestAsync(UserId userId, CancellationToken cancellationToken)
+    {
+        NewsDataIoOptions options = newsDataOptions.Value;
+        return usage.TryReserveRequestAsync(
+            TodayUtc(),
+            [
+                NewsApiUsageLimit.PreviewsOfUser(userId, options.MaxDailyPreviewRequestsPerUser),
+                NewsApiUsageLimit.Previews(options.MaxDailyPreviewRequests),
+                NewsApiUsageLimit.Total(options.MaxDailyRequests)
+            ],
+            cancellationToken);
+    }
+
+    private DateOnly TodayUtc() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+
+    private TimeSpan GetTimeUntilNextDayUtc()
+    {
+        DateTime now = timeProvider.GetUtcNow().UtcDateTime;
+        return now.Date.AddDays(1) - now;
+    }
+
+    /// <summary>
+    /// Creates a key from all filters. Their order matters, because the news API only uses the first country and category.
+    /// The keywords come last, because they are the only part that can contain the separators.
+    /// </summary>
+    private static string CreateCacheKey(NewsArticleQueryDto query) =>
+        string.Join('|',
+            string.Join(',', query.Countries ?? []),
+            string.Join(',', query.Languages ?? []),
+            string.Join(',', query.Categories ?? []),
+            query.KeywordsQuery);
 
     /// <summary>
     /// Generates structured fallback articles covering all domain categories for preview and exploration when external API is unreachable or omitted.

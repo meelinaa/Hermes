@@ -22,6 +22,23 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("Hermes.Domain.Entities.NewsApiUsage", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Scope")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<int>("Requests")
+                        .HasColumnType("int");
+
+                    b.HasKey("Day", "Scope");
+
+                    b.ToTable("news_api_usage", (string)null);
+                });
+
             modelBuilder.Entity("Hermes.Domain.Entities.NewsletterSubscription", b =>
                 {
                     b.Property<int>("Id")

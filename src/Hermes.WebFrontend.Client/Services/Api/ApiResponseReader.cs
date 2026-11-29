@@ -88,6 +88,8 @@ public static class ApiResponseReader
             "Du hast schon die maximale Anzahl an Abos. Lösche eines, um ein neues anzulegen.",
         HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED =>
             $"Vor Kurzem wurde schon ein Code verschickt. Ein neuer kann {FormatWaitTime(retryAfter)} angefordert werden.",
+        HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED =>
+            $"Das Tageslimit für die Live-Suche ist erreicht. Neue Suchen sind {FormatWaitTime(retryAfter)} wieder möglich. Für Newsletter bleiben eigene Abfragen reserviert.",
         _ => null
     };
 

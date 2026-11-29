@@ -1,5 +1,7 @@
+using FluentResults;
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Domain.Entities;
+using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Application.Ports.Inbound;
 
@@ -11,10 +13,18 @@ public interface IArticleFetchingService
     /// <summary>
     /// Fetches news articles for the given newsletter subscription.
     /// </summary>
+    /// <exception cref="Hermes.Domain.Exceptions.DailyQuotaExceededException">Thrown when the daily limit of the news API is reached.</exception>
     Task<IReadOnlyList<NewsArticle>> FetchArticlesForSubscriptionAsync(NewsletterSubscription subscription, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Fetches news articles for real-time live preview matching arbitrary query criteria.
     /// </summary>
-    Task<IReadOnlyList<NewsArticle>> FetchPreviewArticlesAsync(NewsPreviewRequestDto request, CancellationToken cancellationToken = default);
+    /// <param name="userId">The user who searches.</param>
+    /// <param name="request">The search criteria.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <returns>The articles, or a <see cref="Hermes.Application.Errors.NewsPreviewLimitReachedError"/> if the daily limit is reached.</returns>
+    Task<Result<IReadOnlyList<NewsArticle>>> FetchPreviewArticlesAsync(
+        UserId userId,
+        NewsPreviewRequestDto request,
+        CancellationToken cancellationToken = default);
 }

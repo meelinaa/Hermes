@@ -36,6 +36,7 @@ public static class ApiProblemResultExtensions
             EmailNotVerifiedError notVerified => controller.EmailNotVerifiedProblem(notVerified.Message),
             SubscriptionLimitReachedError limitReached => controller.SubscriptionLimitReachedProblem(limitReached.Message),
             VerificationMailLimitReachedError mailLimit => controller.VerificationMailLimitReachedProblem(mailLimit.Message, mailLimit.RetryAfter),
+            NewsPreviewLimitReachedError previewLimit => controller.NewsPreviewLimitReachedProblem(previewLimit.Message, previewLimit.RetryAfter),
             _ => controller.BadRequestProblem(error.Message)
         };
     }
@@ -139,16 +140,29 @@ public static class ApiProblemResultExtensions
     /// <param name="detail">Detailed description of the limit.</param>
     /// <param name="retryAfter">How long to wait until the next mail may be sent.</param>
     /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
-    public static ActionResult VerificationMailLimitReachedProblem(this ControllerBase controller, string detail, TimeSpan retryAfter)
+    public static ActionResult VerificationMailLimitReachedProblem(this ControllerBase controller, string detail, TimeSpan retryAfter) =>
+        controller.TooManyRequestsProblem(
+            detail, retryAfter, "Too many verification emails", HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED);
+
+    /// <summary>
+    /// Generates an HTTP 429 Too Many Requests ProblemDetails response with a <c>Retry-After</c> header (seconds, rounded up)
+    /// when the daily limit for live news searches is reached.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description of the limit.</param>
+    /// <param name="retryAfter">How long to wait until the limit is reset.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult NewsPreviewLimitReachedProblem(this ControllerBase controller, string detail, TimeSpan retryAfter) =>
+        controller.TooManyRequestsProblem(
+            detail, retryAfter, "Live search limit reached", HermesProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED);
+
+    private static ActionResult TooManyRequestsProblem(
+        this ControllerBase controller, string detail, TimeSpan retryAfter, string title, string type)
     {
         int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
         controller.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
 
-        return controller.Problem(
-            detail: detail,
-            statusCode: StatusCodes.Status429TooManyRequests,
-            title: "Too many verification emails",
-            type: HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED);
+        return controller.Problem(detail: detail, statusCode: StatusCodes.Status429TooManyRequests, title: title, type: type);
     }
 
     /// <summary>

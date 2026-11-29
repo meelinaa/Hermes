@@ -59,6 +59,7 @@ public static class DependencyInjection
 
         services.TryAddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.TryAddScoped<INotificationLogRepository, NotificationLogRepository>();
+        services.TryAddScoped<INewsApiUsageStore, NewsApiUsageRepository>();
 
         services.TryAddScoped<IOutboxStore, EfOutboxStore>();
         services.TryAddSingleton<IDomainEventSerializer, JsonDomainEventSerializer>();
@@ -96,7 +97,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the NewsData.io adapter for <see cref="INewsArticleProvider"/> with the standard HTTP resilience pipeline.
+    /// Registers the NewsData.io adapter for <see cref="INewsArticleProvider"/> with the standard HTTP resilience pipeline,
+    /// and the cache for live searches.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="resilience">Retry, timeout, and circuit breaker settings.</param>
@@ -108,6 +110,9 @@ public static class DependencyInjection
         RateLimiter? globalRateLimiter = null)
     {
         ArgumentNullException.ThrowIfNull(resilience);
+
+        services.AddMemoryCache();
+        services.TryAddSingleton<INewsPreviewCache, MemoryNewsPreviewCache>();
 
         IHttpClientBuilder builder = services.AddHttpClient<INewsArticleProvider, NewsDataIoClient>();
         builder.AddStandardResilienceHandler(options =>
