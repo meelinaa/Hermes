@@ -29,7 +29,7 @@ services:
 
   hermes-mysql:
     container_name: hermes-mysql
-    image: mysql:8.0
+    image: mysql:8.4
     restart: unless-stopped
     env_file:
       - path: .env

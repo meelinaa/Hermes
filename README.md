@@ -8,7 +8,7 @@
   [![Build Status](https://github.com/meelinaa/Hermes/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/meelinaa/Hermes/actions/workflows/ci-cd.yml)
   ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
   ![Blazor](https://img.shields.io/badge/Blazor-WASM-512BD4?logo=blazor)
-  ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
+  ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
   ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
   ![License](https://img.shields.io/badge/License-MIT-green.svg)
 </div>
@@ -42,7 +42,7 @@ flowchart TD
     User(["User"]) -->|"HTTP / Blazor WASM"| Web["Hermes.WebFrontend\n(Blazor WASM, Swiss UI)"]
     Web -->|"REST API / JWT"| API["Hermes.Api\n(Controllers, Auth, OpenAPI)"]
     
-    API -->|"Reads / Writes"| DB[("MySQL 8.0\n(Hermes DB & Hangfire Storage)")]
+    API -->|"Reads / Writes"| DB[("MySQL 8.4\n(Hermes DB & Hangfire Storage)")]
     API -->|"Distributes Cache"| Redis[("Redis Cache")]
     
     Worker["Hermes.Worker / Hangfire\n(Scheduled Background Jobs)"] -->|"Polls Due Jobs"| DB
@@ -249,6 +249,36 @@ scripts\dev.cmd
    cd ../../src/Hermes.WebFrontend
    dotnet run
    ```
+
+---
+
+### Upgrading from MySQL 8.0
+
+Skip this section if you have never run Hermes with MySQL 8.0.
+
+Hermes uses MySQL 8.4 because MySQL 8.0 no longer receives updates. MySQL 8.4 converts your existing data the first time it starts. **After that, MySQL 8.0 can no longer open it, so back up your data first.** `./scripts/dev.ps1` also starts the conversion without asking.
+
+1. **Find your data volume.** It is called `hermes_data` (Option A) or `docker_hermes_data` (Option B). If yours has a different name, use that name in the commands below.
+   ```bash
+   docker volume ls --filter name=hermes_data
+   ```
+
+2. **Stop Hermes.** For Option A, run `./scripts/dev.ps1 -Stop`. For Option B, run `docker compose down` in `deploy/docker`. Never add `-v`, because that deletes the database.
+
+3. **Back up the volume.** Only continue if the command prints `Backup created`. Otherwise, the volume name is wrong, the backup already exists, or copying failed. In Git Bash, run `export MSYS_NO_PATHCONV=1` first.
+   ```bash
+   docker run --rm --entrypoint sh -v hermes_data:/from:ro -v hermes_data_backup_mysql80:/to mysql:8.4 -c "test -f /from/ibdata1 && test ! -e /to/ibdata1 && cp -a /from/. /to/ && echo Backup created"
+   ```
+
+4. **Start Hermes as usual.** The conversion is finished when the log says `Server upgrade from '800xx' to '804xx' completed`. This took a few seconds with about 400 MB of data. To see the log, run `docker logs hermes-mysql` (Option A) or `docker compose logs hermes-mysql` (Option B).
+
+Once everything works, you can delete the backup with `docker volume rm hermes_data_backup_mysql80`.
+
+**Going back to MySQL 8.0:** Stop Hermes (step 2) and set the image in the Compose file back to `mysql:8.0`. Then restore the backup. **This deletes everything added since the upgrade.** Compose may warn that it did not create the volume, which is harmless.
+```bash
+docker volume rm hermes_data
+docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes_data:/to mysql:8.4 -c "test -f /from/ibdata1 && test ! -e /to/ibdata1 && cp -a /from/. /to/ && echo Backup restored"
+```
 
 ---
 

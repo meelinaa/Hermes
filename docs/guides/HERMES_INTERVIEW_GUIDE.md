@@ -527,7 +527,7 @@ Keine unzuverlässigen In-Memory-Fakes! In `tests/Hermes.IntegrationTests/Infras
 ```csharp
 public async Task InitializeAsync()
 {
-    _container = new MySqlBuilder("mysql:8.4")
+    _container = new MySqlBuilder(MySqlTestImage.Name) // mysql:8.4, wie in Docker Compose
         .WithCleanUp(true)
         .Build();
 
