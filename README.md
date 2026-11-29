@@ -338,10 +338,11 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (810 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 620 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Component Tests (`Hermes.WebFrontend.Client.Tests`):** 104 bUnit tests validating Blazor WASM UI components, theme switching, filters, and ViewModels.
-- **Integration Tests (`Hermes.IntegrationTests`):** 86 end-to-end API and database integration tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL and Redis test instances.
+**Test Suite Coverage (1,096 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 731 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 177 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 180 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 ---
 

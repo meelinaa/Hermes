@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes – Projektauswertung</title>
+<style>
+  :root {
+    --ink: #111316;
+    --ink-2: #2a2e35;
+    --muted: #5b616b;
+    --line: #d9dce1;
+    --line-strong: #111316;
+    --paper: #ffffff;
+    --wash: #f3f4f6;
+    --accent: #1b3bff;
+    --sev-k: #a50021;
+    --sev-h: #c2410c;
+    --sev-m: #8a6a00;
+    --sev-l: #4d5964;
+    --ok: #12703a;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; font: 15px/1.6 var(--sans); color: var(--ink); background: var(--paper); }
+  a { color: var(--accent); }
+  code, .path { font-family: var(--mono); font-size: .86em; }
+  code { background: var(--wash); padding: .05em .35em; border: 1px solid var(--line); }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1480px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; padding: 32px 20px 32px 28px; border-right: 1px solid var(--line); font-size: 13.5px; }
+  nav.toc .brand { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; margin-bottom: 18px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
+  nav.toc li { counter-increment: toc; margin: 2px 0; }
+  nav.toc a { display: block; padding: 5px 8px; color: var(--ink-2); text-decoration: none; border-left: 2px solid transparent; }
+  nav.toc a::before { content: counter(toc, decimal-leading-zero) "  "; font-family: var(--mono); color: var(--muted); font-size: 11px; }
+  nav.toc a:hover, nav.toc a:focus-visible { border-left-color: var(--accent); background: var(--wash); outline: none; }
+  main { padding: 40px 56px 120px; min-width: 0; }
+  header.hero { border-bottom: 3px solid var(--line-strong); padding-bottom: 28px; margin-bottom: 8px; }
+  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: 46px; line-height: 1.05; margin: 10px 0 14px; letter-spacing: -.02em; }
+  h2 { font-size: 28px; letter-spacing: -.01em; margin: 64px 0 6px; padding-top: 18px; border-top: 1px solid var(--line-strong); }
+  h2 .num { font-family: var(--mono); font-size: 14px; color: var(--muted); display: block; font-weight: 400; letter-spacing: .06em; }
+  h3 { font-size: 19px; margin: 34px 0 8px; }
+  h4 { font-size: 15px; margin: 22px 0 6px; }
+  p.lead { font-size: 17px; max-width: 78ch; color: var(--ink-2); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .callout { border-left: 4px solid var(--sev-k); background: #fbf2f3; padding: 14px 18px; margin: 20px 0; max-width: 92ch; }
+  .callout.info { border-left-color: var(--accent); background: #f1f4ff; }
+  .callout.ok { border-left-color: var(--ok); background: #f0f8f3; }
+  .callout p { margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 12px 0 8px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 2px solid var(--line-strong); font-weight: 600; }
+  tbody tr:hover { background: #fafafb; }
+  td.id { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+  td.path { color: var(--ink-2); word-break: break-word; }
+  .sev { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 7px; color: #fff; white-space: nowrap; }
+  .sev.k { background: var(--sev-k); } .sev.h { background: var(--sev-h); } .sev.m { background: var(--sev-m); } .sev.l { background: var(--sev-l); }
+  .proof { font-size: 11px; font-family: var(--mono); white-space: nowrap; padding: 1px 6px; border: 1px solid currentColor; }
+  .proof.emp { color: var(--ok); } .proof.code { color: var(--accent); } .proof.agent { color: var(--muted); }
+  .done { display: inline-block; color: #fff; background: var(--ok); font-size: 11px; font-weight: 700; padding: 1px 7px; margin-left: 4px; }
+  tr.is-done > td { background: #eef7f1; }
+  li.is-done::marker { color: var(--ok); }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .filters button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line-strong); background: #fff; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .filters button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); margin: 18px 0; }
+  .score { border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); padding: 16px 18px 18px; }
+  .score .label { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .score .val { font-size: 38px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .score .val small { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .score .bar { height: 6px; background: var(--wash); margin: 6px 0 10px; }
+  .score .bar i { display: block; height: 100%; background: var(--ink); }
+  .score.low .bar i { background: var(--sev-k); } .score.mid .bar i { background: var(--sev-m); } .score.good .bar i { background: var(--ok); }
+  .score p { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .overall { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; border: 2px solid var(--line-strong); padding: 22px 26px; margin: 22px 0; }
+  .overall .big { font-size: 72px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .overall .big small { font-size: 22px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  ul.tight { padding-left: 20px; margin: 6px 0; } ul.tight li { margin: 3px 0; }
+  ol.steps { padding-left: 22px; } ol.steps li { margin: 6px 0; }
+  details { border: 1px solid var(--line); margin: 10px 0; }
+  details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; background: var(--wash); }
+  details[open] > summary { border-bottom: 1px solid var(--line); }
+  details > .inner { padding: 6px 14px 12px; }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); margin: 1px 2px 1px 0; color: var(--ink-2); }
+  .effort { font-family: var(--mono); font-weight: 700; }
+  .stars { letter-spacing: 1px; color: var(--ink); white-space: nowrap; }
+  .roadmap { display: grid; grid-template-columns: repeat(4, 1fr); border-left: 1px solid var(--line-strong); margin: 16px 0; }
+  .roadmap > div { border-right: 1px solid var(--line-strong); border-top: 4px solid var(--ink); padding: 14px 16px; }
+  .roadmap .phase { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .roadmap h4 { margin: 4px 0 8px; }
+  .dont { columns: 2; column-gap: 32px; padding-left: 18px; }
+  .dont li { break-inside: avoid; margin: 4px 0; }
+
+  /* ---------- Design directions ---------- */
+  .direction { border: 1px solid var(--line-strong); margin: 28px 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .direction .stage { padding: 26px; background: var(--wash); border-right: 1px solid var(--line-strong); display: flex; align-items: center; justify-content: center; }
+  .direction .desc { padding: 22px 24px; }
+  .direction .desc h3 { margin-top: 0; }
+  .swatches { display: flex; gap: 0; margin: 10px 0 14px; border: 1px solid var(--line-strong); }
+  .swatches span { flex: 1; height: 44px; position: relative; }
+  .swatches span em { position: absolute; bottom: -18px; left: 0; font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .swatch-gap { height: 18px; }
+  .mk { width: 100%; max-width: 560px; font-size: 13px; line-height: 1.4; }
+
+  /* A: Abfahrtstafel */
+  .mk-board { background: #101317; color: #f1f0ea; padding: 18px 20px 14px; font-family: var(--sans); }
+  .mk-board .b-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #2c323a; padding-bottom: 10px; }
+  .mk-board .b-logo { font-weight: 800; letter-spacing: .28em; font-size: 12px; }
+  .mk-board .b-clock { font-family: var(--mono); font-size: 22px; color: #ffd400; font-variant-numeric: tabular-nums; }
+  .mk-board .b-title { font-size: 11px; text-transform: uppercase; letter-spacing: .16em; color: #8f97a1; margin: 14px 0 6px; }
+  .mk-board table { margin: 0; font-size: 13px; }
+  .mk-board th { color: #8f97a1; border-bottom: 1px solid #2c323a; font-size: 10px; padding: 6px 6px; }
+  .mk-board td { border-bottom: 1px solid #1f242b; padding: 9px 6px; color: #f1f0ea; }
+  .mk-board tbody tr:hover { background: transparent; }
+  .mk-board .t { font-family: var(--mono); font-size: 17px; color: #ffd400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mk-board .sub { color: #8f97a1; font-size: 11.5px; }
+  .mk-board .st { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .mk-board .st.on { color: #7ee2a8; } .mk-board .st.pause { color: #8f97a1; } .mk-board .st.fail { color: #ff7a6b; }
+  .mk-board .b-ticker { margin-top: 12px; background: #ffd400; color: #101317; font-family: var(--mono); font-size: 11.5px; padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* B: Sendungsverfolgung */
+  .mk-post { background: #ffcc00; padding: 18px; font-family: var(--sans); color: #111; }
+  .mk-post .p-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .mk-post .p-logo { font-weight: 900; font-size: 20px; letter-spacing: -.02em; }
+  .mk-post .p-logo span { font-weight: 400; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; margin-left: 6px; }
+  .mk-post .p-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .mk-post .stamp { background: #fff; border: 7px dotted #ffcc00; outline: 1px solid #111; outline-offset: -7px; padding: 12px 12px 10px; position: relative; min-height: 150px; }
+  .mk-post .stamp h5 { margin: 0 0 4px; font-size: 14px; font-weight: 800; }
+  .mk-post .stamp .k { font-size: 11px; color: #444; }
+  .mk-post .stamp .bc { height: 22px; width: 56%; margin-top: 10px; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 5px, transparent 5px 8px, #111 8px 11px, transparent 11px 13px); }
+  .mk-post .stamp .id { font-family: var(--mono); font-size: 10px; margin-top: 3px; }
+  .mk-post .cancel { position: absolute; right: 10px; top: 46px; width: 70px; height: 70px; border: 2px solid #1d3fd6; border-radius: 50%; color: #1d3fd6; transform: rotate(-14deg); display: grid; place-items: center; text-align: center; font-family: var(--mono); font-size: 9.5px; line-height: 1.15; font-weight: 700; opacity: .9; }
+  .mk-post .cancel::after { content: ""; position: absolute; right: -14px; top: 28px; width: 14px; height: 12px; background: repeating-linear-gradient(0deg, #1d3fd6 0 1.5px, transparent 1.5px 4px); }
+  .mk-post .track { background: #fff; margin-top: 14px; padding: 12px 14px; border: 1px solid #111; }
+  .mk-post .track h6 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+  .mk-post .track ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
+  .mk-post .track ol::before { content: ""; position: absolute; left: 6px; right: 12%; top: 6px; height: 2px; background: #111; }
+  .mk-post .track li { position: relative; padding-top: 20px; font-size: 11px; }
+  .mk-post .track li::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 14px; background: #111; }
+  .mk-post .track li.now::before { background: #ffcc00; outline: 2px solid #111; }
+  .mk-post .track li.todo { color: #777; } .mk-post .track li.todo::before { background: #fff; outline: 2px solid #bbb; }
+  .mk-post .track b { display: block; font-size: 11.5px; }
+
+  /* C: Broadsheet */
+  .mk-paper { background: #fff; color: #111; padding: 18px 22px; border: 1px solid #111; font-family: Georgia, "Times New Roman", serif; }
+  .mk-paper .mast { text-align: center; border-bottom: 3px double #111; padding-bottom: 8px; }
+  .mk-paper .mast .name { font-size: 34px; font-weight: 700; letter-spacing: .04em; line-height: 1; }
+  .mk-paper .mast .line { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; margin-top: 8px; border-top: 1px solid #111; padding-top: 5px; }
+  .mk-paper .cols { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 0; margin-top: 12px; }
+  .mk-paper .cols > div { padding: 0 12px; border-right: 1px solid #c9c9c9; }
+  .mk-paper .cols > div:first-child { padding-left: 0; } .mk-paper .cols > div:last-child { border-right: 0; padding-right: 0; }
+  .mk-paper .sec { font-family: var(--sans); font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: #0038ff; font-weight: 700; }
+  .mk-paper h5 { font-size: 20px; line-height: 1.12; margin: 4px 0 6px; }
+  .mk-paper h6 { font-size: 14px; line-height: 1.2; margin: 4px 0 5px; }
+  .mk-paper p { margin: 0; font-size: 12px; color: #333; }
+  .mk-paper .src { font-family: var(--sans); font-size: 10px; color: #666; margin-top: 6px; }
+  .mk-paper .foot { margin-top: 12px; border-top: 1px solid #111; padding-top: 6px; font-family: var(--sans); font-size: 10.5px; display: flex; justify-content: space-between; }
+
+  /* D: Swiss 2.0 */
+  .mk-swiss { background: #fff; color: #0d0d0d; padding: 0; border: 1px solid #0d0d0d; font-family: var(--sans); display: grid; grid-template-columns: 1fr 1fr; }
+  .mk-swiss .s-a { padding: 18px; border-right: 1px solid #0d0d0d; }
+  .mk-swiss .s-b { padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .mk-swiss .s-k { font-size: 10px; text-transform: uppercase; letter-spacing: .16em; }
+  .mk-swiss .s-num { font-size: 82px; font-weight: 800; line-height: .9; letter-spacing: -.05em; }
+  .mk-swiss .s-num span { color: #d00000; }
+  .mk-swiss .s-list { margin-top: 14px; border-top: 2px solid #0d0d0d; }
+  .mk-swiss .s-list div { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; padding: 7px 0; border-bottom: 1px solid #0d0d0d; font-size: 12.5px; }
+  .mk-swiss .s-list b { font-variant-numeric: tabular-nums; }
+  .mk-swiss .s-list .x { color: #d00000; font-weight: 700; }
+  .mk-swiss .ring { width: 170px; height: 170px; border-radius: 50%; border: 2px solid #0d0d0d; position: relative; }
+  .mk-swiss .ring::after { content: ""; position: absolute; inset: 22px; border: 1px solid #0d0d0d; border-radius: 50%; }
+  .mk-swiss .ring i { position: absolute; left: 50%; top: 50%; width: 2px; height: 84px; transform-origin: 50% 0; background: transparent; }
+  .mk-swiss .ring i::after { content: ""; position: absolute; left: -5px; bottom: 0; width: 12px; height: 22px; background: #d00000; }
+  .mk-swiss .ring i.h::after { background: #0d0d0d; width: 2px; left: 0; height: 8px; }
+  .mk-swiss .ring i.p::after { background: #fff; outline: 2px solid #8a8a8a; outline-offset: -2px; }
+  .mk-swiss .ring b.lbl { position: absolute; font-size: 9px; font-weight: 700; font-family: var(--mono); }
+  .mk-swiss .ring .c { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 11px; line-height: 1.2; }
+  .mk-swiss .ring .c b { display: block; font-size: 22px; }
+  .mk-swiss .s-cap { font-size: 11px; text-align: center; max-width: 200px; }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav.toc ol { columns: 2; }
+    main { padding: 28px 22px 80px; }
+    .direction { grid-template-columns: 1fr; }
+    .direction .stage { border-right: 0; border-bottom: 1px solid var(--line-strong); }
+    .grid2, .grid3, .roadmap { grid-template-columns: 1fr; }
+    .scores { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .dont { columns: 1; }
+  }
+  @media print {
+    nav.toc, .filters { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    main { padding: 0; }
+    details { border: 0; } details > summary { background: none; }
+    h2 { break-before: page; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Inhaltsverzeichnis">
+  <div class="brand">Hermes · Auswertung</div>
+  <ol>
+    <li><a href="#fazit">Fazit &amp; Bewertung</a></li>
+    <li><a href="#top">Zuerst beheben</a></li>
+    <li><a href="#bugs">Bugs &amp; Logikfehler</a></li>
+    <li><a href="#verbesserungen">Verbesserungen</a></li>
+    <li><a href="#tests">Testlücken</a></li>
+    <li><a href="#frontend">Frontend-Zustand</a></li>
+    <li><a href="#design">Design-Richtungen</a></li>
+    <li><a href="#features">Neue Funktionen</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#methodik">Methodik</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="kicker">Code-Review · Architektur · Tests · UX</div>
+  <h1>Hermes – Projektauswertung</h1>
+  <p class="lead">Vollständige Analyse von Domain, Application, Infrastructure, API, Worker, Notifications und Blazor-Frontend auf Logikfehler, Sicherheitslücken und Testlücken – plus Verbesserungsvorschläge, vier Design-Richtungen für ein neues Frontend und Funktionsideen, die Hermes zu einem vorzeigbaren Portfolio-Projekt machen.</p>
+  <div class="meta">
+    <span>Stand <b>28.11.2026</b></span>
+    <span>Basis-Commit <b><code>7f04647</code></b></span>
+    <span>Tests <b>635 Unit · 86 Integration · 104 bUnit</b></span>
+    <span>Rohdaten <b><a href="review-findings.md">review-findings.md</a></b></span>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="fazit"><span class="num">01</span>Fazit &amp; Bewertung</h2>
+
+<div class="overall">
+  <div class="big">5,9<small>/10</small></div>
+  <div>
+    <p style="margin:0 0 6px;font-size:17px"><b>Starke Architektur, aber die Kernfunktion ist im Echtbetrieb defekt.</b></p>
+    <p style="margin:0;color:var(--ink-2)">Die Hexagon-Schnitte, das Token-Handling, die Outbox und die Observability sind auf einem Niveau, das man selten in Portfolio-Projekten sieht. Gleichzeitig verschickt Hermes auf einer echten MySQL-Datenbank <b>keinen einzigen Newsletter</b> (K1), und mehrere Scheduling-Fehler können Abos dauerhaft stilllegen. Ursache ist fast immer dieselbe: Die kritischen Pfade sind nur gegen den EF-InMemory-Provider getestet. Sind die vier kritischen Fehler behoben und durch MySQL-Integrationstests abgesichert, liegt das Projekt realistisch bei <b>8/10</b>.</p>
+  </div>
+</div>
+
+<div class="scores">
+  <div class="score good"><div class="label">Architektur</div><div class="val">8<small>/10</small></div><div class="bar"><i style="width:80%"></i></div><p>Ports &amp; Adapters sauber, DI-Module, 17 Architekturtests. Minus: persistierte Typnamen (Outbox/Hangfire) koppeln an Namespaces.</p></div>
+  <div class="score low"><div class="label">Fachliche Korrektheit</div><div class="val">4<small>/10</small></div><div class="bar"><i style="width:40%"></i></div><p>Versand scheitert auf MySQL, verpasste Slots, Zeitumstellung, Zeitplan-Änderungen, Retries ohne Wirkung.</p></div>
+  <div class="score mid"><div class="label">Sicherheit</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Refresh-Rotation und JWT vorbildlich. Aber Rate-Limit per Header umgehbar, OTP ohne Fehlversuchslimit, Mails an Unbestätigte, Tokens in localStorage.</p></div>
+  <div class="score mid"><div class="label">Codequalität</div><div class="val">7<small>/10</small></div><div class="bar"><i style="width:70%"></i></div><p>Konsistent, gut dokumentiert, Source-generated Logging. Minus: gemischtes Fehlermodell, direkte Uhrzeitzugriffe, toter Code.</p></div>
+  <div class="score mid"><div class="label">Tests</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Viele Tests, aber blinde Flecken exakt an den kritischen Stellen (InMemory, gemockte „Integration“, kein Worker-E2E, kein Migrationstest).</p></div>
+  <div class="score mid"><div class="label">Betrieb / DevOps</div><div class="val">6<small>/10</small></div><div class="bar"><i style="width:60%"></i></div><p>Docker, CI mit Coverage-Gate, OpenTelemetry. Minus: keine Healthchecks/Restart, Modell-Drift unentdeckt, Versionen verstreut, 5 verwundbare Pakete.</p></div>
+  <div class="score low"><div class="label">Frontend-UX</div><div class="val">5<small>/10</small></div><div class="bar"><i style="width:50%"></i></div><p>Eigenständiger Stil, Skeletons, Dark Mode. Aber Home ohne Inhalt, kein Mobile-Menü, Schrift lädt nicht. Der Service Worker lief nie (F1, inzwischen behoben).</p></div>
+  <div class="score low"><div class="label">Barrierefreiheit</div><div class="val">3<small>/10</small></div><div class="bar"><i style="width:30%"></i></div><p>Kein <code>&lt;form&gt;</code>, <code>lang="en"</code>, Modals ohne Fokusführung, Rot/Orange unter AA-Kontrast.</p></div>
+  <div class="score good"><div class="label">Dokumentation</div><div class="val">8<small>/10</small></div><div class="bar"><i style="width:80%"></i></div><p>READMEs pro Projekt, ADRs, Interview-Guide. Minus: News-Provider falsch benannt (NewsData.io vs. newsapi.org).</p></div>
+</div>
+
+<div class="grid2">
+  <div>
+    <h3>Stärken</h3>
+    <ul class="tight">
+      <li>Hexagonale Architektur durch NetArchTest <i>und</i> DI-Validierung abgesichert.</li>
+      <li>Refresh-Tokens: 64 Byte CSPRNG, nur Hash gespeichert, Rotation per Compare-and-Swap, Replay-Erkennung mit Familien-Widerruf, absolute Sitzungsdauer.</li>
+      <li>Strenge JWT-Validierung (HS256 gepinnt, Issuer/Audience, 1 min Skew, Mindestschlüssellänge).</li>
+      <li>Verifizierungscodes aus <code>RandomNumberGenerator</code>, Vergleich in konstanter Zeit.</li>
+      <li>IDOR-Schutz per Route-User-Policy plus Controller-Prüfung.</li>
+      <li>Durchgehend parametrisiertes SQL, HTML-Encoding aller Mail-Platzhalter.</li>
+      <li>Transaktionale Outbox, Trace-Context und Correlation-ID durch Hangfire propagiert.</li>
+      <li>Container als Non-Root, ProblemDetails ohne Stacktraces, Logs ohne PII.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Schwächen (Muster)</h3>
+    <ul class="tight">
+      <li><b>InMemory-Blindheit:</b> Unique-Constraints, Nullability und LINQ-Übersetzung existieren dort nicht – genau dort liegen K1–K3 und M12.</li>
+      <li><b>Zeit als Nebenwirkung:</b> Scheduler, Lease und Reaper lesen die Uhr direkt; Grenzfälle (DST, Minutengrenzen) sind untestbar und ungetestet.</li>
+      <li><b>„Beim Versand weiterrechnen“:</b> Der nächste Slot wird nur nach einem Versand fortgeschrieben – jeder ausgefallene Job hinterlässt eine Sackgasse.</li>
+      <li><b>Missbrauchsschutz fehlt:</b> keine Mengenlimits, keine Verifizierungspflicht, Rate-Limit umgehbar.</li>
+      <li><b>Frontend-Infrastruktur:</b> Service Worker, CSP und Konfiguration sind nur für <code>localhost</code> korrekt.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="top"><span class="num">02</span>Zuerst beheben – die zehn wichtigsten Punkte</h2>
+<p class="lead">Reihenfolge nach Wirkung: erst die Kernfunktion, dann Missbrauch und Datenschutz, dann Stabilität.</p>
+<table>
+  <thead><tr><th>#</th><th>Was</th><th>Warum</th><th>Aufwand</th></tr></thead>
+  <tbody>
+    <tr class="is-done"><td class="id">1</td><td>Migration: <code>notification_logs.SentAt</code> nullable + Unique-Index <code>UX_notification_logs_slot_reservation</code> (K1, K2) <span class="done">✓ erledigt</span></td><td>Ohne das wird auf MySQL kein Newsletter verschickt; ohne Index ist Doppelversand möglich.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">2</td><td>Unique-Verletzungen nach Indexnamen unterscheiden (K3) <span class="done">✓ erledigt</span></td><td>Sonst bricht nach Fix 1 jeder zweite Worker mit „E-Mail existiert“ ab.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">3</td><td>Scheduler holt überfällige Slots nach, Try pro Item (K4) <span class="done">✓ erledigt</span></td><td>Ein Deploy zur falschen Minute legt Abos dauerhaft still.</td><td class="effort">M</td></tr>
+    <tr class="is-done"><td class="id">4</td><td>DST-Lücke abfangen, Suche nach erstem Treffer beenden (H1) <span class="done">✓ erledigt</span></td><td>Sonntag 02:xx erzeugt 500 und blockiert jeden Versand dieses Abos.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">5</td><td>Slot bei Zeitplan-Änderung neu berechnen; Failed wiederaufnehmbar (H2, H3) <span class="done">✓ erledigt</span></td><td>Änderungen greifen nicht, Fehler werden endgültig.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">6</td><td>Rate-Limit nur nach IP (ForwardedHeaders), OTP nach 5 Fehlversuchen sperren (H4) <span class="done">✓ erledigt</span></td><td>Login- und Code-Brute-Force sind praktisch unbegrenzt.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">7</td><td>Versand nur an verifizierte Adressen, Limits für Abos/Zeiten, echter Abmelde-Link (H5, M15) <span class="done">✓ erledigt</span></td><td>Hermes ist sonst als Spam-Schleuder nutzbar und nicht rechtskonform.</td><td class="effort">M</td></tr>
+    <tr class="is-done"><td class="id">8</td><td>Service Worker auf statische Assets beschränken, Logout mit Refresh-Token (F1, F3) <span class="done">✓ erledigt</span></td><td>Veraltete Dateien im Cache (API-Daten wurden doch nicht gespeichert, siehe F1), Logout beendet alle Geräte.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">9</td><td>Abo-Listenfilter per JSON-SQL umsetzen (M12) <span class="done">✓ erledigt</span></td><td>Suche und Kategoriefilter liefern auf MySQL 500.</td><td class="effort">S</td></tr>
+    <tr class="is-done"><td class="id">10</td><td>MySQL-Integrationstests für Reservierung, Migrations-Drift-Test, Worker-E2E mit MailHog <span class="done">✓ erledigt</span></td><td>Verhindert, dass dieselbe Fehlerklasse wiederkommt.</td><td class="effort">M</td></tr>
+  </tbody>
+</table>
+<p style="font-size:13px;color:var(--muted)">Aufwand: S ≤ ½ Tag · M ≤ 2 Tage · L &gt; 2 Tage</p>
+
+<!-- ============================================================ -->
+<h2 id="bugs"><span class="num">03</span>Bugs &amp; Logikfehler</h2>
+<p class="lead">Alle Befunde mit Fundstelle. Der Nachweis zeigt, wie belastbar ein Befund ist.</p>
+<p style="font-size:13px">
+  <span class="proof emp">reproduziert</span> gegen MySQL/Docker nachgestellt ·
+  <span class="proof code">im Code geprüft</span> von mir gegengelesen ·
+  <span class="proof agent">Analyse</span> aus der Agentenanalyse, plausibel, noch nicht gegengeprüft
+</p>
+
+<div class="filters" role="group" aria-label="Nach Schweregrad filtern">
+  <button type="button" data-filter="all" aria-pressed="true">Alle</button>
+  <button type="button" data-filter="k" aria-pressed="false">Kritisch</button>
+  <button type="button" data-filter="h" aria-pressed="false">Hoch</button>
+  <button type="button" data-filter="m" aria-pressed="false">Mittel</button>
+  <button type="button" data-filter="l" aria-pressed="false">Niedrig</button>
+</div>
+
+<table id="bugtable">
+  <thead><tr><th>ID</th><th>Schwere</th><th>Befund</th><th>Fundstelle</th><th>Nachweis</th><th>Lösung</th></tr></thead>
+  <tbody>
+    <tr data-sev="k" class="is-done"><td class="id">K1</td><td><span class="sev k">Kritisch</span></td><td><b>Newsletter-Versand scheitert auf MySQL.</b> <code>SentAt</code> ist in der DB NOT NULL, <code>NotificationLog.Create</code> setzt es nicht. Jede Slot-Reservierung endet mit <code>ERROR 1048 Column 'SentAt' cannot be null</code>.</td><td class="path">Migrations/…InitialCreate.cs:80<br>Domain/Entities/NotificationLog.cs:36<br>NewsletterDigestLoggingDecorator.cs:69</td><td><span class="proof emp">reproduziert</span></td><td>Migration <code>SentAt</code> nullable; MySQL-Integrationstest der Reservierung. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="k" class="is-done"><td class="id">K2</td><td><span class="sev k">Kritisch</span></td><td><b>Unique-Index für Slot-Reservierung fehlt.</b> Existiert nur im EF-Modell, nicht in Migrationen/Snapshot. Zwei Logs für denselben Slot werden akzeptiert; <code>has-pending-model-changes</code> meldet Drift.</td><td class="path">Persistence/Data/HermesDbContext.cs:138-141</td><td><span class="proof emp">reproduziert</span></td><td>Migration aus Modell erzeugen (Duplikate bereinigen); Drift-Check in CI. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="k" class="is-done"><td class="id">K3</td><td><span class="sev k">Kritisch</span></td><td><b>Jede Unique-Verletzung wird zu „E-Mail existiert bereits“.</b> Der Catch-Zweig der Reservierung (AlreadySent/ActiveLease/CAS) ist auf MySQL toter Code; API antwortet 409 für fachfremde Konflikte.</td><td class="path">HermesDbContext.cs:224-235<br>NotificationLogRepository.cs:101</td><td><span class="proof code">im Code geprüft</span></td><td>Nur bei <code>IX_users_Email</code> mappen, sonst eigene Exception bzw. Original. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="k" class="is-done"><td class="id">K4</td><td><span class="sev k">Kritisch</span></td><td><b>Ein verpasster Scheduler-Lauf legt ein Abo dauerhaft still.</b> Auswahl nur <code>NextDigestSlotUtc ∈ [slotStart, slotEnd)</code>; fortgeschrieben wird nur nach einem Versand. Worker-Neustart, verspäteter Tick oder Exception in der Schleife → Slot bleibt in der Vergangenheit.</td><td class="path">NewsletterSubscriptionRepository.cs:166-169<br>NewsletterSchedulerService.cs:28-49</td><td><span class="proof code">im Code geprüft</span></td><td>Überfällige Slots aufholen (<code>&lt; slotEnd</code>, max. Verspätung), Slot-Key aus DB, Try pro Item. <span class="done">✓ erledigt</span></td></tr>
+
+    <tr data-sev="h" class="is-done"><td class="id">H1</td><td><span class="sev h">Hoch</span></td><td><b>Zeitumstellung wirft bei jeder Terminberechnung.</b> Schleife über alle 400 Tage ohne Abbruch; Sonntag 02:00–02:59 existiert im März nicht → <code>ArgumentException</code>. Anlegen liefert 500, Abo ist trotzdem gespeichert.</td><td class="path">Domain/Services/NewsletterNextRunCalculator.cs:27-40</td><td><span class="proof emp">reproduziert</span></td><td><code>IsInvalidTime</code> → um Lücke verschieben; beim ersten Treffertag abbrechen; DST-Tests. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">H2</td><td><span class="sev h">Hoch</span></td><td><b>Geänderter Zeitplan greift erst nach dem alten Termin.</b> <code>SetSchedule</code> setzt den Slot nicht zurück; Advance bricht ab, solange der alte Slot in der Zukunft liegt.</td><td class="path">NewsletterSubscription.cs:141-145<br>NewsletterSubscriptionRepository.cs:246-247</td><td><span class="proof code">im Code geprüft</span></td><td>Slot bei Zeitplanänderung auf <code>null</code> bzw. Force-Recompute. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">H3</td><td><span class="sev h">Hoch</span></td><td><b>Fehlgeschlagener Digest wird nie wiederholt.</b> Ein Failed-Log ergibt <code>AlreadySent</code> → Hangfire-Retry meldet Erfolg. Der Reaper macht hängende Logs endgültig Failed.</td><td class="path">NotificationLogRepository.cs:148</td><td><span class="proof code">im Code geprüft</span></td><td>Failed mit Retry-Limit/Backoff wiederaufnehmbar; nur Sent ist final. <span class="done">✓ erledigt (max. 3 Versuche)</span></td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">H4</td><td><span class="sev h">Hoch</span></td><td><b>Rate-Limit per Header umgehbar, OTP brute-forcebar.</b> Partition <code>ip|X-Client-Key</code> – Header frei wählbar. Kein Fehlversuchszähler für den 6-stelligen Code (15 min gültig). Kein ForwardedHeaders → hinter Proxy ein Bucket für alle.</td><td class="path">Api/Hosting/ApiServiceCollectionExtensions.cs:242-246<br>UserVerificationService.cs:64-93</td><td><span class="proof code">im Code geprüft</span></td><td>Nur IP partitionieren, pro Konto drosseln, Code nach 5 Fehlversuchen ungültig. <span class="done">✓ erledigt (IP + Code-Sperre; Login-Drosselung pro Konto offen)</span></td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">H5</td><td><span class="sev h">Hoch</span></td><td><b>Newsletter an unbestätigte Adressen, keine Mengenlimits.</b> <code>IsEmailVerified</code> wird im Versand nie geprüft; beliebig viele Abos und Sendezeiten → Mailbombing fremder Adressen, NewsAPI-Kontingent aller Nutzer verbraucht.</td><td class="path">NewsletterDigestService.cs:56-62<br>NewsletterSubscriptionService.cs:23-36</td><td><span class="proof code">im Code geprüft</span></td><td>Verifizierung voraussetzen; z. B. max. 10 Abos, 24 Zeiten, eindeutig pro Minute. <span class="done">✓ erledigt (auch bei parallelen Anfragen)</span></td></tr>
+    <tr data-sev="l"><td class="id">H6</td><td><span class="sev l">Niedrig</span></td><td><b>Zusätzliche Scheduler-Läufe erzeugen unnötige Jobs</b> (vorher „Hoch“). Jede Abo-Änderung startet den Scheduler für alle Nutzer. Der Doppelversand entstand durch K2 und ist seitdem behoben: Auch mit zwei Workern und drei Jobs für denselben Slot kommt genau eine Mail an (bei Aufgabe 10 geprüft).</td><td class="path">NewsletterSchedulerJobWrapper.cs:19</td><td><span class="proof emp">reproduziert</span></td><td>Fällige Zeilen atomar claimen und vorrücken; globalen Trigger entfernen.</td></tr>
+    <tr data-sev="h"><td class="id">H7</td><td><span class="sev h">Hoch</span></td><td><b>Preview kann das Tageskontingent aller verbrauchen.</b> <code>/news/preview</code> ohne Rate-Limit, API ohne Redis-Quota-Zähler.</td><td class="path">NewsFeedController.cs:22-32</td><td><span class="proof agent">Analyse</span></td><td>Per-User-Limit, gemeinsamer Quota-Zähler, Ergebnis-Cache.</td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">H8</td><td><span class="sev h">Hoch</span></td><td><b>Logout meldet alle Geräte ab.</b> Frontend sendet <code>{}</code>; API interpretiert fehlendes Refresh-Token als „alle Sitzungen widerrufen“.</td><td class="path">Client/Services/Auth/AuthLogoutService.cs:23</td><td><span class="proof code">im Code geprüft</span></td><td>Refresh-Token mitsenden; „Überall abmelden“ separat anbieten. <span class="done">✓ erledigt (auch mit zwischenzeitlich erneuertem Token, L20)</span></td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">F1</td><td><span class="sev h">Hoch</span></td><td><b>Service Worker war nie aktiv und hätte veraltete Dateien geliefert</b> (bei Aufgabe 8 korrigiert). Die CSP blockierte das Inline-Skript zur Registrierung. Sonst hätte er 7 Dateien samt HTML immer zuerst aus dem Cache geliefert, nach einem Deploy also zunächst veraltet. API-Antworten speicherte er entgegen dem ersten Befund <b>nicht</b>.</td><td class="path">WebFrontend/wwwroot/service-worker.js<br>hermes-pwa.js, offline.html</td><td><span class="proof emp">im Browser geprüft</span></td><td>Nur Seitenaufrufe, immer aus dem Netz, sonst eine statische Offline-Seite; versionierter Cache ohne Nutzerdaten. Leeren beim Logout ist dadurch unnötig. <span class="done">✓ erledigt (erstmals aktiv)</span></td></tr>
+    <tr data-sev="h"><td class="id">F2</td><td><span class="sev h">Hoch</span></td><td><b>CSP blockiert die Schrift.</b> <code>style-src</code>/<code>font-src</code> erlauben nur <code>'self'</code>; Google Fonts lädt nie, alle sehen Helvetica/Arial.</td><td class="path">WebFrontend/Middleware/SecurityHeadersMiddleware.cs:14,16</td><td><span class="proof code">im Code geprüft</span></td><td>Schrift selbst hosten (<code>wwwroot/fonts</code>).</td></tr>
+    <tr data-sev="h"><td class="id">F4</td><td><span class="sev h">Hoch</span></td><td><b>Zwei Tabs melden sich gegenseitig ab.</b> Tokens werden pro Tab einmal geladen; der zweite Tab rotiert mit veraltetem Refresh-Token → Replay-Erkennung widerruft die Familie.</td><td class="path">Client/Services/Auth/AuthTokenStore.cs:28-29</td><td><span class="proof agent">Analyse</span></td><td><code>storage</code>-Event/BroadcastChannel + Web Locks; besser BFF mit HttpOnly-Cookie.</td></tr>
+    <tr data-sev="h"><td class="id">F5</td><td><span class="sev h">Hoch</span></td><td><b>Tokens in localStorage.</b> Access- und Refresh-Token per XSS auslesbar; CSP erlaubt <code>'unsafe-eval'</code>.</td><td class="path">AuthTokenStore.cs:7-13<br>SecurityHeadersMiddleware.cs:13</td><td><span class="proof code">im Code geprüft</span></td><td>Backend-for-Frontend: Refresh-Token als HttpOnly/Secure/SameSite-Cookie, Access-Token nur im Speicher.</td></tr>
+    <tr data-sev="h"><td class="id">F6</td><td><span class="sev h">Hoch</span></td><td><b>Browser erreicht die API außerhalb von localhost nicht.</b> WASM-Config zeigt auf Docker-Hostnamen <code>hermes-api</code>; CSP <code>connect-src</code> und CORS nur localhost.</td><td class="path">Client/wwwroot/appsettings.json<br>SecurityHeadersMiddleware.cs:17</td><td><span class="proof code">im Code geprüft</span></td><td>Config-Endpoint oder <code>/api</code>-Reverse-Proxy; CSP/CORS pro Umgebung konfigurierbar.</td></tr>
+    <tr data-sev="h" class="is-done"><td class="id">F20</td><td><span class="sev h">Hoch</span></td><td><b>Geschützte Seiten beim Neuladen leer</b> (bei Aufgabe 8 gefunden). <code>/home</code>, <code>/feed</code>, <code>/news-settings</code> und <code>/user-settings</code> lieferten beim direkten Öffnen oder Neuladen 0 Bytes, auch über die Links in den Mails. Der Server wertete <code>[Authorize]</code> aus, kennt aber keine Anmeldung.</td><td class="path">WebFrontend/Program.cs</td><td><span class="proof emp">reproduziert</span></td><td>Seite ohne Nutzerdaten an alle ausliefern; App und API prüfen die Anmeldung. Erste Tests für den Web-Host. <span class="done">✓ erledigt</span></td></tr>
+
+    <tr data-sev="m"><td class="id">M1</td><td><span class="sev m">Mittel</span></td><td>SMTP-Retry fängt <code>System.Net.Mail.SmtpException</code>, MailKit wirft andere Typen → transiente Fehler werden kaum wiederholt.</td><td class="path">Worker/Hosting/WorkerServiceCollectionExtensions.cs:66</td><td><span class="proof code">im Code geprüft</span></td><td>MailKit-Exceptions + <code>SocketException</code> behandeln.</td></tr>
+    <tr data-sev="m"><td class="id">M2</td><td><span class="sev m">Mittel</span></td><td>Redis-Limiter ist äußerste Strategie und lehnt ab statt zu warten → Burst lässt Jobs scheitern, nachdem der API-Call schon verbraucht ist.</td><td class="path">WorkerServiceCollectionExtensions.cs:62,74</td><td><span class="proof agent">Analyse</span></td><td>Wartendes Acquire, Limiter innerhalb des Retry.</td></tr>
+    <tr data-sev="m"><td class="id">M3</td><td><span class="sev m">Mittel</span></td><td>Worker stürzt ab, wenn Redis beim Start nicht erreichbar ist; Rate-Limiter ohne Fail-Open.</td><td class="path">WorkerServiceCollectionExtensions.cs:42</td><td><span class="proof emp">reproduziert</span></td><td><code>AbortOnConnectFail=false</code>, Healthcheck, Restart-Policy.</td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M4</td><td><span class="sev m">Mittel</span></td><td>Alter Verifizierungscode bestätigt nach E-Mail-Änderung die neue (fremde) Adresse.</td><td class="path">Domain/Entities/User.cs:67-77</td><td><span class="proof code">im Code geprüft</span></td><td>In <code>ChangePrimaryEmail</code> Code verwerfen. <span class="done">✓ erledigt (mit H5, auch bei parallelen Anfragen)</span></td></tr>
+    <tr data-sev="m"><td class="id">M5</td><td><span class="sev m">Mittel</span></td><td>Passwörter werden nur bei Änderung getrimmt, nicht bei Registrierung/Login → Aussperrung; <code>"       a"</code> besteht das 8-Zeichen-Minimum.</td><td class="path">UserAuthenticationService.cs:56,107,164,176</td><td><span class="proof code">im Code geprüft</span></td><td>Nie trimmen.</td></tr>
+    <tr data-sev="m"><td class="id">M6</td><td><span class="sev m">Mittel</span></td><td>Paralleler Refresh widerruft die ganze Familie; Ablauf wird vor Widerruf geprüft.</td><td class="path">AuthTokenService.cs:75-101</td><td><span class="proof agent">Analyse</span></td><td>Erst <code>RevokedAt</code> prüfen; kurze Grace-Periode nach Rotation.</td></tr>
+    <tr data-sev="m"><td class="id">M7</td><td><span class="sev m">Mittel</span></td><td>Partielle Updates unmöglich (Listen defaulten auf <code>[]</code>); fehlende Filter werden mit <code>null</code> überschrieben → Digests stoppen still.</td><td class="path">UpdateNewsletterSubscriptionRequestDto.cs:39,44</td><td><span class="proof agent">Analyse</span></td><td>Nullable ohne Default, nur gesetzte Felder übernehmen (oder PATCH).</td></tr>
+    <tr data-sev="m"><td class="id">M8</td><td><span class="sev m">Mittel</span></td><td>Übersprungener Digest (keine Artikel) bleibt Pending; Reaper meldet fälschlich „Worker lease expired“.</td><td class="path">NewsletterDigestLoggingDecorator.cs:94-105</td><td><span class="proof agent">Analyse</span></td><td>Status <code>Skipped</code>.</td></tr>
+    <tr data-sev="m"><td class="id">M9</td><td><span class="sev m">Mittel</span></td><td>Off-by-one: Zeiten 09:00 und 09:01 → 09:01 wird übersprungen.</td><td class="path">NewsletterNextRunCalculator.cs:41</td><td><span class="proof code">im Code geprüft</span></td><td>Nächste Zeit ≥ Fensterende.</td></tr>
+    <tr data-sev="m"><td class="id">M10</td><td><span class="sev m">Mittel</span></td><td>Ungültige <code>TimeZoneId</code> fällt still auf Serverzeit zurück; API und Worker können abweichen.</td><td class="path">NewsletterSchedulingProvider.cs:14-24</td><td><span class="proof agent">Analyse</span></td><td>Beim Start validieren und abbrechen.</td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M11</td><td><span class="sev m">Mittel</span></td><td>Lease 60 s, aber News-Timeout bis 120 s + SMTP → zweiter Job übernimmt → Doppelversand.</td><td class="path">NewsletterDigestLoggingDecorator.cs:20</td><td><span class="proof agent">Analyse</span></td><td>Lease &gt; maximale Sendedauer. <span class="done">✓ erledigt (4 min)</span></td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M12</td><td><span class="sev m">Mittel</span></td><td><b>Suche/Kategoriefilter der Abo-Liste → 500.</b> LINQ auf JSON-Converter-Spalten nicht übersetzbar. Auch sehr hohe Seitenzahlen lieferten 500 (bei Aufgabe 9 gefunden).</td><td class="path">NewsletterSubscriptionRepository.cs</td><td><span class="proof emp">reproduziert</span></td><td><code>JSON_SEARCH</code> auf dekodiertem, kleingeschriebenem JSON und <code>JSON_CONTAINS</code>. <code>JSON_TABLE</code> in Unterabfragen liefert auf MySQL 8.0 und 8.4 falsche Ergebnisse. <span class="done">✓ erledigt (auf 8.0 und 8.4 getestet)</span></td></tr>
+    <tr data-sev="m"><td class="id">M13</td><td><span class="sev m">Mittel</span></td><td>Adapter heißt <code>NewsDataIo</code>, ruft aber <code>newsapi.org</code>; nur erstes Land/Kategorie; Nur-Sprache-Abos ungültig; Query bis ~2000 Zeichen (Limit 500).</td><td class="path">NewsDataIoUrlUtility.cs:12-85</td><td><span class="proof code">im Code geprüft</span></td><td>Umbenennen, Query-Länge validieren, Mehrfachwerte dokumentieren.</td></tr>
+    <tr data-sev="m"><td class="id">M14</td><td><span class="sev m">Mittel</span></td><td><code>SecureSocketOptions.Auto</code> erlaubt STARTTLS-Downgrade; Disconnect-Fehler nach Senden → Retry → Doppelmail.</td><td class="path">SmtpEmailClient.cs:31-43</td><td><span class="proof agent">Analyse</span></td><td><code>StartTls</code> erzwingen; Disconnect außerhalb des Retry.</td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M15</td><td><span class="sev m">Mittel</span></td><td>Abmelden-/Einstellungs-Links im Newsletter sind <code>#</code>; kein <code>List-Unsubscribe</code>-Header (DSGVO/UWG, Gmail/Yahoo).</td><td class="path">NewsletterHtmlService.cs:63-64</td><td><span class="proof code">im Code geprüft</span></td><td>Signierter One-Click-Link + Header. <span class="done">✓ erledigt (DKIM im SMTP-Dienst einrichten)</span></td></tr>
+    <tr data-sev="m"><td class="id">M16</td><td><span class="sev m">Mittel</span></td><td>Outbox löst Typen aus DB-Text ohne Allowlist auf (Scan aller Assemblies); Namespace-Umbenennungen machen offene Zeilen unauflösbar.</td><td class="path">JsonDomainEventSerializer.cs:27-50</td><td><span class="proof code">im Code geprüft</span></td><td>Stabile Event-Namen + Allowlist.</td></tr>
+    <tr data-sev="m"><td class="id">M17</td><td><span class="sev m">Mittel</span></td><td>URLs aus der News-API nur HTML-encodiert, Schema ungeprüft (<code>javascript:</code>, <code>data:</code>).</td><td class="path">NewsletterHtmlHelper.cs:53-54</td><td><span class="proof agent">Analyse</span></td><td>Nur absolute http/https zulassen.</td></tr>
+    <tr data-sev="m"><td class="id">M18</td><td><span class="sev m">Mittel</span></td><td><code>.env.example</code> enthält einen gültigen JWT-Schlüssel und Passwörter → wer sie übernimmt, hat einen öffentlich bekannten Signierschlüssel.</td><td class="path">deploy/docker/.env.example</td><td><span class="proof agent">Analyse</span></td><td>Platzhalter; bekannte Beispielwerte beim Start ablehnen.</td></tr>
+    <tr data-sev="m"><td class="id">M19</td><td><span class="sev m">Mittel</span></td><td>Login per Name mehrdeutig (nicht eindeutig, akzentinsensitiv); Antwortzeit verrät existierende Konten.</td><td class="path">UserRepository.cs:76-78</td><td><span class="proof agent">Analyse</span></td><td>Name eindeutig oder Login nur per E-Mail; Dummy-BCrypt.</td></tr>
+    <tr data-sev="m"><td class="id">M21</td><td><span class="sev m">Mittel</span></td><td>Domain-Events werden vor dem Speichern geleert → gehen bei fehlgeschlagenem Save verloren.</td><td class="path">HermesDbContext.cs:204-207</td><td><span class="proof agent">Analyse</span></td><td>Erst nach erfolgreichem Save leeren.</td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M22</td><td><span class="sev m">Mittel</span></td><td><b>Verifizierungsmails als Spam nutzbar</b> (bei Aufgabe 7 gefunden). Jeder Adresswechsel verschickte sofort eine Verifizierungsmail; der 60-s-Cooldown galt nur für den eigenen Endpunkt.</td><td class="path">VerificationMailLimit.cs<br>UserRepository.cs<br>VerificationDigestService.cs</td><td><span class="proof code">im Code geprüft</span></td><td>60 s Abstand und höchstens 10 Mails in 24 h, pro Nutzer <b>und</b> pro Adresse, für jeden Auslöser. Gilt auch nach dem Löschen des Kontos. <span class="done">✓ erledigt (neue Migration, mit L5)</span></td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">M23</td><td><span class="sev m">Mittel</span></td><td><b>Docker-Compose nutzte MySQL 8.0</b> (bei Aufgabe 9 gefunden). Diese Version bekommt seit April 2026 keine Updates mehr. Außerdem liefen die Tests mit 8.4.</td><td class="path">deploy/docker/docker-compose.yml<br>docker-compose.infra.yml<br>DockerComposeTests.cs</td><td><span class="proof code">im Code geprüft</span></td><td>Beide Dateien nutzen <code>mysql:8.4</code>, ein Test meldet Abweichungen. Sicherung, Umstieg und Rückweg stehen im README. <span class="done">✓ erledigt (auch mit vorhandenen Daten getestet)</span></td></tr>
+    <tr data-sev="m"><td class="id">F7</td><td><span class="sev m">Mittel</span></td><td>Retry nach 401 nutzt dasselbe Token (Refresh nur bei abgelaufenem <code>exp</code>); danach kein Logout, UI bleibt „angemeldet“.</td><td class="path">AuthMessageMiddleware.cs:28-36</td><td><span class="proof agent">Analyse</span></td><td><code>ForceRefreshAsync</code>, bei Fehler Tokens löschen.</td></tr>
+    <tr data-sev="m"><td class="id">F8</td><td><span class="sev m">Mittel</span></td><td>AuthenticationStateProvider prüft <code>exp</code> nicht; Parse ohne try/catch.</td><td class="path">HermesAuthenticationStateProvider.cs:35-63</td><td><span class="proof agent">Analyse</span></td><td>Ablauf prüfen, Parse absichern.</td></tr>
+    <tr data-sev="m"><td class="id">F9</td><td><span class="sev m">Mittel</span></td><td>Event-Leak: <code>StateChanged</code> wird nie abgemeldet, ViewModel lebt app-weit.</td><td class="path">Client/Components/NewsSettingsPanel.razor:101</td><td><span class="proof code">im Code geprüft</span></td><td><code>IDisposable</code> + Abmelden.</td></tr>
+    <tr data-sev="m"><td class="id">F10</td><td><span class="sev m">Mittel</span></td><td><code>/not-found</code> in Server und Client definiert → jede unbekannte Adresse liefert <b>500</b> statt 404 (mehrdeutige Route, bei Aufgabe 8 bestätigt).</td><td class="path">WebFrontend/Components/Pages/NotFound.razor</td><td><span class="proof emp">reproduziert</span></td><td>Server-Kopie samt <code>MainLayout</code> löschen.</td></tr>
+    <tr data-sev="m"><td class="id">F11</td><td><span class="sev m">Mittel</span></td><td>Feed-Suche per Enter ohne Ladeprüfung/Cancellation → ältere Antwort überschreibt neuere.</td><td class="path">LiveFeedPage.razor:235-241</td><td><span class="proof agent">Analyse</span></td><td><code>CancellationTokenSource</code> pro Suche.</td></tr>
+    <tr data-sev="m"><td class="id">F12</td><td><span class="sev m">Mittel</span></td><td>Abo löschen ohne Bestätigung/Undo; Konto löschen nur „Ja/Nein“ ohne Passwort.</td><td class="path">NewsSettingsPanel.razor:50<br>DeleteAccountModal.razor:25-34</td><td><span class="proof agent">Analyse</span></td><td>Undo-Toast; Passwort oder getippte Bestätigung.</td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">F21</td><td><span class="sev m">Mittel</span></td><td><b>Neuladen springt auf <code>/home</code></b> (bei Aufgabe 8 gefunden, vorher durch F20 verdeckt). Der Token-Speicher galt als geladen, bevor die Tokens gelesen waren; parallele Aufrufer hielten den Nutzer für abgemeldet.</td><td class="path">Client/Services/Auth/AuthTokenStore.cs</td><td><span class="proof emp">reproduziert</span></td><td>Alle warten auf denselben Ladevorgang. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">F22</td><td><span class="sev m">Mittel</span></td><td><b>Vorübergehende Fehler melden ab</b> (bei Aufgabe 8 gefunden). Scheiterte das Erneuern der Tokens, wurden sie gelöscht: ohne Verbindung, bei 503 und auch bei 429. Damit konnten sich Nutzer im selben Netz gegenseitig abmelden.</td><td class="path">Client/Services/Auth/AuthSessionService.cs<br>GlobalAuthGuard.razor<br>RootRedirect.razor</td><td><span class="proof emp">reproduziert</span></td><td>Nur 401 beendet die Sitzung. Sonst bleiben die Tokens erhalten, und die nächste Anfrage versucht es erneut. <span class="done">✓ erledigt</span></td></tr>
+
+    <tr data-sev="l"><td class="id">L1–L6</td><td><span class="sev l">Niedrig</span></td><td>Correlation-ID ungeprüft übernommen · Hangfire-Dashboard-Filter lässt jeden Angemeldeten zu (nicht verdrahtet) · 404 vs. 403 verrät Existenz · Nutzer können eigenes Audit-Log beschreiben · Verifizierungs-Cooldown in statischem Dictionary, 400 statt 429 · Exception-Handler mappt Abbrüche/Quota auf 500</td><td class="path">CorrelationIdMiddleware.cs · HangfireDashboardAuthorizationFilter.cs · UsersController.cs · NotificationLogsController.cs · GlobalExceptionHandler.cs</td><td><span class="proof agent">Analyse</span></td><td>Validieren, vereinheitlichen, Endpoint entfernen.</td></tr>
+    <tr data-sev="l"><td class="id">L7–L12</td><td><span class="sev l">Niedrig</span></td><td><code>Update()</code> ohne Concurrency-Token · Port verspricht <code>null</code>, Adapter wirft · Reaper erhöht <code>RetryCount</code> nur InMemory · Job-ID „hourly“ läuft minütlich · Begrüßung/Datum/Betreff in UTC · OpenAPI in Staging offen, Key-Vergleich nicht konstantzeitig</td><td class="path">NewsletterSubscriptionRepository.cs:58,292 · RecurringJobConstants.cs:11 · NewsletterHtmlService.cs:32-39</td><td><span class="proof agent">Analyse</span></td><td>Siehe Rohdaten.</td></tr>
+    <tr data-sev="l"><td class="id">L13–L18</td><td><span class="sev l">Niedrig</span></td><td>HSTS hinter Proxy nie gesetzt · API-Key in Query und Header, Response nicht disposed, Quota nicht atomar · RedisRateLimiter ignoriert <code>permitCount</code> · Outbox wird nie aufgeräumt (PII trotz Löschung), kein Row-Locking · Hangfire-Fehler nach Commit → 500 → Duplikat · Job-<code>Result.Fail</code> wird verworfen</td><td class="path">SecurityHeadersMiddleware.cs · NewsDataIoClient.cs · RedisRateLimiter.cs · EfOutboxStore.cs · NotificationJobService.cs</td><td><span class="proof agent">Analyse</span></td><td>Siehe Rohdaten.</td></tr>
+    <tr data-sev="l"><td class="id">L19–L24</td><td><span class="sev l">Niedrig</span></td><td>Falscher Exception-Typ gefangen · erstes Refresh-Token nicht auf Sitzungsende begrenzt · Code als ungesalzenes SHA-256 · <code>Unspecified</code> als Lokalzeit, Uhr zweimal gelesen · Docker: Migrate als root, Redis ohne Auth, keine Healthchecks · <b>Platzhalter-Injection</b>: <code>{{URL}}</code> im Artikeltitel wird nachträglich ersetzt</td><td class="path">UserAuthenticationService.cs:47 · AuthTokenService.cs:40 · VerificationDigestService.cs:50-59 · NewsletterHtmlHelper.cs:49-54</td><td><span class="proof code">L24 geprüft</span></td><td>Einmal-Ersetzung per Template-Engine; HMAC für Codes.</td></tr>
+    <tr data-sev="l" class="is-done"><td class="id">L25</td><td><span class="sev l">Niedrig</span></td><td>Links in der Verifizierungsmail führen ins Leere: <code>/settings</code> und <code>/unsubscribe</code> gibt es nicht (bei Aufgabe 7 gefunden).</td><td class="path">VerificationDigestService.cs:30-31</td><td><span class="proof code">im Code geprüft</span></td><td>Auf <code>/user-settings</code> verlinken, „Abmelden“ entfernen. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="l"><td class="id">F23</td><td><span class="sev l">Niedrig</span></td><td>Die CSP blockiert auch die Import-Map von Blazor; <code>dotnet.js</code> wird dadurch doppelt geladen (bei Aufgabe 8 gefunden).</td><td class="path">WebFrontend/Middleware/SecurityHeadersMiddleware.cs:13</td><td><span class="proof emp">im Browser geprüft</span></td><td>Hash oder Nonce der Import-Map in <code>script-src</code> erlauben.</td></tr>
+    <tr data-sev="l"><td class="id">F24</td><td><span class="sev l">Niedrig</span></td><td>Web-Manifest gibt für das App-Symbol 512×512 Pixel an, die Datei hat nur 32×32. Edge kann es nicht verwenden (bei Aufgabe 9 gefunden).</td><td class="path">wwwroot/manifest.json:12-14</td><td><span class="proof emp">reproduziert</span></td><td>Echte Symbole mit 192×192 und 512×512 Pixeln ablegen.</td></tr>
+    <tr data-sev="l"><td class="id">L26</td><td><span class="sev l">Niedrig</span></td><td>API-README und Postman-Beispiele zu den Nutzer-Endpunkten sind veraltet, z. B. <code>passwordHash</code> statt <code>password</code> (bei Aufgabe 9 gefunden, Abo-Endpunkte sind korrigiert).</td><td class="path">src/Hermes.Api/README.md<br>docs/api/postman-examples/</td><td><span class="proof code">im Code geprüft</span></td><td>Aus dem OpenAPI-Dokument erzeugen oder abgleichen.</td></tr>
+    <tr data-sev="l"><td class="id">L27</td><td><span class="sev l">Niedrig</span></td><td>Compose nutzt ohne festen Projektnamen den Ordnernamen <code>docker</code>. Heißt ein anderes Projekt genauso, löscht <code>--remove-orphans</code> dessen Container, und Compose empfiehlt diese Option sogar (bei M23 gefunden).</td><td class="path">deploy/docker/docker-compose.yml<br>docker-compose.infra.yml</td><td><span class="proof emp">reproduziert</span></td><td><code>name: hermes</code> ergänzen, den bisherigen Volume-Namen beibehalten.</td></tr>
+    <tr data-sev="l"><td class="id">L28</td><td><span class="sev l">Niedrig</span></td><td>Der Worker fragt nur alle 15 s nach neuen Jobs. Bestätigungsmails kommen deshalb bis zu 15 s später (bei Aufgabe 10 gefunden).</td><td class="path">WorkerServiceCollectionExtensions.cs:85</td><td><span class="proof emp">reproduziert</span></td><td><code>QueuePollInterval</code> verkürzen, z. B. auf 2 s.</td></tr>
+    <tr data-sev="l"><td class="id">F13–F19</td><td><span class="sev l">Niedrig</span></td><td>Nach Idle-Timeout bleiben Daten des Vornutzers im Speicher · jeder Request nimmt das Refresh-Semaphor · doppelte Login-Guards ohne Return-URL · Responses nicht disposed, rohe Exception-Texte, drei JSON-Optionen · Formulare ohne <code>maxlength</code>, uneinheitlicher Keyword-Split · Web-Push ist nur lokale Notification-API und ungenutzt · toter Code (Cookie-Auth, leeres <code>Invalidate()</code>)</td><td class="path">AuthSessionService.cs · GlobalAuthGuard.razor · WebPushNotificationService.cs</td><td><span class="proof agent">Analyse</span></td><td>Aufräumen, gemeinsame API-Client-Basis.</td></tr>
+  </tbody>
+</table>
+
+<h3>Verwundbare Pakete</h3>
+<table>
+  <thead><tr><th>Paket</th><th>Version</th><th>Schwere</th><th>Hinweis</th></tr></thead>
+  <tbody>
+    <tr><td><code>Microsoft.OpenApi</code></td><td>2.0.0</td><td><span class="sev h">High</span></td><td>direkt</td></tr>
+    <tr><td><code>Newtonsoft.Json</code></td><td>11.0.1</td><td><span class="sev h">High</span></td><td>transitiv</td></tr>
+    <tr><td><code>System.Security.Cryptography.Pkcs</code></td><td>10.0.0</td><td><span class="sev h">High</span></td><td>+ Moderate</td></tr>
+    <tr><td><code>SSH.NET</code></td><td>2025.1.0</td><td><span class="sev h">High ×2</span></td><td>transitiv über Testcontainers</td></tr>
+    <tr><td><code>Microsoft.AspNetCore.Components.WebAssembly.Server</code></td><td>10.0.10</td><td><span class="sev h">High ×2</span></td><td>WebFrontend</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="verbesserungen"><span class="num">04</span>Verbesserungen für ein effektiveres Projekt</h2>
+<p class="lead">Keine Bugs, aber Änderungen, die Wartung, Betrieb und Weiterentwicklung spürbar vereinfachen.</p>
+
+<div class="grid2">
+<div>
+<h3>Build &amp; Abhängigkeiten</h3>
+<ul class="tight">
+  <li><b>Central Package Management</b> (<code>Directory.Packages.props</code>): Versionen sind über 9 Projekte verstreut.</li>
+  <li><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code>, <code>TreatWarningsAsErrors</code>, Analyzer zentral.</li>
+  <li><b><code>global.json</code></b>: lokal läuft SDK 11, im Container SDK 10 – Builds sind nicht reproduzierbar.</li>
+  <li><b>EF Core auf 10.x</b> heben (aktuell 9.0.2/Pomelo 9.0.0 auf .NET 10), Beta-Paket <code>OpenTelemetry.Instrumentation.EntityFrameworkCore</code> ersetzen.</li>
+  <li><b>BannedApiAnalyzers</b>: <code>DateTime.UtcNow</code>/<code>DateTimeOffset.UtcNow</code> in Application/Infrastructure verbieten – <code>TimeProvider</code> überall.</li>
+  <li><b>Renovate/Dependabot</b> + <code>dotnet list package --vulnerable</code> als CI-Fehler.</li>
+</ul>
+
+<h3>Datenhaltung</h3>
+<ul class="tight">
+  <li class="is-done">CI-Schritt <code>dotnet ef migrations has-pending-model-changes</code> – hätte K1/K2 sofort gefunden. <span class="done">✓ erledigt (als Integrationstest)</span></li>
+  <li>EF-<b>Migration-Bundle</b> statt SDK-Container mit <code>dotnet ef</code> zur Laufzeit.</li>
+  <li><code>EnableRetryOnFailure</code>; <code>ServerVersion</code> konfigurieren statt <code>AutoDetect</code> bei der Registrierung.</li>
+  <li>JSON-Listen als <b>Primitive Collections</b> oder eigene Tabellen (einfachere Abfragen; M12 ist ohne Umbau behoben).</li>
+  <li>Aufräum-Jobs: verarbeitete Outbox-Zeilen, abgelaufene Refresh-Tokens, alte Notification-Logs (Retention).</li>
+  <li>Toten Code entfernen: ungenutzte Dapper-Queries, <code>DeduplicateNotificationLogsAsync</code>, <code>ExistsSentNotificationInWindowAsync</code>.</li>
+</ul>
+
+<h3>Scheduling &amp; Jobs</h3>
+<ul class="tight">
+  <li><b>Claim-then-enqueue:</b> Scheduler setzt fällige Slots per <code>UPDATE … WHERE NextDigestSlotUtc = @slot</code> atomar weiter und reiht erst dann ein – löst K4, H6 und M11 gemeinsam.</li>
+  <li>Eigene Hangfire-Queues: <code>scheduler</code>/<code>outbox</code>/<code>maintenance</code> getrennt von <code>digests</code>.</li>
+  <li><code>[DisableConcurrentExecution]</code> auf Scheduler und Outbox.</li>
+  <li>Hangfire-Dashboard gesichert (Admin-Rolle) einbinden – Gold wert für Demos.</li>
+  <li>Stabile Event-/Job-Namen statt Assembly-Qualified-Names.</li>
+</ul>
+</div>
+<div>
+<h3>Auth &amp; API</h3>
+<ul class="tight">
+  <li><b>Backend-for-Frontend</b>: Refresh-Token als HttpOnly-Cookie, Access-Token nur im Speicher – löst F4/F5 strukturell.</li>
+  <li class="is-done"><b>ForwardedHeaders</b> mit bekannten Proxies; Rate-Limit pro IP <i>und</i> pro Konto. <span class="done">✓ ForwardedHeaders + IP erledigt</span></li>
+  <li>Einheitliches Fehlermodell: Result-Pattern durchziehen, Exceptions nur für Unerwartetes.</li>
+  <li><b>PATCH</b> für Abos (oder echte Partial-Semantik) statt PUT mit Default-Listen.</li>
+  <li>Validierungsmeldungen lokalisieren (UI deutsch, API englisch).</li>
+  <li>Options vollständig validieren (<code>JwtOptions</code>, <code>HttpResilienceOptions</code>, <code>NewsDataIoOptions</code>, <code>PaginationOptions</code>).</li>
+  <li>BCrypt Work-Factor ≥ 12 explizit, Passwortlänge auf 72 Byte begrenzen.</li>
+</ul>
+
+<h3>Performance</h3>
+<ul class="tight">
+  <li>Preview-Ergebnisse cachen (Redis, 5–10 min pro Query).</li>
+  <li>Mail-Templates einmal laden; SMTP-Verbindung pro Batch wiederverwenden; Text-Alternative zu HTML-Mails.</li>
+  <li>Abo-Update braucht ~6 Queries – auf 2 reduzierbar.</li>
+  <li>Bootstrap entfernen, eigenes Token-CSS (kleineres Bundle, keine Stilkonflikte).</li>
+</ul>
+
+<h3>Betrieb &amp; CI/CD</h3>
+<ul class="tight">
+  <li>Healthchecks + <code>restart: unless-stopped</code> für API/Worker/Redis; Redis mit Passwort, nicht auf Host veröffentlichen.</li>
+  <li>Container-Scan (Trivy), SBOM, signierte Images.</li>
+  <li>Grafana-Dashboards (Zustellrate, Latenz, Kontingent) aus den OTel-Metriken.</li>
+  <li>Konfiguration pro Umgebung: CSP, CORS, <code>ApiBaseUrl</code>.</li>
+</ul>
+
+<h3>Dokumentation</h3>
+<ul class="tight">
+  <li>Provider korrekt benennen: Code ruft <code>newsapi.org</code>, README und Klassen sagen NewsData.io.</li>
+  <li>Nutzer-Endpunkte in API-README und Postman-Beispielen korrigieren (L26); Abo-Endpunkte <span class="done">✓ erledigt</span></li>
+  <li>C4-Diagramme (Kontext/Container) und Sequenzdiagramm „Digest-Zustellung“.</li>
+  <li>Screenshots für <code>/feed</code> und Dark Mode ergänzen, Tippfehler in Dateinamen korrigieren.</li>
+</ul>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="tests"><span class="num">05</span>Testlücken</h2>
+<p class="lead">635 Unit-, 86 Integrations- und 104 bUnit-Tests klingen nach viel – aber die Tests prüfen vor allem, was ohnehin funktioniert. Die kritischen Pfade laufen gegen den InMemory-Provider oder werden in „Integrationstests“ weggemockt.</p>
+
+<div class="callout">
+  <p><b>Ein einziger Test hätte die beiden schwersten Fehler gefunden:</b> <code>Migrations_Should_HaveNoPendingModelChanges</code> plus ein Insert einer Pending-Reservierung gegen MySQL. <span class="done">✓ erledigt – beide Tests existieren jetzt</span></p>
+</div>
+
+<h3>Warum die Kernfehler unentdeckt blieben</h3>
+<table>
+  <thead><tr><th>Bug</th><th>Grund</th></tr></thead>
+  <tbody>
+    <tr><td class="id">K1–K3</td><td>Slot-Reservierung nur im InMemory-Zweig getestet. <code>NewsletterExecutionIntegrationTests</code> mockt Job-Client, Schedule-Service, Renderer und Mail-Provider und umgeht damit die Reservierung. Das Integrationsprojekt referenziert den Worker nicht. <span class="done">✓ inzwischen auf MySQL und mit dem echten Worker getestet</span></td></tr>
+    <tr><td class="id">K4</td><td>Integrationstests decken nur den Pfad <code>NextDigestSlotUtc IS NULL</code> ab.</td></tr>
+    <tr><td class="id">H1</td><td>Alle 6 Kalender-Tests nutzen gewöhnliche Tage, obwohl die Doku DST-Abdeckung behauptet.</td></tr>
+    <tr><td class="id">H4</td><td>Rate-Limiting ist in den Integrationstests abgeschaltet – kein 429-Pfad wird irgendwo getestet.</td></tr>
+    <tr><td class="id">M1</td><td>SMTP-Tests bauen eine eigene Catch-All-Pipeline statt der echten.</td></tr>
+    <tr><td class="id">M12</td><td><code>GetNewsListAsync</code> hatte keinen einzigen Test; kein Test übergab Query-Parameter. <span class="done">✓ inzwischen 37 Testfälle</span></td></tr>
+  </tbody>
+</table>
+
+<h3>Ungetestete Klassen</h3>
+<div class="grid3">
+  <div>
+    <h4>Backend</h4>
+    <ul class="tight">
+      <li><code>NotificationLog</code> (Zustandsübergänge)</li>
+      <li><code>NotificationLogService</code></li>
+      <li><code>UserRegisteredEventHandler</code>, <code>UserEmailChangedEventHandler</code></li>
+      <li><code>NewsletterSubscriptionRepository</code> (fast komplett)</li>
+      <li>MySQL-Zweig von <code>NotificationLogRepository</code></li>
+      <li><code>MySqlDbUpdateExceptionMapper</code>, Fehlermapping in <code>SaveChangesAsync</code></li>
+      <li><code>BCryptPasswordHasher</code>, <code>UserExistenceValidator</code></li>
+      <li><code>CorrelationIdClientFilter</code>, <code>VerificationMailJobWrapper</code>, <code>NewsletterSchedulerJobWrapper</code></li>
+    </ul>
+  </div>
+  <div>
+    <h4>Hosts</h4>
+    <ul class="tight">
+      <li>Pipeline <code>smtp-retry</code> in <code>WorkerServiceCollectionExtensions</code> (Hangfire <span class="done">✓ erledigt</span>)</li>
+      <li class="is-done">Recurring-Job-Registrierung des Workers <span class="done">✓ erledigt</span></li>
+      <li><code>RefreshRequestValidator</code> (einziger Validator ohne Test)</li>
+      <li>Rate-Limit-Policies und CORS-Checks</li>
+      <li>OpenAPI-Docs-Key-Gate</li>
+      <li><code>SecurityHeadersMiddleware</code> des WebFrontends (CSP)</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Frontend</h4>
+    <ul class="tight">
+      <li class="is-done"><code>AuthSessionService</code>, <code>AuthTokenStore</code>, <code>AuthLogoutService</code> <span class="done">✓ erledigt</span></li>
+      <li>alle API-Clients, <code>JwtPayloadExtensions</code> (<code>ApiResponseReader</code> <span class="done">✓ erledigt</span>)</li>
+      <li>alle Seiten (<code>Pages/*</code>), beide Layouts, <code>Routes.razor</code></li>
+      <li>Editor, Filterleiste, Modals, <code>RedirectToLogin</code> (<code>GlobalAuthGuard</code> und <code>RootRedirect</code> <span class="done">✓ erledigt</span>)</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Fehlende Testfälle</h3>
+<details open><summary>Scheduling (DST, Grenzen, Nachholen)</summary><div class="inner"><ul class="tight">
+  <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_NotThrow_When_SendTimeFallsInSpringForwardGap</code> <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_ResolveDeterministically_When_LocalTimeIsAmbiguous</code> <span class="done">✓ erledigt</span></li>
+  <li><code>ComputeNextOccurrenceUtcAfter_Should_BeExclusive_When_ReferenceEqualsCandidateExactly</code></li>
+  <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_WrapSevenDays_When_OnlyTodayConfiguredAndTimePassed</code> <span class="done">✓ erledigt</span></li>
+  <li><code>ComputeNextOccurrenceUtcAfter_Should_HandleNonHourOffsets_When_ZoneIsAsiaKolkata</code></li>
+  <li class="is-done"><code>RunAsync_Should_CatchUp_When_PreviousMinuteWasMissed</code> <span class="done">✓ erledigt</span></li>
+  <li><code>RunAsync_Should_EnqueueOnce_When_InvokedTwiceForSameMinute</code></li>
+  <li><code>RunAsync_Should_UseLocalWeekday_When_UtcDateDiffersFromLocalDate</code></li>
+  <li class="is-done"><code>UpdateNewsAsync_Should_ResetNextDigestSlot_When_ScheduleChanged</code> <span class="done">✓ erledigt (Domain + API)</span></li>
+  <li><code>ResolveTimeZone_Should_Fail_When_TimeZoneIdUnknown</code></li>
+</ul></div></details>
+<details><summary>Idempotenz &amp; Nebenläufigkeit (MySQL-Integration)</summary><div class="inner"><ul class="tight">
+  <li class="is-done"><code>TryReserveSlotAsync_Should_PersistPendingRow_When_SentAtIsNull</code> <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><code>TryReserveSlotAsync_Should_GrantExactlyOneReservation_When_TwoWorkersRaceSameSlot</code> <span class="done">✓ erledigt (8 Worker, 3 Varianten)</span></li>
+  <li class="is-done"><code>TryReserveSlotAsync_Should_ReturnActiveLease_When_DuplicateInsertOnMySql</code> <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><code>TryReserveSlotAsync_Should_AllowRetry_When_ExistingLogFailed</code> <span class="done">✓ erledigt</span></li>
+  <li><code>SendAsync_Should_FinalizeLog_When_InnerReturnsOkFalse</code></li>
+  <li><code>ProcessPendingMessagesAsync_Should_NotDispatchTwice_When_TwoProcessorsRunConcurrently</code></li>
+  <li><code>SaveChangesAsync_Should_RetainDomainEvents_When_SaveFails</code></li>
+</ul></div></details>
+<details><summary>Auth, Verifizierung, E-Mail-Wechsel</summary><div class="inner"><ul class="tight">
+  <li><code>Refresh_Should_RejectLegitSuccessor_When_FamilyRevokedByReplay</code></li>
+  <li><code>Parallel_refresh_ten_clients_same_token_yields_exactly_one_success</code> (heute nur 2 Clients)</li>
+  <li>Grenzwerte <code>ExpiresAt == now</code>, <code>AbsoluteExpiresAt == now</code> mit <code>FakeTimeProvider</code></li>
+  <li class="is-done"><code>CheckVerificationCodeAsync_Should_LockOut_When_MaxFailedAttemptsReached</code> <span class="done">✓ erledigt</span></li>
+  <li><code>CheckVerificationCodeAsync_Should_Accept_When_CodeHasLeadingZeros</code></li>
+  <li class="is-done"><code>Post_verify_code_rotating_X_Client_Key_still_returns_429</code> <span class="done">✓ erledigt (Login-Endpoint)</span></li>
+  <li class="is-done"><code>ChangePrimaryEmail_Should_ClearPendingTwoFactorCode</code> <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><code>Update_email_old_code_cannot_verify_new_address</code> <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><code>AuthLogoutService_Should_SendCurrentRefreshToken_When_LoggingOut</code> <span class="done">✓ erledigt</span></li>
+</ul></div></details>
+<details><summary>Externe Systeme (News-API, SMTP, Redis)</summary><div class="inner"><ul class="tight">
+  <li>News-Client: fehlerhaftes JSON, Artikel ohne Link/Titel, API-Key nicht im Log, Quota-Grenzwert</li>
+  <li>Echte Resilience-Pipeline: 503 → OK, kein Retry bei 401/403, Timeout</li>
+  <li><code>SmtpRetryPipeline_Should_Retry_When_MailKitSmtpCommandException</code>, <code>…_Should_NotRetry_When_AuthenticationException</code></li>
+  <li class="is-done"><code>SendAsync_Should_DeliverHtmlMessage_When_SmtpIsMailHog</code> (Container) <span class="done">✓ erledigt (Newsletter inkl. Abmelde-Link)</span></li>
+  <li><code>AttemptAcquire_Should_GrantExactlyLimit_When_ManyConcurrentCallersAcrossTwoMultiplexers</code></li>
+</ul></div></details>
+<details><summary>Sicherheit, Validierung, IDOR</summary><div class="inner"><ul class="tight">
+  <li><code>RenderNewsletterAsync_Should_NeutralizeUrl_When_SchemeIsJavascript</code></li>
+  <li><code>RenderNewsletterAsync_Should_NotExpandPlaceholders_When_TitleContainsUrlToken</code></li>
+  <li><code>RefreshRequestValidatorTests</code>; Max/Max+1 für jede Validator-Grenze</li>
+  <li>Eigene Route + fremde <code>newsId</code> bei GET/PUT/DELETE</li>
+  <li><code>AllProtectedEndpoints_Should_Return401_When_NoBearer</code> (Theory über alle Endpoints)</li>
+  <li><code>AllUserScopedEndpoints_Should_Return403_When_RouteUserIdForeign</code></li>
+  <li class="is-done"><code>List_Should_FilterByCategory_OnMySql</code>, <code>List_Should_PageWithAfterIdCursor_WithoutDuplicates</code> <span class="done">✓ erledigt</span></li>
+</ul></div></details>
+<details><summary>Frontend</summary><div class="inner"><ul class="tight">
+  <li class="is-done"><code>EnsureSessionAsync_Should_RefreshOnce_When_CalledConcurrently</code> <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><code>EnsureSessionAsync_Should_Clear_When_IdleTimeoutExceeded</code> <span class="done">✓ erledigt</span></li>
+  <li><code>AuthTokenStore_Should_ReloadTokens_When_OtherTabRotated</code></li>
+  <li><code>RedirectToLogin_Should_RejectExternalReturnUrl</code></li>
+  <li><code>EmailVerificationModal_Should_DisableSubmit_When_CodeNotSixDigits</code></li>
+  <li>bUnit-Tests für alle Seiten (Smoke: rendert, Lade-/Leer-/Fehlerzustand)</li>
+</ul></div></details>
+
+<h3>API-Endpunkte mit Integrationslücken</h3>
+<table>
+  <thead><tr><th>Route</th><th>Lücke</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST /api/v1/news/preview</code></td><td><b>keine</b> Integration (nur In-Memory mit Mock)</td></tr>
+    <tr><td>OpenAPI-Route</td><td><b>keine</b> (Docs-Key-Gate ungetestet)</td></tr>
+    <tr><td><code>GET …/newsletter-subscriptions</code></td><td><code>q</code>, <code>category</code>, <code>sort</code>, <code>page</code>, <code>pageSize</code> und <code>afterId</code> <span class="done">✓ erledigt</span></td></tr>
+    <tr><td><code>DELETE …/newsletter-subscriptions</code></td><td>nur 403, kein Happy Path</td></tr>
+    <tr><td><code>PUT/DELETE …/newsletter-subscriptions/{id}</code></td><td>404 bzw. 403 fehlt, fremde <code>newsId</code> auf eigener Route</td></tr>
+    <tr><td><code>POST …/email-verifications[/confirmations]</code></td><td>fremder Nutzer <span class="done">✓ Limit, <code>Retry-After</code> und 429 beim Anfordern erledigt</span></td></tr>
+    <tr><td>Alle Auth-Endpunkte</td><td>429</td></tr>
+  </tbody>
+</table>
+
+<h3>Qualität der bestehenden Tests</h3>
+<ul class="tight">
+  <li><b>Test ohne Aussage:</b> <code>OutboxMessageProcessor_Should_ReturnZero_WhenNoPendingMessages</code> prüft nur <code>processed &gt;= 0</code>.</li>
+  <li><b>Tests gegen den Mock statt das System:</b> NewsAPI-Timeout-Test, SMTP-Tests mit eigener Pipeline, „Integrationstests“ mit fast ausschließlich Mocks.</li>
+  <li><b>Echte Uhr</b> in Dutzenden Tests, obwohl <code>Microsoft.Extensions.TimeProvider.Testing</code> referenziert ist; ein Test hängt vom aktuellen Sommer-/Winterzeit-Zustand ab.</li>
+  <li><b>Echte Wartezeiten</b> (<code>Task.Delay(2100)</code>) → langsam und flaky.</li>
+  <li><b>Geteilter Zustand:</b> statisches Dictionary im Controller, eine MySQL-Instanz ohne Reset (Respawn fehlt).</li>
+  <li><b>Keine Test-Data-Builder</b>, uneinheitliche Testnamen (snake_case, <code>Renders_…</code>, <code>Method_Should_X_When_Y</code>).</li>
+  <li><b>Positiv:</b> keine übersprungenen oder auskommentierten Tests.</li>
+</ul>
+
+<h3>Tooling</h3>
+<table>
+  <thead><tr><th>Bereich</th><th>Ist</th><th>Empfehlung</th></tr></thead>
+  <tbody>
+    <tr><td>Coverage</td><td>65 % Line-Gate für Unit + Integration; bUnit ohne Coverage; Migrationen zählen mit</td><td>Client ins Gate, Branch-Threshold, Migrationen ausschließen, ReportGenerator + PR-Kommentar</td></tr>
+    <tr><td>Mutationstests</td><td>keine</td><td>Stryker.NET auf Domain/Application (Scheduling, Token-Services)</td></tr>
+    <tr><td>E2E-Browser</td><td>keine</td><td>Playwright: Login, Refresh in zwei Tabs, Abo anlegen, E-Mail bestätigen</td></tr>
+    <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
+    <tr><td>Contract</td><td>handgeschriebene JSON-Checks</td><td>OpenAPI-Snapshot mit Verify</td></tr>
+    <tr><td>Architektur</td><td>17 Tests</td><td>Regeln für WebFrontend, Hangfire nur in Infrastructure/Worker, Repositories <code>internal sealed</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="frontend"><span class="num">06</span>Frontend – Ist-Zustand</h2>
+<div class="grid2">
+<div>
+  <h3>Design-Inventar</h3>
+  <ul class="tight">
+    <li><b>Stil:</b> „Swiss Poster“ – Radius 0, kaum Schatten, Schwarz/Weiß, Signalrot <code>#ff0000</code>, Orange <code>#ff6b00</code>.</li>
+    <li><b>Typografie:</b> Inter 400/600/700 (wird durch die CSP blockiert), 72/48/32/24 und 18/16/14 px.</li>
+    <li><b>Raster:</b> 8/16/24/48/72/96 px, Navigation 80 px hoch, max. 1440 px.</li>
+    <li><b>Technik:</b> Bootstrap 5 vollständig geladen und mit eigenen Tokens vermischt; ~860 Zeilen globales CSS; Dark-Mode-Overrides an drei Stellen; Token <code>--primary-black</code> ist im Dark Mode weiß.</li>
+    <li><b>Navigation:</b> Top-Bar, ein Breakpoint (768 px), kein Mobile-Menü.</li>
+  </ul>
+</div>
+<div>
+  <h3>UX-Probleme</h3>
+  <ul class="tight">
+    <li><b>Home ist Marketingtext</b> ohne Daten – kein nächster Versand, kein Status.</li>
+    <li>Kein <code>&lt;form&gt;</code> → Enter schickt Login nicht ab.</li>
+    <li>Leerer Bildschirm während des WASM-Downloads (kein Splash).</li>
+    <li>Löschen ohne Rückfrage/Undo; ungespeicherte Änderungen gehen verloren.</li>
+    <li>Rohe Exception-Texte und englische Server-Meldungen in deutscher UI.</li>
+    <li>Kategorie-Tags im Feed als englische Enum-Namen.</li>
+  </ul>
+</div>
+</div>
+<h3>Barrierefreiheit</h3>
+<table>
+  <thead><tr><th>Problem</th><th>Wirkung</th></tr></thead>
+  <tbody>
+    <tr><td><code>&lt;html lang="en"&gt;</code></td><td>Screenreader lesen Deutsch mit englischer Aussprache.</td></tr>
+    <tr><td>Keine Formulare, Submit-Buttons sind <code>type="button"</code></td><td>Tastaturnutzer können nicht per Enter absenden.</td></tr>
+    <tr><td>Fehlende/doppelte h1</td><td><code>FocusOnNavigate</code> wirkungslos, Seitenstruktur unklar.</td></tr>
+    <tr><td>Modals ohne Fokusfalle, Initialfokus, Escape</td><td>Fokus verlässt den Dialog; Feed-Modal nicht als Dialog erkennbar.</td></tr>
+    <tr><td>Zeit-Inputs ohne Label, Icon-Buttons nur mit <code>title</code></td><td>Keine verständlichen Namen.</td></tr>
+    <tr><td>Toasts <code>role="alert"</code> in <code>aria-live="polite"</code>, nicht pausierbar</td><td>Doppelte Ansage, verschwinden zu schnell.</td></tr>
+    <tr><td>Kontrast <code>#ff0000</code> 4,0:1, <code>#ff6b00</code> 2,9:1 auf Weiß</td><td>Unter WCAG AA für Fließtext.</td></tr>
+    <tr><td>Dark Mode auf der News-Seite: Werte der Abo-Karten 1,43:1, Seitenangabe 1,96:1, Beschriftungen 2,42:1, Hinweistext 3,44:1 (A11Y-10, bei Aufgabe 9 gefunden)</td><td>Kaum lesbar, nötig sind 4,5:1. Feste Grautöne im Komponenten-CSS durch Farb-Tokens ersetzen.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="design"><span class="num">07</span>Design-Richtungen für das neue Frontend</h2>
+<p class="lead">Vier eigenständige Richtungen, jede aus der Domäne abgeleitet – Hermes ist ein <i>Bote</i>, der zu <i>festen Zeiten</i> <i>Ausgaben</i> zustellt. Die Mockups unten sind echtes HTML/CSS, keine Bilder.</p>
+
+<div class="callout info">
+  <p><b>Bewusst vermieden – der typische KI-Generator-Look:</b></p>
+  <ul class="dont">
+    <li>lila-blaue Verläufe und Verlaufstext in Überschriften</li>
+    <li>Glassmorphism, Blur-Karten, leuchtende Glows</li>
+    <li>überall <code>rounded-2xl</code> + weiche Schatten, identische Kartenraster</li>
+    <li>zentrierter Hero mit drei Feature-Karten und Icons</li>
+    <li>Emojis und ✨-Sparkle-Icons als Gestaltungsmittel</li>
+    <li>Creme/Beige mit Terrakotta-Akzent</li>
+    <li>Inter oder Space Grotesk als Standardwahl ohne Grund</li>
+    <li>abstrakte Blob-Illustrationen und 3D-Kugeln</li>
+  </ul>
+  <p>Stattdessen: <b>ein Konzept aus der Domäne</b>, <b>eine</b> starke Akzentfarbe, Typografie und Informationsdichte statt Dekoration.</p>
+</div>
+
+<!-- Direction A -->
+<section class="direction" aria-labelledby="dir-a">
+  <div class="stage">
+    <div class="mk mk-board" role="img" aria-label="Mockup Abfahrtstafel">
+      <div class="b-head"><span class="b-logo">Hermes</span><span class="b-clock">08:59:41</span></div>
+      <div class="b-title">Nächste Zustellungen · heute</div>
+      <table>
+        <thead><tr><th>Zeit</th><th>Ausgabe</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="t">09:00</td><td>KI &amp; Cloud<div class="sub">Technik · DE, EN · 3 Länder</div></td><td><span class="st on">planmäßig</span></td></tr>
+          <tr><td class="t">12:30</td><td>Wirtschaft Europa<div class="sub">Business · DE</div></td><td><span class="st on">planmäßig</span></td></tr>
+          <tr><td class="t">18:00</td><td>Formel 1<div class="sub">Sport · EN</div></td><td><span class="st pause">pausiert</span></td></tr>
+          <tr><td class="t">Mo 07:00</td><td>Klimapolitik<div class="sub">Umwelt · DE</div></td><td><span class="st fail">zuletzt fehlgeschlagen</span></td></tr>
+        </tbody>
+      </table>
+      <div class="b-ticker">ZULETZT ZUGESTELLT 08:00 · 12 ARTIKEL · M***@MAIL.DE · ÖFFNEN →</div>
+    </div>
+  </div>
+  <div class="desc">
+    <div class="kicker">Richtung A</div>
+    <h3 id="dir-a">Abfahrtstafel</h3>
+    <p>Die Startseite ist eine <b>Anzeigetafel</b>: Jedes Abo ist eine „Abfahrt“ mit Uhrzeit, Ziel und Status. Zeiten ändern sich mit einem kurzen Split-Flap-Effekt (bei <code>prefers-reduced-motion</code> aus). Die Versandhistorie wird zur „Ankunftstafel“.</p>
+    <div class="swatches"><span style="background:#101317"><em>#101317</em></span><span style="background:#1b2027"><em>#1B2027</em></span><span style="background:#f1f0ea"><em>#F1F0EA</em></span><span style="background:#ffd400"><em>#FFD400</em></span><span style="background:#7ee2a8"><em>#7EE2A8</em></span><span style="background:#ff7a6b"><em>#FF7A6B</em></span></div>
+    <div class="swatch-gap"></div>
+    <ul class="tight">
+      <li><b>Schrift:</b> Barlow Condensed (Überschriften), IBM Plex Mono (Zeiten, tabellarische Ziffern), Public Sans (Text).</li>
+      <li><b>Stärke:</b> macht das Kernfeature – Zustellung zu festen Zeiten – sofort sichtbar.</li>
+      <li><b>Dark-first</b>, helle Variante als „Tagesanzeige“ (Weiß, Schwarz, Gelb).</li>
+      <li><b>Passt zu:</b> Dashboard, Versandhistorie, Status von Fehlern.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Direction B -->
+<section class="direction" aria-labelledby="dir-b">
+  <div class="stage">
+    <div class="mk mk-post" role="img" aria-label="Mockup Sendungsverfolgung">
+      <div class="p-top"><div class="p-logo">hermes<span>Zustelldienst</span></div><div style="font-family:var(--mono);font-size:11px">3 Abos aktiv</div></div>
+      <div class="p-row">
+        <div class="stamp"><h5>KI &amp; Cloud</h5><div class="k">Technik · DE, EN</div><div class="k">Mo–Fr · 09:00</div><div class="bc"></div><div class="id">HRM-0042-DE</div><div class="cancel">HERMES<br>MO<br>09:00</div></div>
+        <div class="stamp"><h5>Wirtschaft Europa</h5><div class="k">Business · DE</div><div class="k">täglich · 12:30</div><div class="bc"></div><div class="id">HRM-0043-DE</div></div>
+      </div>
+      <div class="track">
+        <h6>Sendungsverfolgung · Ausgabe vom Montag</h6>
+        <ol>
+          <li><b>Eingeplant</b>08:59</li>
+          <li><b>Artikel geholt</b>09:00 · 12</li>
+          <li class="now"><b>Gerendert</b>09:00</li>
+          <li class="todo"><b>Zugestellt</b>ausstehend</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <div class="desc">
+    <div class="kicker">Richtung B</div>
+    <h3 id="dir-b">Sendungsverfolgung</h3>
+    <p>Hermes als <b>Zustelldienst</b>: Abos sind Briefmarken mit perforiertem Rand, Barcode-ID und einem Poststempel mit dem nächsten Termin. Jede Ausgabe bekommt eine <b>Sendungsverfolgung</b> – genau die Versandhistorie, die heute fehlt (Daten liegen in <code>notification_logs</code>).</p>
+    <div class="swatches"><span style="background:#ffcc00"><em>#FFCC00</em></span><span style="background:#111111"><em>#111111</em></span><span style="background:#ffffff"><em>#FFFFFF</em></span><span style="background:#1d3fd6"><em>#1D3FD6</em></span><span style="background:#d8d8d2"><em>#D8D8D2</em></span></div>
+    <div class="swatch-gap"></div>
+    <ul class="tight">
+      <li><b>Schrift:</b> Archivo (Extra-Bold/Condensed für Marken), IBM Plex Mono (IDs, Zeiten).</li>
+      <li><b>Stärke:</b> verspielt, aber klar; sehr hoher Wiedererkennungswert für ein Portfolio.</li>
+      <li><b>Achtung:</b> Gelb nur als Fläche, nie als Textfarbe auf Weiß; Text immer <code>#111</code>.</li>
+      <li><b>Passt zu:</b> Abo-Übersicht, Onboarding („Erste Sendung aufgeben“), Zustellstatus.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Direction C -->
+<section class="direction" aria-labelledby="dir-c">
+  <div class="stage">
+    <div class="mk mk-paper" role="img" aria-label="Mockup Broadsheet">
+      <div class="mast"><div class="name">HERMES</div><div class="line"><span>Ausgabe Nr. 214</span><span>Montag, 30. November 2026 · 07:00</span><span>KI &amp; Cloud</span></div></div>
+      <div class="cols">
+        <div><div class="sec">Aufmacher</div><h5>Europas Rechenzentren melden Rekordauslastung</h5><p>Neue Modelle treiben den Strombedarf, Betreiber setzen auf Abwärmenutzung und Flüssigkühlung …</p><div class="src">Heise · 06:12 · 4 min</div></div>
+        <div><div class="sec">Cloud</div><h6>Region Frankfurt erhält dritte Verfügbarkeitszone</h6><p>Ausbau bis Mitte 2027 …</p><div class="src">Golem · 05:40</div></div>
+        <div><div class="sec">Forschung</div><h6>Open-Source-Modell schlägt Benchmarks</h6><p>Gewichte frei verfügbar …</p><div class="src">The Verge · 04:58</div></div>
+      </div>
+      <div class="foot"><span>12 Artikel · 3 Quellen</span><span>Nächste Ausgabe: Di 07:00</span></div>
+    </div>
+  </div>
+  <div class="desc">
+    <div class="kicker">Richtung C</div>
+    <h3 id="dir-c">Broadsheet</h3>
+    <p>Jedes Abo ist eine <b>eigene Zeitung</b> mit Kopf, Ausgabennummer und Spalten. Feed und Digest-Vorschau sehen aus wie eine Titelseite – Web-Ansicht und E-Mail teilen sich dasselbe Layout, die Mail wird zur „Ausgabe“.</p>
+    <div class="swatches"><span style="background:#ffffff"><em>#FFFFFF</em></span><span style="background:#111111"><em>#111111</em></span><span style="background:#c9c9c9"><em>#C9C9C9</em></span><span style="background:#0038ff"><em>#0038FF</em></span></div>
+    <div class="swatch-gap"></div>
+    <ul class="tight">
+      <li><b>Schrift:</b> Source Serif 4 oder Newsreader (Schlagzeilen), Public Sans (UI), feine 1-px-Linien statt Karten.</li>
+      <li><b>Stärke:</b> ruhig, sehr lesbar, wirkt „editorial“ statt „App“.</li>
+      <li><b>Akzent</b> nur für Rubriken und Links – Kobaltblau statt des üblichen Indigo.</li>
+      <li><b>Passt zu:</b> Live-Feed, Digest-Vorschau, Archiv vergangener Ausgaben.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Direction D -->
+<section class="direction" aria-labelledby="dir-d">
+  <div class="stage">
+    <div class="mk mk-swiss" role="img" aria-label="Mockup Swiss Poster 2.0">
+      <div class="s-a">
+        <div class="s-k">Aktive Abos</div>
+        <div class="s-num">03<span>.</span></div>
+        <div class="s-list">
+          <div><b>09:00</b><span>KI &amp; Cloud</span><span>Mo–Fr</span></div>
+          <div><b>12:30</b><span>Wirtschaft Europa</span><span>täglich</span></div>
+          <div><b>18:00</b><span>Formel 1</span><span class="x">pausiert</span></div>
+        </div>
+      </div>
+      <div class="s-b">
+        <div class="ring">
+          <i class="h" style="transform:rotate(180deg)"></i><i class="h" style="transform:rotate(270deg)"></i><i class="h" style="transform:rotate(0deg)"></i><i class="h" style="transform:rotate(90deg)"></i>
+          <i style="transform:rotate(315deg)"></i><i style="transform:rotate(7.5deg)"></i><i class="p" style="transform:rotate(90deg)"></i>
+          <b class="lbl" style="top:-15px;left:50%;transform:translateX(-50%)">0</b><b class="lbl" style="right:-14px;top:50%;transform:translateY(-50%)">6</b><b class="lbl" style="bottom:-15px;left:50%;transform:translateX(-50%)">12</b><b class="lbl" style="left:-16px;top:50%;transform:translateY(-50%)">18</b>
+          <div class="c"><div><b>09:00</b>nächste<br>Zustellung</div></div>
+        </div>
+        <div class="s-cap">Tagesuhr (0–24 h): rote Marken = Sendezeiten, grau = pausiert</div>
+      </div>
+    </div>
+  </div>
+  <div class="desc">
+    <div class="kicker">Richtung D</div>
+    <h3 id="dir-d">Swiss Poster 2.0</h3>
+    <p>Die <b>Weiterentwicklung</b> des heutigen Stils statt eines Bruchs: gleiche Haltung (Raster, Radius 0, Typografie als Bild), aber mit echten Daten, barrierefreien Farben und einer <b>24-Stunden-Uhr</b>, auf der alle Sendezeiten als Marken liegen.</p>
+    <div class="swatches"><span style="background:#ffffff"><em>#FFFFFF</em></span><span style="background:#0d0d0d"><em>#0D0D0D</em></span><span style="background:#d00000"><em>#D00000</em></span><span style="background:#ebebeb"><em>#EBEBEB</em></span></div>
+    <div class="swatch-gap"></div>
+    <ul class="tight">
+      <li><b>Rot <code>#D00000</code></b> statt <code>#FF0000</code>: Kontrast ≈ 5,7:1 auf Weiß (AA erfüllt). Orange entfällt.</li>
+      <li><b>Schrift:</b> Hanken Grotesk oder Inter Tight, selbst gehostet; große Ziffern als Gestaltungselement.</li>
+      <li><b>Geringster Aufwand</b> – Komponenten bleiben, Tokens und Layouts werden neu.</li>
+      <li><b>Passt zu:</b> allen Seiten; ideal, wenn der bestehende Stil Markenkern bleiben soll.</li>
+    </ul>
+  </div>
+</section>
+
+<h3>Empfehlung</h3>
+<p style="max-width:90ch"><b>B (Sendungsverfolgung) als Gesamtkonzept, mit A (Abfahrtstafel) als Dashboard-Ansicht.</b> Beide entstehen direkt aus der Domäne, unterscheiden sich klar von generischen SaaS-Oberflächen und machen Funktionen sichtbar, die heute fehlen (nächster Versand, Zustellstatus, Historie). Wer weniger Umbau will, nimmt <b>D</b>.</p>
+
+<h3>Gilt für jede Richtung</h3>
+<div class="grid2">
+<ul class="tight">
+  <li><b>Eigenes Token-System</b> (Farbe, Typo, Abstand, Radius, Bewegung) als CSS-Variablen; Bootstrap entfernen.</li>
+  <li><b>Semantische Tokens</b> (<code>--surface</code>, <code>--text</code>, <code>--accent</code>) statt <code>--primary-black</code> – Dark Mode wird ein reiner Token-Tausch.</li>
+  <li><b>Schriften selbst hosten</b> (CSP, Datenschutz, keine Google-Abhängigkeit).</li>
+  <li><b>4-px-Raster</b>, ein Breakpoint-Set (480/768/1024/1280), Container-Queries für Karten.</li>
+  <li><b>Mobile:</b> Bottom-Navigation mit vier Zielen statt geschrumpfter Top-Bar.</li>
+</ul>
+<ul class="tight">
+  <li><b>Zustände gestalten:</b> Skeleton = echtes Layout, Leerzustände mit Aktion („Erstes Abo anlegen“), Fehler mit Wiederholen.</li>
+  <li><b>Bewegung sparsam:</b> 120–200 ms, nur Zustandswechsel; alles mit <code>prefers-reduced-motion</code>.</li>
+  <li><b>Fokus sichtbar</b> (2-px-Outline in Akzentfarbe), Kontrast ≥ 4,5:1 überall.</li>
+  <li><b>Lade-Splash</b> während des WASM-Downloads mit Logo und Fortschritt.</li>
+  <li><b>Mail = Web:</b> Digest-Mail und Web-Ansicht teilen sich das Gestaltungssystem.</li>
+</ul>
+</div>
+
+<h3>Neue Informationsarchitektur</h3>
+<table>
+  <thead><tr><th>Bereich</th><th>Inhalt</th><th>ersetzt</th></tr></thead>
+  <tbody>
+    <tr><td><b>Übersicht</b></td><td>Nächste Zustellungen, letzte Ausgabe, Verifizierungsstatus, Kontingent, Schnellaktionen</td><td><code>/home</code> (Marketingtext)</td></tr>
+    <tr><td><b>Entdecken</b></td><td>Live-Feed mit Paging, Quelle, Datum, „Als Abo speichern“, gespeicherte Suchen</td><td><code>/feed</code></td></tr>
+    <tr><td><b>Abos</b></td><td>Liste mit nächstem/letztem Versand, Detailseite mit Deep-Link, Digest-Vorschau, Pausieren</td><td><code>/news-settings</code></td></tr>
+    <tr><td><b>Zustellungen</b></td><td>Historie mit Status, Fehlergrund, Artikelanzahl, Web-Ansicht jeder Ausgabe</td><td>neu</td></tr>
+    <tr><td><b>Konto</b></td><td>Profil, Sicherheit (Passwort, 2FA, Passkeys, Geräte), Benachrichtigungskanäle, Daten &amp; Löschung</td><td><code>/user-settings</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="features"><span class="num">08</span>Neue Funktionen</h2>
+<p class="lead">Sortiert nach Bereich. <span class="effort">S/M/L</span> = Aufwand, ★ = Wirkung für ein Portfolio (Gespräch, Demo, technische Tiefe).</p>
+
+<h3>Konto &amp; Sicherheit</h3>
+<table>
+  <thead><tr><th>Funktion</th><th>Nutzen</th><th>Aufwand</th><th>Showcase</th></tr></thead>
+  <tbody>
+    <tr><td><b>Passwort vergessen / zurücksetzen</b></td><td>Fehlt komplett (UI und API) – Pflicht für jedes echte Produkt.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Passkeys (WebAuthn)</b></td><td>Passwortloser Login – sehr gefragtes, modernes Thema.</td><td class="effort">L</td><td class="stars">★★★★★</td></tr>
+    <tr><td><b>2FA per TOTP</b> mit Wiederherstellungscodes</td><td>Klassische Kontosicherheit.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Geräte &amp; Sitzungen</b></td><td>Aktive Sitzungen sehen und einzeln beenden. <span class="done">✓ Dieses Gerät oder alle abmelden erledigt, Liste offen</span></td><td class="effort">S</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Verifizierungs-Banner</b> + Pflicht vor dem ersten Versand <span class="done">✓ Pflicht erledigt, Banner offen</span></td><td>Klarer Pfad nach der Registrierung; behebt H5.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+    <tr><td><b>Datenexport (DSGVO Art. 20)</b> + Löschung mit Wartefrist</td><td>Zeigt Datenschutz-Bewusstsein.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Login-Benachrichtigung</b> bei neuem Gerät</td><td>Sicherheitsgefühl, nutzt bestehende Outbox.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+  </tbody>
+</table>
+
+<h3>Abos &amp; Zustellung</h3>
+<table>
+  <thead><tr><th>Funktion</th><th>Nutzen</th><th>Aufwand</th><th>Showcase</th></tr></thead>
+  <tbody>
+    <tr><td><b>Versandhistorie / Sendungsverfolgung</b></td><td>Daten in <code>notification_logs</code> vorhanden, nur GET-Endpoint und UI fehlen.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Web-Archiv jeder Ausgabe</b></td><td>„Im Browser ansehen“-Link in jeder Mail; Ausgaben später nachlesen.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Digest-Vorschau pro Abo</b></td><td>„So sieht meine nächste Mail aus“ – rendert den echten Mail-Renderer im Browser.</td><td class="effort">S</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Nächster / letzter Versand</b> auf jeder Karte</td><td>Macht den Scheduler sichtbar und Fehler erkennbar.</td><td class="effort">S</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Zeitzone pro Nutzer</b></td><td>Heute gilt eine globale Zeitzone für alle.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Pausieren bis Datum</b> („Urlaubsmodus“)</td><td>Häufiger Wunsch, wenig Aufwand.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+    <tr><td><b>Nur senden, wenn ≥ N neue Artikel</b> + Duplikat-Erkennung über Ausgaben hinweg</td><td>Weniger leere oder doppelte Mails.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Format-Optionen</b>: kompakt / ausführlich / nur Schlagzeilen</td><td>Personalisierung ohne neue Datenquellen.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+    <tr class="is-done"><td><b>One-Click-Abmelden</b> mit <code>List-Unsubscribe</code> <span class="done">✓ erledigt</span></td><td>Rechtlich nötig (M15), technisch interessant (signierte Tokens).</td><td class="effort">S</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Zusammenfassung per LLM</b> (optional, abschaltbar)</td><td>„3 Sätze zum Tag“ oben in der Ausgabe; Port <code>ISummarizer</code> mit austauschbarem Adapter.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+  </tbody>
+</table>
+
+<h3>Frontend &amp; UX</h3>
+<table>
+  <thead><tr><th>Funktion</th><th>Nutzen</th><th>Aufwand</th><th>Showcase</th></tr></thead>
+  <tbody>
+    <tr><td><b>Dashboard</b> statt Marketing-Startseite</td><td>Nächste Zustellungen, Status, Schnellaktionen.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Onboarding-Assistent</b> (3 Schritte: Themen → Zeiten → Vorschau)</td><td>Erster Erfolg in unter einer Minute.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Befehlspalette</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) und Tastenkürzel</td><td>Schnelle Navigation, zeigt Liebe zum Detail.</td><td class="effort">S</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Undo</b> statt Bestätigungsdialog beim Löschen</td><td>Moderne Interaktion, behebt F12.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+    <tr><td><b>Gespeicherte Suchen &amp; Merkliste</b> im Feed</td><td>Feed wird nützlich ohne Abo.</td><td class="effort">M</td><td class="stars">★★</td></tr>
+    <tr><td><b>Mehrsprachigkeit</b> DE/EN inkl. Server-Meldungen</td><td>Behebt Sprachmix; zeigt i18n-Kompetenz.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>PWA richtig</b>: Offline-Archiv, Installierbarkeit, Update-Hinweis</td><td>Baut auf dem neuen Service Worker mit Offline-Seite auf (F1).</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>WCAG-2.2-AA</b> mit Prüfprotokoll (axe in CI)</td><td>Selten in Portfolios, hohe Wirkung.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+  </tbody>
+</table>
+
+<h3>Weitere Kanäle</h3>
+<table>
+  <thead><tr><th>Funktion</th><th>Nutzen</th><th>Aufwand</th><th>Showcase</th></tr></thead>
+  <tbody>
+    <tr><td><b>Telegram-Bot</b></td><td>Enum existiert bereits; zeigt, dass das Hexagon neue Adapter trägt.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Echtes Web-Push</b> (VAPID, Service-Worker-Handler)</td><td>Ersetzt den heutigen Stub.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+    <tr><td><b>RSS/Atom-Feed</b> pro Abo mit geheimem Token</td><td>Wenig Aufwand, sehr praktisch.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+    <tr><td><b>Webhook-Kanal</b> (signiert, mit Retries)</td><td>Integration in Slack/Teams/Discord/n8n.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
+  </tbody>
+</table>
+
+<h3>Betrieb, Admin &amp; Engineering-Showcase</h3>
+<table>
+  <thead><tr><th>Funktion</th><th>Nutzen</th><th>Aufwand</th><th>Showcase</th></tr></thead>
+  <tbody>
+    <tr><td><b>Demo-Modus</b>: Fake-News-Provider, Seed-Daten, MailHog-Link – <code>docker compose up</code> und alles funktioniert ohne API-Key</td><td>Recruiter können das Projekt in 2 Minuten selbst ausprobieren.</td><td class="effort">M</td><td class="stars">★★★★★</td></tr>
+    <tr><td><b>Öffentliche Live-Demo</b> (z. B. Azure Container Apps / Fly.io) mit Demo-Login</td><td>Der stärkste Hebel für ein Portfolio.</td><td class="effort">M</td><td class="stars">★★★★★</td></tr>
+    <tr><td><b>Admin-Bereich</b>: Zustellrate, Kontingent, fehlgeschlagene Jobs mit „Erneut senden“, gesichertes Hangfire-Dashboard</td><td>Zeigt Betriebs-Denken.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Grafana-Dashboards</b> aus OTel + Alerting (z. B. Zustellrate &lt; 95 %)</td><td>Observability ist schon da – nur sichtbar machen.</td><td class="effort">S</td><td class="stars">★★★★</td></tr>
+    <tr><td><b>Feature-Flags</b> (z. B. LLM-Zusammenfassung, neue Kanäle)</td><td>Saubere Auslieferung neuer Funktionen.</td><td class="effort">S</td><td class="stars">★★</td></tr>
+    <tr><td><b>API-Doku mit Scalar</b> + Beispielanfragen (die Postman-Beispiele existieren bereits)</td><td>Ansprechende, interaktive API-Referenz.</td><td class="effort">S</td><td class="stars">★★★</td></tr>
+    <tr><td><b>Qualitäts-Badges</b>: Coverage, Mutation Score, Playwright, k6-Ergebnis im README</td><td>Messbare Qualität auf einen Blick.</td><td class="effort">S</td><td class="stars">★★★★</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="roadmap"><span class="num">09</span>Roadmap</h2>
+<div class="roadmap">
+  <div>
+    <div class="phase">Phase 1 · ca. 1 Woche</div>
+    <h4>Kernfunktion reparieren</h4>
+    <ul class="tight">
+      <li>M9 <span class="done">✓ K1–K4, H1–H3, M12 erledigt</span></li>
+      <li class="is-done">MySQL-Integrationstests für Reservierung und Liste <span class="done">✓ erledigt</span></li>
+      <li class="is-done">Migrations-Drift-Test in CI <span class="done">✓ erledigt</span></li>
+      <li>DST- und Nachhol-Tests mit <code>FakeTimeProvider</code></li>
+    </ul>
+  </div>
+  <div>
+    <div class="phase">Phase 2 · ca. 1 Woche</div>
+    <h4>Sicherheit &amp; Missbrauch</h4>
+    <ul class="tight">
+      <li>H7, M5, M17, M18, H6 (nur noch niedrig) <span class="done">✓ H4, H5, H8, M4, M15, M22, M23, F22 erledigt</span></li>
+      <li>CSP und Konfiguration (F2, F6, F23) <span class="done">✓ Service Worker (F1) erledigt</span></li>
+      <li>Rate-Limit-Integrationstests, IDOR-Theory</li>
+      <li>Verwundbare Pakete aktualisieren</li>
+    </ul>
+  </div>
+  <div>
+    <div class="phase">Phase 3 · 1–2 Wochen</div>
+    <h4>Fundament &amp; Tests</h4>
+    <ul class="tight">
+      <li>Central Package Management, <code>global.json</code>, Analyzer</li>
+      <li>Claim-then-enqueue, Hangfire-Queues</li>
+      <li>BFF-Auth (F4, F5)</li>
+      <li>Playwright, Stryker <span class="done">✓ Worker-E2E mit MailHog erledigt</span></li>
+    </ul>
+  </div>
+  <div>
+    <div class="phase">Phase 4 · 2–4 Wochen</div>
+    <h4>Design &amp; Features</h4>
+    <ul class="tight">
+      <li>Neues Design (Richtung B + A), Barrierefreiheit AA</li>
+      <li>Dashboard, Versandhistorie, Digest-Vorschau</li>
+      <li>Passwort-Reset, Sitzungen, Passkeys</li>
+      <li>Demo-Modus und öffentliche Live-Demo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="methodik"><span class="num">10</span>Methodik</h2>
+<div class="grid2">
+<div>
+  <h3>Vorgehen</h3>
+  <ul class="tight">
+    <li>Vier parallele Analysen: Domain/Application, Infrastructure/API/Worker, Frontend, Testabdeckung.</li>
+    <li>Kritische und hohe Befunde im Code gegengelesen.</li>
+    <li>Die schwersten Befunde empirisch nachgestellt:
+      <ul class="tight">
+        <li>Wegwerf-MySQL 8.4, alle Migrationen angewendet, Schema und Inserts geprüft.</li>
+        <li>Temporärer Integrationstest gegen MySQL (danach gelöscht).</li>
+        <li>Docker-Stack: alle Images gebaut, API/Worker/Web gestartet, Smoke-Test.</li>
+      </ul>
+    </li>
+    <li>Paketprüfung mit <code>dotnet list package --vulnerable --include-transitive</code>.</li>
+  </ul>
+</div>
+<div>
+  <h3>Empirische Ergebnisse</h3>
+  <table>
+    <tbody>
+      <tr><td><code>has-pending-model-changes</code></td><td>Drift gemeldet</td></tr>
+      <tr><td>Pending-Log mit <code>SentAt = NULL</code></td><td><code>ERROR 1048</code></td></tr>
+      <tr><td>Zwei Logs für denselben Slot</td><td>beide akzeptiert</td></tr>
+      <tr><td><code>GET …?q=</code> / <code>?category=</code></td><td>500 (LINQ nicht übersetzbar)</td></tr>
+      <tr><td>Abo Sonntag 02:30 anlegen</td><td>500, Abo trotzdem gespeichert</td></tr>
+      <tr><td>Worker ohne Redis</td><td>Absturz beim Start</td></tr>
+      <tr><td>Unbekannte Adresse im Frontend (F10)</td><td>500 statt 404</td></tr>
+      <tr><td>Geschützte Seite direkt öffnen (F20, behoben)</td><td>200 mit 0 Bytes</td></tr>
+      <tr><td>Token erneuern mit 429, 503 oder ohne Verbindung (F22, behoben)</td><td>Nutzer wird abgemeldet</td></tr>
+      <tr><td><code>JSON_TABLE</code> in <code>EXISTS</code> oder eingepacktem <code>COUNT</code> (M12)</td><td>Falsche oder gar keine Treffer auf MySQL 8.0 und 8.4</td></tr>
+      <tr><td>Kopie der vorhandenen Daten auf MySQL 8.4 umstellen (M23)</td><td>klappt in etwa 6 s, zurück nur mit Sicherung</td></tr>
+      <tr><td>Zwei Worker, derselbe Slot dreimal eingereiht (H6)</td><td>eine Mail, ein News-API-Aufruf</td></tr>
+    </tbody>
+  </table>
+</div>
+</div>
+<div class="callout ok">
+  <p><b>Korrigierte Aussagen aus der Analyse:</b> Die CI-Pipeline <code>.github/workflows/ci-cd.yml</code> existiert (anders als von einer Analyse behauptet). Die Modell-Drift bricht <code>database update</code> nicht ab – sie fällt nur nicht auf. Der News-Adapter heißt NewsData.io, ruft aber newsapi.org auf. Der Service Worker hat nie API-Antworten gespeichert und lief wegen der CSP gar nicht (F1, bei Aufgabe 8 im Browser geprüft).</p>
+</div>
+<p style="font-size:13px;color:var(--muted)">Alle Befunde mit vollständigen Zeilenangaben, Status und Änderungsprotokoll: <a href="review-findings.md">docs/review-findings.md</a>.</p>
+
+</main>
+</div>
+
+<script>
+  (function () {
+    var buttons = document.querySelectorAll('[data-filter]');
+    var rows = document.querySelectorAll('#bugtable tbody tr');
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var filter = button.getAttribute('data-filter');
+        buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+        rows.forEach(function (row) { row.hidden = !(filter === 'all' || row.getAttribute('data-sev') === filter); });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
