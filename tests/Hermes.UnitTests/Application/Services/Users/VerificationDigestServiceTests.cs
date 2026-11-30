@@ -207,7 +207,7 @@ public sealed class VerificationDigestServiceTests
                 sentCode = Regex.Match(msg.Body, "code=([0-9]{6}) ").Groups[1].Value;
                 Assert.Equal("Hermes — Konto-Verifizierung", msg.Subject);
                 Assert.Contains("pat@test.dev", msg.Body, StringComparison.OrdinalIgnoreCase);
-                Assert.Equal("Pat", msg.To.DisplayName);
+                Assert.Equal(new EmailRecipientDto("pat@test.dev"), msg.To);
             });
 
         var sut = CreateSut(db.Object, mail.Object, timeProvider: new FakeTimeProvider(now));
@@ -319,13 +319,13 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that the mail has the date in German time (L33), not in UTC. There is no display name if the user name is empty.
+    /// Tests that the mail has the date in German time (L33), not in UTC.
     /// </summary>
     [Fact]
-    public async Task SendAsync_Should_UseLocalDate_AndNoEmptyDisplayName()
+    public async Task SendAsync_Should_UseLocalDate()
     {
         // Arrange
-        User user = new() { Id = new UserId(15), Name = "", Email = Email.Parse("no-name@test.dev") };
+        User user = new() { Id = new UserId(15), Name = "Pat", Email = Email.Parse("pat@test.dev") };
         Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
 
         VerificationRenderRequest? capturedRequest = null;
@@ -334,14 +334,8 @@ public sealed class VerificationDigestServiceTests
             .Callback<VerificationRenderRequest, CancellationToken>((req, _) => capturedRequest = req)
             .ReturnsAsync("<html>rendered</html>");
 
-        EmailMessageDto? capturedEmail = null;
-        Mock<IEmailProvider> mail = new();
-        mail.Setup(m => m.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()))
-            .Callback<EmailMessageDto, CancellationToken>((m, _) => capturedEmail = m)
-            .Returns(Task.CompletedTask);
-
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 11, 29, 23, 30, 0, TimeSpan.Zero));
-        var sut = CreateSut(db.Object, mail.Object, renderer.Object, timeProvider: timeProvider);
+        var sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object, timeProvider: timeProvider);
 
         // Act
         var result = await sut.SendAsync(new UserId(15));
@@ -352,8 +346,6 @@ public sealed class VerificationDigestServiceTests
         Assert.NotNull(capturedRequest);
         Assert.Equal(new DateTime(2026, 11, 30, 0, 30, 0), capturedRequest!.LocalTime);
         Assert.Equal("https://test.example/user-settings", capturedRequest.SettingsUrl);
-        Assert.NotNull(capturedEmail);
-        Assert.Null(capturedEmail!.To.DisplayName);
     }
 }
 

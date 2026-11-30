@@ -84,7 +84,6 @@ public sealed class VerificationDigestService(
     {
         HermesSiteUrlsOptions site = _siteUrlsOptions.Value;
         VerificationRenderRequest renderRequest = new(
-            UserDisplayName: user.Name,
             LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, newsletterOptions.Value.GetTimeZone()),
             RecipientEmail: user.Email!.Value.Trim(),
             VerificationCode: code,
@@ -96,10 +95,11 @@ public sealed class VerificationDigestService(
 
         string emailSubject = VerificationEmailSubject;
 
+        // The address may belong to somebody else, so the recipient has no name either (M31).
         await _emailSender
             .SendAsync(
                 new EmailMessageDto(
-                    new EmailRecipientDto(user.Email!.Value.Trim(), string.IsNullOrWhiteSpace(user.Name) ? null : user.Name),
+                    new EmailRecipientDto(user.Email!.Value.Trim()),
                     emailSubject,
                     emailBody),
                 cancellationToken);

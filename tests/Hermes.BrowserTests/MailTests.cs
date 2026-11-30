@@ -49,7 +49,7 @@ public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
     public async Task Verification_mail_is_accessible()
     {
         string html = await new VerificationHtmlService().RenderVerificationAsync(new VerificationRenderRequest(
-            "Erika", _time, "erika@example.test", "481516", "support@example.test", SETTINGS_URL));
+            _time, "erika@example.test", "481516", "support@example.test", SETTINGS_URL));
 
         await AssertIsAccessibleAsync(html);
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "support@example.test" }))

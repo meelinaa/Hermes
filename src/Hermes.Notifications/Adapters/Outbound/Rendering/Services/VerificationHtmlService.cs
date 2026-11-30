@@ -30,10 +30,6 @@ public sealed class VerificationHtmlService : IVerificationHtmlService
 
         string dateDisplay = request.LocalTime.ToString("dd. MMMM yyyy", _culture);
 
-        string intro = string.IsNullOrWhiteSpace(request.UserDisplayName)
-            ? "Hallo,"
-            : $"Hallo {request.UserDisplayName.Trim()},";
-
         const string INTRO2 =
             "gib diesen Code bei Hermes ein, um deine E-Mail-Adresse zu verifizieren:";
 
@@ -43,7 +39,7 @@ public sealed class VerificationHtmlService : IVerificationHtmlService
             Header: "Hermes",
             Header2: "Konto-Verifizierung",
             DateDisplay: dateDisplay,
-            Intro: intro,
+            Intro: "Hallo,",
             Intro2: INTRO2,
             VerificationCode: request.VerificationCode,
             SupportMail: request.SupportEmail,

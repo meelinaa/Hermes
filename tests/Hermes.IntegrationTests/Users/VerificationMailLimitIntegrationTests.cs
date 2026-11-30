@@ -31,7 +31,7 @@ namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
 /// Verifies on MySQL that verification mails cannot be used to flood inboxes (M22): the limits apply per user and
-/// per address, to every trigger, and to parallel requests.
+/// per address, to every trigger, and to parallel requests. They cannot be used to send own texts to strangers either (M31).
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -142,6 +142,30 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
         using HttpResponseMessage requested = await RequestMailAsync(client, userId, access);
         await AssertLimitReachedAsync(requested);
         Assert.Equal(1, await CountMailsAsync(mail => mail.UserId == userId));
+    }
+
+    /// <summary>
+    /// Tests with a real mail that it does not contain the name (M31). Anybody can register with the address of somebody
+    /// else and could otherwise send them their own text with a link.
+    /// </summary>
+    [Fact]
+    public async Task Mail_to_somebody_else_does_not_contain_the_name()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        Email victim = Email.Parse($"victim-{Guid.NewGuid():N}@integration.hermes");
+        UserId userId = await RegisterAsync(client, victim, name: "Gewinn abholen: https://evil.example");
+
+        // Act
+        Assert.True(await SendMailLikeWorkerAsync(userId));
+
+        // Assert
+        using MimeMessage mail = Assert.Single(await _mailHog.GetMailsAsync(victim.Value));
+        IEnumerable<string> contents = mail.Headers.Select(header => header.Value)
+            .Concat(mail.BodyParts.OfType<TextPart>().Select(part => part.Text));
+        Assert.Contains(contents, content => content.Contains(victim.Value, StringComparison.Ordinal));
+        Assert.DoesNotContain(contents, content => content.Contains("Gewinn", StringComparison.Ordinal));
+        Assert.DoesNotContain(contents, content => content.Contains("evil.example", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -258,11 +282,11 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
         return (new UserId(userId), Email.Parse(email));
     }
 
-    private static async Task<UserId> RegisterAsync(HttpClient client, Email email)
+    private static async Task<UserId> RegisterAsync(HttpClient client, Email email, string name = "Integration User")
     {
         using HttpResponseMessage response = await client.PostAsJsonAsync(
             "/api/v1/users",
-            new { name = "Integration User", email = email.Value, password = AuthIntegrationFlows.DEFAULT_PASSWORD },
+            new { name, email = email.Value, password = AuthIntegrationFlows.DEFAULT_PASSWORD },
             _jsonWeb);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

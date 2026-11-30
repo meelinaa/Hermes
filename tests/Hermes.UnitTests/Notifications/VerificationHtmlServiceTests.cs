@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Notifications;
 
 /// <summary>
 /// Contains unit tests for <see cref="VerificationHtmlService"/> and <see cref="VerificationHtmlHelper"/>,
-/// verifying verification code placement, date formatting, user greeting construction, and HTML encoding.
+/// verifying verification code placement, date formatting, and HTML encoding.
 /// </summary>
 public sealed class VerificationHtmlServiceTests
 {
@@ -27,16 +27,15 @@ public sealed class VerificationHtmlServiceTests
     }
 
     /// <summary>
-    /// Tests that the verification email renders the 6-digit code, custom German date, and personalized greeting.
+    /// Tests that the verification email renders the 6-digit code, the German date, and a greeting.
     /// </summary>
     [Fact]
-    public async Task RenderVerificationAsync_Should_RenderTemplateWithPersonalizedGreetingAndCode()
+    public async Task RenderVerificationAsync_Should_RenderTemplateWithCode()
     {
         // Arrange
         VerificationHtmlService sut = new();
 
         VerificationRenderRequest request = new(
-            UserDisplayName: "  Max Mustermann ",
             LocalTime: _localTime,
             RecipientEmail: "max@example.org",
             VerificationCode: "481516",
@@ -47,7 +46,7 @@ public sealed class VerificationHtmlServiceTests
         string html = await sut.RenderVerificationAsync(request);
 
         // Assert
-        Assert.Contains("Hallo Max Mustermann,", html);
+        Assert.Contains("Hallo,", html);
         Assert.Contains("16. August 2026", html);
         Assert.Contains("481516", html);
         Assert.Contains("gilt nur der neueste", html);
@@ -62,35 +61,7 @@ public sealed class VerificationHtmlServiceTests
     }
 
     /// <summary>
-    /// Tests that when <see cref="VerificationRenderRequest.UserDisplayName"/> is null or whitespace,
-    /// the greeting renders as "Hallo,".
-    /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task RenderVerificationAsync_Should_RenderGenericGreeting_WhenNameIsBlank(string? blankName)
-    {
-        // Arrange
-        VerificationHtmlService sut = new();
-
-        VerificationRenderRequest request = new(
-            UserDisplayName: blankName,
-            LocalTime: _localTime,
-            RecipientEmail: "anon@example.org",
-            VerificationCode: "123456",
-            SupportEmail: "support@hermes.de",
-            SettingsUrl: "https://hermes.de/user-settings");
-
-        // Act
-        string html = await sut.RenderVerificationAsync(request);
-
-        // Assert
-        Assert.Contains("Hallo,", html);
-    }
-
-    /// <summary>
-    /// Tests that placeholders in the user name stay normal text (L24). The code is only shown once.
+    /// Tests that placeholders in the address stay normal text (L24). The code is only shown once.
     /// </summary>
     [Fact]
     public async Task RenderVerificationAsync_Should_NotFillPlaceholdersInContents()
@@ -98,9 +69,8 @@ public sealed class VerificationHtmlServiceTests
         // Arrange
         VerificationHtmlService sut = new();
         VerificationRenderRequest request = new(
-            UserDisplayName: "{{VERIFICATION_CODE}}",
             LocalTime: _localTime,
-            RecipientEmail: "max@example.org",
+            RecipientEmail: "{{VERIFICATION_CODE}}@example.org",
             VerificationCode: "481516",
             SupportEmail: "support@hermes.de",
             SettingsUrl: "https://hermes.de/user-settings");
@@ -109,12 +79,12 @@ public sealed class VerificationHtmlServiceTests
         string html = await sut.RenderVerificationAsync(request);
 
         // Assert
-        Assert.Contains("Hallo {{VERIFICATION_CODE}},", html);
+        Assert.Contains("an {{VERIFICATION_CODE}}@example.org gesendet", html);
         Assert.Equal(2, html.Split("481516").Length);
     }
 
     /// <summary>
-    /// Tests that HTML characters in user name or parameters are encoded properly.
+    /// Tests that HTML characters in the values are encoded.
     /// </summary>
     [Fact]
     public async Task RenderVerificationAsync_Should_HtmlEncodeUserValues()
@@ -123,9 +93,8 @@ public sealed class VerificationHtmlServiceTests
         VerificationHtmlService sut = new();
 
         VerificationRenderRequest request = new(
-            UserDisplayName: "<script>alert(1)</script>",
             LocalTime: _localTime,
-            RecipientEmail: "user&test@example.org",
+            RecipientEmail: "<b>user&test</b>@example.org",
             VerificationCode: "999999",
             SupportEmail: "support@hermes.de",
             SettingsUrl: "https://hermes.de/user-settings?a=1&b=2");
@@ -134,8 +103,7 @@ public sealed class VerificationHtmlServiceTests
         string html = await sut.RenderVerificationAsync(request);
 
         // Assert
-        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", html);
-        Assert.Contains("user&amp;test@example.org", html);
+        Assert.Contains("&lt;b&gt;user&amp;test&lt;/b&gt;@example.org", html);
         Assert.Contains("https://hermes.de/user-settings?a=1&amp;b=2", html);
     }
 }
