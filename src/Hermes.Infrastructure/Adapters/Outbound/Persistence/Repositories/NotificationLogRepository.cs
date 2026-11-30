@@ -79,22 +79,15 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
                     return SlotReservationResult.ActiveLease();
                 }
 
-                // The lease has expired; attempt atomic Compare-And-Swap (CAS) update
-                int affectedRows = await db.NotificationLogs
-                    .Where(n => n.Id == existing.Id && n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= staleThresholdUtc)
-                    .ExecuteUpdateAsync(setters => setters
-                        .SetProperty(n => n.CreatedAtUtc, nowUtc)
-                        .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
-                        cancellationToken);
-
-                if (affectedRows == 1)
+                // The delivery has stopped, so it has failed. The reaper or another worker may notice this at the same time.
+                await FailStoppedDeliveriesAsync(
+                    db.NotificationLogs.Where(n => n.Id == existing.Id), staleThresholdUtc, cancellationToken);
+                await db.Entry(existing).ReloadAsync(cancellationToken);
+                if (existing.Status != NotificationStatus.Failed)
                 {
-                    existing.ReclaimLease(nowUtc);
-                    return SlotReservationResult.Reclaimed(existing);
+                    // Another worker has already reopened it
+                    return SlotReservationResult.ActiveLease();
                 }
-
-                // Lost CAS race to another worker
-                return SlotReservationResult.ActiveLease();
             }
 
             // Failed: a transient error (SMTP, news API) must not be final. Reopen atomically while attempts are left.
@@ -126,15 +119,7 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
     public async ValueTask<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default)
     {
         DateTime cutoffUtc = timeProvider.GetUtcNow().UtcDateTime - olderThan;
-
-        // Same semantics as MarkAsFailed: a crashed attempt counts towards NotificationLog.MAX_DELIVERY_ATTEMPTS.
-        return await db.NotificationLogs
-            .Where(n => n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= cutoffUtc)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(n => n.Status, NotificationStatus.Failed)
-                .SetProperty(n => n.ErrorMessage, "Worker lease expired before completion")
-                .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
-                cancellationToken);
+        return await FailStoppedDeliveriesAsync(db.NotificationLogs, cutoffUtc, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -142,4 +127,24 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
         await db.NotificationLogs
             .Where(log => log.CreatedAtUtc <= cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
+
+    /// <summary>
+    /// Marks deliveries as failed that have not ended, e.g. because the worker crashed. As in
+    /// <see cref="NotificationLog.MarkAsFailed"/>, the attempt counts towards <see cref="NotificationLog.MAX_DELIVERY_ATTEMPTS"/>.
+    /// </summary>
+    /// <param name="deliveries">The deliveries to check.</param>
+    /// <param name="startedUpToUtc">Only deliveries that started at this time or earlier have stopped.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The number of failed deliveries.</returns>
+    private static Task<int> FailStoppedDeliveriesAsync(
+        IQueryable<NotificationLog> deliveries,
+        DateTime startedUpToUtc,
+        CancellationToken cancellationToken) =>
+        deliveries
+            .Where(n => n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= startedUpToUtc)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(n => n.Status, NotificationStatus.Failed)
+                .SetProperty(n => n.ErrorMessage, "Worker lease expired before completion")
+                .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
+                cancellationToken);
 }

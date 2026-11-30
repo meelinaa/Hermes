@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -9,6 +10,7 @@ using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using MySqlConnector;
@@ -120,10 +122,13 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
 
     /// <summary>
     /// Tests that a Hangfire retry after a failed delivery reopens the existing log on MySQL (H3) instead of
-    /// treating the slot as already sent, and that the retry is refused once all attempts are used up.
+    /// treating the slot as already sent, and that the retry is refused once all attempts are used up. This also applies
+    /// to stopped deliveries (L43). Otherwise, a newsletter that makes the worker crash could do so again and again.
     /// </summary>
-    [Fact]
-    public async Task TryReserveSlotAsync_Should_ReopenFailedDelivery_UntilRetryLimitOnMySql()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryReserveSlotAsync_Should_ReopenFailedDelivery_UntilRetryLimitOnMySql(bool hasStopped)
     {
         // Arrange
         (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
@@ -134,7 +139,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         // Act + Assert: each failed attempt can be retried until the limit is reached
         for (int attempt = 1; attempt <= NotificationLog.MAX_DELIVERY_ATTEMPTS; attempt++)
         {
-            await MarkFailedAsync(logId);
+            await (hasStopped ? ExpireLeaseAsync(logId) : MarkFailedAsync(logId));
             SlotReservationResult retry = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
 
             if (attempt < NotificationLog.MAX_DELIVERY_ATTEMPTS)
@@ -263,6 +268,51 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     }
 
     /// <summary>
+    /// Tests that exactly one job takes over a stopped delivery if something else changes it right before this job (L43). If
+    /// the reaper marks it as failed, this job must still take it over, because after a crash, nothing else sends the
+    /// newsletter. If another worker takes it over, this job must not send the newsletter too.
+    /// </summary>
+    [Theory]
+    [InlineData("reaper", SlotReservationStatus.Reclaimed)]
+    [InlineData("worker", SlotReservationStatus.ActiveLeaseInProgress)]
+    public async Task TryReserveSlotAsync_Should_TakeOverDeliveryOnce_When_SomethingElseIsFaster(
+        string other, SlotReservationStatus expected)
+    {
+        // Arrange
+        (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
+        DateTime now = new(2026, 12, 7, 8, 5, 0, DateTimeKind.Utc);
+        DateTime slotUtc = now.AddMinutes(-5);
+        NotificationLog stopped = NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, now - _lease);
+        await SaveAsync(stopped);
+        FirstUpdateInterceptor change = new(async () =>
+        {
+            if (other == "reaper")
+                await MarkFailedAsync(stopped.Id);
+            else
+                Assert.True((await ReserveAsync()).IsAcquired);
+        });
+
+        // Act
+        SlotReservationResult result = await ReserveAsync(change);
+
+        // Assert
+        Assert.True(change.HasRun);
+        Assert.Equal((expected, expected == SlotReservationStatus.Reclaimed), (result.Status, result.IsAcquired));
+        await using HermesDbContext check = CreateDbContext();
+        NotificationLog stored = await check.NotificationLogs.AsNoTracking().SingleAsync(entry => entry.UserId == userId);
+        Assert.Equal((NotificationStatus.Pending, now, 1), (stored.Status, stored.CreatedAtUtc, stored.RetryCount));
+        if (result.Log is { } log)
+            Assert.Equal((stored.Id, stored.Status, stored.CreatedAtUtc, stored.RetryCount), (log.Id, log.Status, log.CreatedAtUtc, log.RetryCount));
+
+        async Task<SlotReservationResult> ReserveAsync(params IInterceptor[] interceptors)
+        {
+            await using HermesDbContext db = CreateDbContext(interceptors);
+            return await new NotificationLogRepository(db, new FakeTimeProvider(now))
+                .TryReserveSlotAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, now), _lease);
+        }
+    }
+
+    /// <summary>
     /// Tests that only stopped deliveries are marked as failed, and that their attempts count (L9). The clock is in the past,
     /// so this does not affect the data of other tests.
     /// </summary>
@@ -336,9 +386,10 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         return await repository.TryReserveSlotAsync(log, _lease);
     }
 
-    private HermesDbContext CreateDbContext() =>
+    private HermesDbContext CreateDbContext(params IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<HermesDbContext>()
             .UseMySql(fixture.ConnectionString, HermesMySqlServerVersionConstants.PinnedMysql84)
+            .AddInterceptors(interceptors)
             .Options);
 
     private async Task<(UserId UserId, NewsletterId NewsId)> CreateUserWithSubscriptionAsync()
@@ -365,5 +416,25 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         response.EnsureSuccessStatusCode();
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return (new UserId(userId), new NewsletterId(json.RootElement.GetProperty("subscriptionId").GetInt32()));
+    }
+
+    /// <summary>
+    /// Runs an action right before the first update.
+    /// </summary>
+    private sealed class FirstUpdateInterceptor(Func<Task> action) : DbCommandInterceptor
+    {
+        public bool HasRun { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!HasRun && command.CommandText.StartsWith("UPDATE", StringComparison.Ordinal))
+            {
+                HasRun = true;
+                await action();
+            }
+
+            return result;
+        }
     }
 }

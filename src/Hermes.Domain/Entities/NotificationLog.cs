@@ -134,17 +134,6 @@ public class NotificationLog
     }
 
     /// <summary>
-    /// Reclaims an existing pending lease during a worker retry or recovery cycle.
-    /// Refreshes the lease creation timestamp to prevent premature reaping.
-    /// </summary>
-    /// <param name="reclaimedAtUtc">The UTC timestamp when the lease was reclaimed.</param>
-    public void ReclaimLease(DateTime reclaimedAtUtc)
-    {
-        CreatedAtUtc = reclaimedAtUtc;
-        RetryCount++;
-    }
-
-    /// <summary>
     /// Maximum number of failed delivery attempts per slot. After that a failed delivery is final.
     /// </summary>
     public const int MAX_DELIVERY_ATTEMPTS = 3;

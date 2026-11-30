@@ -402,21 +402,9 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     public async Task Mails_Should_BeSentOnce_When_WorkerStopsWhileSending(string step)
     {
         // Arrange: the server holds back its response until both mails have arrived
-        using CountdownEvent mails = new(2);
-        TaskCompletionSource areSending = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource response = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using FakeSmtpServer server = new()
-        {
-            BeforeResponse = current =>
-            {
-                if (current != step || response.Task.IsCompleted)
-                    return Task.CompletedTask;
-
-                if (mails.Signal())
-                    areSending.SetResult();
-                return response.Task;
-            },
-        };
+        await using FakeSmtpServer server = new();
+        Task areSending = server.HoldBackResponses(step, count: 2, response.Task);
         (UserId userId, _, string token) = await RegisterVerifiedUserAsync();
         (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
         (int unverifiedUserId, _) = await AuthIntegrationFlows.RegisterUserAsync(_client);
@@ -433,7 +421,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
             ];
             Assert.Equal(2, jobIds.Count);
             await stoppedWorker.StartAsync();
-            await areSending.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            await areSending.WaitAsync(TimeSpan.FromSeconds(60));
             Task stopping = stoppedWorker.StopAsync();
             await Task.Delay(TimeSpan.FromSeconds(1));
             response.SetResult();
@@ -486,6 +474,63 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         // Assert
         await WaitForMailAsync(restartedWorker, email, NEWSLETTER_SUBJECT);
         await AssertDeliveredOnceAsync(restartedWorker, email, newsId, slotUtc);
+    }
+
+    /// <summary>
+    /// Tests that the jobs of both mails start again after five minutes if the worker crashes while it sends them (L43).
+    /// This used to take 30 minutes. They must not start much earlier, because the newsletter is reserved for four minutes
+    /// and would be skipped. Nothing else would send it, because the scheduler's next job only plans the next slot.
+    /// </summary>
+    [Fact]
+    public async Task Mails_Should_BeSentAfterFiveMinutes_When_WorkerCrashesWhileSending()
+    {
+        // Arrange: the server only responds after the crash and does not accept the mails
+        TaskCompletionSource response = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using FakeSmtpServer server = new(step => step == "END" ? "554 Rejected" : null);
+        Task areSending = server.HoldBackResponses("END", count: 2, response.Task);
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        (int unverifiedUserId, string unverifiedEmail) = await AuthIntegrationFlows.RegisterUserAsync(_client);
+
+        // Act 1: from now on, use a copy of the database, as if the worker had crashed while sending both mails
+        List<string> jobIds;
+        await using (WorkerTestHost crashedWorker = CreateWorker(settings: server.Settings))
+        {
+            await crashedWorker.RunSchedulerAsync();
+            jobIds =
+            [
+                .. crashedWorker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId),
+                .. crashedWorker.GetQueuedJobs(nameof(NotificationJobService.SendVerificationMailAsync), new UserId(unverifiedUserId)),
+            ];
+            Assert.Equal(2, jobIds.Count);
+            await crashedWorker.StartAsync();
+            await areSending.WaitAsync(TimeSpan.FromSeconds(60));
+            _connectionString = await WorkerContainersFixture.CopyDatabaseAsync(_connectionString);
+            response.SetResult();
+        }
+
+        // Act 2: start another worker, whose scheduler queues the newsletter again if the slot is still due
+        await using WorkerTestHost worker = CreateWorker();
+        await worker.RunSchedulerAsync();
+        await worker.StartAsync();
+        await WaitUntilAsync(worker, "the next slot", async () => await GetNextSlotAsync(newsId) > DateTime.UtcNow);
+
+        // Act 3: wait until the worker has checked for jobs twice, half a minute before they may start again
+        await SetStartOfJobsAsync(jobIds, TimeSpan.FromMinutes(4.5));
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        Assert.Equal([ProcessingState.StateName, ProcessingState.StateName], jobIds.Select(worker.GetJobState));
+        Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
+        Assert.Empty(await GetMailsAsync(unverifiedEmail, VERIFICATION_SUBJECT));
+
+        // Act 4: five minutes have passed
+        await SetStartOfJobsAsync(jobIds, TimeSpan.FromMinutes(5));
+        Stopwatch waitTime = Stopwatch.StartNew();
+        await WaitUntilAsync(worker, "both jobs", () => CountSucceeded(worker, jobIds) == 2);
+
+        // Assert
+        Assert.InRange(waitTime.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(30));
+        Assert.Single(await GetMailsAsync(unverifiedEmail, VERIFICATION_SUBJECT));
+        await AssertDeliveredOnceAsync(worker, email, newsId, slotUtc);
     }
 
     /// <summary>
@@ -628,6 +673,31 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         return (newsId, slotUtc);
     }
 
+    /// <summary>
+    /// Changes all stored times as if the jobs of interrupted mails had started this long ago. MySQL's clock decides when
+    /// jobs start again, and the worker's clock decides everything else.
+    /// </summary>
+    private async Task SetStartOfJobsAsync(List<string> jobIds, TimeSpan age)
+    {
+        DateTime startedAtUtc = DateTime.UtcNow - age;
+        await using HermesDbContext db = CreateDbContext();
+        foreach (string jobId in jobIds)
+        {
+            Assert.Equal(1, await db.Database.ExecuteSqlAsync(
+                $"UPDATE HangfireJobQueue SET FetchedAt = UTC_TIMESTAMP() - INTERVAL {(int)age.TotalSeconds} SECOND WHERE JobId = {jobId}"));
+        }
+
+        await db.NotificationLogs.ExecuteUpdateAsync(setters => setters.SetProperty(log => log.CreatedAtUtc, startedAtUtc));
+        await db.VerificationMails.ExecuteUpdateAsync(setters => setters.SetProperty(mail => mail.SentAtUtc, startedAtUtc));
+    }
+
+    private async Task<DateTime?> GetNextSlotAsync(NewsletterId newsId)
+    {
+        await using HermesDbContext db = CreateDbContext();
+        return await db.NewsletterSubscriptions.Where(news => news.Id == newsId)
+            .Select(news => news.NextDigestSlotUtc).SingleAsync();
+    }
+
     private Task<HttpResponseMessage> PostAsync(string path, string token, object body) =>
         SendAsync(HttpMethod.Post, path, token, body);
 
@@ -654,12 +724,8 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     private async Task AssertDeliveredOnceAsync(WorkerTestHost worker, string email, NewsletterId newsId, DateTime slotUtc)
     {
         await WaitUntilAsync(worker, "the completed slot", async () =>
-        {
-            await using HermesDbContext db = CreateDbContext();
-            DateTime? nextSlot = await db.NewsletterSubscriptions.Where(news => news.Id == newsId)
-                .Select(news => news.NextDigestSlotUtc).SingleAsync();
-            return nextSlot > DateTime.UtcNow && (await GetLogsAsync(newsId)).Any(log => log.Status == NotificationStatus.Sent);
-        });
+            await GetNextSlotAsync(newsId) > DateTime.UtcNow
+            && (await GetLogsAsync(newsId)).Any(log => log.Status == NotificationStatus.Sent));
 
         NotificationLog delivered = Assert.Single(await GetLogsAsync(newsId));
         Assert.Equal((NotificationStatus.Sent, slotUtc), (delivered.Status, delivered.ScheduledSlotUtc));

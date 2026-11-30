@@ -54,6 +54,26 @@ internal sealed class FakeSmtpServer : IAsyncDisposable
     public static string GetHeader(string mail, string name) =>
         Regex.Match(mail, $"^{name}: (.+)$", RegexOptions.Multiline | RegexOptions.IgnoreCase).Groups[1].Value.Trim();
 
+    /// <summary>
+    /// Holds back the responses to a step until <paramref name="release"/> has completed.
+    /// </summary>
+    /// <returns>A task that completes when this number of clients are waiting for their response.</returns>
+    public Task HoldBackResponses(string step, int count, Task release)
+    {
+        int waiting = 0;
+        TaskCompletionSource areWaiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        BeforeResponse = current =>
+        {
+            if (current != step || release.IsCompleted)
+                return Task.CompletedTask;
+
+            if (Interlocked.Increment(ref waiting) == count)
+                areWaiting.SetResult();
+            return release;
+        };
+        return areWaiting.Task;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();

@@ -40,6 +40,8 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 
    Hangfire stores the class, method, and parameters of a job. If you need to rename any of them, keep the old method until no such jobs are left, or queued e-mails are never sent. `QueuedJobTests` fails if you forget this.
 
+   If the worker crashes, its jobs start again **five minutes after their start** (`InvisibilityTimeout`; the default of Hangfire.MySqlStorage is 30 minutes). This must always be longer than the four minutes for which a newsletter is reserved. Otherwise, its job would skip it. Nothing else would send it either, because the scheduler's next job for this slot only plans the next slot. The interrupted attempt counts as failed, and there are at most three attempts per slot. So a newsletter that makes the worker crash cannot do this again and again. If the worker crashes after the mail server has accepted a mail but before the result is saved, the mail is sent again.
+
    Newsletters have their own queue (`newsletters`) with 10 threads, also when they are repeated (`NewsletterQueueFilter`). All other jobs use the default queue with 5 threads. So many or slow newsletters do not hold up verification e-mails and recurring jobs.
 
 4. **Verification e-mails**

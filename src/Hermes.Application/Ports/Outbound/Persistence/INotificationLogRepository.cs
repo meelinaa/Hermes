@@ -15,10 +15,11 @@ public interface INotificationLogRepository
     ValueTask UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Attempts to atomically reserve a notification delivery slot or reclaim an expired pending lease.
+    /// Reserves a delivery slot for exactly one job. If a previous delivery failed or stopped, it is reopened while it has
+    /// attempts left (<see cref="NotificationLog.MAX_DELIVERY_ATTEMPTS"/>).
     /// </summary>
     /// <param name="log">The proposed pending notification log entry.</param>
-    /// <param name="leaseDuration">The duration after which an uncompleted pending log is eligible for reclaim.</param>
+    /// <param name="leaseDuration">How long a delivery is reserved. If it takes longer, it has stopped and counts as failed.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The outcome of the slot reservation.</returns>
     ValueTask<SlotReservationResult> TryReserveSlotAsync(NotificationLog log, TimeSpan leaseDuration, CancellationToken cancellationToken = default);

@@ -72,23 +72,6 @@ public sealed class NotificationLogTests
     }
 
     /// <summary>
-    /// Tests that a worker that takes over an attempt has the full time for it, and that this attempt counts.
-    /// </summary>
-    [Fact]
-    public void ReclaimLease_Should_RestartAndCountAttempt()
-    {
-        // Arrange
-        DateTime reclaimedAt = new(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
-        NotificationLog sut = CreatePending();
-
-        // Act
-        sut.ReclaimLease(reclaimedAt);
-
-        // Assert
-        Assert.Equal((NotificationStatus.Pending, reclaimedAt, 1), (sut.Status, sut.CreatedAtUtc, sut.RetryCount));
-    }
-
-    /// <summary>
     /// Tests that a sent delivery is final and cannot be reopened.
     /// </summary>
     [Fact]

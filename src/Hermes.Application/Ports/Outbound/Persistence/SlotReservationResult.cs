@@ -11,7 +11,7 @@ public enum SlotReservationStatus
     /// <summary>The slot was successfully reserved via a new Pending log entry.</summary>
     Reserved,
 
-    /// <summary>An existing stale Pending lease was successfully reclaimed via atomic CAS update.</summary>
+    /// <summary>A previous delivery for this slot failed or stopped, and this job may try it again.</summary>
     Reclaimed,
 
     /// <summary>The slot was already successfully sent in a previous attempt. Dispatch should be skipped.</summary>
