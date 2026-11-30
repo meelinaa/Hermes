@@ -437,7 +437,7 @@
   <li class="is-done"><b>Central Package Management</b> (<code>Directory.Packages.props</code>) für alle 58 Pakete. <span class="done">✓ erledigt</span></li>
   <li><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code> und <code>TreatWarningsAsErrors</code> (in der CI) zentral, 0 statt 39 Warnungen <span class="done">✓ erledigt</span>. Offen: zusätzliche Analyzer.</li>
   <li class="is-done"><b><code>global.json</code></b>: SDK 10 in der CI und in den Containern, lokal geht auch ein neueres. <span class="done">✓ erledigt (L37)</span></li>
-  <li><b>EF Core auf 10.x</b> heben (aktuell 9.0.2/Pomelo 9.0.0 auf .NET 10), Beta-Paket <code>OpenTelemetry.Instrumentation.EntityFrameworkCore</code> ersetzen.</li>
+  <li class="is-done"><b>EF Core 10</b> (Updates bis November 2028) mit dem Nachfolger von Pomelo, Schema unverändert. <span class="done">✓ erledigt</span> Für die Telemetrie der Datenbank gibt es weiterhin nur ein Beta-Paket, aber ein Test prüft sie jetzt.</li>
   <li class="is-done"><b>BannedApiAnalyzers</b>: <code>DateTime.UtcNow</code> und Ähnliches ist im Programmcode verboten, überall <code>TimeProvider</code>. <span class="done">✓ erledigt</span></li>
   <li><b>Renovate/Dependabot</b> (Dependabot wurde am 16.08.2026 bewusst entfernt). <code>dotnet list package --vulnerable</code> als CI-Fehler <span class="done">✓ erledigt</span></li>
 </ul>

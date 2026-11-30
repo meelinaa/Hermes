@@ -14,9 +14,9 @@ using Hermes.Application.Ports.Outbound.Messaging;
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 
 /// <summary>
-/// EF Core database context for Hermes (MySQL via Pomelo): mappings and coordinated save semantics only.
+/// EF Core database context for Hermes (MySQL): mappings and coordinated save semantics only.
 /// </summary>
-/// <remarks>Type-specific persistence lives in <see cref="Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories.UserStore"/>, <see cref="Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories.NewsStore"/>, and sibling types.</remarks>
+/// <remarks>The queries are in the repositories.</remarks>
 public class HermesDbContext(
     DbContextOptions<HermesDbContext> options,
     IDomainEventDispatcher? dispatcher = null,

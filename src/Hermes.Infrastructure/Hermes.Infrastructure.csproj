@@ -17,7 +17,7 @@
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="MySqlConnector" />
     <PackageReference Include="Polly" />
-    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
     <PackageReference Include="Dapper" />
     <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>

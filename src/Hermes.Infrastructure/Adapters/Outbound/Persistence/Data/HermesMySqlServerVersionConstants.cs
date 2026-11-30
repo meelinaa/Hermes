@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 
 /// <summary>
-/// Pomelo server-version tokens without probing the server during EF options registration (AutoDetect opens a TCP connection).
+/// Server-version tokens without probing the server during EF options registration (AutoDetect opens a TCP connection).
 /// Used where an early handshake is undesirable (e.g. <c>Testing</c>, integration migrator).
 /// </summary>
 /// <remarks>
