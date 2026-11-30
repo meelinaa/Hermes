@@ -340,7 +340,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
         string otherToken = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, otherEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         // Act & Assert 1: same response for a foreign and a missing subscription
-        foreach (HttpMethod method in new[] { HttpMethod.Get, HttpMethod.Put, HttpMethod.Delete })
+        foreach (HttpMethod method in new[] { HttpMethod.Get, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete })
             Assert.Equal(await SendAsync(method, int.MaxValue), await SendAsync(method, newsId));
 
         // Assert 2: nothing has changed
@@ -351,6 +351,8 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
             using HttpRequestMessage request = Authorized(method, $"/api/v1/users/{otherId}/newsletter-subscriptions/{id}", otherToken);
             if (method == HttpMethod.Put)
                 request.Content = JsonContent.Create(new { id, sendOnWeekdays = new[] { "Tuesday" }, sendAtTimes = new[] { "10:00:00" }, keywords = new[] { "x" } });
+            else if (method == HttpMethod.Patch)
+                request.Content = JsonContent.Create(new { isEnabled = false });
             using HttpResponseMessage response = await client.SendAsync(request);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();

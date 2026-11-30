@@ -255,21 +255,10 @@ public sealed class NewsSettingsViewModel(
 
         try
         {
-            UpdateNewsletterSubscriptionPayloadDto payload = new()
-            {
-                Id = n.Id,
-                Keywords = n.Keywords,
-                Category = n.Category,
-                Languages = n.Languages,
-                Countries = n.Countries,
-                SendOnWeekdays = n.SendOnWeekdays,
-                SendAtTimes = n.SendAtTimes,
-                IsEnabled = targetEnabled,
-            };
-
-            using HttpResponseMessage response = await http.PutAsJsonAsync(
+            // Only sends the state. The list may be outdated, and its other values would overwrite changes from another tab.
+            using HttpResponseMessage response = await http.PatchAsJsonAsync(
                 $"api/v1/users/{userId.Value}/newsletter-subscriptions/{n.Id}",
-                payload,
+                new PatchNewsletterSubscriptionPayloadDto(targetEnabled),
                 HermesNewsJsonMapper.Options,
                 cancellationToken).ConfigureAwait(false);
 

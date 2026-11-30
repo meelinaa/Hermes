@@ -40,7 +40,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Paged list (`page`, `pageSize`, `afterId`, `sort`, `q`, `category`), see notes below                  |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Get one subscription                                                                             |
 | `POST`   | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Create a subscription                                                                                 |
-| `PUT`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Update a subscription                                                                            |
+| `PUT`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Replace all settings of a subscription, see below                                                                            |
+| `PATCH`  | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Turn a subscription on or off |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Delete one subscription                                                                          |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Delete all subscriptions of the user                                                                  |
 | `POST`   | `/api/v1/users/{userId}/notification-logs`           | Yes  | Append a notification log entry                                                                       |
@@ -255,7 +256,9 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 }
 ```
 
-**Update** (`PUT /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): same editable fields as create, plus `id` (required, greater than 0). The subscription is selected by the id in the URL.
+**Update** (`PUT /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): same editable fields as create, plus `id` (required, greater than 0). The subscription is selected by the id in the URL. This **replaces all settings**: filters that are left out are removed, and `sendOnWeekdays` and `sendAtTimes` are required. Only `isEnabled` is optional. If it is left out, the subscription stays active or paused.
+
+**Turn on or off** (`PATCH /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): `{ "isEnabled": false }` pauses a subscription, and `true` turns it on again. Nothing else changes. `isEnabled` is required (**400** otherwise).
 
 **List / get**: response items are [`NewsResponse`](../Hermes.Application/DTOs/News/NewsResponse.cs) (API projection of persisted `[News](../Hermes.Domain/Entities/News.cs)` rows).
 

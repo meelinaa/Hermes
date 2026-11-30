@@ -30,32 +30,25 @@ internal static class NewsletterSubscriptionHttpMapper
     }
 
     /// <summary>
-    /// Converts an <see cref="UpdateNewsletterSubscriptionRequestDto"/> DTO to a domain entity.
+    /// Replaces the settings of a subscription. It only changes its state if the request says so.
     /// </summary>
     /// <param name="dto">The update request payload.</param>
-    /// <param name="userId">The ID of the user requesting update.</param>
-    /// <param name="existing">The existing subscription entity.</param>
-    /// <returns>The updated <see cref="NewsletterSubscription"/> entity.</returns>
-    public static NewsletterSubscription ToEntity(this UpdateNewsletterSubscriptionRequestDto dto, UserId userId, NewsletterSubscription existing)
+    /// <param name="subscription">The existing subscription.</param>
+    public static void ApplyTo(this UpdateNewsletterSubscriptionRequestDto dto, NewsletterSubscription subscription)
     {
-        existing.UpdateFilters(dto.Keywords, dto.Category, dto.Languages, dto.Countries);
-        
-        if (dto.IsEnabled.HasValue)
-        {
-            if (dto.IsEnabled.Value)
-                existing.Enable();
-            else
-                existing.Disable();
-        }
-
-        var window = Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling(
-            dto.SendOnWeekdays ?? existing.SendOnWeekdays, 
-            dto.SendAtTimes ?? existing.SendAtTimes);
-        
-        existing.AssignDigestSchedule(window);
-        
-        return existing;
+        subscription.UpdateFilters(dto.Keywords, dto.Category, dto.Languages, dto.Countries);
+        subscription.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(dto.SendOnWeekdays, dto.SendAtTimes));
+        if (dto.IsEnabled is { } isEnabled)
+            subscription.SetEnabled(isEnabled);
     }
+
+    /// <summary>
+    /// Turns a subscription on or off.
+    /// </summary>
+    /// <param name="dto">The patch request payload.</param>
+    /// <param name="subscription">The existing subscription.</param>
+    public static void ApplyTo(this PatchNewsletterSubscriptionRequestDto dto, NewsletterSubscription subscription) =>
+        subscription.SetEnabled(dto.IsEnabled);
 
     /// <summary>
     /// Converts a <see cref="NewsletterSubscription"/> domain entity to a response DTO.
@@ -75,4 +68,12 @@ internal static class NewsletterSubscriptionHttpMapper
             SendAtTimes = entity.SendAtTimes ?? [],
             IsEnabled = entity.IsEnabled,
         };
+
+    private static void SetEnabled(this NewsletterSubscription subscription, bool isEnabled)
+    {
+        if (isEnabled)
+            subscription.Enable();
+        else
+            subscription.Disable();
+    }
 }

@@ -110,28 +110,40 @@ public sealed class NewsSettingsViewModelTests
         _toastMock.Verify(t => t.ShowSuccess("Abonnement #77 erfolgreich gelöscht.", "News-Abonnements", 4000), Times.Once);
     }
 
-    [Fact]
-    public async Task ToggleEnabledAsync_Should_ShowInfoToast_When_Successful()
+    /// <summary>
+    /// Tests that the app only sends the new state (M7), so an outdated list cannot overwrite changes from another tab.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "Abonnement #88 aktiviert.")]
+    [InlineData(false, "Abonnement #88 deaktiviert.")]
+    public async Task ToggleEnabledAsync_Should_OnlySendState(bool targetEnabled, string expectedToast)
     {
         // Arrange
+        List<string> requests = [];
         Mock<HttpMessageHandler> handlerMock = new();
-        HttpResponseMessage httpResponse = new(HttpStatusCode.NoContent);
-
         handlerMock.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
                 ItExpr.IsAny<HttpRequestMessage>(),
                 ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(httpResponse);
+            .Returns<HttpRequestMessage, CancellationToken>(async (request, cancellationToken) =>
+            {
+                string body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+                requests.Add($"{request.Method} {request.RequestUri!.AbsolutePath} {body}");
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            });
 
         NewsSettingsViewModel sut = CreateSut(handlerMock.Object);
-        NewsSubscriptionDto dto = new() { Id = 88, IsEnabled = false };
+        NewsSubscriptionDto dto = new() { Id = 88, IsEnabled = !targetEnabled, Keywords = ["outdated"] };
 
         // Act
-        await sut.ToggleEnabledAsync(dto, targetEnabled: true);
+        await sut.ToggleEnabledAsync(dto, targetEnabled);
 
         // Assert
-        _toastMock.Verify(t => t.ShowInfo("Abonnement #88 aktiviert.", "News-Abonnements", 4000), Times.Once);
+        Assert.Equal(
+            $$"""PATCH /api/v1/users/42/newsletter-subscriptions/88 {"isEnabled":{{(targetEnabled ? "true" : "false")}}}""",
+            requests[0]);
+        _toastMock.Verify(t => t.ShowInfo(expectedToast, "News-Abonnements", 4000), Times.Once);
     }
 
     /// <summary>
@@ -146,7 +158,7 @@ public sealed class NewsSettingsViewModelTests
         handlerMock.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
-                ItExpr.Is<HttpRequestMessage>(request => request.Method == HttpMethod.Put),
+                ItExpr.Is<HttpRequestMessage>(request => request.Method == HttpMethod.Patch),
                 ItExpr.IsAny<CancellationToken>())
             .ReturnsAsync(() => new HttpResponseMessage(HttpStatusCode.Forbidden)
             {

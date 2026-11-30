@@ -3,8 +3,8 @@ using Hermes.Domain.Enums;
 namespace Hermes.Application.DTOs.NewsletterSubscription;
 
 /// <summary>
-/// Data transfer object used to overwrite an existing newsletter configuration.
-/// Ensures partial updates are applied correctly and forces a recalculation of the next delivery window.
+/// Replaces the settings of a newsletter subscription. Filters that are left out are removed, and the schedule is required.
+/// To only turn a subscription on or off, use <see cref="PatchNewsletterSubscriptionRequestDto"/>.
 /// </summary>
 public sealed record UpdateNewsletterSubscriptionRequestDto
 {
@@ -45,6 +45,7 @@ public sealed record UpdateNewsletterSubscriptionRequestDto
 
     /// <summary>
     /// Acts as a soft-kill switch. If false, the subscription is ignored by the delivery scheduler without losing its configuration.
+    /// If it is left out, the subscription stays active or paused.
     /// </summary>
     public bool? IsEnabled { get; init; }
 }

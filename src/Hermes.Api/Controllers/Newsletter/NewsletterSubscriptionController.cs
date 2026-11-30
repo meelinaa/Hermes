@@ -171,8 +171,8 @@ public class NewsletterSubscriptionController(
     }
 
     /// <summary>
-    /// Overwrites an existing subscription's rules, such as keywords, categories, or schedules.
-    /// Forces an immediate recalculation of the next delivery window to reflect schedule modifications.
+    /// Replaces the settings of a subscription: filters that are left out are removed, and the schedule is required.
+    /// The next newsletter is planned again if the schedule changes.
     /// Enforces IDOR authorization matching caller identity against route parameter userId.
     /// </summary>
     /// <param name="userId">The owner user ID in the URL path.</param>
@@ -186,26 +186,30 @@ public class NewsletterSubscriptionController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpPut("{userId:int}/newsletter-subscriptions/{newsId:int}")]
-    public async Task<ActionResult> UpdateNews(
+    public Task<ActionResult> UpdateNews(
         int userId,
         int newsId,
         [FromBody] UpdateNewsletterSubscriptionRequestDto request,
-        CancellationToken cancellationToken)
-    {
-        // Same response for missing and foreign subscriptions, so users cannot find out which ones exist.
-        Result<NewsletterSubscription> existingResult = await newsService
-            .GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken)
-            .ConfigureAwait(false);
-        if (existingResult.IsFailed)
-            return this.NotFoundProblem();
+        CancellationToken cancellationToken) =>
+        ChangeAsync(userId, newsId, request.ApplyTo, cancellationToken);
 
-        NewsletterSubscription entity = request.ToEntity(new UserId(userId), existingResult.Value);
-        Result updateResult = await newsService.UpdateNewsAsync(entity, cancellationToken).ConfigureAwait(false);
-        if (updateResult.IsFailed)
-            return this.ToProblemResult(updateResult.Errors.First());
-
-        return NoContent();
-    }
+    /// <summary>
+    /// Turns a subscription on or off without changing anything else.
+    /// </summary>
+    /// <param name="userId">The owner user ID in the URL path.</param>
+    /// <param name="newsId">The newsletter subscription ID in the URL path.</param>
+    /// <param name="request">The new state.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A 204 No Content result, or 403 if the subscription should be active but the email address is not verified.</returns>
+    [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
+    [EnableRateLimiting("SensitiveWritePolicy")]
+    [HttpPatch("{userId:int}/newsletter-subscriptions/{newsId:int}")]
+    public Task<ActionResult> PatchNews(
+        int userId,
+        int newsId,
+        [FromBody] PatchNewsletterSubscriptionRequestDto request,
+        CancellationToken cancellationToken) =>
+        ChangeAsync(userId, newsId, request.ApplyTo, cancellationToken);
 
     /// <summary>
     /// Wipes all newsletter configurations for a user.
@@ -243,5 +247,20 @@ public class NewsletterSubscriptionController(
 
         await newsService.DeleteNewsAsync(deleteResult.Value, cancellationToken).ConfigureAwait(false);
         return NoContent();
+    }
+
+    private async Task<ActionResult> ChangeAsync(
+        int userId, int newsId, Action<NewsletterSubscription> change, CancellationToken cancellationToken)
+    {
+        // Same response for missing and foreign subscriptions, so users cannot find out which ones exist.
+        Result<NewsletterSubscription> existing = await newsService
+            .GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken)
+            .ConfigureAwait(false);
+        if (existing.IsFailed)
+            return this.NotFoundProblem();
+
+        change(existing.Value);
+        Result result = await newsService.UpdateNewsAsync(existing.Value, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
     }
 }
