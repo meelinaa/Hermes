@@ -1,7 +1,7 @@
 namespace Hermes.Application.DTOs.Email;
 
 /// <summary>
-/// Data needed by the renderer to produce a complete verification HTML body.
+/// Data needed by the renderer to produce a complete verification mail.
 /// Defined in Application so the interface stays infrastructure-agnostic. It does not contain the name on purpose, because
 /// anybody can register with the address of somebody else and could otherwise send them their own text with a link (M31).
 /// </summary>

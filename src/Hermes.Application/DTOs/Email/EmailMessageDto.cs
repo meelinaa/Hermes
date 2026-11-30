@@ -5,7 +5,7 @@ namespace Hermes.Application.DTOs.Email;
 /// </summary>
 /// <param name="To">The recipient.</param>
 /// <param name="Subject">The subject line.</param>
-/// <param name="Body">The HTML body.</param>
+/// <param name="Body">The content as HTML and plain text.</param>
 /// <param name="Attachments">Optional attachments.</param>
 /// <param name="OneClickUnsubscribeUrl">
 /// Link that unsubscribes the recipient when a mail client sends a POST request to it (RFC 8058).
@@ -14,6 +14,6 @@ namespace Hermes.Application.DTOs.Email;
 public sealed record EmailMessageDto(
     EmailRecipientDto To,
     string Subject,
-    string Body,
+    EmailBodyDto Body,
     IEnumerable<EmailAttachmentDto>? Attachments = null,
     string? OneClickUnsubscribeUrl = null);

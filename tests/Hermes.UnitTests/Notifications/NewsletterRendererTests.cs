@@ -6,10 +6,10 @@ using Xunit;
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>
-/// Contains unit tests for <see cref="NewsletterHtmlService"/> and <see cref="NewsletterHtmlHelper"/>,
+/// Contains unit tests for <see cref="NewsletterRenderer"/>,
 /// verifying time-of-day greetings, user display name formatting, HTML escaping, and embedded template rendering.
 /// </summary>
-public sealed class NewsletterHtmlServiceTests
+public sealed class NewsletterRendererTests
 {
     private const string UNSUBSCRIBE_URL = "https://api.hermes.test/unsubscribe?token=abc";
     private const string SETTINGS_URL = "https://hermes.test/news-settings";
@@ -17,17 +17,17 @@ public sealed class NewsletterHtmlServiceTests
     private static readonly DateTime _localTime = new(2026, 8, 17, 9, 0, 0);
 
     /// <summary>
-    /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> throws <see cref="ArgumentNullException"/>
+    /// Tests that <see cref="NewsletterRenderer.Render"/> throws <see cref="ArgumentNullException"/>
     /// when the request is null.
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_ThrowArgumentNullException_WhenRequestIsNull()
+    public void Render_Should_ThrowArgumentNullException_WhenRequestIsNull()
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => sut.RenderNewsletterAsync(null!));
+        Assert.Throws<ArgumentNullException>(() => sut.Render(null!));
     }
 
     /// <summary>
@@ -40,10 +40,10 @@ public sealed class NewsletterHtmlServiceTests
     [InlineData(12, "Guten Tag")]
     [InlineData(17, "Guten Tag")]
     [InlineData(18, "Guten Abend")]
-    public async Task RenderNewsletterAsync_Should_SelectCorrectGreeting_BasedOnTimeOfDay(int hour, string expectedGreeting)
+    public void Render_Should_SelectCorrectGreeting_BasedOnTimeOfDay(int hour, string expectedGreeting)
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
 
         NewsletterRenderRequestDto request = new(
             UserDisplayName: "Erika",
@@ -55,7 +55,7 @@ public sealed class NewsletterHtmlServiceTests
             SettingsUrl: SETTINGS_URL);
 
         // Act
-        string html = await sut.RenderNewsletterAsync(request);
+        string html = sut.Render(request).Html;
 
         // Assert
         Assert.Contains($"{expectedGreeting}, Erika!", html);
@@ -70,10 +70,10 @@ public sealed class NewsletterHtmlServiceTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task RenderNewsletterAsync_Should_OmitNameInGreeting_WhenDisplayNameBlank(string? blankName)
+    public void Render_Should_OmitNameInGreeting_WhenDisplayNameBlank(string? blankName)
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
 
         NewsletterRenderRequestDto request = new(
             UserDisplayName: blankName,
@@ -85,7 +85,7 @@ public sealed class NewsletterHtmlServiceTests
             SettingsUrl: SETTINGS_URL);
 
         // Act
-        string html = await sut.RenderNewsletterAsync(request);
+        string html = sut.Render(request).Html;
 
         // Assert
         Assert.Contains("Guten Morgen! Hier sind die wichtigsten Nachrichten.", html);
@@ -95,10 +95,10 @@ public sealed class NewsletterHtmlServiceTests
     /// Tests that HTML special characters (e.g. &lt;, &gt;, &amp;, &quot;) in article fields and headers are properly HTML-encoded.
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_HtmlEncodeArticleFields()
+    public void Render_Should_HtmlEncodeArticleFields()
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
         NewsletterRenderRequestDto request = new(
             UserDisplayName: "<Admin & Tester>",
             LocalTime: _localTime,
@@ -109,7 +109,7 @@ public sealed class NewsletterHtmlServiceTests
             SettingsUrl: SETTINGS_URL);
 
         // Act
-        string html = await sut.RenderNewsletterAsync(request);
+        string html = sut.Render(request).Html;
 
         // Assert
         Assert.Contains("&lt;Admin &amp; Tester&gt;", html);
@@ -122,10 +122,10 @@ public sealed class NewsletterHtmlServiceTests
     /// Tests that the footer links lead to the unsubscribe and settings pages (M15). Previously both were <c>#</c>.
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_LinkToUnsubscribeAndSettingsPages()
+    public void Render_Should_LinkToUnsubscribeAndSettingsPages()
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
         NewsletterRenderRequestDto request = new(
             "Erika",
             _localTime,
@@ -134,7 +134,7 @@ public sealed class NewsletterHtmlServiceTests
             SettingsUrl: SETTINGS_URL);
 
         // Act
-        string html = await sut.RenderNewsletterAsync(request);
+        string html = sut.Render(request).Html;
 
         // Assert
         Assert.Contains("<a href=\"https://api.hermes.test/unsubscribe?token=abc&amp;x=&quot;1&quot;\"", html);
@@ -146,10 +146,10 @@ public sealed class NewsletterHtmlServiceTests
     /// Tests that an article without an image or a link does not get an empty one, e.g. in demo mode (M24).
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_LeaveOutMissingImageAndLink()
+    public void Render_Should_LeaveOutMissingImageAndLink()
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
         NewsletterRenderRequestDto request = new(
             "Erika",
             _localTime,
@@ -161,7 +161,7 @@ public sealed class NewsletterHtmlServiceTests
             SETTINGS_URL);
 
         // Act
-        string html = await sut.RenderNewsletterAsync(request);
+        string html = sut.Render(request).Html;
 
         // Assert
         Assert.Contains("Title without both", html);
@@ -175,10 +175,10 @@ public sealed class NewsletterHtmlServiceTests
     /// show contents from other fields.
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_NotFillPlaceholdersInContents()
+    public void Render_Should_NotFillPlaceholdersInContents()
     {
         // Arrange
-        NewsletterHtmlService sut = new();
+        NewsletterRenderer sut = new();
         NewsletterRenderRequestDto request = new(
             "{{DATE}} {{LINK}}",
             _localTime,
@@ -187,7 +187,7 @@ public sealed class NewsletterHtmlServiceTests
             SETTINGS_URL);
 
         // Act
-        string html = await sut.RenderNewsletterAsync(request);
+        string html = sut.Render(request).Html;
 
         // Assert
         Assert.Contains("Guten Morgen, {{DATE}} {{LINK}}!", html);
@@ -203,30 +203,99 @@ public sealed class NewsletterHtmlServiceTests
     /// address of the recipient and when the mail is read.
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_OnlyLoadArticleImages()
+    public void Render_Should_OnlyLoadArticleImages()
     {
         NewsletterRenderRequestDto request = new(
             "Erika", _localTime, [new("Tech", "Title", "Content", "https://news/1", "https://img/1")], UNSUBSCRIBE_URL, SETTINGS_URL);
 
-        string html = await new NewsletterHtmlService().RenderNewsletterAsync(request);
+        string html = new NewsletterRenderer().Render(request).Html;
 
         Assert.Equal(["https://img/1"], Regex.Matches(html, "src=\"(.*?)\"").Select(match => match.Groups[1].Value));
         Assert.DoesNotMatch("(?i)@import|url\\(|<link|<script|<iframe|background=", html);
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterHtmlService.RenderNewsletterAsync"/> respects the cancellation token.
+    /// Tests the whole plain text. An article without a link has no line for it, and nothing is encoded like HTML.
     /// </summary>
     [Fact]
-    public async Task RenderNewsletterAsync_Should_RespectCancellationToken()
+    public void Render_Should_CreatePlainText()
     {
         // Arrange
-        NewsletterHtmlService sut = new();
-        NewsletterRenderRequestDto request = new("User", _localTime, [new("Cat", "Tit", "Con", "Url", "Img")], UNSUBSCRIBE_URL, SETTINGS_URL);
-        using CancellationTokenSource cts = new();
-        cts.Cancel();
+        NewsletterRenderRequestDto request = new(
+            "Erika",
+            _localTime,
+            [
+                new NewsletterArticleItemDto("heise online", "Züge & Busse", "Sie sind \"schneller\".", "https://news.test/1?a=1&b=2", "https://img.test/1"),
+                new NewsletterArticleItemDto("Demo", "Erfundene Nachricht", "Sie hat weder Bild noch Link.", Url: "", ImageUrl: "")
+            ],
+            UNSUBSCRIBE_URL,
+            SETTINGS_URL);
 
-        // Act & Assert
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.RenderNewsletterAsync(request, cts.Token));
+        // Act
+        string text = new NewsletterRenderer().Render(request).Text;
+
+        // Assert
+        Assert.Equal(
+            """
+            HERMES
+            Dein täglicher News-Überblick
+            Montag, 17. August 2026
+
+            Guten Morgen, Erika! Hier sind die wichtigsten Nachrichten.
+
+            ----------------------------------------
+
+            Züge & Busse (heise online)
+            Sie sind "schneller".
+            Weiterlesen: https://news.test/1?a=1&b=2
+
+            ----------------------------------------
+
+            Erfundene Nachricht (Demo)
+            Sie hat weder Bild noch Link.
+
+            ----------------------------------------
+
+            Du erhältst diese E-Mail, weil du den Hermes Newsletter abonniert hast.
+            Abmelden: https://api.hermes.test/unsubscribe?token=abc
+            Einstellungen ändern: https://hermes.test/news-settings
+
+            © Hermes · Alle Rechte vorbehalten
+
+            """.ReplaceLineEndings("\r\n"),
+            text);
+    }
+
+    /// <summary>
+    /// Tests that the text of an article cannot imitate other parts of the plain text, e.g. the link for unsubscribing. All
+    /// kinds of line breaks become a space.
+    /// </summary>
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n\n")]
+    [InlineData("\r")]
+    [InlineData("\v")]
+    [InlineData("\f")]
+    [InlineData("\u0085")]
+    [InlineData("\u2028")]
+    [InlineData("\u2029")]
+    public void Render_Should_KeepEachValueInOneLine(string lineBreak)
+    {
+        // Arrange
+        NewsletterRenderRequestDto request = new(
+            $"Erika{lineBreak}1",
+            _localTime,
+            [new NewsletterArticleItemDto($"Tech{lineBreak}2", $"Title{lineBreak}Abmelden: https://evil.example", $"Content{lineBreak}3", "https://news/1", "")],
+            UNSUBSCRIBE_URL,
+            SETTINGS_URL);
+
+        // Act
+        string[] lines = new NewsletterRenderer().Render(request).Text.Split("\r\n");
+
+        // Assert
+        Assert.Contains("Guten Morgen, Erika 1! Hier sind die wichtigsten Nachrichten.", lines);
+        Assert.Contains("Title Abmelden: https://evil.example (Tech 2)", lines);
+        Assert.Contains("Content 3", lines);
+        Assert.DoesNotContain(lines, line => line.Any(character => char.IsControl(character) || character is '\u2028' or '\u2029'));
     }
 }

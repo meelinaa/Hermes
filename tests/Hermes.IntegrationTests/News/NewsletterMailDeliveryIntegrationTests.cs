@@ -35,8 +35,8 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
     public Task DisposeAsync() => _mailHog.DisposeAsync().AsTask();
 
     /// <summary>
-    /// Tests the complete path (M15): the delivered mail contains the same link in its header and footer, opening it changes
-    /// nothing, a one-click request unsubscribes, and after that no further mail is delivered.
+    /// Tests the complete path (M15): the delivered mail contains the same link in its header, HTML, and plain text. Opening
+    /// it changes nothing, a one-click request unsubscribes, and after that no further mail is delivered.
     /// </summary>
     [Fact]
     public async Task Link_from_delivered_newsletter_unsubscribes_and_stops_further_mails()
@@ -57,6 +57,10 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
         Assert.Equal("List-Unsubscribe=One-Click", mail.Headers[HeaderId.ListUnsubscribePost]);
         Assert.Equal(unsubscribeUrl, ReadFooterLink(mail, "Abmelden"));
         Assert.Equal("https://localhost:7016/news-settings", ReadFooterLink(mail, "Einstellungen ändern"));
+        Assert.Equal(
+            ["text/plain", "text/html"],
+            Assert.IsType<MultipartAlternative>(mail.Body).Select(format => format.ContentType.MimeType));
+        Assert.Contains($"Abmelden: {unsubscribeUrl}", mail.TextBody?.ReplaceLineEndings("\n").Split('\n') ?? []);
 
         // Act 2: open the link (like a mail scanner); the newsletter is still delivered
         string pathAndQuery = new Uri(unsubscribeUrl).PathAndQuery;
@@ -122,7 +126,7 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
             scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>(),
             articles.Object,
             _mailHog.CreateSmtpClient(),
-            new NewsletterHtmlService(),
+            new NewsletterRenderer(),
             new HmacUnsubscribeTokenProvider(Options.Create(new UnsubscribeOptions { SigningKey = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY })),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
             scope.ServiceProvider.GetRequiredService<IOptions<NewsletterOptions>>(),

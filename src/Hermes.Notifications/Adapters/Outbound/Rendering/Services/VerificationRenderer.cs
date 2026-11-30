@@ -7,24 +7,14 @@ using Hermes.Application.Ports.Outbound.Notifications;
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 
 /// <summary>
-/// Produces verification HTML by mapping Application-layer render requests
-/// to the internal <see cref="VerificationHtmlHelper"/> templates.
-/// Keeps HTML templating concerns inside the Notifications boundary.
+/// Creates verification mails as HTML and plain text from the same contents.
 /// </summary>
-public sealed class VerificationHtmlService : IVerificationHtmlService
+public sealed class VerificationRenderer : IVerificationRenderer
 {
     private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("de-DE");
 
-    /// <summary>
-    /// Renders a complete verification HTML body from the supplied request data
-    /// by delegating to <see cref="VerificationHtmlHelper"/>.
-    /// </summary>
-    /// <param name="request">The verification render request DTO.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The rendered verification HTML string.</returns>
-    public async Task<string> RenderVerificationAsync(
-        VerificationRenderRequest request,
-        CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public EmailBodyDto Render(VerificationRenderRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -46,7 +36,8 @@ public sealed class VerificationHtmlService : IVerificationHtmlService
             InfoFooter: infoFooter,
             SettingsUrl: request.SettingsUrl);
 
-        return await VerificationHtmlHelper
-            .BuildAsync(content, cancellationToken);
+        return new EmailBodyDto(
+            Html: VerificationHtmlHelper.Build(content),
+            Text: VerificationTextHelper.Build(content));
     }
 }

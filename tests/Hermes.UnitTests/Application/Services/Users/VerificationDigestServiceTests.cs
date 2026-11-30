@@ -40,17 +40,18 @@ public sealed class VerificationDigestServiceTests
     private static VerificationDigestService CreateSut(
         IUserRepository db,
         IEmailProvider? emailSender = null,
-        IVerificationHtmlService? verificationRenderer = null,
+        IVerificationRenderer? verificationRenderer = null,
         HermesSiteUrlsOptions? siteUrls = null,
         TimeProvider? timeProvider = null)
     {
         if (verificationRenderer is null)
         {
-            Mock<IVerificationHtmlService> rendererMock = new();
+            Mock<IVerificationRenderer> rendererMock = new();
             rendererMock
-                .Setup(r => r.RenderVerificationAsync(It.IsAny<VerificationRenderRequest>(), It.IsAny<CancellationToken>()))
-                .Returns<VerificationRenderRequest, CancellationToken>((req, _) =>
-                    Task.FromResult($"<html>code={req.VerificationCode} email={req.RecipientEmail} support={req.SupportEmail} settings={req.SettingsUrl}</html>"));
+                .Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))
+                .Returns<VerificationRenderRequest>(request => new EmailBodyDto(
+                    $"<html>code={request.VerificationCode} email={request.RecipientEmail}</html>",
+                    $"code={request.VerificationCode}"));
             verificationRenderer = rendererMock.Object;
         }
 
@@ -82,7 +83,7 @@ public sealed class VerificationDigestServiceTests
         // Arrange
         var dummyUsers = Mock.Of<IUserRepository>();
         var dummyMail = Mock.Of<IEmailProvider>();
-        var dummyHtml = Mock.Of<IVerificationHtmlService>();
+        var dummyHtml = Mock.Of<IVerificationRenderer>();
         var dummySite = Options.Create(new HermesSiteUrlsOptions());
         var dummyHasher = Mock.Of<IVerificationCodeHasher>();
         var dummyNewsletter = Options.Create(new NewsletterOptions());
@@ -204,9 +205,10 @@ public sealed class VerificationDigestServiceTests
             .Returns(Task.CompletedTask)
             .Callback<EmailMessageDto, CancellationToken>((msg, _) =>
             {
-                sentCode = Regex.Match(msg.Body, "code=([0-9]{6}) ").Groups[1].Value;
+                sentCode = Regex.Match(msg.Body.Html, "code=([0-9]{6}) ").Groups[1].Value;
+                Assert.Equal($"code={sentCode}", msg.Body.Text);
                 Assert.Equal("Hermes — Konto-Verifizierung", msg.Subject);
-                Assert.Contains("pat@test.dev", msg.Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("pat@test.dev", msg.Body.Html, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal(new EmailRecipientDto("pat@test.dev"), msg.To);
             });
 
@@ -282,9 +284,9 @@ public sealed class VerificationDigestServiceTests
         // Arrange
         User user = new() { Id = new UserId(14), Name = "Pat", Email = Email.Parse("pat@test.dev") };
         Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
-        Mock<IVerificationHtmlService> renderer = new();
-        renderer.Setup(r => r.RenderVerificationAsync(It.IsAny<VerificationRenderRequest>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("template missing"));
+        Mock<IVerificationRenderer> renderer = new();
+        renderer.Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))
+            .Throws(new InvalidOperationException("template missing"));
         VerificationDigestService sut = CreateSut(db.Object, verificationRenderer: renderer.Object);
 
         // Act & Assert
@@ -302,10 +304,10 @@ public sealed class VerificationDigestServiceTests
         // Arrange
         User user = new() { Id = new UserId(16), Name = "Pat", Email = Email.Parse("pat@test.dev") };
         List<string> codes = [];
-        Mock<IVerificationHtmlService> renderer = new();
-        renderer.Setup(service => service.RenderVerificationAsync(It.IsAny<VerificationRenderRequest>(), It.IsAny<CancellationToken>()))
-            .Callback((VerificationRenderRequest request, CancellationToken _) => codes.Add(request.VerificationCode))
-            .ReturnsAsync("<html>");
+        Mock<IVerificationRenderer> renderer = new();
+        renderer.Setup(service => service.Render(It.IsAny<VerificationRenderRequest>()))
+            .Callback((VerificationRenderRequest request) => codes.Add(request.VerificationCode))
+            .Returns(new EmailBodyDto("<html>", "text"));
         VerificationDigestService sut = CreateSut(
             CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID)).Object, verificationRenderer: renderer.Object);
 
@@ -329,10 +331,10 @@ public sealed class VerificationDigestServiceTests
         Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
 
         VerificationRenderRequest? capturedRequest = null;
-        Mock<IVerificationHtmlService> renderer = new();
-        renderer.Setup(r => r.RenderVerificationAsync(It.IsAny<VerificationRenderRequest>(), It.IsAny<CancellationToken>()))
-            .Callback<VerificationRenderRequest, CancellationToken>((req, _) => capturedRequest = req)
-            .ReturnsAsync("<html>rendered</html>");
+        Mock<IVerificationRenderer> renderer = new();
+        renderer.Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))
+            .Callback<VerificationRenderRequest>(request => capturedRequest = request)
+            .Returns(new EmailBodyDto("<html>rendered</html>", "rendered"));
 
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 11, 29, 23, 30, 0, TimeSpan.Zero));
         var sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object, timeProvider: timeProvider);

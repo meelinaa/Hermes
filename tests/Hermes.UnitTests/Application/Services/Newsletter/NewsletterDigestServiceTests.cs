@@ -36,7 +36,7 @@ public sealed class NewsletterDigestServiceTests
         INewsletterSubscriptionStore newsletters,
         IArticleFetchingService articles,
         IEmailProvider email,
-        INewsletterHtmlService renderer,
+        INewsletterRenderer renderer,
         TimeProvider? timeProvider = null)
     {
         Mock<IUnsubscribeTokenProvider> tokens = new();
@@ -73,7 +73,7 @@ public sealed class NewsletterDigestServiceTests
     public async Task SendAsync_Should_Fail_WhenUserOrNewsIdNotPositive(int userId, int newsId)
     {
         // Arrange
-        var sut = CreateSut(Mock.Of<IUserStore>(), Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
+        var sut = CreateSut(Mock.Of<IUserStore>(), Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterRenderer>());
 
         // Act
         var result = await sut.SendAsync(new UserId(userId), new NewsletterId(newsId), _slotUtc);
@@ -91,7 +91,7 @@ public sealed class NewsletterDigestServiceTests
         // Arrange
         Mock<IUserStore> users = new();
         users.Setup(store => store.GetUserEntityByIdAsync(new UserId(7), It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
-        var sut = CreateSut(users.Object, Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
+        var sut = CreateSut(users.Object, Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterRenderer>());
 
         // Act
         var result = await sut.SendAsync(new UserId(7), new NewsletterId(99), _slotUtc);
@@ -115,7 +115,7 @@ public sealed class NewsletterDigestServiceTests
         newsPort.Setup(store => store.GetNewsByIdAsync(new UserId(1), new NewsletterId(42), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateNews(new NewsletterId(42), new UserId(1), ["x"], isEnabled: false));
 
-        var sut = CreateSut(users.Object, newsPort.Object, Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
+        var sut = CreateSut(users.Object, newsPort.Object, Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterRenderer>());
 
         // Act
         var result = await sut.SendAsync(new UserId(1), new NewsletterId(42), _slotUtc);
@@ -140,7 +140,7 @@ public sealed class NewsletterDigestServiceTests
             .ReturnsAsync(CreateNews(new NewsletterId(60), new UserId(6), ["x"]));
         Mock<IArticleFetchingService> articles = new();
         Mock<IEmailProvider> email = new();
-        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, Mock.Of<INewsletterHtmlService>());
+        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, Mock.Of<INewsletterRenderer>());
 
         // Act
         Result<bool> result = await sut.SendAsync(new UserId(6), new NewsletterId(60), _slotUtc);
@@ -169,7 +169,7 @@ public sealed class NewsletterDigestServiceTests
         articleFetchingService.Setup(p => p.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<NewsArticle>());
 
-        var sut = CreateSut(users.Object, newsStore.Object, articleFetchingService.Object, Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
+        var sut = CreateSut(users.Object, newsStore.Object, articleFetchingService.Object, Mock.Of<IEmailProvider>(), Mock.Of<INewsletterRenderer>());
 
         // Act
         var result = await sut.SendAsync(new UserId(5), new NewsletterId(10), _slotUtc);
@@ -245,7 +245,7 @@ public sealed class NewsletterDigestServiceTests
         Mock<IArticleFetchingService> news = new();
         news.Setup(service => service.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new NewsArticle("1", "https://example.test/1", "Title", new string('a', letters) + ending, [], null)]);
-        Mock<INewsletterHtmlService> renderer = new();
+        Mock<INewsletterRenderer> renderer = new();
         NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, news.Object, Mock.Of<IEmailProvider>(), renderer.Object);
 
         // Act
@@ -253,15 +253,14 @@ public sealed class NewsletterDigestServiceTests
 
         // Assert
         Assert.True(result.Value);
-        renderer.Verify(service => service.RenderNewsletterAsync(
-            It.Is<NewsletterRenderRequestDto>(request => request.Articles.Single().Content == new string('a', expectedLetters) + expectedEnding),
-            It.IsAny<CancellationToken>()));
+        renderer.Verify(service => service.Render(
+            It.Is<NewsletterRenderRequestDto>(request => request.Articles.Single().Content == new string('a', expectedLetters) + expectedEnding)));
     }
 
     /// <summary>
     /// Tests that <see cref="NewsletterDigestService.SendAsync"/> limits articles to 5 items,
     /// truncates descriptions longer than 150 characters with an ellipsis, falls back to default values for null metadata,
-    /// renders HTML, and sends the email message.
+    /// and sends the rendered email.
     /// </summary>
     [Fact]
     public async Task SendAsync_Should_ProcessAndSendEmail_WhenArticlesAvailable()
@@ -290,10 +289,11 @@ public sealed class NewsletterDigestServiceTests
             .ReturnsAsync(fetchedArticles);
 
         NewsletterRenderRequestDto? capturedRenderRequest = null;
-        Mock<INewsletterHtmlService> renderer = new();
-        renderer.Setup(r => r.RenderNewsletterAsync(It.IsAny<NewsletterRenderRequestDto>(), It.IsAny<CancellationToken>()))
-            .Callback<NewsletterRenderRequestDto, CancellationToken>((req, _) => capturedRenderRequest = req)
-            .ReturnsAsync("<html>newsletter</html>");
+        EmailBodyDto body = new("<html>newsletter</html>", "newsletter");
+        Mock<INewsletterRenderer> renderer = new();
+        renderer.Setup(r => r.Render(It.IsAny<NewsletterRenderRequestDto>()))
+            .Callback<NewsletterRenderRequestDto>(request => capturedRenderRequest = request)
+            .Returns(body);
 
         EmailMessageDto? capturedEmail = null;
         Mock<IEmailProvider> email = new();
@@ -322,7 +322,8 @@ public sealed class NewsletterDigestServiceTests
             capturedRenderRequest.Articles.Take(2));
 
         Assert.NotNull(capturedEmail);
-        Assert.Equal("Dieter", capturedEmail!.To.DisplayName);
+        Assert.Equal(body, capturedEmail!.Body);
+        Assert.Equal("Dieter", capturedEmail.To.DisplayName);
         Assert.Equal("digest@test.example", capturedEmail.To.Address);
 
         // The footer link and the mail client's unsubscribe button use the same signed link for this user and newsletter (M15)
@@ -356,7 +357,7 @@ public sealed class NewsletterDigestServiceTests
                 new NewsArticle("1", null, "Title", "Description", ["technology"], null, isDemo),
                 new NewsArticle("2", null, "Other title", "Description", ["science"], null)
             ]);
-        Mock<INewsletterHtmlService> renderer = new();
+        Mock<INewsletterRenderer> renderer = new();
         Mock<IEmailProvider> email = new();
         FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero));
         NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, renderer.Object, time);
@@ -366,12 +367,11 @@ public sealed class NewsletterDigestServiceTests
 
         // Assert
         Assert.True(result.Value);
-        renderer.Verify(r => r.RenderNewsletterAsync(
+        renderer.Verify(r => r.Render(
             It.Is<NewsletterRenderRequestDto>(request =>
                 request.Articles[0].Category == expectedCategory
                 && request.Articles[1].Category == "science"
-                && request.LocalTime == new DateTime(2026, 12, 2, 0, 30, 0)),
-            It.IsAny<CancellationToken>()));
+                && request.LocalTime == new DateTime(2026, 12, 2, 0, 30, 0))));
         email.Verify(e => e.SendAsync(
             It.Is<EmailMessageDto>(mail => mail.Subject == expectedSubject), It.IsAny<CancellationToken>()));
     }

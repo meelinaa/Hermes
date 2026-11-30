@@ -8,6 +8,18 @@ namespace Hermes.UnitTests.Notifications;
 /// </summary>
 public sealed class HtmlTemplateTests
 {
+    [Fact]
+    public void Read_Should_ReturnTemplate() =>
+        Assert.Contains("{{VERIFICATION_CODE}}", HtmlTemplate.Read("Verification.html"));
+
+    [Fact]
+    public void Read_Should_Throw_When_TemplateIsMissing()
+    {
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => HtmlTemplate.Read("Missing.html"));
+
+        Assert.Contains("Missing.html", exception.Message);
+    }
+
     /// <summary>
     /// Tests that each placeholder is filled once and all values are encoded. Missing values become empty.
     /// </summary>

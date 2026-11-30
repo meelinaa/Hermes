@@ -187,5 +187,5 @@ public sealed class WorkerMailTests(WorkerContainersFixture containers) : IDispo
 
     private static Task SendMailAsync(IHost worker) =>
         worker.Services.GetRequiredService<IEmailProvider>()
-            .SendAsync(new EmailMessageDto(new EmailRecipientDto("user@example.org"), "Subject", "<p>Text</p>"));
+            .SendAsync(new EmailMessageDto(new EmailRecipientDto("user@example.org"), "Subject", new EmailBodyDto("<p>Text</p>", "Text")));
 }

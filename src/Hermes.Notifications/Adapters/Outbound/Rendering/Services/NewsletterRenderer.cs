@@ -7,25 +7,15 @@ using Hermes.Application.Ports.Outbound.Notifications;
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 
 /// <summary>
-/// Produces newsletter HTML by mapping Application-layer render requests
-/// to the internal <see cref="NewsletterHtmlHelper"/> templates.
-/// Keeps HTML templating concerns inside the Notifications boundary.
+/// Creates newsletters as HTML and plain text from the same contents.
 /// </summary>
-public sealed class NewsletterHtmlService : INewsletterHtmlService
+public sealed class NewsletterRenderer : INewsletterRenderer
 {
     private const int MAX_ARTICLES = 10;
     private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("de-DE");
 
-    /// <summary>
-    /// Renders a complete newsletter HTML body from the supplied request data
-    /// by delegating to <see cref="NewsletterHtmlHelper"/>.
-    /// </summary>
-    /// <param name="request">The newsletter render request DTO.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The rendered newsletter HTML string.</returns>
-    public async Task<string> RenderNewsletterAsync(
-        NewsletterRenderRequestDto request,
-        CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public EmailBodyDto Render(NewsletterRenderRequestDto request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -63,7 +53,8 @@ public sealed class NewsletterHtmlService : INewsletterHtmlService
             DeaboUrl: request.UnsubscribeUrl,
             SettingsUrl: request.SettingsUrl);
 
-        return await NewsletterHtmlHelper
-            .BuildAsync(header, items, footer, cancellationToken);
+        return new EmailBodyDto(
+            Html: NewsletterHtmlHelper.Build(header, items, footer),
+            Text: NewsletterTextHelper.Build(header, items, footer));
     }
 }

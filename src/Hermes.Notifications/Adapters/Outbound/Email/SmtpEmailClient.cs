@@ -89,7 +89,7 @@ public sealed class SmtpEmailClient(
     };
 
     /// <summary>
-    /// Builds a MimeKit message with headers, reply-to, optional unsubscribe headers, and optional attachments.
+    /// Builds a MimeKit message with plain text, HTML, headers, reply-to, optional unsubscribe headers, and optional attachments.
     /// </summary>
     /// <param name="message">The email message DTO.</param>
     /// <returns>A populated MimeMessage object.</returns>
@@ -113,10 +113,8 @@ public sealed class SmtpEmailClient(
             mail.Headers.Add(HeaderId.ListUnsubscribePost, "List-Unsubscribe=One-Click");
         }
 
-        var builder = new BodyBuilder
-        {
-            HtmlBody = message.Body
-        };
+        // Mail programs show the last format that they support, so the text comes first (RFC 2046, section 5.1.4).
+        BodyBuilder builder = new() { TextBody = message.Body.Text, HtmlBody = message.Body.Html };
 
         if (message.Attachments is not null)
         {

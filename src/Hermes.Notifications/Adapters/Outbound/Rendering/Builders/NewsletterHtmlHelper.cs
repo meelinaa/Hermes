@@ -1,42 +1,32 @@
-using System.Reflection;
 using System.Text;
 using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Providers;
 
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
 
 /// <summary>
-/// Internal builder class for assembling newsletter HTML bodies from header, item, and footer components.
+/// Creates the HTML of newsletters from a header, the articles, and a footer.
 /// </summary>
-public sealed class NewsletterHtmlHelper
+internal static class NewsletterHtmlHelper
 {
+    private static readonly string _header = HtmlTemplate.Read("NewsletterHeader.html");
+    private static readonly string _item = HtmlTemplate.Read("NewsletterItem.html");
+    private static readonly string _image = HtmlTemplate.Read("NewsletterItemImage.html");
+    private static readonly string _link = HtmlTemplate.Read("NewsletterItemLink.html");
+    private static readonly string _footer = HtmlTemplate.Read("NewsletterFooter.html");
+
     /// <summary>
     /// Assembles full HTML content by substituting DTO values into embedded HTML templates.
     /// </summary>
     /// <param name="header">The header content DTO.</param>
     /// <param name="items">The collection of article item content DTOs.</param>
     /// <param name="footer">The footer content DTO.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The complete rendered newsletter HTML string.</returns>
-    public static async Task<string> BuildAsync(
+    public static string Build(
         NewsletterHeaderContentDto header,
         IEnumerable<NewsletterItemContentDto> items,
-        NewsletterFooterContentDto footer,
-        CancellationToken cancellationToken = default)
+        NewsletterFooterContentDto footer)
     {
-        ArgumentNullException.ThrowIfNull(header);
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(footer);
-
-        Assembly assembly = typeof(NewsletterHtmlHelper).Assembly;
-
-        string headerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterHeader.html", cancellationToken);
-        string itemTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItem.html", cancellationToken);
-        string imageTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemImage.html", cancellationToken);
-        string linkTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterItemLink.html", cancellationToken);
-        string footerTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "NewsletterFooter.html", cancellationToken);
-
-        string headerHtml = HtmlTemplate.Fill(headerTpl, new Dictionary<string, string?>
+        string headerHtml = HtmlTemplate.Fill(_header, new Dictionary<string, string?>
         {
             ["HEADER"] = header.Header,
             ["HEADER2"] = header.Header2,
@@ -47,13 +37,11 @@ public sealed class NewsletterHtmlHelper
         StringBuilder itemsBuilder = new();
         foreach (NewsletterItemContentDto item in items)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
             // Articles without an image or a link, such as those in demo mode, do not get an empty one. Both templates are
             // inserted first, because they contain placeholders themselves.
-            string template = itemTpl
-                .Replace("{{IMAGE}}", string.IsNullOrWhiteSpace(item.ImageUrl) ? string.Empty : imageTpl, StringComparison.Ordinal)
-                .Replace("{{LINK}}", string.IsNullOrWhiteSpace(item.Url) ? string.Empty : linkTpl, StringComparison.Ordinal);
+            string template = _item
+                .Replace("{{IMAGE}}", string.IsNullOrWhiteSpace(item.ImageUrl) ? string.Empty : _image, StringComparison.Ordinal)
+                .Replace("{{LINK}}", string.IsNullOrWhiteSpace(item.Url) ? string.Empty : _link, StringComparison.Ordinal);
 
             itemsBuilder.Append(HtmlTemplate.Fill(template, new Dictionary<string, string?>
             {
@@ -65,7 +53,7 @@ public sealed class NewsletterHtmlHelper
             }));
         }
 
-        string footerHtml = HtmlTemplate.Fill(footerTpl, new Dictionary<string, string?>
+        string footerHtml = HtmlTemplate.Fill(_footer, new Dictionary<string, string?>
         {
             ["INFOFOOTER"] = footer.InfoFooter,
             ["DEABOURLFOOTER"] = footer.DeaboUrl,

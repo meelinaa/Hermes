@@ -29,7 +29,7 @@ public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
     [Fact]
     public async Task Newsletter_is_accessible()
     {
-        string html = await new NewsletterHtmlService().RenderNewsletterAsync(new NewsletterRenderRequestDto(
+        string html = new NewsletterRenderer().Render(new NewsletterRenderRequestDto(
             "Erika",
             _time,
             [
@@ -37,7 +37,7 @@ public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
                 new NewsletterArticleItemDto("Demo", "Erfundene Nachricht", "Sie hat weder Bild noch Link.", "", "")
             ],
             "https://hermes.test/unsubscribe",
-            SETTINGS_URL));
+            SETTINGS_URL)).Html;
 
         await AssertIsAccessibleAsync(html);
     }
@@ -48,8 +48,8 @@ public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
     [Fact]
     public async Task Verification_mail_is_accessible()
     {
-        string html = await new VerificationHtmlService().RenderVerificationAsync(new VerificationRenderRequest(
-            _time, "erika@example.test", "481516", "support@example.test", SETTINGS_URL));
+        string html = new VerificationRenderer().Render(new VerificationRenderRequest(
+            _time, "erika@example.test", "481516", "support@example.test", SETTINGS_URL)).Html;
 
         await AssertIsAccessibleAsync(html);
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "support@example.test" }))

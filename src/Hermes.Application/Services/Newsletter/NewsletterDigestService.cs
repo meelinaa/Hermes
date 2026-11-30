@@ -28,7 +28,7 @@ public sealed class NewsletterDigestService(
     INewsletterSubscriptionStore newsletterSubscriptions,
     IArticleFetchingService articleFetchingService,
     IEmailProvider emailSender,
-    INewsletterHtmlService newsletterRenderer,
+    INewsletterRenderer newsletterRenderer,
     IUnsubscribeTokenProvider unsubscribeTokens,
     IOptions<HermesSiteUrlsOptions> siteUrls,
     IOptions<NewsletterOptions> newsletterOptions,
@@ -48,7 +48,7 @@ public sealed class NewsletterDigestService(
     private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
 
     /// <summary>
-    /// Fetches matching news articles for a user subscription, deduplicates entries across URLs and specific titles, renders HTML markup, and sends the digest email.
+    /// Fetches matching news articles for a user subscription, deduplicates entries across URLs and specific titles, renders the digest email, and sends it.
     /// </summary>
     /// <param name="userId">The unique identifier of the recipient user.</param>
     /// <param name="newsId">The unique identifier of the newsletter subscription.</param>
@@ -101,8 +101,7 @@ public sealed class NewsletterDigestService(
         string settingsUrl = $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.SETTINGS_PATH}";
 
         NewsletterRenderRequestDto renderRequest = new(user.Name, localTime, articleItems, unsubscribeUrl, settingsUrl);
-        string body = await newsletterRenderer
-            .RenderNewsletterAsync(renderRequest, cancellationToken);
+        EmailBodyDto body = newsletterRenderer.Render(renderRequest);
 
         await emailSender.SendAsync(
             new EmailMessageDto(

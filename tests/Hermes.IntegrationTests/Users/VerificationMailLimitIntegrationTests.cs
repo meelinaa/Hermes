@@ -330,7 +330,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
         VerificationDigestService service = new(
             scope.ServiceProvider.GetRequiredService<IUserRepository>(),
             smtpClient ?? _mailHog.CreateSmtpClient(),
-            new VerificationHtmlService(),
+            new VerificationRenderer(),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
             scope.ServiceProvider.GetRequiredService<IVerificationCodeHasher>(),
             scope.ServiceProvider.GetRequiredService<IOptions<NewsletterOptions>>(),

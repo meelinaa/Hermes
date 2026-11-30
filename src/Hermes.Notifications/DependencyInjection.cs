@@ -9,12 +9,12 @@ using Microsoft.Extensions.Options;
 namespace Hermes.Notifications;
 
 /// <summary>
-/// Registers the notification adapters (SMTP delivery and HTML rendering) for the application's outbound ports.
+/// Registers the notification adapters (SMTP delivery and rendering) for the application's outbound ports.
 /// </summary>
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers <see cref="IEmailProvider"/>, <see cref="INewsletterHtmlService"/>, and <see cref="IVerificationHtmlService"/>.
+    /// Registers <see cref="IEmailProvider"/>, <see cref="INewsletterRenderer"/>, and <see cref="IVerificationRenderer"/>.
     /// Requires <see cref="EmailOptions"/> to be bound by the host and an <c>"smtp-retry"</c> resilience pipeline to be registered.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -23,8 +23,8 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<EmailOptions>>().Value);
         services.TryAddSingleton<IEmailProvider, SmtpEmailClient>();
-        services.TryAddSingleton<INewsletterHtmlService, NewsletterHtmlService>();
-        services.TryAddSingleton<IVerificationHtmlService, VerificationHtmlService>();
+        services.TryAddSingleton<INewsletterRenderer, NewsletterRenderer>();
+        services.TryAddSingleton<IVerificationRenderer, VerificationRenderer>();
         return services;
     }
 }

@@ -20,7 +20,7 @@ namespace Hermes.Application.Services.Users;
 public sealed class VerificationDigestService(
     IUserRepository users,
     IEmailProvider emailSender,
-    IVerificationHtmlService verificationRenderer,
+    IVerificationRenderer verificationRenderer,
     IOptions<HermesSiteUrlsOptions> siteUrlsOptions,
     IVerificationCodeHasher codeHasher,
     IOptions<NewsletterOptions> newsletterOptions,
@@ -37,7 +37,7 @@ public sealed class VerificationDigestService(
     private readonly IVerificationCodeHasher _codeHasher = codeHasher ?? throw new ArgumentNullException(nameof(codeHasher));
     private readonly IOptions<HermesSiteUrlsOptions> _siteUrlsOptions = siteUrlsOptions ?? throw new ArgumentNullException(nameof(siteUrlsOptions));
     private readonly IUserRepository _users = users ?? throw new ArgumentNullException(nameof(users));
-    private readonly IVerificationHtmlService _verificationRenderer = verificationRenderer ?? throw new ArgumentNullException(nameof(verificationRenderer));
+    private readonly IVerificationRenderer _verificationRenderer = verificationRenderer ?? throw new ArgumentNullException(nameof(verificationRenderer));
 
     public async Task<Result<bool>> SendAsync(UserId userId, CancellationToken cancellationToken = default)
     {
@@ -90,8 +90,7 @@ public sealed class VerificationDigestService(
             SupportEmail: site.SupportEmail.Trim(),
             SettingsUrl: $"{site.PublicBaseUrl.TrimEnd('/')}{SettingsEndpointPath}");
 
-        string emailBody = await _verificationRenderer
-            .RenderVerificationAsync(renderRequest, cancellationToken);
+        EmailBodyDto emailBody = _verificationRenderer.Render(renderRequest);
 
         string emailSubject = VerificationEmailSubject;
 

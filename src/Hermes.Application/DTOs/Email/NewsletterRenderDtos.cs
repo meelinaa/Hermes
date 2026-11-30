@@ -1,7 +1,7 @@
 namespace Hermes.Application.DTOs.Email;
 
 /// <summary>
-/// Data needed by the renderer to produce a complete newsletter HTML body.
+/// Data needed by the renderer to produce a complete newsletter.
 /// Defined in Application so the interface stays infrastructure-agnostic.
 /// </summary>
 /// <param name="UserDisplayName">Optional display name of the newsletter recipient.</param>

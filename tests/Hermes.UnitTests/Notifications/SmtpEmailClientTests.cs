@@ -15,6 +15,8 @@ namespace Hermes.UnitTests.Notifications;
 /// </summary>
 public sealed class SmtpEmailClientTests
 {
+    private static readonly EmailBodyDto _body = new("<p>Grüße</p>", "Grüße");
+
     private static SmtpEmailClient CreateSut()
     {
         ResiliencePipelineRegistry<string> pipelines = new();
@@ -45,7 +47,7 @@ public sealed class SmtpEmailClientTests
         EmailMessageDto message = new(
             new EmailRecipientDto("recipient@test.dev"),
             "Newsletter",
-            "<p>News</p>",
+            _body,
             OneClickUnsubscribeUrl: unsubscribeUrl);
 
         // Act
@@ -69,7 +71,7 @@ public sealed class SmtpEmailClientTests
     {
         // Arrange
         SmtpEmailClient sut = CreateSut();
-        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", "<p>123456</p>");
+        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", _body);
 
         // Act
         using MimeMessage mail = sut.CreateMimeMessage(message);
@@ -94,7 +96,7 @@ public sealed class SmtpEmailClientTests
         EmailMessageDto message = new(
             To: new EmailRecipientDto("recipient@test.dev", "Recipient"),
             Subject: "Test Subject",
-            Body: "<p>Test Content</p>");
+            Body: _body);
 
         // Act & Assert
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.SendAsync(message, cts.Token));
@@ -107,7 +109,7 @@ public sealed class SmtpEmailClientTests
     [Fact]
     public void CreateMimeMessage_Should_NotRevealComputerName()
     {
-        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", "<p>123456</p>");
+        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", _body);
         SmtpEmailClient sut = CreateSut();
 
         using MimeMessage first = sut.CreateMimeMessage(message);
@@ -116,6 +118,22 @@ public sealed class SmtpEmailClientTests
         Assert.EndsWith("@hermes.example", first.MessageId);
         Assert.NotEqual(first.MessageId, second.MessageId);
         Assert.DoesNotContain(Environment.MachineName, first.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Tests that the mail contains the plain text before the HTML. Mail programs show the last format that they support.
+    /// </summary>
+    [Fact]
+    public void CreateMimeMessage_Should_AddTextBeforeHtml()
+    {
+        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", _body);
+
+        using MimeMessage mail = CreateSut().CreateMimeMessage(message);
+
+        MultipartAlternative formats = Assert.IsType<MultipartAlternative>(mail.Body);
+        Assert.Equal(
+            [("text/plain", _body.Text), ("text/html", _body.Html)],
+            formats.Cast<TextPart>().Select(part => (part.ContentType.MimeType, part.Text)));
     }
 
     /// <summary>
@@ -129,7 +147,7 @@ public sealed class SmtpEmailClientTests
         EmailMessageDto message = new(
             new EmailRecipientDto("recipient@test.dev"),
             "Report",
-            "<p>Report</p>",
+            _body,
             Attachments: [new EmailAttachmentDto("report.pdf", content, "application/pdf")]);
 
         // Act

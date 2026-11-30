@@ -4,10 +4,25 @@ using System.Text.RegularExpressions;
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
 
 /// <summary>
-/// Fills the placeholders of HTML templates, e.g. <c>{{TITLE}}</c>.
+/// Reads HTML templates and fills their placeholders, e.g. <c>{{TITLE}}</c>.
 /// </summary>
 internal static partial class HtmlTemplate
 {
+    private const string TEMPLATES = "Hermes.Notifications.Adapters.Outbound.Rendering.Templates.";
+
+    /// <summary>
+    /// Reads a template. It is part of the program and never changes while it runs, so reading it once is enough.
+    /// </summary>
+    /// <param name="fileName">The file name, e.g. "Verification.html".</param>
+    /// <exception cref="InvalidOperationException">There is no such template.</exception>
+    public static string Read(string fileName)
+    {
+        using Stream stream = typeof(HtmlTemplate).Assembly.GetManifestResourceStream(TEMPLATES + fileName)
+            ?? throw new InvalidOperationException($"There is no template {fileName}.");
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd();
+    }
+
     /// <summary>
     /// Replaces all placeholders with their HTML-encoded values in a single pass. Placeholders within the values, e.g. in the
     /// title of an article, stay normal text.
