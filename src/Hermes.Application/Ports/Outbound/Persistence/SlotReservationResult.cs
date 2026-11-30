@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Hermes.Domain.Entities;
 
 namespace Hermes.Application.Ports.Outbound.Persistence;
@@ -36,7 +37,8 @@ public sealed record SlotReservationResult(SlotReservationStatus Status, Notific
     /// <summary>
     /// Gets a value indicating whether the worker successfully acquired or reclaimed the execution lease.
     /// </summary>
-    public bool IsAcquired => Status is SlotReservationStatus.Reserved or SlotReservationStatus.Reclaimed;
+    [MemberNotNullWhen(true, nameof(Log))]
+    public bool IsAcquired => Log is not null;
 
     /// <summary>Factory method creating a new reservation outcome.</summary>
     public static SlotReservationResult NewReservation(NotificationLog log) => new(SlotReservationStatus.Reserved, log);

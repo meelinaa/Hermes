@@ -404,23 +404,86 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         return logs;
     }
 
+    public static TheoryData<SlotReservationResult> TakenSlots =>
+    [
+        SlotReservationResult.AlreadySent(),
+        SlotReservationResult.AlreadySkipped(),
+        SlotReservationResult.ActiveLease(),
+        SlotReservationResult.RetryLimitReached()
+    ];
+
     /// <summary>
-    /// Tests that the decorator skips invocation and returns Ok(false) when a duplicate notification was already sent.
+    /// Tests that nothing is sent if another job handles the newsletter or has already handled it. Its next date is planned
+    /// anyway, because the other job may have stopped before it could do that. Otherwise, the scheduler would queue the
+    /// newsletter again every minute.
     /// </summary>
-    [Fact]
-    public async Task SendAsync_Should_ReturnFalse_WhenDuplicateAlreadySentInWindow()
+    [Theory]
+    [MemberData(nameof(TakenSlots), DisableDiscoveryEnumeration = true)]
+    public async Task SendAsync_Should_OnlyPlanNextNewsletter_When_SlotIsTaken(SlotReservationResult reservation)
     {
         // Arrange
         Mock<INotificationLogRepository> logs = new();
-        logs.Setup(s => s.TryReserveSlotAsync(
-                It.IsAny<NotificationLog>(),
-                It.IsAny<TimeSpan>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SlotReservationResult.AlreadySent());
-
+        logs.Setup(store => store.TryReserveSlotAsync(It.IsAny<NotificationLog>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(reservation);
         Mock<INewsletterDigestService> inner = new();
+        INewsletterSubscriptionRepository newsletters = CreateDefaultNewsStore();
+        NewsletterDigestLoggingDecorator sut = new(
+            inner.Object,
+            logs.Object,
+            newsletters,
+            Options.Create(new NewsletterOptions()),
+            TimeProvider.System,
+            Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
-        var sut = new NewsletterDigestLoggingDecorator(
+        // Act
+        Result<bool> result = await sut.SendAsync(new UserId(5), new NewsletterId(10), DateTime.UtcNow);
+
+        // Assert
+        Assert.Equal((true, false), (result.IsSuccess, result.Value));
+        inner.VerifyNoOtherCalls();
+        Mock.Get(newsletters).Verify(store => store.AdvanceNextDigestSlotAsync(
+            new NewsletterId(10), new UserId(5), It.IsAny<TimeZoneInfo>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that nothing is sent or logged if the newsletter was deleted after its job was queued (L8).
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_DoNothing_When_NewsletterWasDeleted()
+    {
+        // Arrange (a mock without setup finds nothing)
+        Mock<INotificationLogRepository> logs = new();
+        Mock<INewsletterDigestService> inner = new();
+        NewsletterDigestLoggingDecorator sut = new(
+            inner.Object,
+            logs.Object,
+            Mock.Of<INewsletterSubscriptionRepository>(),
+            Options.Create(new NewsletterOptions()),
+            TimeProvider.System,
+            Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
+
+        // Act
+        Result<bool> result = await sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
+
+        // Assert
+        Assert.Equal((true, false), (result.IsSuccess, result.Value));
+        logs.VerifyNoOtherCalls();
+        inner.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// Tests that an error is saved and returned, so the job fails as well (L18).
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_SaveError_When_InnerFails()
+    {
+        // Arrange
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        Mock<INotificationLogRepository> logs = CreateLogStore(log);
+        Mock<INewsletterDigestService> inner = new();
+        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail("No template"));
+        NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             logs.Object,
             CreateDefaultNewsStore(),
@@ -429,12 +492,49 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(5), new NewsletterId(10), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
 
         // Assert
-        Assert.True(result.IsSuccess);
-        Assert.False(result.Value);
-        inner.Verify(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("No template", Assert.Single(result.Errors).Message);
+        Assert.Equal((NotificationStatus.Failed, "No template"), (log.Status, log.ErrorMessage));
+        logs.Verify(store => store.UpdateNotificationLogAsync(log, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the reason is correct if the worker stops, or if only a part of the delivery was canceled, e.g. a request.
+    /// The delivery did not take too long then.
+    /// </summary>
+    [Theory(Timeout = 10_000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SendAsync_Should_ThrowCancellation_When_ItDidNotTakeTooLong(bool workerStops)
+    {
+        // Arrange
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        Mock<INewsletterDigestService> inner = new();
+        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Returns(async (UserId _, NewsletterId _, DateTime _, CancellationToken token) =>
+            {
+                await Task.Delay(Timeout.Infinite, workerStops ? token : new CancellationToken(canceled: true));
+                return Result.Ok(true);
+            });
+        NewsletterDigestLoggingDecorator sut = new(
+            inner.Object,
+            CreateLogStore(log).Object,
+            CreateDefaultNewsStore(),
+            Options.Create(new NewsletterOptions()),
+            new FakeTimeProvider(),
+            Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
+        using CancellationTokenSource stop = new();
+
+        // Act
+        Task<Result<bool>> sending = sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow, stop.Token);
+        if (workerStops)
+            await stop.CancelAsync();
+
+        // Assert
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sending);
+        Assert.Equal((NotificationStatus.Failed, "Operation canceled"), (log.Status, log.ErrorMessage));
     }
 
     /// <summary>

@@ -30,7 +30,7 @@ public sealed class VerificationDigestLoggingDecorator : IVerificationDigestServ
 
             if (result.IsFailed)
             {
-                _logger.LogError("Verification digest failed for user {UserId}: {Error}", userId.Value, result.Errors.FirstOrDefault()?.Message);
+                _logger.LogError("Verification digest failed for user {UserId}: {Error}", userId.Value, result.Errors[0].Message);
             }
 
             return result;

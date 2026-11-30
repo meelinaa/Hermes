@@ -83,8 +83,7 @@ public sealed class AuthTokenService(
                 && await FindActiveSuccessorAsync(successorPlain, cancellationToken).ConfigureAwait(false) is { } successor)
                 return CreateResult(old.User, successorPlain, successor);
 
-            string shortHash = hash.Length > 8 ? hash[..8] + "..." : hash;
-            logger.LogReplayDetected(old.UserId.Value, shortHash);
+            logger.LogReplayDetected(old.UserId.Value, hash[..8] + "...");
             await RevokeTokenFamilyAsync(old, cancellationToken).ConfigureAwait(false);
             return Result.Fail(new TokenCompromisedError("Invalid token state. Token family revoked."));
         }
@@ -169,7 +168,7 @@ public sealed class AuthTokenService(
     {
         DateTime utc = timeProvider.GetUtcNow().UtcDateTime;
 
-        List<RefreshToken> userTokens = await db.GetAllRefreshTokensForUserAsync(compromisedToken.UserId, cancellationToken).ConfigureAwait(false) ?? [];
+        List<RefreshToken> userTokens = await db.GetAllRefreshTokensForUserAsync(compromisedToken.UserId, cancellationToken).ConfigureAwait(false);
 
         var queue = new Queue<RefreshToken>();
         queue.Enqueue(compromisedToken);

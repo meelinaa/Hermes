@@ -23,23 +23,23 @@ public sealed class ValueObjectsInvariantTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UserId"/> comparisons and string formatting work correctly.
+    /// Tests that <see cref="UserId"/> is compared and formatted like its number.
     /// </summary>
-    [Fact]
-    public void UserId_Should_SupportEqualityAndComparisons()
+    [Theory]
+    [InlineData(10, 20)]
+    [InlineData(10, 10)]
+    [InlineData(20, 10)]
+    public void UserId_Should_SupportEqualityAndComparisons(int left, int right)
     {
         // Arrange
-        UserId id1 = new(10);
-        UserId id2 = new(20);
-        UserId id1Copy = new(10);
+        UserId leftId = new(left);
+        UserId rightId = new(right);
 
         // Assert
-        Assert.Equal(id1, id1Copy);
-        Assert.True(id1 < id2);
-        Assert.True(id1 <= id1Copy);
-        Assert.True(id2 > id1);
-        Assert.True(id2 >= id1);
-        Assert.Equal("10", id1.ToString());
+        Assert.Equal(
+            (left == right, left < right, left <= right, left > right, left >= right, left.CompareTo(right)),
+            (leftId == rightId, leftId < rightId, leftId <= rightId, leftId > rightId, leftId >= rightId, leftId.CompareTo(rightId)));
+        Assert.Equal(left.ToString(), leftId.ToString());
     }
 
     /// <summary>
@@ -56,23 +56,23 @@ public sealed class ValueObjectsInvariantTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterId"/> comparisons and string formatting work correctly.
+    /// Tests that <see cref="NewsletterId"/> is compared and formatted like its number.
     /// </summary>
-    [Fact]
-    public void NewsletterId_Should_SupportEqualityAndComparisons()
+    [Theory]
+    [InlineData(5, 15)]
+    [InlineData(5, 5)]
+    [InlineData(15, 5)]
+    public void NewsletterId_Should_SupportEqualityAndComparisons(int left, int right)
     {
         // Arrange
-        NewsletterId id1 = new(5);
-        NewsletterId id2 = new(15);
-        NewsletterId id1Copy = new(5);
+        NewsletterId leftId = new(left);
+        NewsletterId rightId = new(right);
 
         // Assert
-        Assert.Equal(id1, id1Copy);
-        Assert.True(id1 < id2);
-        Assert.True(id1 <= id1Copy);
-        Assert.True(id2 > id1);
-        Assert.True(id2 >= id1);
-        Assert.Equal("5", id1.ToString());
+        Assert.Equal(
+            (left == right, left < right, left <= right, left > right, left >= right, left.CompareTo(right)),
+            (leftId == rightId, leftId < rightId, leftId <= rightId, leftId > rightId, leftId >= rightId, leftId.CompareTo(rightId)));
+        Assert.Equal(left.ToString(), leftId.ToString());
     }
 
     /// <summary>

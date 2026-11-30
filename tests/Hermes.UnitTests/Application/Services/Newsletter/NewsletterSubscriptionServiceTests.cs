@@ -8,6 +8,7 @@ using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
+using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -117,7 +118,8 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-4)]
     public async Task SetNewsAsync_Should_Fail_WhenOwningUserIdNonPositive(int invalidUserId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
+        Mock<INewsletterSubscriptionRepository> db = new();
+        NewsletterSubscriptionService sut = CreateSut(db.Object);
         NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
         news.SetUserId(new UserId(invalidUserId));
         news.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0)]));
@@ -125,6 +127,7 @@ public sealed class NewsletterSubscriptionServiceTests
         Result<NewsletterId> result = await sut.SetNewsAsync(news);
 
         Assert.True(result.IsFailed);
+        db.VerifyNoOtherCalls();
     }
 
     /// <summary>
@@ -297,6 +300,23 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
+    /// Tests that the API returns 400 for an old subscription without a schedule. Its next newsletter cannot be planned, which
+    /// would otherwise be an unexpected error.
+    /// </summary>
+    [Fact]
+    public async Task ChangeNewsAsync_Should_Throw_When_ScheduleIsMissing()
+    {
+        // Arrange
+        NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
+        news.SetId(new NewsletterId(3));
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news));
+
+        // Act & Assert
+        await Assert.ThrowsAsync<DomainValidationException>(() => sut.ChangeNewsAsync(news.UserId, news.Id, _ => { }).AsTask());
+        Assert.Null(_isSaved);
+    }
+
+    /// <summary>
     /// Tests that missing subscriptions and those of other users cannot be changed or deleted. Both look the same.
     /// </summary>
     [Fact]
@@ -331,24 +351,46 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-2, 5)]
     public async Task GetNewsByIdAsync_Should_Fail_WhenIdentifiersNonPositive(int userId, int newsId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
+        Mock<INewsletterSubscriptionRepository> db = new();
 
-        Result<NewsletterSubscription> result = await sut.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId));
+        Result<NewsletterSubscription> result = await CreateSut(db.Object).GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId));
 
         Assert.True(result.IsFailed);
+        db.VerifyNoOtherCalls();
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-99)]
-    public async Task GetNewsListAsync_Should_Fail_WhenUserIdNonPositive(int invalidUserId)
+    [Fact]
+    public async Task GetNewsByIdAsync_Should_ReturnSubscription()
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
-        NewsletterSubscriptionListQueryDto query = new(invalidUserId, 1, 10, AfterId: null, SortDescending: false, Search: null, Category: null);
+        NewsletterSubscription news = CreateNews(id: 1);
+        Mock<INewsletterSubscriptionRepository> db = new();
+        db.Setup(store => store.GetNewsByIdAsync(news.UserId, news.Id, It.IsAny<CancellationToken>())).ReturnsAsync(news);
 
-        Result<NewsletterSubscriptionListResultDto> result = await sut.GetNewsListAsync(query);
+        Result<NewsletterSubscription> result = await CreateSut(db.Object).GetNewsByIdAsync(news.UserId, news.Id);
 
-        Assert.True(result.IsFailed);
+        Assert.Same(news, result.Value);
+    }
+
+    /// <summary>
+    /// Tests which lists are possible. A cursor (<c>afterId</c>) needs ascending IDs.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 1, 1, null, true, true)]
+    [InlineData(1, 1, 1, 0, false, true)]
+    [InlineData(0, 1, 1, null, false, false)]
+    [InlineData(1, 0, 1, null, false, false)]
+    [InlineData(1, 1, 0, null, false, false)]
+    [InlineData(1, 1, 1, 0, true, false)]
+    public async Task GetNewsListAsync_Should_CheckQuery(
+        int userId, int page, int pageSize, int? afterId, bool sortDescending, bool isValid)
+    {
+        NewsletterSubscriptionListQueryDto query = new(userId, page, pageSize, afterId, sortDescending, Search: null, Category: null);
+        Mock<INewsletterSubscriptionRepository> db = new();
+
+        Result<NewsletterSubscriptionListResultDto> result = await CreateSut(db.Object).GetNewsListAsync(query);
+
+        Assert.Equal(isValid, result.IsSuccess);
+        db.Verify(store => store.GetNewsListAsync(query, It.IsAny<CancellationToken>()), Times.Exactly(isValid ? 1 : 0));
     }
 
     [Theory]

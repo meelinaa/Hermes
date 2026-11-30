@@ -229,6 +229,19 @@ public sealed class NewsletterListIntegrationTests(MySqlApiFixture fixture) : IA
     }
 
     /// <summary>
+    /// Tests that a cursor cannot be used with descending IDs, instead of silently ignoring the order.
+    /// </summary>
+    [Fact]
+    public async Task List_Should_ReturnBadRequest_When_CursorIsUsedWithDescendingIds()
+    {
+        // Act
+        using HttpResponseMessage response = await SendAsync(HttpMethod.Get, "?afterId=0&sort=-id", _userId, _accessToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>
     /// Tests that a page size above the maximum is reduced to it instead of loading any number of rows.
     /// </summary>
     [Fact]

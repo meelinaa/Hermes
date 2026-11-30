@@ -214,6 +214,26 @@ public sealed class NewsletterSubscriptionTests
     }
 
     /// <summary>
+    /// Tests that enabling an active subscription changes nothing. Otherwise, a newsletter that is already due would be
+    /// skipped (L7).
+    /// </summary>
+    [Fact]
+    public void Enable_Should_KeepNextDigestSlot_When_SubscriptionIsActive()
+    {
+        // Arrange
+        DateTime slot = new(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc);
+        NewsletterSubscription sut = NewsletterSubscription.CreateForUser(new UserId(1));
+        sut.SetNextDigestSlot(slot);
+
+        // Act
+        sut.Enable();
+
+        // Assert
+        Assert.True(sut.IsEnabled);
+        Assert.Equal(slot, sut.NextDigestSlotUtc);
+    }
+
+    /// <summary>
     /// Tests that re-enabling a paused subscription clears the slot so no slot that passed during the pause is delivered.
     /// </summary>
     [Fact]

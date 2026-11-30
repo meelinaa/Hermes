@@ -46,7 +46,7 @@ public sealed class UserVerificationService(
 
         User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(normalized.Value, cancellationToken).ConfigureAwait(false);
         if (user is null)
-            return Result.Fail(new UserNotFoundError(normalized.Value, isEmail: true));
+            return Result.Fail(new UserNotFoundError(normalized.Value));
         if (user.IsEmailVerified)
             return Result.Fail(new EmailAlreadyVerifiedError());
 
@@ -84,11 +84,7 @@ public sealed class UserVerificationService(
         if (string.IsNullOrWhiteSpace(stored) || !expiry.HasValue)
             return Result.Fail(new VerificationCodeMismatchError());
 
-        DateTime expiresUtc = expiry.Value.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(expiry.Value, DateTimeKind.Utc)
-            : expiry.Value.ToUniversalTime();
-
-        if (timeProvider.GetUtcNow().UtcDateTime >= expiresUtc)
+        if (timeProvider.GetUtcNow().UtcDateTime >= expiry.Value)
             return Result.Fail(new VerificationCodeMismatchError("Verification code has expired."));
 
         // Brute-force protection: consume the attempt atomically before comparing, so even parallel guesses

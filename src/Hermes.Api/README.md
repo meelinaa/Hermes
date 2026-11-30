@@ -288,7 +288,7 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 - **`category`**: finds subscriptions with this category (name or number). Subscriptions without a category are not included. Can be combined with `q`.
 - **`sort`**: `id` (default) or `-id`.
 - **`page`** and **`pageSize`**: the maximum page size is `Pagination:MaxPageSize`. A page beyond the last one is empty.
-- **`afterId`**: cursor that can be used instead of `page`. Always sorts by ascending id, regardless of `sort`. Start with `0` and continue with `nextAfterId` from the response until it is `null`.
+- **`afterId`**: cursor that can be used instead of `page`. Only works with ascending ids, so `sort=-id` returns **400**. Start with `0` and continue with `nextAfterId` from the response until it is `null`.
 
 The response contains **`items`** and **`hasNextPage`**, plus **`totalCount`** and **`totalPages`** (with `page`) or **`nextAfterId`** (with `afterId`).
 

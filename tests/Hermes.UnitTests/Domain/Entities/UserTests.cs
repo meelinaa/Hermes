@@ -39,6 +39,10 @@ public sealed class UserTests
         Assert.Empty(user.RefreshTokens);
 
         Assert.IsType<UserRegisteredEvent>(Assert.Single(user.DomainEvents));
+
+        // Saved events must not be saved again with the next change.
+        user.ClearDomainEvents();
+        Assert.Empty(user.DomainEvents);
     }
 
     /// <summary>

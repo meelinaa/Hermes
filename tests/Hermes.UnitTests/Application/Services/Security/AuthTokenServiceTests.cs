@@ -249,13 +249,14 @@ public sealed class AuthTokenServiceTests
     }
 
     /// <summary>
-    /// Tests that a replaced token returns the same successor again for less than 30 seconds (M6). After that, the whole
-    /// session ends.
+    /// Tests that a replaced token returns the same successor again for less than 30 seconds (M6), but only if it is still
+    /// valid, e.g. not after signing out. Otherwise, the whole session ends.
     /// </summary>
     [Theory]
-    [InlineData(29, true)]
-    [InlineData(30, false)]
-    public async Task RotateAsync_Should_ReturnSameSuccessor_OnlyForShortTime(int seconds, bool isAllowed)
+    [InlineData(29, true, true)]
+    [InlineData(30, true, false)]
+    [InlineData(1, false, false)]
+    public async Task RotateAsync_Should_ReturnSameSuccessor_OnlyForShortTime(int seconds, bool isSuccessorActive, bool isAllowed)
     {
         // Arrange: the first call returns the successor, which is then stored
         FakeTimeProvider time = new(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
@@ -276,6 +277,8 @@ public sealed class AuthTokenServiceTests
         string successorPlain = (await sut.RotateAsync("old-token")).Value.RefreshToken;
         SetId(successor!, 20);
         old.Revoke(now, replacedByTokenId: 20);
+        if (!isSuccessorActive)
+            successor!.Revoke(now);
         db.Setup(store => store.GetRefreshTokenByHashAsync(successor!.TokenHash, It.IsAny<CancellationToken>())).ReturnsAsync(successor);
 
         // Act

@@ -125,10 +125,10 @@ public class NotificationLog
     /// Marks the notification as successfully sent at the specified timestamp.
     /// </summary>
     /// <param name="sentAtUtc">The UTC timestamp of successful transmission.</param>
-    public void MarkAsSent(DateTime? sentAtUtc = null)
+    public void MarkAsSent(DateTime sentAtUtc)
     {
         Status = NotificationStatus.Sent;
-        SentAt = sentAtUtc ?? ScheduledSlotUtc ?? DateTime.UtcNow;
+        SentAt = sentAtUtc;
         ErrorMessage = null;
         NextRetryAt = null;
     }

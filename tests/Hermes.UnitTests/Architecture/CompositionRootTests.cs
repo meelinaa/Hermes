@@ -2,6 +2,7 @@ using Hangfire;
 using Hermes.Application;
 using Hermes.Application.Options.External;
 using Hermes.Application.Ports.Inbound;
+using Hermes.Application.Services.NotificationLogs;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Notifications;
@@ -48,6 +49,9 @@ public sealed class CompositionRootTests
 
         // Assert
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IUserService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IUserAuthenticationService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IUserVerificationService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAuthTokenService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterUnsubscribeService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IArticleFetchingService>());
@@ -73,6 +77,7 @@ public sealed class CompositionRootTests
         using IServiceScope scope = provider.CreateScope();
 
         // Assert
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<NotificationJobService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterSchedulerRunner>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IStaleNotificationReaper>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IVerificationMailCleanup>());

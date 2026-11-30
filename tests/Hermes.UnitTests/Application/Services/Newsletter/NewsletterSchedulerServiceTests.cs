@@ -146,14 +146,54 @@ public sealed class NewsletterSchedulerServiceTests
     }
 
     /// <summary>
+    /// Tests that the weekday and time are those in Germany. Shortly after midnight, it is still the previous day in UTC.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_Should_UseLocalDate_When_UtcDateIsDifferent()
+    {
+        // Arrange
+        _time.SetUtcNow(new DateTimeOffset(2026, 12, 6, 23, 30, 0, TimeSpan.Zero));
+        Mock<INewsletterScheduleService> schedule = ScheduleReturning();
+
+        // Act
+        await CreateSut(schedule.Object).RunAsync();
+
+        // Assert
+        schedule.Verify(s => s.GetDueItemsAsync(
+            new DateTime(2026, 12, 7, 0, 30, 0), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that no more newsletters are queued when the worker stops. They are still due after the restart.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_Should_Stop_When_Canceled()
+    {
+        // Arrange
+        using CancellationTokenSource stop = new();
+        DateTime slot = CurrentMinuteUtc();
+        Mock<INewsletterScheduleService> schedule = ScheduleReturning(
+            (new NewsletterId(30), new UserId(1), slot),
+            (new NewsletterId(31), new UserId(2), slot));
+        Mock<INewsDigestJobService> jobs = new();
+        jobs.Setup(job => job.EnqueueSendNewsDigest(new UserId(1), new NewsletterId(30), slot)).Callback(stop.Cancel);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(() => CreateSut(schedule.Object, jobs.Object).RunAsync(stop.Token));
+        jobs.Verify(job => job.EnqueueSendNewsDigest(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>()), Times.Once);
+    }
+
+    /// <summary>
     /// Tests that a slot missed within the catch-up window (e.g. worker restart) is still delivered,
     /// keyed by its original slot so repeated runs stay idempotent through the slot reservation.
     /// </summary>
-    [Fact]
-    public async Task RunAsync_Should_EnqueueWithStoredSlot_When_SlotWasMissedWithinCatchUpWindow()
+    [Theory]
+    [InlineData(10)]
+    [InlineData(60)]
+    public async Task RunAsync_Should_EnqueueWithStoredSlot_When_SlotWasMissedWithinCatchUpWindow(int minutesLate)
     {
         // Arrange
-        DateTime missedSlot = CurrentMinuteUtc().AddMinutes(-10);
+        DateTime missedSlot = CurrentMinuteUtc().AddMinutes(-minutesLate);
         Mock<INewsletterScheduleService> schedule = ScheduleReturning((new NewsletterId(5), new UserId(3), missedSlot));
         Mock<INewsDigestJobService> jobs = new();
         Mock<INewsletterSchedulerStore> store = new();
@@ -171,14 +211,17 @@ public sealed class NewsletterSchedulerServiceTests
 
     /// <summary>
     /// Tests that a slot older than the catch-up window is not delivered (stale digest) but rescheduled
-    /// to the next regular occurrence, so the subscription does not stay stuck in the past.
+    /// to the next regular occurrence, so the subscription does not stay stuck in the past. The current minute is not
+    /// skipped.
     /// </summary>
-    [Fact]
-    public async Task RunAsync_Should_RescheduleWithoutEnqueue_When_SlotOlderThanCatchUpWindow()
+    [Theory]
+    [InlineData(61)]
+    [InlineData(180)]
+    public async Task RunAsync_Should_RescheduleWithoutEnqueue_When_SlotOlderThanCatchUpWindow(int minutesLate)
     {
         // Arrange
         DateTime currentMinute = CurrentMinuteUtc();
-        DateTime staleSlot = currentMinute.AddHours(-3);
+        DateTime staleSlot = currentMinute.AddMinutes(-minutesLate);
         Mock<INewsletterScheduleService> schedule = ScheduleReturning((new NewsletterId(6), new UserId(4), staleSlot));
         Mock<INewsDigestJobService> jobs = new();
         Mock<INewsletterSchedulerStore> store = new();
@@ -194,7 +237,7 @@ public sealed class NewsletterSchedulerServiceTests
                 new NewsletterId(6),
                 new UserId(4),
                 It.IsAny<TimeZoneInfo>(),
-                It.Is<DateTime>(reference => reference < currentMinute.AddMinutes(1) && reference > currentMinute.AddMinutes(-1)),
+                currentMinute.AddTicks(-1),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

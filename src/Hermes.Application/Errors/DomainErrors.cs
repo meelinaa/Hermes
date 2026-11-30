@@ -48,7 +48,7 @@ public sealed class InvalidCurrentPasswordError : DomainError
 }
 
 /// <summary>
-/// Error representing a failure to locate a user by identifier, username, or email.
+/// Error representing a failure to locate a user by identifier or email.
 /// Maps to HTTP 404 Not Found.
 /// </summary>
 public sealed class UserNotFoundError : DomainError
@@ -63,12 +63,11 @@ public sealed class UserNotFoundError : DomainError
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="UserNotFoundError"/> class for a username or email.
+    /// Initializes a new instance of the <see cref="UserNotFoundError"/> class for an email address.
     /// </summary>
-    /// <param name="identifier">The missing user name or email.</param>
-    /// <param name="isEmail">Whether the identifier is an email address.</param>
-    public UserNotFoundError(string identifier, bool isEmail = false) 
-        : base(isEmail ? $"User with email '{identifier}' not found." : $"User with name '{identifier}' not found.")
+    /// <param name="email">The address that no user has.</param>
+    public UserNotFoundError(string email)
+        : base($"User with email '{email}' not found.")
     {
     }
 }

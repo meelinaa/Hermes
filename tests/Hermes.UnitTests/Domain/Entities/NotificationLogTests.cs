@@ -53,6 +53,42 @@ public sealed class NotificationLogTests
     }
 
     /// <summary>
+    /// Tests that a sent newsletter has its real time, not the planned one, and no error of an earlier attempt.
+    /// </summary>
+    [Fact]
+    public void MarkAsSent_Should_SetTimeAndClearError()
+    {
+        // Arrange
+        DateTime sentAt = new(2026, 12, 1, 8, 6, 30, DateTimeKind.Utc);
+        NotificationLog sut = CreatePending();
+        sut.MarkAsFailed("SMTP timeout", sentAt);
+
+        // Act
+        sut.MarkAsSent(sentAt);
+
+        // Assert
+        Assert.Equal<(NotificationStatus, DateTime?, int)>((NotificationStatus.Sent, sentAt, 1), (sut.Status, sut.SentAt, sut.RetryCount));
+        Assert.Equal<(string?, DateTime?)>((null, null), (sut.ErrorMessage, sut.NextRetryAt));
+    }
+
+    /// <summary>
+    /// Tests that a worker that takes over an attempt has the full time for it, and that this attempt counts.
+    /// </summary>
+    [Fact]
+    public void ReclaimLease_Should_RestartAndCountAttempt()
+    {
+        // Arrange
+        DateTime reclaimedAt = new(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
+        NotificationLog sut = CreatePending();
+
+        // Act
+        sut.ReclaimLease(reclaimedAt);
+
+        // Assert
+        Assert.Equal((NotificationStatus.Pending, reclaimedAt, 1), (sut.Status, sut.CreatedAtUtc, sut.RetryCount));
+    }
+
+    /// <summary>
     /// Tests that a sent delivery is final and cannot be reopened.
     /// </summary>
     [Fact]

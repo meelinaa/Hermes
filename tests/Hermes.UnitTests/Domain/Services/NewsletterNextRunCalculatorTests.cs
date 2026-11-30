@@ -197,6 +197,23 @@ public sealed class NewsletterNextRunCalculatorTests
     }
 
     /// <summary>
+    /// Tests a time zone that is 5.5 hours ahead of UTC, where it is already the next day.
+    /// </summary>
+    [Fact]
+    public void ComputeNextOccurrenceUtcAfter_Should_HandleHalfHours()
+    {
+        // Arrange: in India, it is Monday, 01:30
+        DateTime sundayEvening = new(2026, 12, 6, 20, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        DateTime? next = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            [Weekdays.Monday], [new TimeOnly(2, 0)], TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata"), sundayEvening);
+
+        // Assert
+        Assert.Equal(sundayEvening.AddMinutes(30), next);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter"/> throws <see cref="ArgumentException"/>
     /// when weekdays or times are empty.
     /// </summary>

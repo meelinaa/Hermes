@@ -58,6 +58,23 @@ public sealed class RefreshTokenTests
     }
 
     /// <summary>
+    /// Tests that a token is expired as soon as its session ends, even if the token itself would be valid for longer.
+    /// </summary>
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    public void IsExpired_Should_BeTrue_When_SessionEnds(int secondsAfterSession, bool expectedExpired)
+    {
+        // Arrange
+        DateTime sessionEnd = new(2026, 8, 20, 12, 0, 0, DateTimeKind.Utc);
+        RefreshToken token = RefreshToken.Create(
+            new UserId(1), "hash", expiresAt: sessionEnd.AddDays(1), createdAt: sessionEnd.AddDays(-7), absoluteExpiresAt: sessionEnd);
+
+        // Act & Assert
+        Assert.Equal(expectedExpired, token.IsExpired(new FakeTimeProvider(sessionEnd.AddSeconds(secondsAfterSession))));
+    }
+
+    /// <summary>
     /// Tests that <see cref="RefreshToken.IsRevoked"/> returns true when a revocation timestamp is present.
     /// </summary>
     [Fact]

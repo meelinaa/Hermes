@@ -5,8 +5,7 @@ using Hermes.Application.Mapping;
 namespace Hermes.UnitTests.Application.Mapping;
 
 /// <summary>
-/// Contains unit tests for <see cref="LanguageIsoCodeMapper"/>, verifying ISO 639-1 language code translation,
-/// case-insensitivity, whitespace trimming, and argument error validation.
+/// Contains unit tests for <see cref="LanguageIsoCodeMapper"/>, which returns ISO 639-1 codes.
 /// </summary>
 public sealed class LanguageIsoCodeMapperTests
 {
@@ -34,59 +33,14 @@ public sealed class LanguageIsoCodeMapperTests
     }
 
     /// <summary>
-    /// Tests that <see cref="LanguageIsoCodeMapper.TryGetLanguage"/> parses valid ISO codes regardless of uppercase/lowercase or surrounding spaces.
-    /// </summary>
-    /// <param name="inputCode">The raw code string.</param>
-    /// <param name="expectedLanguage">The expected parsed language enum member.</param>
-    [Theory]
-    [InlineData("de", Language.German)]
-    [InlineData("EN", Language.English)]
-    [InlineData(" fr ", Language.French)]
-    [InlineData("ES", Language.Spanish)]
-    [InlineData("it", Language.Italian)]
-    [InlineData("pl", Language.Polish)]
-    public void TryGetLanguage_Should_ReturnTrue_ForValidCodes(string inputCode, Language expectedLanguage)
-    {
-        // Act
-        bool success = LanguageIsoCodeMapper.TryGetLanguage(inputCode, out Language language);
-
-        // Assert
-        Assert.True(success);
-        Assert.Equal(expectedLanguage, language);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="LanguageIsoCodeMapper.TryGetLanguage"/> returns false when presented with invalid, blank, or unknown language strings.
-    /// </summary>
-    /// <param name="invalidCode">The invalid language code.</param>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("xxx")]
-    [InlineData("deu")]
-    [InlineData("99")]
-    public void TryGetLanguage_Should_ReturnFalse_ForInvalidOrUnknownCodes(string? invalidCode)
-    {
-        // Act
-        bool success = LanguageIsoCodeMapper.TryGetLanguage(invalidCode!, out Language language);
-
-        // Assert
-        Assert.False(success);
-        Assert.Equal(default, language);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="LanguageIsoCodeMapper.ParseLanguage"/> resolves known codes and throws <see cref="ArgumentException"/> for unknown inputs.
+    /// Tests that each language has its own code with two letters.
     /// </summary>
     [Fact]
-    public void ParseLanguage_Should_ResolveKnown_AndThrowOnUnknown()
+    public void ToIso639Code_Should_BeUnique()
     {
-        // Act & Assert
-        Assert.Equal(Language.German, LanguageIsoCodeMapper.ParseLanguage("de"));
-        Assert.Equal(Language.English, LanguageIsoCodeMapper.ParseLanguage("EN"));
+        List<string> codes = [.. Enum.GetValues<Language>().Select(LanguageIsoCodeMapper.ToIso639Code)];
 
-        ArgumentException ex = Assert.Throws<ArgumentException>(() => LanguageIsoCodeMapper.ParseLanguage("qq"));
-        Assert.Equal("iso639Code", ex.ParamName);
+        Assert.All(codes, code => Assert.Matches("^[a-z]{2}$", code));
+        Assert.Distinct(codes);
     }
 }

@@ -520,11 +520,11 @@
   <div>
     <h4>Backend</h4>
     <ul class="tight">
-      <li><code>NotificationLog</code> (Zustandsübergänge)</li>
-      <li><code>UserRegisteredEventHandler</code>, <code>UserEmailChangedEventHandler</code></li>
+      <li class="is-done"><code>NotificationLog</code> (Zustandsübergänge) <span class="done">✓ erledigt</span></li>
+      <li class="is-done"><code>UserRegisteredEventHandler</code>, <code>UserEmailChangedEventHandler</code> <span class="done">✓ erledigt</span></li>
       <li><code>NewsletterSubscriptionRepository</code> (fast komplett)</li>
       <li>MySQL-Zweig von <code>NotificationLogRepository</code></li>
-      <li><code>MySqlDbUpdateExceptionMapper</code>, Fehlermapping in <code>SaveChangesAsync</code></li>
+      <li class="is-done"><code>MySqlDbUpdateExceptionMapper</code>, Fehlermapping in <code>SaveChangesAsync</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li><code>BCryptPasswordHasher</code>, <code>UserExistenceValidator</code></li>
       <li><code>CorrelationIdClientFilter</code>, <code>VerificationMailJobWrapper</code></li>
     </ul>
@@ -534,9 +534,9 @@
     <ul class="tight">
       <li class="is-done">Pipeline <code>smtp-retry</code> in <code>WorkerServiceCollectionExtensions</code> und Hangfire <span class="done">✓ erledigt</span></li>
       <li class="is-done">Recurring-Job-Registrierung des Workers <span class="done">✓ erledigt</span></li>
-      <li><code>RefreshRequestValidator</code> (einziger Validator ohne Test)</li>
-      <li>Rate-Limit-Policies und CORS-Checks</li>
-      <li>OpenAPI-Docs-Key-Gate</li>
+      <li class="is-done"><code>RefreshRequestValidator</code> (einziger Validator ohne Test) <span class="done">✓ erledigt</span></li>
+      <li class="is-done">Rate-Limit-Policies und CORS-Checks <span class="done">✓ erledigt</span></li>
+      <li class="is-done">OpenAPI-Docs-Key-Gate <span class="done">✓ erledigt</span></li>
       <li class="is-done"><code>SecurityHeadersMiddleware</code> des WebFrontends (CSP) <span class="done">✓ erledigt</span></li>
     </ul>
   </div>
@@ -555,30 +555,30 @@
 <details open><summary>Scheduling (DST, Grenzen, Nachholen)</summary><div class="inner"><ul class="tight">
   <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_NotThrow_When_SendTimeFallsInSpringForwardGap</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_ResolveDeterministically_When_LocalTimeIsAmbiguous</code> <span class="done">✓ erledigt</span></li>
-  <li><code>ComputeNextOccurrenceUtcAfter_Should_BeExclusive_When_ReferenceEqualsCandidateExactly</code></li>
+  <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_BeExclusive_When_ReferenceEqualsCandidateExactly</code> <span class="done">✓ erledigt (drei Tests bemerken <code>&gt;=</code> statt <code>&gt;</code>)</span></li>
   <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_WrapSevenDays_When_OnlyTodayConfiguredAndTimePassed</code> <span class="done">✓ erledigt</span></li>
-  <li><code>ComputeNextOccurrenceUtcAfter_Should_HandleNonHourOffsets_When_ZoneIsAsiaKolkata</code></li>
+  <li class="is-done"><code>ComputeNextOccurrenceUtcAfter_Should_HandleNonHourOffsets_When_ZoneIsAsiaKolkata</code> <span class="done">✓ erledigt (<code>…_Should_HandleHalfHours</code>)</span></li>
   <li class="is-done"><code>RunAsync_Should_CatchUp_When_PreviousMinuteWasMissed</code> <span class="done">✓ erledigt</span></li>
-  <li><code>RunAsync_Should_EnqueueOnce_When_InvokedTwiceForSameMinute</code></li>
-  <li><code>RunAsync_Should_UseLocalWeekday_When_UtcDateDiffersFromLocalDate</code></li>
+  <li class="is-done"><code>RunAsync_Should_EnqueueOnce_When_InvokedTwiceForSameMinute</code> <span class="done">✓ erledigt (anders als geplant: Eingereiht wird absichtlich mehrfach, verschickt aber nur einmal. Das prüfen zwei echte Worker)</span></li>
+  <li class="is-done"><code>RunAsync_Should_UseLocalWeekday_When_UtcDateDiffersFromLocalDate</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>UpdateNewsAsync_Should_ResetNextDigestSlot_When_ScheduleChanged</code> <span class="done">✓ erledigt (Domain + API)</span></li>
-  <li><code>ResolveTimeZone_Should_Fail_When_TimeZoneIdUnknown</code></li>
+  <li class="is-done"><code>ResolveTimeZone_Should_Fail_When_TimeZoneIdUnknown</code> <span class="done">✓ erledigt (<code>NewsletterOptionsTests</code>)</span></li>
 </ul></div></details>
 <details><summary>Idempotenz &amp; Nebenläufigkeit (MySQL-Integration)</summary><div class="inner"><ul class="tight">
   <li class="is-done"><code>TryReserveSlotAsync_Should_PersistPendingRow_When_SentAtIsNull</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>TryReserveSlotAsync_Should_GrantExactlyOneReservation_When_TwoWorkersRaceSameSlot</code> <span class="done">✓ erledigt (8 Worker, 3 Varianten)</span></li>
   <li class="is-done"><code>TryReserveSlotAsync_Should_ReturnActiveLease_When_DuplicateInsertOnMySql</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>TryReserveSlotAsync_Should_AllowRetry_When_ExistingLogFailed</code> <span class="done">✓ erledigt</span></li>
-  <li><code>SendAsync_Should_FinalizeLog_When_InnerReturnsOkFalse</code></li>
-  <li><code>ProcessPendingMessagesAsync_Should_NotDispatchTwice_When_TwoProcessorsRunConcurrently</code></li>
+  <li class="is-done"><code>SendAsync_Should_FinalizeLog_When_InnerReturnsOkFalse</code> <span class="done">✓ erledigt (<code>SendAsync_Should_StoreFinalStatus</code>)</span></li>
+  <li class="is-done"><code>ProcessPendingMessagesAsync_Should_NotDispatchTwice_When_TwoProcessorsRunConcurrently</code> <span class="done">✓ erledigt (mit L16)</span></li>
   <li class="is-done"><code>SaveChangesAsync_Should_RetainDomainEvents_When_SaveFails</code> <span class="done">✓ erledigt (OutboxIntegrationTests)</span></li>
 </ul></div></details>
 <details><summary>Auth, Verifizierung, E-Mail-Wechsel</summary><div class="inner"><ul class="tight">
-  <li><code>Refresh_Should_RejectLegitSuccessor_When_FamilyRevokedByReplay</code></li>
+  <li class="is-done"><code>Refresh_Should_RejectLegitSuccessor_When_FamilyRevokedByReplay</code> <span class="done">✓ erledigt (mit M6)</span></li>
   <li class="is-done">Fünf gleichzeitige Erneuerungen mit demselben Token <span class="done">✓ erledigt, alle bekommen denselben neuen Token (M6)</span></li>
-  <li>Grenzwerte <code>ExpiresAt == now</code>, <code>AbsoluteExpiresAt == now</code> mit <code>FakeTimeProvider</code></li>
+  <li class="is-done">Grenzwerte <code>ExpiresAt == now</code>, <code>AbsoluteExpiresAt == now</code> mit <code>FakeTimeProvider</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>CheckVerificationCodeAsync_Should_LockOut_When_MaxFailedAttemptsReached</code> <span class="done">✓ erledigt</span></li>
-  <li><code>CheckVerificationCodeAsync_Should_Accept_When_CodeHasLeadingZeros</code></li>
+  <li class="is-done"><code>CheckVerificationCodeAsync_Should_Accept_When_CodeHasLeadingZeros</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>Post_verify_code_rotating_X_Client_Key_still_returns_429</code> <span class="done">✓ erledigt (Login-Endpoint)</span></li>
   <li class="is-done"><code>ChangePrimaryEmail_Should_ClearPendingTwoFactorCode</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>Update_email_old_code_cannot_verify_new_address</code> <span class="done">✓ erledigt</span></li>
@@ -586,7 +586,7 @@
 </ul></div></details>
 <details><summary>Externe Systeme (News-API, SMTP, Redis)</summary><div class="inner"><ul class="tight">
   <li class="is-done">News-Client: fehlerhaftes JSON, Artikel ohne Link/Titel, API-Key nicht im Log, Quota-Grenzwert <span class="done">✓ erledigt</span></li>
-  <li>Echte Resilience-Pipeline: 503 → OK, kein Retry bei 401/403, Timeout</li>
+  <li class="is-done">Echte Resilience-Pipeline: 503 → OK, kein Retry bei 401/403, Timeout <span class="done">✓ erledigt (mit M13 und M24)</span></li>
   <li class="is-done"><code>SmtpRetryPipeline_Should_Retry_When_MailKitSmtpCommandException</code>, <code>…_Should_NotRetry_When_AuthenticationException</code> <span class="done">✓ erledigt (WorkerMailTests)</span></li>
   <li class="is-done"><code>SendAsync_Should_DeliverHtmlMessage_When_SmtpIsMailHog</code> (Container) <span class="done">✓ erledigt (Newsletter inkl. Abmelde-Link)</span></li>
   <li class="is-done"><code>AttemptAcquire_Should_GrantExactlyLimit_When_ManyConcurrentCallersAcrossTwoMultiplexers</code> <span class="done">✓ erledigt (mit AcquireAsync)</span></li>
@@ -604,7 +604,7 @@
   <li class="is-done"><code>EnsureSessionAsync_Should_RefreshOnce_When_CalledConcurrently</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done"><code>EnsureSessionAsync_Should_Clear_When_IdleTimeoutExceeded</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done">Änderungen in anderen Tabs <span class="done">✓ erledigt (F4)</span></li>
-  <li><code>RedirectToLogin_Should_RejectExternalReturnUrl</code></li>
+  <li class="is-done"><code>RedirectToLogin_Should_RejectExternalReturnUrl</code> <span class="done">✓ erledigt (<code>LoginAsync_Should_OnlyOpenPagesOfThisWebsite</code>)</span></li>
   <li><code>EmailVerificationModal_Should_DisableSubmit_When_CodeNotSixDigits</code></li>
   <li>bUnit-Tests für alle Seiten (Smoke: rendert, Lade-/Leer-/Fehlerzustand)</li>
 </ul></div></details>

@@ -89,7 +89,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
             .TryReserveSlotAsync(proposedLog, ActiveLeaseGracePeriod, cancellationToken)
             .ConfigureAwait(false);
 
-        if (!reservation.IsAcquired || reservation.Log is null)
+        if (!reservation.IsAcquired)
         {
             _logger.LogInformation(
                 "Slot {Slot} for user {UserId} and news {NewsId} is not acquired (Status: {Status}). Skipping duplicate/in-flight dispatch.",
@@ -136,7 +136,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
 
         if (result.IsFailed)
         {
-            string error = result.Errors.FirstOrDefault()?.Message ?? "Unknown error";
+            string error = result.Errors[0].Message;
             _logger.LogError("Newsletter digest failed for user {UserId} and news {NewsId}: {Error}", userId.Value, newsId.Value, error);
             await SaveFailureAsync(error).ConfigureAwait(false);
             return result;

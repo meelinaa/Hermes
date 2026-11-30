@@ -44,7 +44,7 @@ public sealed class UserService(IUserStore db) : IUserService
             
         UserScopeDto? user = await db.GetUserByEmailAsync(email, cancellationToken).ConfigureAwait(false);
         if (user is null)
-            return Result.Fail(new UserNotFoundError(email, isEmail: true));
+            return Result.Fail(new UserNotFoundError(email));
             
         return Result.Ok(user);
     }

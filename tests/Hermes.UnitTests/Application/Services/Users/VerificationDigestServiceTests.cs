@@ -293,6 +293,32 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
+    /// Tests that each code has six digits, because the API always compares six. About one in ten codes starts with a zero, so
+    /// 200 codes are enough to notice if they were missing.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_AlwaysUseSixDigits()
+    {
+        // Arrange
+        User user = new() { Id = new UserId(16), Name = "Pat", Email = Email.Parse("pat@test.dev") };
+        List<string> codes = [];
+        Mock<IVerificationHtmlService> renderer = new();
+        renderer.Setup(service => service.RenderVerificationAsync(It.IsAny<VerificationRenderRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((VerificationRenderRequest request, CancellationToken _) => codes.Add(request.VerificationCode))
+            .ReturnsAsync("<html>");
+        VerificationDigestService sut = CreateSut(
+            CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID)).Object, verificationRenderer: renderer.Object);
+
+        // Act
+        for (int i = 0; i < 200; i++)
+            await sut.SendAsync(user.Id);
+
+        // Assert
+        Assert.Equal(200, codes.Count);
+        Assert.All(codes, code => Assert.Matches("^[0-9]{6}$", code));
+    }
+
+    /// <summary>
     /// Tests that the mail has the date in German time (L33), not in UTC. There is no display name if the user name is empty.
     /// </summary>
     [Fact]
@@ -325,6 +351,7 @@ public sealed class VerificationDigestServiceTests
         Assert.True(result.Value);
         Assert.NotNull(capturedRequest);
         Assert.Equal(new DateTime(2026, 11, 30, 0, 30, 0), capturedRequest!.LocalTime);
+        Assert.Equal("https://test.example/user-settings", capturedRequest.SettingsUrl);
         Assert.NotNull(capturedEmail);
         Assert.Null(capturedEmail!.To.DisplayName);
     }
@@ -335,23 +362,22 @@ public sealed class VerificationDigestServiceTests
 /// </summary>
 public sealed class VerificationDigestLoggingDecoratorTests
 {
+    public static TheoryData<Result<bool>> Results => [Result.Ok(true), Result.Ok(false), Result.Fail("SMTP down")];
+
     /// <summary>
-    /// Tests that failed execution results from the inner service are passed through and logged.
+    /// Tests that all results are returned unchanged, and not only logged.
     /// </summary>
-    [Fact]
-    public async Task SendAsync_Should_LogFailed_WhenInnerFails()
+    [Theory]
+    [MemberData(nameof(Results), DisableDiscoveryEnumeration = true)]
+    public async Task SendAsync_Should_ReturnResult(Result<bool> expected)
     {
         // Arrange
         Mock<IVerificationDigestService> inner = new();
-        inner.Setup(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Fail("SMTP down"));
-        var sut = new VerificationDigestLoggingDecorator(inner.Object, Mock.Of<ILogger<VerificationDigestLoggingDecorator>>());
+        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
+        VerificationDigestLoggingDecorator sut = new(inner.Object, Mock.Of<ILogger<VerificationDigestLoggingDecorator>>());
 
-        // Act
-        var result = await sut.SendAsync(new UserId(1));
-
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.Equal("SMTP down", result.Errors[0].Message);
+        // Act & Assert
+        Assert.Same(expected, await sut.SendAsync(new UserId(1)));
     }
 
     /// <summary>
@@ -367,5 +393,18 @@ public sealed class VerificationDigestLoggingDecoratorTests
 
         // Act & Assert
         await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SendAsync(new UserId(1)));
+    }
+
+    /// <summary>
+    /// Tests that Hangfire notices a canceled job, so it runs again after the worker has restarted.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_Rethrow_When_Canceled()
+    {
+        Mock<IVerificationDigestService> inner = new();
+        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException());
+        VerificationDigestLoggingDecorator sut = new(inner.Object, Mock.Of<ILogger<VerificationDigestLoggingDecorator>>());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sut.SendAsync(new UserId(1)));
     }
 }

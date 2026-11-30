@@ -274,19 +274,9 @@ public class HermesDbContext(
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException exception) when (MySqlDbUpdateExceptionMapper.Map(exception) is { } domainException)
         {
-            var error = MySqlDbUpdateExceptionMapper.MapToError(ex);
-            if (error != null)
-            {
-                if (error.Message.Contains("unique constraint"))
-                    throw new Hermes.Domain.Exceptions.EmailAlreadyExistsException(error.Message);
-                if (error.Message.Contains("foreign key constraint"))
-                    throw new Hermes.Domain.Exceptions.UserNotFoundException(error.Message);
-
-                throw new Hermes.Domain.Exceptions.DomainValidationException(error.Message);
-            }
-            throw;
+            throw domainException;
         }
     }
 

@@ -60,7 +60,7 @@ public sealed class UserAuthenticationServiceTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal("hello@test.com", result.Value.Email);
+        Assert.Equal(("hello@test.com", false), (result.Value.Email, result.Value.IsEmailVerified));
         db.Verify(dataStore => dataStore.SetUserAsync(
             It.Is<User>(registeredUser => BCrypt.Net.BCrypt.Verify("plain-secret", registeredUser.PasswordHash)),
             It.IsAny<CancellationToken>()), Times.Once);
@@ -508,17 +508,18 @@ public sealed class UserAuthenticationServiceTests
         Mock<IUserRepository> db = new();
         db.Setup(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("u@x.y"), Name = "OnlyName", PasswordHash = "hash" });
+            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("u@x.y"), Name = "OldName", PasswordHash = "hash" });
 
         UserAuthenticationService sut = CreateService(db.Object);
 
         // Act
-        Result result = await sut.UpdateUserAsync(userId: 2, name: "OnlyName", email: "u@x.y", newPasswordPlain: null, currentPasswordPlain: null);
+        Result result = await sut.UpdateUserAsync(userId: 2, name: "NewName", email: "u@x.y", newPasswordPlain: null, currentPasswordPlain: null);
 
         // Assert
         Assert.True(result.IsSuccess);
         db.Verify(dataStore => dataStore.GetUserEntityByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()), Times.Once);
-        db.Verify(dataStore => dataStore.UpdateUserAsync(It.Is<User>(u => u.PasswordHash == "hash"), It.IsAny<CancellationToken>()), Times.Once);
+        db.Verify(dataStore => dataStore.UpdateUserAsync(
+            It.Is<User>(u => u.Name == "NewName" && u.PasswordHash == "hash"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>

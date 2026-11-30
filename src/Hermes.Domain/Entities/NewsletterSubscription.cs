@@ -162,8 +162,8 @@ public class NewsletterSubscription
     internal void SetSchedule(IReadOnlyList<Weekdays> weekdays, IReadOnlyList<TimeOnly> times)
     {
         bool scheduleChanged =
-            !(SendOnWeekdays ?? []).ToHashSet().SetEquals(weekdays)
-            || !(SendAtTimes ?? []).ToHashSet().SetEquals(times);
+            !SendOnWeekdays.ToHashSet().SetEquals(weekdays)
+            || !SendAtTimes.ToHashSet().SetEquals(times);
 
         SendOnWeekdays = weekdays;
         SendAtTimes = times;

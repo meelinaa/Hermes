@@ -1,5 +1,6 @@
 using FluentResults;
 using Hermes.Application.DTOs.User;
+using Hermes.Application.Errors;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.ValueObjects;
 using Moq;
@@ -48,8 +49,8 @@ public sealed class UserServiceTests
         UserService sut = CreateUserService(Mock.Of<IUserRepository>());
 
         Result<UserScopeDto> r = await sut.GetUserByIdAsync(new UserId(invalidId));
-        
-        Assert.True(r.IsFailed);
+
+        Assert.IsType<ValidationError>(Assert.Single(r.Errors));
     }
 
     [Fact]

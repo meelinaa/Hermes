@@ -33,8 +33,7 @@ public sealed class UserAuthenticationService(
         if (request is null)
             return Result.Fail(new ValidationError("Request cannot be null."));
 
-        string name = request.Name?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(request.Name))
             return Result.Fail(new ValidationError("User name is required."));
 
         if (string.IsNullOrWhiteSpace(request.Email))
@@ -54,18 +53,9 @@ public sealed class UserAuthenticationService(
         if (existing is not null)
             return Result.Fail(new DuplicateEmailError(email.Value));
             
-        string passwordHash = passwordHasher.HashPassword(request.Password ?? "");
+        string passwordHash = passwordHasher.HashPassword(request.Password);
         
-        User user;
-        try
-        {
-            user = User.Create(name, email, passwordHash);
-        }
-        catch (DomainValidationException ex)
-        {
-            return Result.Fail(new ValidationError(ex.Message));
-        }
-        
+        User user = User.Create(request.Name, email, passwordHash);
         await userStore.SetUserAsync(user, cancellationToken).ConfigureAwait(false);
         if (user.Id.Value <= 0)
             return Result.Fail(new ValidationError("Failed to create user."));
@@ -149,16 +139,7 @@ public sealed class UserAuthenticationService(
             return Result.Fail(error);
 
         if (passwordChanged)
-        {
-            try
-            {
-                existing.ReplacePasswordHash(passwordHasher.HashPassword(newPasswordPlain!));
-            }
-            catch (DomainValidationException ex)
-            {
-                return Result.Fail(new ValidationError(ex.Message));
-            }
-        }
+            existing.ReplacePasswordHash(passwordHasher.HashPassword(newPasswordPlain!));
 
         await userStore.UpdateUserAsync(existing, cancellationToken).ConfigureAwait(false);
 

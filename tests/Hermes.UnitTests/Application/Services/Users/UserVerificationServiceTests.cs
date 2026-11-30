@@ -248,8 +248,10 @@ public sealed class UserVerificationServiceTests
     /// Tests that <see cref="UserVerificationService.CheckVerificationCodeAsync"/> returns <see cref="VerificationCodeMismatchError"/>
     /// when the challenge code has expired (tested with FakeTimeProvider and Unspecified DateTimeKind).
     /// </summary>
-    [Fact]
-    public async Task CheckVerificationCodeAsync_Should_ReturnVerificationCodeMismatch_WhenExpired()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task CheckVerificationCodeAsync_Should_ReturnVerificationCodeMismatch_WhenExpired(int secondsUntilExpiry)
     {
         // Arrange
         var now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
@@ -261,8 +263,10 @@ public sealed class UserVerificationServiceTests
             {
                 Id = new UserId(1),
                 TwoFactorCode = Hash(1, "123456"),
-                TwoFactorExpiry = DateTime.SpecifyKind(now.AddSeconds(-1), DateTimeKind.Unspecified),
+                TwoFactorExpiry = DateTime.SpecifyKind(now.AddSeconds(secondsUntilExpiry), DateTimeKind.Unspecified),
             });
+        db.Setup(store => store.TryCompleteUserEmailVerificationAsync(new UserId(1), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         UserVerificationService sut = CreateService(db.Object, timeProvider: timeProvider);
 
@@ -270,8 +274,7 @@ public sealed class UserVerificationServiceTests
         Result result = await sut.CheckVerificationCodeAsync(new UserId(1), 123456);
 
         // Assert
-        Assert.True(result.IsFailed);
-        Assert.IsType<VerificationCodeMismatchError>(result.Errors.First());
+        Assert.Equal("Verification code has expired.", Assert.IsType<VerificationCodeMismatchError>(Assert.Single(result.Errors)).Message);
     }
 
     /// <summary>

@@ -20,16 +20,9 @@ public sealed class DomainErrorsTests
     }
 
     [Fact]
-    public void UserNotFoundError_WithName_Should_Contain_Name()
-    {
-        var error = new UserNotFoundError("alice", isEmail: false);
-        Assert.Contains("alice", error.Message);
-    }
-
-    [Fact]
     public void UserNotFoundError_WithEmail_Should_Contain_Email()
     {
-        var error = new UserNotFoundError("alice@test.com", isEmail: true);
+        var error = new UserNotFoundError("alice@test.com");
         Assert.Contains("alice@test.com", error.Message);
     }
 
