@@ -6,16 +6,10 @@ using Hermes.WebFrontend.Client.ApiModels.Enums;
 namespace Hermes.WebFrontend.Client.Services.NewsService;
 
 /// <summary>
-/// Loads paged news list responses from the API. <see cref="Invalidate"/> is a no-op kept for logout hooks;
-/// list data is not cached between calls.
+/// Loads paged lists of subscriptions from the API. Nothing is cached between calls.
 /// </summary>
 public sealed class NewsSubscriptionApiClient(ILogger<NewsSubscriptionApiClient> logger)
 {
-    /// <summary>Clears any client-side list state (hook for logout; no in-memory list cache).</summary>
-    public void Invalidate()
-    {
-    }
-
     public async Task<(NewsListPageDto? Data, string? Error)> FetchAsync(
         int userId,
         HttpClient http,

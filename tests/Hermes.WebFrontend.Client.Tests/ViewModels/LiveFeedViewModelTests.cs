@@ -1,9 +1,8 @@
-using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.Notifications;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
 using Moq;
 using Xunit;
@@ -17,15 +16,12 @@ public sealed class LiveFeedViewModelTests
 {
     private readonly Mock<INewsFeedApiClient> _newsFeedApiMock = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
-    private readonly Mock<ILocalStorageService> _localStorageMock = new();
-    private readonly AuthTokenStore _tokenStore;
     private readonly HttpClient _httpClient = new();
     private readonly LiveFeedViewModel _sut;
 
     public LiveFeedViewModelTests()
     {
-        _tokenStore = new AuthTokenStore(_localStorageMock.Object);
-        _sut = new LiveFeedViewModel(_newsFeedApiMock.Object, _httpClient, _tokenStore, _toastMock.Object);
+        _sut = new LiveFeedViewModel(_newsFeedApiMock.Object, _httpClient, new FakeWebsite().Session, _toastMock.Object);
     }
 
     [Fact]

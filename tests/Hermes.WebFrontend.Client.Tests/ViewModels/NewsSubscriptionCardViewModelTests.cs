@@ -1,11 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
-using Hermes.WebFrontend.Client.Services.Auth;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
 using Moq;
 using Moq.Protected;
@@ -20,19 +19,13 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 /// </summary>
 public sealed class NewsSubscriptionCardViewModelTests
 {
-    private const string ValidTestJwtToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsIm5hbWUiOiJ0ZXN0ZXIifQ.dummy";
-
-    private readonly Mock<ILocalStorageService> _localStorageMock = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
 
     private NewsSubscriptionCardViewModel CreateSut(HttpMessageHandler? handler = null)
     {
-        _localStorageMock.Setup(s => s.GetItemAsync<string>("hermes.auth.accessToken", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidTestJwtToken);
-        AuthTokenStore tokenStore = new(_localStorageMock.Object);
         HttpClient client = handler != null ? new HttpClient(handler) : new HttpClient();
         client.BaseAddress = new Uri("http://localhost/");
-        return new NewsSubscriptionCardViewModel(client, tokenStore, _toastMock.Object);
+        return new NewsSubscriptionCardViewModel(client, new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
     }
 
     [Fact]

@@ -1,16 +1,10 @@
-using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.User;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
 using Moq;
 using Xunit;
-
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
 
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
@@ -22,19 +16,41 @@ using Hermes.WebFrontend.Client.Services.Notifications;
 public sealed class UserSettingsViewModelTests
 {
     private readonly Mock<IUserApiClient> _userApiMock = new();
-    private readonly Mock<ILocalStorageService> _localStorageMock = new();
+    private readonly FakeWebsite _website = new(FakeWebsite.Erika);
     private readonly UserProfileRefreshStore _profileRefresh = new();
-    private readonly TestNavigationManager _navManager = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
 
-    private UserSettingsViewModel CreateSut()
+    private UserSettingsViewModel CreateSut() =>
+        new(_userApiMock.Object, _website.Session, _profileRefresh, _toastMock.Object);
+
+    [Fact]
+    public async Task InitializeAsync_Should_LoadProfileOfSignedInUser()
     {
-        AuthTokenStore tokenStore = new(_localStorageMock.Object);
-        NewsSubscriptionApiClient newsClient = new(new Mock<ILogger<NewsSubscriptionApiClient>>().Object);
-        Mock<IJSRuntime> jsMock = new();
-        Mock<ILogger<AuthLogoutService>> loggerMock = new();
-        AuthLogoutService logoutService = new(new HttpClient(), tokenStore, newsClient, jsMock.Object, _navManager, loggerMock.Object);
-        return new UserSettingsViewModel(_userApiMock.Object, tokenStore, _profileRefresh, logoutService, _toastMock.Object);
+        // Arrange
+        UserSettingsViewModel sut = CreateSut();
+        _userApiMock.Setup(u => u.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika" }));
+
+        // Act
+        await sut.InitializeAsync();
+
+        // Assert
+        Assert.Equal((42, "Erika"), (sut.ProfileUserId, sut.ProfileName));
+    }
+
+    [Fact]
+    public async Task InitializeAsync_Should_AskToSignIn_When_NobodyIsSignedIn()
+    {
+        // Arrange
+        _website.User = null;
+        UserSettingsViewModel sut = CreateSut();
+
+        // Act
+        await sut.InitializeAsync();
+
+        // Assert
+        Assert.Equal("Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.", sut.ProfileFeedback);
+        _userApiMock.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -204,7 +220,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     [Fact]
-    public async Task ConfirmDeleteAccountAsync_Should_DeleteAccount_AndTriggerLogout()
+    public async Task ConfirmDeleteAccountAsync_Should_DeleteAccount_AndSignOut()
     {
         // Arrange
         UserSettingsViewModel sut = CreateSut();
@@ -221,5 +237,6 @@ public sealed class UserSettingsViewModelTests
         Assert.True(success);
         Assert.False(sut.ShowDeleteAccountModal);
         _userApiMock.Verify(u => u.DeleteAccountAsync(5, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal(["DELETE /session"], _website.Requests);
     }
 }

@@ -7,7 +7,6 @@ using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
 
@@ -17,7 +16,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 public sealed class LiveFeedViewModel(
     INewsFeedApiClient newsFeedApi,
     HttpClient http,
-    AuthTokenStore authTokens,
+    UserSession session,
     IToastNotificationService toastService)
 {
     private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
@@ -261,8 +260,7 @@ public sealed class LiveFeedViewModel(
     public async Task SaveAsSubscriptionAsync()
     {
         SaveError = null;
-        await authTokens.EnsureLoadedFromStorageAsync().ConfigureAwait(false);
-        int? userId = authTokens.AccessToken.TryGetUserId();
+        int? userId = (await session.GetUserAsync().ConfigureAwait(false))?.UserId;
         if (userId is null)
         {
             SaveError = "Sitzung abgelaufen. Bitte erneut anmelden.";

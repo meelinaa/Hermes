@@ -7,7 +7,6 @@ using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
 
@@ -17,7 +16,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 public sealed class NewsSettingsViewModel(
     NewsSubscriptionApiClient newsListCache,
     HttpClient http,
-    AuthTokenStore authTokens,
+    UserSession session,
     IToastNotificationService toastService)
 {
     /// <summary>Event raised whenever ViewModel state changes to trigger UI updates.</summary>
@@ -107,8 +106,7 @@ public sealed class NewsSettingsViewModel(
         LoadError = null;
         NotifyStateChanged();
 
-        await authTokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        int? userId = authTokens.AccessToken.TryGetUserId();
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         if (userId is null)
         {
             LoadError = "Bitte erneut anmelden.";
@@ -228,7 +226,6 @@ public sealed class NewsSettingsViewModel(
         EditModel = null;
         if (listChanged)
         {
-            newsListCache.Invalidate();
             CurrentPage = 1;
             await LoadListAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -244,8 +241,7 @@ public sealed class NewsSettingsViewModel(
         if (n.IsEnabled == targetEnabled)
             return;
 
-        await authTokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        int? userId = authTokens.AccessToken.TryGetUserId();
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         if (userId is null)
         {
             LoadError = "Bitte erneut anmelden.";
@@ -279,7 +275,6 @@ public sealed class NewsSettingsViewModel(
 
             if (response.IsSuccessStatusCode)
             {
-                newsListCache.Invalidate();
                 string statusText = targetEnabled ? "aktiviert" : "deaktiviert";
                 toastService.ShowInfo($"Abonnement #{n.Id} {statusText}.", "News-Abonnements");
                 await LoadListAsync(cancellationToken).ConfigureAwait(false);
@@ -302,8 +297,7 @@ public sealed class NewsSettingsViewModel(
     /// <summary>Deletes a newsletter subscription.</summary>
     public async Task DeleteAsync(NewsSubscriptionDto n, CancellationToken cancellationToken = default)
     {
-        await authTokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        int? userId = authTokens.AccessToken.TryGetUserId();
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         if (userId is null)
             return;
 
@@ -318,7 +312,6 @@ public sealed class NewsSettingsViewModel(
 
             if (response.IsSuccessStatusCode)
             {
-                newsListCache.Invalidate();
                 toastService.ShowSuccess($"Abonnement #{n.Id} erfolgreich gelöscht.", "News-Abonnements");
                 await LoadListAsync(cancellationToken).ConfigureAwait(false);
             }

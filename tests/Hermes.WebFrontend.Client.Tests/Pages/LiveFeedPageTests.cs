@@ -1,12 +1,11 @@
 using System.Net;
 using System.Text;
 using AngleSharp.Dom;
-using Blazored.LocalStorage;
 using Bunit;
 using Hermes.WebFrontend.Client.Pages;
 using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.Notifications;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -47,7 +46,7 @@ public sealed class LiveFeedPageTests : BunitContext
         Services.AddSingleton(new LiveFeedViewModel(
             new NewsFeedApiClient(httpClient),
             httpClient,
-            new AuthTokenStore(Mock.Of<ILocalStorageService>()),
+            new FakeWebsite().Session,
             Mock.Of<IToastNotificationService>()));
         return Render<LiveFeedPage>();
     }

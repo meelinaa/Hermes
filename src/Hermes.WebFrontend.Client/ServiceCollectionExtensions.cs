@@ -1,4 +1,3 @@
-using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.NewsService;
@@ -16,6 +15,8 @@ namespace Hermes.WebFrontend.Client;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
+    private const string API_HTTP_CLIENT_NAME = "HermesApi";
+
     /// <summary>
     /// Registers all shared Hermes client services, view models, and HTTP clients in the dependency injection container.
     /// </summary>
@@ -27,15 +28,11 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(websiteAddress);
 
-        services.AddBlazoredLocalStorage();
         services.AddAuthorizationCore();
         services.AddSingleton<IToastNotificationService, ToastNotificationService>();
         services.AddScoped<IWebPushNotificationService, WebPushNotificationService>();
         services.AddScoped<IThemeService, ThemeService>();
-        services.AddScoped<AuthTokenStore>();
         services.AddScoped<AuthenticationStateProvider, HermesAuthenticationStateProvider>();
-        services.AddScoped<AuthSessionService>();
-        services.AddScoped<AuthLogoutService>();
         services.AddSingleton<UserProfileRefreshStore>();
         services.AddScoped<NewsSubscriptionApiClient>();
         services.AddScoped<INewsFeedApiClient, NewsFeedApiClient>();
@@ -49,17 +46,20 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HomeViewModel>();
         services.AddScoped<LiveFeedViewModel>();
 
-        services.AddHttpClient(AuthSessionService.ANONYMOUS_HTTP_CLIENT_NAME, client => client.BaseAddress = websiteAddress);
-
-        services.AddScoped(sp =>
-        {
-            AuthTokenStore store = sp.GetRequiredService<AuthTokenStore>();
-            AuthSessionService session = sp.GetRequiredService<AuthSessionService>();
-            AuthMessageMiddleware pipeline = new(store, session, websiteAddress) { InnerHandler = new HttpClientHandler() };
-            HttpClient client = new(pipeline) { BaseAddress = websiteAddress };
-            return client;
-        });
+        // Must be a singleton, because IHttpClientFactory creates message handlers in their own scope. Otherwise, they would
+        // have another session, and the app would not notice when it ends.
+        services.AddSingleton<UserSession>();
+        services.AddTransient<SessionMessageHandler>();
+        services.AddHttpClient(UserSession.HTTP_CLIENT_NAME, Configure);
+        services.AddHttpClient(API_HTTP_CLIENT_NAME, Configure).AddHttpMessageHandler<SessionMessageHandler>();
+        services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient(API_HTTP_CLIENT_NAME));
 
         return services;
+
+        void Configure(HttpClient client)
+        {
+            client.BaseAddress = websiteAddress;
+            client.DefaultRequestHeaders.Add(AppHeader.NAME, AppHeader.VALUE);
+        }
     }
 }

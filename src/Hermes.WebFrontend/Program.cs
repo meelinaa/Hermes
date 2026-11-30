@@ -1,6 +1,7 @@
 using Hermes.WebFrontend.Components;
 using Hermes.WebFrontend.Hosting;
 using Hermes.WebFrontend.Middleware;
+using Hermes.WebFrontend.Session;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddAuthorization();
 builder.Services.AddHermesForwardedHeaders(builder.Configuration);
 builder.Services.AddHermesApiProxy();
+builder.Services.AddHermesSession();
 
 var app = builder.Build();
 
@@ -26,18 +28,21 @@ else
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
+
+// Must run before the status code pages. Otherwise, they would replace its empty error responses.
+app.UseMiddleware<AccessTokenMiddleware>();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
+app.MapHermesSession();
 app.MapHermesApi();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(Hermes.WebFrontend.Client._Imports).Assembly)
-    // The tokens only exist in the browser, so the server cannot know who is signed in. It serves the app to everyone,
-    // because the page contains no user data. The app and the API check the sign-in.
+    // Everyone gets the app, because the page itself contains no user data. The app and the API check who is signed in.
     .AllowAnonymous();
 
 app.Run();

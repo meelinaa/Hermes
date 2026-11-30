@@ -1,8 +1,5 @@
-using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
@@ -17,14 +14,26 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 public sealed class RegisterViewModelTests
 {
     private readonly Mock<IAuthApiClient> _authApiMock = new();
-    private readonly Mock<ILocalStorageService> _localStorageMock = new();
+    private readonly FakeWebsite _website = new();
     private readonly TestNavigationManager _navManager = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
 
-    private RegisterViewModel CreateSut()
+    private RegisterViewModel CreateSut() => new(_authApiMock.Object, _website.Session, _navManager, _toastMock.Object);
+
+    [Theory]
+    [InlineData(true, "http://localhost/home")]
+    [InlineData(false, "http://localhost/")]
+    public async Task InitializeAsync_Should_OnlyRedirectToHome_When_SignedIn(bool isSignedIn, string expectedUri)
     {
-        AuthTokenStore store = new(_localStorageMock.Object);
-        return new RegisterViewModel(_authApiMock.Object, store, _navManager, _toastMock.Object);
+        // Arrange
+        _website.User = isSignedIn ? FakeWebsite.Erika : null;
+        RegisterViewModel sut = CreateSut();
+
+        // Act
+        await sut.InitializeAsync();
+
+        // Assert
+        Assert.Equal(expectedUri, _navManager.Uri);
     }
 
     [Theory]
@@ -84,7 +93,7 @@ public sealed class RegisterViewModelTests
         // Assert
         Assert.False(success);
         Assert.Equal("Diese E-Mail ist bereits registriert.", sut.RegisterError);
-        _authApiMock.Verify(a => a.LoginAsync(It.IsAny<LoginRequestDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Empty(_website.Requests);
     }
 
     [Fact]
@@ -97,12 +106,9 @@ public sealed class RegisterViewModelTests
         sut.Password = "StrongPassword123!";
 
         UserScopeDto userScope = new() { UserId = 10, Email = "new@domain.com", Name = "newuser", IsEmailVerified = true };
-        LoginResponseDto loginResponse = new() { AccessToken = "token-a", RefreshToken = "token-r", UserId = 10, Success = true };
 
         _authApiMock.Setup(a => a.RegisterAsync(It.IsAny<RegisterRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<UserScopeDto>.Success(userScope));
-        _authApiMock.Setup(a => a.LoginAsync(It.IsAny<LoginRequestDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<LoginResponseDto>.Success(loginResponse));
 
         // Act
         bool success = await sut.RegisterAsync();
@@ -111,8 +117,7 @@ public sealed class RegisterViewModelTests
         Assert.True(success);
         Assert.Null(sut.RegisterError);
         Assert.Equal("http://localhost/home", _navManager.Uri);
-        _localStorageMock.Verify(s => s.SetItemAsync("hermes.auth.accessToken", "token-a", It.IsAny<CancellationToken>()), Times.Once);
-        _localStorageMock.Verify(s => s.SetItemAsync("hermes.auth.refreshToken", "token-r", It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal(["""POST /session {"nameOrEmail":"new@domain.com","password":"StrongPassword123!"}"""], _website.Requests);
         _toastMock.Verify(t => t.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung", 4000), Times.Once);
     }
 }

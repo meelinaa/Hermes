@@ -1,94 +1,166 @@
-using System.Net;
 using Bunit;
 using Bunit.TestDoubles;
 using Hermes.WebFrontend.Client.Components.Auth;
+using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Pages;
+using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
+using Microsoft.JSInterop;
 using Xunit;
 
 namespace Hermes.WebFrontend.Client.Tests.Components.Auth;
 
 /// <summary>
-/// bUnit tests verifying where <see cref="RootRedirect"/> and <see cref="GlobalAuthGuard"/> send the user while the API is
-/// not available (F22) and after the session has ended.
+/// bUnit tests verifying where <see cref="RootRedirect"/> and <see cref="GlobalAuthGuard"/> send users, and when the app
+/// restarts so that no data of the previous user remains (F13).
 /// </summary>
 public sealed class SessionRedirectTests : BunitContext
 {
-    private static readonly string _expiredToken = TestJwt.ExpiringIn(TimeSpan.FromMinutes(-5));
+    private const string START_SCRIPT = "hermesSession.checkOnReturn";
+
+    public SessionRedirectTests() => JSInterop.SetupVoid(START_SCRIPT, _ => true).SetVoidResult();
 
     private BunitNavigationManager Navigation => (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
 
-    private FakeSessionApi AddSession(string? accessToken, HttpStatusCode? refreshStatusCode = null)
+    private FakeWebsite AddWebsite(SessionUserDto? user)
     {
-        FakeSessionApi api = new(accessToken, accessToken is null ? null : "refresh-1");
-        if (refreshStatusCode is { } statusCode)
-            api.Respond = _ => Task.FromResult(new HttpResponseMessage(statusCode));
+        FakeWebsite website = new(user);
+        Services.AddSingleton(website.Session);
+        return website;
+    }
 
-        Services.AddSingleton(api.Tokens);
-        Services.AddSingleton(api.Session);
-        return api;
+    private async Task<FakeWebsite> RenderGuardAsync(SessionUserDto? user, string path)
+    {
+        FakeWebsite website = AddWebsite(user);
+        Navigation.NavigateTo(path);
+        IRenderedComponent<GlobalAuthGuard> guard = Render<GlobalAuthGuard>();
+        await guard.WaitForAssertionAsync(() => JSInterop.VerifyInvoke(START_SCRIPT));
+        await website.Session.GetUserAsync();
+        return website;
+    }
+
+    /// <summary>Checks the last navigation and whether it restarted the app.</summary>
+    private void AssertLastNavigation(string path, bool isRestart)
+    {
+        NavigationHistory last = Navigation.History.First();
+        Assert.Equal(new Uri(new Uri(Navigation.BaseUri), path), new Uri(new Uri(Navigation.BaseUri), last.Uri));
+        Assert.Equal(isRestart, last.Options.ForceLoad);
     }
 
     /// <summary>
-    /// Tests the start page: the user only has to sign in again if they are signed out, not during an outage.
+    /// Tests that the start page leads to the login page only if nobody is signed in.
     /// </summary>
     [Theory]
-    [InlineData(true, HttpStatusCode.ServiceUnavailable, "/home")]
-    [InlineData(true, HttpStatusCode.Unauthorized, "/login")]
-    [InlineData(false, null, "/login")]
-    public void RootRedirect_Should_OnlyShowLogin_When_SignedOut(bool hasTokens, HttpStatusCode? refreshStatusCode, string expectedPath)
+    [InlineData(true, "/home")]
+    [InlineData(false, "/login")]
+    public void RootRedirect_Should_OnlyShowLogin_When_SignedOut(bool isSignedIn, string expectedPath)
     {
         // Arrange
-        AddSession(hasTokens ? _expiredToken : null, refreshStatusCode);
+        AddWebsite(isSignedIn ? FakeWebsite.Erika : null);
 
         // Act
         IRenderedComponent<RootRedirect> component = Render<RootRedirect>();
 
         // Assert
-        component.WaitForAssertion(() => Assert.EndsWith(expectedPath, Navigation.Uri));
+        component.WaitForAssertion(() => AssertLastNavigation(expectedPath, isRestart: false));
     }
 
     /// <summary>
-    /// Tests that an open page stays open during an outage, but the login page is shown once the API rejects the session.
+    /// Tests that only the public pages can be opened without signing in.
     /// </summary>
     [Theory]
-    [InlineData(HttpStatusCode.ServiceUnavailable, "/news-settings")]
-    [InlineData(HttpStatusCode.Unauthorized, "/login")]
-    public void GlobalAuthGuard_Should_OnlyLeavePage_When_SessionHasEnded(HttpStatusCode refreshStatusCode, string expectedPath)
+    [InlineData("/news-settings", true, "/news-settings")]
+    [InlineData("/news-settings", false, "/login")]
+    [InlineData("/login", false, "/login")]
+    [InlineData("/Register/", false, "/Register/")]
+    [InlineData("/error", false, "/error")]
+    public async Task GlobalAuthGuard_Should_OnlyAllowPublicPages_When_SignedOut(string path, bool isSignedIn, string expectedPath)
     {
-        // Arrange
-        FakeSessionApi api = AddSession(_expiredToken, refreshStatusCode);
-        Navigation.NavigateTo("/news-settings");
-
         // Act
-        IRenderedComponent<GlobalAuthGuard> component = Render<GlobalAuthGuard>();
+        await RenderGuardAsync(isSignedIn ? FakeWebsite.Erika : null, path);
 
         // Assert
-        component.WaitForAssertion(() => Assert.NotEmpty(api.SentRefreshTokens));
-        component.WaitForAssertion(() => Assert.EndsWith(expectedPath, Navigation.Uri));
+        AssertLastNavigation(expectedPath, isRestart: false);
     }
 
     /// <summary>
-    /// Tests that an unexpected error while checking the session does not sign the user out.
+    /// Tests that this also applies to pages that are opened later.
     /// </summary>
     [Fact]
-    public void GlobalAuthGuard_Should_KeepTokens_When_CheckFailsUnexpectedly()
+    public async Task GlobalAuthGuard_Should_CheckEveryPage()
     {
         // Arrange
-        FakeSessionApi api = AddSession(_expiredToken);
-        api.Config.Setup(config => config["Session:IdleTimeoutDays"]).Throws(new InvalidOperationException("unexpected"));
-        Navigation.NavigateTo("/news-settings");
+        await RenderGuardAsync(user: null, "/login");
 
         // Act
-        IRenderedComponent<GlobalAuthGuard> component = Render<GlobalAuthGuard>();
+        Navigation.NavigateTo("/user-settings");
 
         // Assert
-        component.WaitForAssertion(() => api.Config.Verify(config => config["Session:IdleTimeoutDays"], Times.Once()));
-        Assert.Equal(_expiredToken, api.Tokens.AccessToken);
-        Assert.Equal("refresh-1", api.StoredRefreshToken);
-        Assert.EndsWith("/news-settings", Navigation.Uri);
+        AssertLastNavigation("/login", isRestart: false);
+    }
+
+    /// <summary>
+    /// Tests that the app restarts with the login page after the session has ended.
+    /// </summary>
+    [Fact]
+    public async Task GlobalAuthGuard_Should_RestartWithLogin_When_SessionEnds()
+    {
+        // Arrange
+        FakeWebsite website = await RenderGuardAsync(FakeWebsite.Erika, "/user-settings");
+
+        // Act
+        await website.Session.TrySignOutAsync();
+
+        // Assert
+        AssertLastNavigation("/login", isRestart: true);
+    }
+
+    /// <summary>
+    /// Tests that the app restarts on the same page if another user signed in in another tab (F4).
+    /// </summary>
+    [Fact]
+    public async Task GlobalAuthGuard_Should_RestartPage_When_AnotherUserSignsIn()
+    {
+        // Arrange
+        FakeWebsite website = await RenderGuardAsync(FakeWebsite.Erika, "/user-settings");
+        website.User = new SessionUserDto(43, "Max");
+
+        // Act
+        await website.Session.CheckAsync();
+
+        // Assert
+        AssertLastNavigation("/user-settings", isRestart: true);
+    }
+
+    /// <summary>
+    /// Tests that the app does not restart after signing in. There is no data of another user, and it would take longer.
+    /// </summary>
+    [Fact]
+    public async Task GlobalAuthGuard_Should_NotRestart_When_UserSignsIn()
+    {
+        // Arrange
+        FakeWebsite website = await RenderGuardAsync(user: null, "/login");
+
+        // Act
+        await website.Session.SignInAsync(new());
+
+        // Assert
+        AssertLastNavigation("/login", isRestart: false);
+    }
+
+    /// <summary>
+    /// Tests that the script can call the session when the user returns to this tab.
+    /// </summary>
+    [Fact]
+    public async Task GlobalAuthGuard_Should_StartScriptWithSession()
+    {
+        // Act
+        FakeWebsite website = await RenderGuardAsync(FakeWebsite.Erika, "/home");
+
+        // Assert
+        object? argument = Assert.Single(JSInterop.VerifyInvoke(START_SCRIPT).Arguments);
+        Assert.Same(website.Session, Assert.IsType<DotNetObjectReference<UserSession>>(argument).Value);
     }
 }

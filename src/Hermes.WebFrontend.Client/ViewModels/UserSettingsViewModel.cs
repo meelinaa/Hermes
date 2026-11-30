@@ -12,9 +12,8 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// </summary>
 public sealed class UserSettingsViewModel(
     IUserApiClient userApi,
-    AuthTokenStore authTokens,
+    UserSession session,
     UserProfileRefreshStore profileRefresh,
-    AuthLogoutService logoutService,
     IToastNotificationService toastService) : IAsyncDisposable
 {
     private const int RESEND_COOLDOWN_TOTAL_SECONDS = 180;
@@ -138,12 +137,11 @@ public sealed class UserSettingsViewModel(
     public int ResendCooldownSecondsRemaining { get; set; }
 
     /// <summary>
-    /// Initializes the ViewModel, extracts the user ID from token storage, and fetches user details.
+    /// Loads the details of the user who is signed in.
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        await authTokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        int? userId = authTokens.AccessToken.TryGetUserId();
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         if (userId is null)
         {
             ProfileFeedback = "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.";
@@ -487,7 +485,7 @@ public sealed class UserSettingsViewModel(
             }
 
             ShowDeleteAccountModal = false;
-            await logoutService.SignOutAndReloadAsync().ConfigureAwait(false);
+            await session.TrySignOutAsync().ConfigureAwait(false);
             return true;
         }
         finally
@@ -497,7 +495,7 @@ public sealed class UserSettingsViewModel(
         }
     }
 
-    /// <summary>Signs out on all devices. On success, the login page is loaded; otherwise an error message is shown.</summary>
+    /// <summary>Signs out on all devices. If this fails, an error message is shown.</summary>
     public async Task SignOutEverywhereAsync(CancellationToken cancellationToken = default)
     {
         if (SignOutEverywhereBusy)
@@ -509,7 +507,7 @@ public sealed class UserSettingsViewModel(
 
         try
         {
-            if (!await logoutService.TrySignOutEverywhereAndReloadAsync(cancellationToken).ConfigureAwait(false))
+            if (!await session.TrySignOutEverywhereAsync().ConfigureAwait(false))
                 SignOutEverywhereError = "Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.";
         }
         finally

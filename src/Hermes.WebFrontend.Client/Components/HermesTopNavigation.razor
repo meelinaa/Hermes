@@ -1,8 +1,10 @@
 @using Hermes.WebFrontend.Client.Components.UI
 @using Hermes.WebFrontend.Client.Services.Auth
+@using Hermes.WebFrontend.Client.Services.Notifications
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @inject NavigationManager Navigation
-@inject AuthLogoutService Logout
+@inject UserSession Session
+@inject IToastNotificationService Toasts
 
 <header class="hermes-top-nav">
     <NavLink href="/home" class="hermes-top-nav__brand" Match="NavLinkMatch.All" aria-label="Zur Startseite">
@@ -33,7 +35,7 @@
     private bool logoutBusy;
 
     /// <summary>
-    /// Signs the user out from active session and reloads browser to the login screen.
+    /// Signs the user out on this device. <see cref="GlobalAuthGuard"/> then loads the login page.
     /// </summary>
     private async Task OnLogoutAsync()
     {
@@ -42,7 +44,8 @@
         logoutBusy = true;
         try
         {
-            await Logout.SignOutAndReloadAsync().ConfigureAwait(false);
+            if (!await Session.TrySignOutAsync())
+                Toasts.ShowError("Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.", "Abmelden");
         }
         finally
         {

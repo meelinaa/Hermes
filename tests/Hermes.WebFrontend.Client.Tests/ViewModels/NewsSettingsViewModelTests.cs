@@ -1,11 +1,10 @@
 using System.Net;
-using Blazored.LocalStorage;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
-using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -19,20 +18,14 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 /// </summary>
 public sealed class NewsSettingsViewModelTests
 {
-    private const string ValidTestJwtToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsIm5hbWUiOiJ0ZXN0ZXIifQ.dummy";
-
-    private readonly Mock<ILocalStorageService> _localStorageMock = new();
     private readonly NewsSubscriptionApiClient _newsClient = new(new Mock<ILogger<NewsSubscriptionApiClient>>().Object);
     private readonly Mock<IToastNotificationService> _toastMock = new();
 
     private NewsSettingsViewModel CreateSut(HttpMessageHandler? handler = null)
     {
-        _localStorageMock.Setup(s => s.GetItemAsync<string>("hermes.auth.accessToken", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ValidTestJwtToken);
-        AuthTokenStore store = new(_localStorageMock.Object);
         HttpClient client = handler != null ? new HttpClient(handler) : new HttpClient();
         client.BaseAddress = new Uri("http://localhost/");
-        return new NewsSettingsViewModel(_newsClient, client, store, _toastMock.Object);
+        return new NewsSettingsViewModel(_newsClient, client, new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
     }
 
     [Fact]

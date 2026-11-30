@@ -1,5 +1,4 @@
 using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.Notifications;
@@ -11,8 +10,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// ViewModel managing authentication credentials, form state, and login submission workflows.
 /// </summary>
 public sealed class LoginViewModel(
-    IAuthApiClient authApi,
-    AuthTokenStore tokenStore,
+    UserSession session,
     NavigationManager navigation,
     IToastNotificationService toastService)
 {
@@ -36,8 +34,7 @@ public sealed class LoginViewModel(
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        await tokenStore.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        if (!string.IsNullOrEmpty(tokenStore.AccessToken))
+        if (await session.GetUserAsync(cancellationToken).ConfigureAwait(false) is not null)
             navigation.NavigateTo("/home", forceLoad: false, replace: true);
     }
 
@@ -61,17 +58,16 @@ public sealed class LoginViewModel(
         IsBusy = true;
         try
         {
-            ApiResult<LoginResponseDto> result = await authApi.LoginAsync(
+            ApiResult result = await session.SignInAsync(
                 new LoginRequestDto { NameOrEmail = UserName.Trim(), Password = Password },
                 cancellationToken).ConfigureAwait(false);
 
-            if (!result.IsSuccess || result.Value is null)
+            if (!result.IsSuccess)
             {
                 LoginError = result.ErrorMessage ?? "Anmeldung fehlgeschlagen.";
                 return false;
             }
 
-            await tokenStore.PersistAsync(result.Value.AccessToken, result.Value.RefreshToken, cancellationToken).ConfigureAwait(false);
             toastService.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login");
             navigation.NavigateTo("/home");
             return true;

@@ -1,16 +1,11 @@
 using System.Net;
-using Blazored.LocalStorage;
 using Bunit;
 using Hermes.WebFrontend.Client.Components.UserSettings;
 using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Services.User;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.JSInterop;
 using Moq;
 using Xunit;
 
@@ -21,31 +16,15 @@ namespace Hermes.WebFrontend.Client.Tests.Components.UserSettings;
 /// </summary>
 public sealed class SessionsSectionTests : BunitContext
 {
-    private readonly TaskCompletionSource<HttpStatusCode> _apiResponse = new();
-    private int _requestCount;
-
-    /// <summary>Answers each request once the test provides the status code.</summary>
-    private sealed class PendingApi(SessionsSectionTests test) : HttpMessageHandler
-    {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            test._requestCount++;
-            return new HttpResponseMessage(await test._apiResponse.Task);
-        }
-    }
+    private readonly TaskCompletionSource<HttpStatusCode> _response = new();
+    private readonly FakeWebsite _website = new(FakeWebsite.Erika);
 
     private (IRenderedComponent<SessionsSection> Component, UserSettingsViewModel Model) RenderSection()
     {
-        AuthTokenStore tokens = new(Mock.Of<ILocalStorageService>());
-        AuthLogoutService logoutService = new(
-            new HttpClient(new PendingApi(this)) { BaseAddress = new Uri("http://localhost:5165/") },
-            tokens,
-            new NewsSubscriptionApiClient(NullLogger<NewsSubscriptionApiClient>.Instance),
-            Mock.Of<IJSRuntime>(),
-            new TestNavigationManager(),
-            NullLogger<AuthLogoutService>.Instance);
+        // The website responds as soon as the test provides the status code.
+        _website.Respond = async () => new HttpResponseMessage(await _response.Task);
         UserSettingsViewModel model = new(
-            Mock.Of<IUserApiClient>(), tokens, new UserProfileRefreshStore(), logoutService, Mock.Of<IToastNotificationService>());
+            Mock.Of<IUserApiClient>(), _website.Session, new UserProfileRefreshStore(), Mock.Of<IToastNotificationService>());
 
         IRenderedComponent<SessionsSection> component = Render<SessionsSection>(parameters => parameters.Add(section => section.Model, model));
         model.StateChanged += () => component.InvokeAsync(() => component.Render());
@@ -67,11 +46,11 @@ public sealed class SessionsSectionTests : BunitContext
         component.WaitForAssertion(() => Assert.True(component.Find("button").HasAttribute("disabled")));
         Assert.Equal("Wird abgemeldet…", component.Find("button").TextContent.Trim());
         await model.SignOutEverywhereAsync();
-        _apiResponse.SetResult(HttpStatusCode.NoContent);
+        _response.SetResult(HttpStatusCode.NoContent);
         await click;
 
         // Assert
-        Assert.Equal(1, _requestCount);
+        Assert.Equal(["DELETE /session/all"], _website.Requests);
         component.WaitForAssertion(() => Assert.False(component.Find("button").HasAttribute("disabled")));
         Assert.Empty(component.FindAll("[role='alert']"));
     }
@@ -84,7 +63,7 @@ public sealed class SessionsSectionTests : BunitContext
     {
         // Arrange
         (IRenderedComponent<SessionsSection> component, _) = RenderSection();
-        _apiResponse.SetResult(HttpStatusCode.InternalServerError);
+        _response.SetResult(HttpStatusCode.ServiceUnavailable);
 
         // Act
         await component.Find("button").ClickAsync();

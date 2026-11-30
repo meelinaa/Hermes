@@ -14,7 +14,9 @@ public static class ApiProxyExtensions
     /// <summary>
     /// The API stops after 30 seconds and returns an error with a description, so the website waits a bit longer.
     /// </summary>
-    private static readonly ForwarderRequestConfig _requestConfig = new() { ActivityTimeout = TimeSpan.FromSeconds(40) };
+    internal static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(40);
+
+    private static readonly ForwarderRequestConfig _requestConfig = new() { ActivityTimeout = ApiTimeout };
 
     /// <summary>
     /// Registers the services for <see cref="MapHermesApi"/>, which uses and checks the address of the API on startup.

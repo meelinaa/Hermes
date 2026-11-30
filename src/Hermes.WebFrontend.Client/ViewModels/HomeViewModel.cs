@@ -1,4 +1,5 @@
 using Hermes.WebFrontend.Client.ApiModels;
+using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.User;
@@ -10,7 +11,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// </summary>
 public sealed class HomeViewModel(
     IUserApiClient userApi,
-    AuthTokenStore authTokens,
+    UserSession session,
     UserProfileRefreshStore profileRefresh) : IDisposable
 {
     private Func<Task>? _profileChangedHandler;
@@ -35,7 +36,8 @@ public sealed class HomeViewModel(
     }
 
     /// <summary>
-    /// Fetches the user profile or falls back to JWT claims to compose the welcome greeting.
+    /// Greets the user with the name from the profile. If it cannot be loaded, the name from the session is used, which may
+    /// be outdated.
     /// </summary>
     public async Task LoadWelcomeAsync(CancellationToken cancellationToken = default)
     {
@@ -44,22 +46,16 @@ public sealed class HomeViewModel(
 
         try
         {
-            await authTokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-            int? userId = authTokens.AccessToken.TryGetUserId();
-            if (userId is null)
+            SessionUserDto? user = await session.GetUserAsync(cancellationToken).ConfigureAwait(false);
+            string? name = user?.Name;
+            if (user is not null)
             {
-                WelcomeLine = ApplyWelcomeFromJwt();
-                return;
+                ApiResult<UserScopeDto> result = await userApi.GetUserProfileAsync(user.UserId, cancellationToken).ConfigureAwait(false);
+                if (result.IsSuccess && !string.IsNullOrWhiteSpace(result.Value?.Name))
+                    name = result.Value.Name;
             }
 
-            ApiResult<UserScopeDto> result = await userApi.GetUserProfileAsync(userId.Value, cancellationToken).ConfigureAwait(false);
-            if (result.IsSuccess && !string.IsNullOrWhiteSpace(result.Value?.Name))
-            {
-                WelcomeLine = $"Willkommen {result.Value.Name.Trim()}.";
-                return;
-            }
-
-            WelcomeLine = ApplyWelcomeFromJwt();
+            WelcomeLine = string.IsNullOrWhiteSpace(name) ? null : $"Willkommen {name.Trim()}.";
         }
         finally
         {
@@ -71,12 +67,6 @@ public sealed class HomeViewModel(
     private async Task OnProfileChangedAsync()
     {
         await LoadWelcomeAsync().ConfigureAwait(false);
-    }
-
-    private string? ApplyWelcomeFromJwt()
-    {
-        string? name = authTokens.AccessToken.TryGetDisplayName();
-        return string.IsNullOrWhiteSpace(name) ? null : $"Willkommen {name.Trim()}.";
     }
 
     private void NotifyStateChanged() => StateChanged?.Invoke();

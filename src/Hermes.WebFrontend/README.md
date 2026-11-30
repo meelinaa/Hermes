@@ -1,12 +1,12 @@
 # Hermes Web Frontend
 
-Blazor **Web App** (.NET 10) with **Interactive WebAssembly**: the server host serves HTML and static assets; interactive UI runs in the browser as **WebAssembly**. It sends its API requests (JWT + refresh token) to the website, which **forwards everything that starts with `/api/` to Hermes.Api** (`Hosting/ApiProxyExtensions.cs`). So the browser only needs the address of the website, and the API does not have to be public.
+Blazor **Web App** (.NET 10) with **Interactive WebAssembly**: the server host serves HTML and static assets; interactive UI runs in the browser as **WebAssembly**. It sends its API requests to the website, which **adds the access token and forwards everything that starts with `/api/` to Hermes.Api** (`Session/` and `Hosting/ApiProxyExtensions.cs`). So the browser only needs the address of the website, the API does not have to be public, and no script can read the tokens.
 
 Full API documentation: [`../Hermes.Api/README.md`](../Hermes.Api/README.md).
 
 ### Role and scope
 
-This frontend is for **defining and maintaining settings the Hermes worker needs** (scheduler / digest delivery) and for making **authentication observable**, for example **JWT**, refresh tokens, and session via the login and registration flows and the API client.
+This frontend is for **defining and maintaining settings the Hermes worker needs** (scheduler / digest delivery) and for **managing accounts**: registration, profile, signing in and out.
 
 It also covers the **end-user experience**: **setting up and editing email digest preferences** (topics, cadence, content), **defining the outgoing mail** (what gets sent and how it reads), and choosing the **name users want to be addressed by**, wired to the API and worker.
 
@@ -26,7 +26,7 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ![Login form in auth layout with split Swiss poster chrome.](../../docs/assets/screenshots/LoginPage.png)
 
-*The **login** route calls `POST /api/v1/auth/login`; access and refresh tokens are stored in **local storage** (`AuthLayout` + `AuthSwissPoster`, `AuthTokenStore`).*
+*The **login** page (`AuthLayout` + `AuthSwissPoster`) calls `POST /session`. The website signs in at the API and stores the tokens in **cookies that scripts cannot read**.*
 
 ### Registration (`/register`)
 
@@ -98,8 +98,8 @@ Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) wi
 
 | Project | Role |
 |--------|------|
-| **Hermes.WebFrontend** | ASP.NET Core host: `Program.cs`, root `App.razor`, `Routes`, **MainLayout**, error/not-found pages, static assets under `wwwroot/` (global CSS, Swiss tokens). |
-| **Hermes.WebFrontend.Client** | Blazor **WebAssembly** assembly: pages, layouts, components, `Program.cs` (DI, `HttpClient`, local storage), client `wwwroot/appsettings*.json`. |
+| **Hermes.WebFrontend** | ASP.NET Core host: `Program.cs`, sessions (`Session/`), forwarding API requests (`Hosting/`), root `App.razor`, `Routes`, **MainLayout**, error/not-found pages, static assets under `wwwroot/` (global CSS, Swiss tokens). |
+| **Hermes.WebFrontend.Client** | Blazor **WebAssembly** assembly: pages, layouts, components, `Program.cs` (DI, `HttpClient`), client `wwwroot/appsettings*.json`. |
 
 The router loads routes from **both** assemblies; the default layout is **MainLayout** (full-viewport poster background + content slot for `@Body`).
 
@@ -120,15 +120,10 @@ The router loads routes from **both** assemblies; the default layout is **MainLa
 | Key | Meaning |
 |-----|---------|
 | **`ApiBaseUrl`** | Where the website reaches the API, e.g. `http://localhost:5165` (default). The website does not start if this is not an `http` or `https` address. |
-| **`ForwardedHeaders:KnownProxies`** / **`KnownNetworks`** | Trusted proxies in front of the website, e.g. one that handles HTTPS. The website uses the visitor's address and HTTPS information only from them, and passes both on to the API. |
+| **`ForwardedHeaders:KnownProxies`** / **`KnownNetworks`** | Trusted proxies in front of the website, e.g. one that handles HTTPS. The website uses the visitor's address and HTTPS information only from them, and passes both on to the API. **If a proxy handles HTTPS, set this.** Otherwise, the session cookies are not marked as `Secure`. |
+| **`Session:IdleTimeoutDays`** | After this many days without any activity, users have to sign in again (1 to 365, default `7`). The website does not start with any other value. |
 
-**App in the browser** (`Hermes.WebFrontend.Client/wwwroot/appsettings.json`):
-
-| Key | Meaning |
-|-----|---------|
-| **`Session:IdleTimeoutDays`** | Idle window for the client session (used with `AuthSessionService` / token handling). |
-
-All requests go to the address of the website (`HostEnvironment.BaseAddress`). A separate **named** `HttpClient` without the auth handler is used for anonymous calls (e.g. refresh).
+The app in the browser does not need any settings. It has two `HttpClient`s, one for API requests and one for `/session`. Both use the address of the website (`HostEnvironment.BaseAddress`) and send the header `X-Hermes-App`.
 
 ---
 
@@ -152,7 +147,7 @@ dotnet run
 |-------|------|----------------|
 | `/` | `RootRedirect` | MainLayout; redirects to login or home depending on session. |
 | `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). |
-| `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users` then login, tokens in local storage, navigate to `/home`. |
+| `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
 | `/home` | Home | **AppHomeLayout** (top nav + main area); Swiss poster content. |
 | `/news-settings`, `/news-settings/new` | News configuration | AppHomeLayout; list/edit via **`NewsSettingsPanel`** / **`NewsSubscriptionCard`**. List is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. |
 | `/user-settings` | Profile | AppHomeLayout; name, e-mail, optional password change (`PUT api/v1/users` with `newPassword` / `currentPassword`). **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, modal to enter **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`) and resend with cooldown (`POST api/v1/users/{id}/email-verifications`; if too many were sent, the wait time from `Retry-After` is shown). **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Old password** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
@@ -163,14 +158,34 @@ Error pages: server components under `Hermes.WebFrontend/Components/Pages/` (e.g
 
 ## Authentication (overview)
 
-- **`AuthTokenStore`**: access and refresh tokens in **Blazored.LocalStorage**; load/persist helpers.
-- **`AuthMessageHandler`**: adds `Authorization: Bearer` on outgoing API requests for the scoped `HttpClient`.
-- **`AuthSessionService`**: session checks, refresh, idle timeout; uses the **named** `HttpClient` without Bearer for `POST api/v1/auth/refresh`. If the refresh fails, only **401** signs the user out. After any other failure (no connection, **429**, **5xx**), the tokens are kept, and the next request tries again.
-- **`GlobalAuthGuard`**: wired in `App.razor`; on navigation, public paths (`/`, `/login`, `/register`, `/Error`) vs. protected routes; redirect to `/login` when there is no token.
-- **`AuthLogoutService`**: signs out on this device by sending its refresh token (never an empty one, because that would sign out all devices), or on all devices. If signing out on all devices fails, the user stays signed in.
-- **Server:** the web host serves every page to everyone (`AllowAnonymous` in `Program.cs`). The tokens only exist in the browser, so the server cannot know who is signed in, and the page contains no user data. The client and the API check the sign-in.
+The website keeps the tokens in cookies, and the app never gets them (*Backend for Frontend*). The reasons are in [ADR-004](../../docs/adr/ADR-004-session-cookies-backend-for-frontend.md).
 
-Public API endpoints include registration, login, and refresh. Protected calls use the JWT from the store.
+**Website** (`Session/`)
+
+- **`SessionCookies`**: one cookie each for the access and refresh token, with `HttpOnly` and `SameSite=Strict`. With HTTPS, they also have `Secure` and the prefix `__Host-Http-`. They expire with the refresh token, or after `Session:IdleTimeoutDays` without any activity.
+- **`SessionEndpoints`**: the endpoints for the app. Their responses never contain tokens:
+
+  | Endpoint | Purpose |
+  |----------|---------|
+  | `GET /session` | Returns who is signed in (`userId`, `name`), or **204** if nobody is. Works without the API. |
+  | `POST /session` | Signs in with `nameOrEmail` and `password`. Errors of the API stay unchanged. **502** if the API is not available or its response is invalid. |
+  | `POST /session/renew` | Renews the tokens, even if they have not expired. Returns the user, **204** if the session has ended, or **503** if this is not clear for now. |
+  | `DELETE /session` | Signs out on this device. Works without the API. |
+  | `DELETE /session/all` | Signs out on all devices. If this fails (**503**), the user stays signed in and can try again. |
+
+- **`AccessTokenMiddleware`**: adds the access token to the app's API requests and renews it first if it has expired. Requests at the same time share one renewal. Cookies are not forwarded, and caches must not store the responses (`no-store`).
+- **Outages**: the session only ends if the API rejects the refresh token (**401**). After any other problem (no connection, **429**, **5xx**), the website returns **503** and keeps the cookies, and the next request tries again.
+- **Other websites** cannot use the session: the endpoints need the header `X-Hermes-App` (otherwise **400**), and other API requests do not get the access token. Browsers do not let other websites send this header.
+
+**App**
+
+- **`UserSession`**: signs in and out and knows who is signed in.
+- **`SessionMessageHandler`**: if the API responds with **401**, the session is renewed and the request is sent once more. If the API rejects it again, the session ends.
+- **`GlobalAuthGuard`**: opens `/login` if nobody is signed in, except on `/`, `/login`, `/register`, and `/error`. If the session ends or another user signs in, the app restarts, so no data of the previous user remains.
+- **`hermes-session.js`**: checks who is signed in when the user returns to the tab, because all tabs share the session. It also deletes tokens that older versions stored in the browser.
+- **Pages**: the website sends every page to everyone (`AllowAnonymous` in `Program.cs`), because the pages contain no user data. The app and the API check who is signed in.
+
+Registration is public in the API. Everything else that the app uses requires the access token.
 
 ---
 
@@ -217,6 +232,8 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 src/
 ├── Hermes.WebFrontend/               ← server host (this README lives here)
 │   ├── Components/           App.razor, Routes, Layout/MainLayout, Pages (Error, NotFound)
+│   ├── Hosting/              forwarding API requests, trusted proxies
+│   ├── Session/              cookies, endpoints for signing in and out, access token for API requests
 │   ├── wwwroot/              global CSS, tokens
 │   └── Program.cs
 └── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
@@ -228,14 +245,15 @@ src/
     └── Program.cs
 
 tests/
-└── Hermes.WebFrontend.Client.Tests/  ← bUnit (component tests)
+├── Hermes.WebFrontend.Client.Tests/  ← app (bUnit) and website
+└── Hermes.WebFrontend.JsTests/       ← service worker and hermes-session.js (Node.js)
 ```
 
 ---
 
 ## Automated tests
 
-**`Hermes.WebFrontend.Client.Tests`** (bUnit) exercises key Blazor components (e.g. `HermesBrand`). Backend paths the UI relies on (**auth**, **users**, **news**, **notification logs**) are covered by **`Hermes.IntegrationTests`** and **`Hermes.UnitTests`** (see [`Hermes.Api/README.md`](../Hermes.Api/README.md)).
+**`Hermes.WebFrontend.Client.Tests`** covers the app (components with bUnit, services, and view models) and the real website: its pages, forwarded API requests, and sessions. Backend paths the UI relies on (**auth**, **users**, **news**, **notification logs**) are covered by **`Hermes.IntegrationTests`** and **`Hermes.UnitTests`** (see [`Hermes.Api/README.md`](../Hermes.Api/README.md)).
 
 Run all solution tests from the repository root:
 

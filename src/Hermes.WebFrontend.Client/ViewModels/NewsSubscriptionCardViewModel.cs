@@ -7,7 +7,6 @@ using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
 
@@ -16,7 +15,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// </summary>
 public sealed class NewsSubscriptionCardViewModel(
     HttpClient http,
-    AuthTokenStore authTokens,
+    UserSession session,
     IToastNotificationService toastService)
 {
     private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
@@ -215,8 +214,7 @@ public sealed class NewsSubscriptionCardViewModel(
     public async Task<(bool success, int? createdId)> SaveNewsConfigurationAsync(CancellationToken cancellationToken = default)
     {
         NewsFeedback = null;
-        await authTokens.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        int? userId = authTokens.AccessToken.TryGetUserId();
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         if (userId is null)
         {
             NewsFeedback = "Bitte erneut anmelden.";

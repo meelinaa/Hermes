@@ -90,8 +90,8 @@ jobs:
       - name: Build Solution
         run: dotnet build Hermes.sln --configuration Release --no-restore
 
-      - name: Run Service Worker Tests (Node.js)
-        run: node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
+      - name: Run JavaScript Tests (Node.js)
+        run: node --test tests/Hermes.WebFrontend.JsTests/*.test.mjs
 
       - name: Run WebFrontend Client Tests (bUnit)
         run: |

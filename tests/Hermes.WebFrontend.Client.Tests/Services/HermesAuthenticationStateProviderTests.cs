@@ -1,142 +1,73 @@
 using System.Security.Claims;
-using Blazored.LocalStorage;
+using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Auth;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Microsoft.AspNetCore.Components.Authorization;
-using Moq;
 using Xunit;
 
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>
-/// Unit tests verifying JWT claims extraction and state notifications in <see cref="HermesAuthenticationStateProvider"/>.
+/// Unit tests verifying that <see cref="HermesAuthenticationStateProvider"/> always says who is signed in according to the
+/// website (F8).
 /// </summary>
 public sealed class HermesAuthenticationStateProviderTests
 {
-    private const string ValidJwt =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
-        "eyJzdWIiOiI0MiIsIm5hbWUiOiJ0ZXN0dXNlciIsImVtYWlsIjoidGVzdEBlbWFpbC5kZSIsInJvbGUiOiJVc2VyIn0." +
-        "dummySignature";
-
-    private readonly Mock<ILocalStorageService> _localStorageMock = new();
-
-    private HermesAuthenticationStateProvider CreateSut(string? token = null)
-    {
-        _localStorageMock.Setup(s => s.GetItemAsync<string>("hermes.auth.accessToken", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(token);
-        AuthTokenStore tokenStore = new(_localStorageMock.Object);
-        return new HermesAuthenticationStateProvider(tokenStore);
-    }
-
-    [Fact]
-    public async Task GetAuthenticationStateAsync_Should_ReturnAnonymous_When_NoTokenPresent()
+    /// <summary>
+    /// Tests that users count as signed in, also if they have no name.
+    /// </summary>
+    [Theory]
+    [InlineData("Erika", "Erika")]
+    [InlineData(" ", null)]
+    [InlineData(null, null)]
+    public async Task User_Should_BeSignedIn(string? name, string? expectedName)
     {
         // Arrange
-        HermesAuthenticationStateProvider sut = CreateSut(null);
+        using HermesAuthenticationStateProvider sut = new(new FakeWebsite(new SessionUserDto(42, name)).Session);
 
         // Act
-        AuthenticationState state = await sut.GetAuthenticationStateAsync();
+        ClaimsPrincipal user = (await sut.GetAuthenticationStateAsync()).User;
 
         // Assert
-        Assert.NotNull(state.User);
-        Assert.False(state.User.Identity?.IsAuthenticated);
-    }
-
-    [Fact]
-    public async Task GetAuthenticationStateAsync_Should_ReturnAuthenticated_When_ValidJwtToken()
-    {
-        // Arrange
-        HermesAuthenticationStateProvider sut = CreateSut(ValidJwt);
-
-        // Act
-        AuthenticationState state = await sut.GetAuthenticationStateAsync();
-
-        // Assert
-        Assert.NotNull(state.User);
-        Assert.True(state.User.Identity?.IsAuthenticated);
-        Assert.Equal("testuser", state.User.Identity?.Name);
-        Assert.Equal("42", state.User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
-        Assert.Equal("test@email.de", state.User.FindFirst(ClaimTypes.Email)?.Value);
-        Assert.Equal("User", state.User.FindFirst(ClaimTypes.Role)?.Value);
-    }
-
-    [Fact]
-    public void NotifyUserAuthentication_Should_RaiseAuthenticationStateChanged()
-    {
-        // Arrange
-        HermesAuthenticationStateProvider sut = CreateSut(null);
-        AuthenticationState? notifiedState = null;
-        sut.AuthenticationStateChanged += task =>
-        {
-            notifiedState = task.GetAwaiter().GetResult();
-        };
-
-        // Act
-        sut.NotifyUserAuthentication(ValidJwt);
-
-        // Assert
-        Assert.NotNull(notifiedState);
-        Assert.True(notifiedState.User.Identity?.IsAuthenticated);
-        Assert.Equal("42", notifiedState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
-    }
-
-    [Fact]
-    public void NotifyUserLogout_Should_RaiseAuthenticationStateChangedWithAnonymousUser()
-    {
-        // Arrange
-        HermesAuthenticationStateProvider sut = CreateSut(ValidJwt);
-        AuthenticationState? notifiedState = null;
-        sut.AuthenticationStateChanged += task =>
-        {
-            notifiedState = task.GetAwaiter().GetResult();
-        };
-
-        // Act
-        sut.NotifyUserLogout();
-
-        // Assert
-        Assert.NotNull(notifiedState);
-        Assert.False(notifiedState.User.Identity?.IsAuthenticated);
-    }
-
-    [Fact]
-    public void ParseClaimsFromJwt_Should_ExtractExpectedClaims()
-    {
-        // Act
-        List<Claim> claims = HermesAuthenticationStateProvider.ParseClaimsFromJwt(ValidJwt).ToList();
-
-        // Assert
-        Assert.Contains(claims, c => c.Type == ClaimTypes.NameIdentifier && c.Value == "42");
-        Assert.Contains(claims, c => c.Type == ClaimTypes.Name && c.Value == "testuser");
-        Assert.Contains(claims, c => c.Type == ClaimTypes.Email && c.Value == "test@email.de");
-        Assert.Contains(claims, c => c.Type == ClaimTypes.Role && c.Value == "User");
+        Assert.True(user.Identity?.IsAuthenticated);
+        Assert.Equal(("42", expectedName), (user.FindFirst(ClaimTypes.NameIdentifier)?.Value, user.Identity?.Name));
     }
 
     /// <summary>
-    /// Tests that when a refresh token is revoked or session is invalidated, calling <see cref="HermesAuthenticationStateProvider.NotifyUserLogout"/>
-    /// transitions the authentication state to anonymous and notifies Blazor cascades to trigger re-login navigation.
+    /// Tests that nobody counts as signed in if the website says so.
     /// </summary>
     [Fact]
-    public async Task Blazor_AuthenticationStateProvider_Should_TriggerReLogin_When_RefreshTokenRevoked()
+    public async Task Nobody_Should_BeSignedIn_When_WebsiteKnowsNoUser()
     {
-        // Arrange: Start with authenticated user
-        HermesAuthenticationStateProvider sut = CreateSut(ValidJwt);
-        AuthenticationState initial = await sut.GetAuthenticationStateAsync();
-        Assert.True(initial.User.Identity?.IsAuthenticated);
+        // Arrange
+        using HermesAuthenticationStateProvider sut = new(new FakeWebsite().Session);
 
-        bool stateChangedFired = false;
-        AuthenticationState? updatedState = null;
-        sut.AuthenticationStateChanged += task =>
-        {
-            stateChangedFired = true;
-            updatedState = task.GetAwaiter().GetResult();
-        };
+        // Act
+        ClaimsPrincipal user = (await sut.GetAuthenticationStateAsync()).User;
 
-        // Act: Revocation event / 401 triggers logout notification
-        sut.NotifyUserLogout();
+        // Assert
+        Assert.False(user.Identity?.IsAuthenticated);
+    }
 
-        // Assert: User identity is unauthenticated (anonymous)
-        Assert.True(stateChangedFired);
-        Assert.NotNull(updatedState);
-        Assert.False(updatedState.User.Identity?.IsAuthenticated);
+    /// <summary>
+    /// Tests that Blazor learns immediately if the user signs in or the session ends.
+    /// </summary>
+    [Fact]
+    public async Task Blazor_Should_BeNotified_When_SessionChanges()
+    {
+        // Arrange
+        FakeWebsite website = new();
+        List<bool> isSignedIn = [];
+        HermesAuthenticationStateProvider sut = new(website.Session);
+        sut.AuthenticationStateChanged += async state => isSignedIn.Add((await state).User.Identity!.IsAuthenticated);
+
+        // Act
+        await website.Session.SignInAsync(new());
+        await website.Session.TrySignOutAsync();
+        sut.Dispose();
+        await website.Session.SignInAsync(new());
+
+        // Assert
+        Assert.Equal([true, false], isSignedIn);
     }
 }

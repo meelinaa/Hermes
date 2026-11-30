@@ -69,13 +69,13 @@ Hermes/
 │   ├── Hermes.Notifications/     HTML e-mail rendering and SMTP delivery
 │   ├── Hermes.Api/               REST API host (composition root)
 │   ├── Hermes.Worker/            Hangfire background worker host
-│   ├── Hermes.WebFrontend/       Blazor server host
+│   ├── Hermes.WebFrontend/       Website: serves the app, manages sessions, forwards API requests
 │   └── Hermes.WebFrontend.Client/  Blazor WebAssembly client
 ├── tests/                        All automated tests (mirrors src/)
 │   ├── Hermes.UnitTests/         Unit + architecture tests (Api, Application, Domain, Infrastructure, ...)
 │   ├── Hermes.IntegrationTests/  Testcontainers-based API/DB integration tests
 │   ├── Hermes.WebFrontend.Client.Tests/  bUnit component tests + web host tests
-│   └── Hermes.WebFrontend.JsTests/  Service worker tests (Node.js, no packages)
+│   └── Hermes.WebFrontend.JsTests/  JavaScript tests (Node.js, no packages)
 ├── deploy/
 │   └── docker/                   Dockerfiles, docker-compose (full stack + infra only), .env.example
 ├── docs/
@@ -130,7 +130,7 @@ reference each other.
 > **Universal Dark Mode Support:** All user interfaces across Hermes (Authentication, Home Dashboard, Live Feed, Subscription Management, and Profile Settings) feature a unified **Swiss Poster Design System** with instant **Light & Dark Mode** switching via the top navigation bar (`ThemeToggle`), automatically persisted in browser storage and synchronized with system preferences.
 
 ### 1. Authentication & User Management
-- **Registration & Login:** Secure authentication with short-lived JWT tokens and opaque refresh token rotation, styled in both light and dark poster layouts.
+- **Registration & Login:** Secure authentication with short-lived JWT tokens and opaque refresh token rotation, styled in both light and dark poster layouts. The website keeps the tokens in cookies that no script can read ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
 - **Email Verification:** Six-digit security codes with automated verification emails. To prevent spam, these emails are limited per user and per address (at least 60 seconds apart, at most 10 in 24 hours).
 - **Sign-Out:** Ends the session on this device only. The profile page can also end the sessions on all devices.
 - **Profile Security:** Password updates verified against current password hashes with BCrypt.
@@ -294,7 +294,7 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 
 **Secrets:** `.env.example` used to contain real values, and anyone can read them in this repository. If you still use them, replace them in your `.env`:
 
-- **JWT key:** Except in development, Hermes no longer starts with a signing key that was published here. After you set a new `JWT_SIGNING_KEY`, everyone has to log in again, because old tokens are no longer valid.
+- **JWT key:** Except in development, Hermes no longer starts with a signing key that was published here. After you set a new `JWT_SIGNING_KEY`, old access tokens are no longer valid. The website replaces them automatically, so nobody has to sign in again.
 - **Database passwords:** MySQL only reads them from `.env` when it creates the database. To change them later, open the MySQL console in `deploy/docker`:
   ```bash
   docker compose exec hermes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
@@ -310,6 +310,8 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 **Website (Option B):** The website now also runs in Docker, at `http://localhost:7016`, and forwards all API requests. Stop your own `dotnet run` of the website before you start Docker, because both use port 7016. If your `.env` still contains `PUBLIC_WEB_BASE_URL=https://localhost:7016`, change it to `http://localhost:7016`, or the links in mails will not work. Remove `PUBLIC_API_BASE_URL` unless your API has its own public address.
 
 **Other frontends:** The Hermes website no longer needs CORS, so the API does not allow any other websites by default. Add your own ones to `Cors:AllowedOrigins`.
+
+**Sign-in:** After the update, everyone has to sign in again once, because the tokens are now in cookies instead of the browser's storage. If a proxy handles HTTPS for your website, the website must trust it (`ForwardedHeaders__KnownNetworks__0` or `ForwardedHeaders__KnownProxies__0`). Otherwise, these cookies are not marked as `Secure`. `Session:IdleTimeoutDays` is now a setting of the website instead of the app.
 
 **Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
 
@@ -394,6 +396,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `OpenApi__MapInProduction` | Boolean | `false` | Optional | Also offers the API description outside of development. This requires `OpenApi__DocumentationApiKey`, otherwise the API does not start. |
 | `OpenApi__DocumentationApiKey` | String | `""` | Required with `OpenApi__MapInProduction` | Secret key for the API description. Clients must send it in the `X-Hermes-Documentation-Key` header. |
 | `ApiBaseUrl` | URL | `"http://localhost:5165"` | **Website only** | Where the website reaches the API. Browsers do not need this address. The website does not start if it is invalid. |
+| `Session__IdleTimeoutDays` | Integer | `7` | Optional | Website only: after this many days without any activity, users have to sign in again (1 to 365). |
 | `ForwardedHeaders__KnownNetworks__0` | CIDR | none | Optional | Network of a proxy in front of the API or website, e.g. one that handles HTTPS. Only its information about the visitor's address and HTTPS is trusted. Use `ForwardedHeaders__KnownProxies__0` for single IP addresses. **Never trust networks from which visitors connect directly**, or they could bypass the rate limits. |
 | `Cors__AllowedOrigins__0` | URL | none | Optional | API only: address of another website that may use the API, e.g. `https://app.example.com`. The Hermes website does not need this. |
 | `Pagination__DefaultPageSize` | Integer | `20` | Optional | Default page size for paginated API responses. |
@@ -425,15 +428,15 @@ dotnet test tests/Hermes.UnitTests/Hermes.UnitTests.csproj
 dotnet test tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj
 dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 
-# Run the service worker tests (requires Node.js 20 or newer)
-node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
+# Run the JavaScript tests (requires Node.js 22 or newer)
+node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,398 Tests Total):**
+**Test Suite Coverage (1,487 Tests Total):**
 - **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 906 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 219 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 303 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 265 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
-- **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
+- **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 13 tests for the service worker, its registration, the offline page, and the check for changes in other tabs.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.
 

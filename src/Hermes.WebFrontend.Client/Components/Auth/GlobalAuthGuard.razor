@@ -1,53 +1,51 @@
+@using Hermes.WebFrontend.Client.Model
 @using Hermes.WebFrontend.Client.Services.Auth
 @implements IDisposable
-@inject AuthTokenStore Tokens
-@inject AuthSessionService Session
+@inject UserSession Session
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @code {
-    protected override void OnInitialized() =>
+    protected override void OnInitialized()
+    {
         Navigation.LocationChanged += OnLocationChanged;
+        Session.Changed += OnSessionChanged;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-            await TryRedirectAsync();
+        if (!firstRender)
+            return;
+
+        await RedirectIfSignedOutAsync();
+        await JS.InvokeVoidAsync("hermesSession.checkOnReturn", DotNetObjectReference.Create(Session));
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
-        _ = InvokeAsync(TryRedirectAsync);
+        _ = InvokeAsync(RedirectIfSignedOutAsync);
 
-    private async Task TryRedirectAsync()
+    private void OnSessionChanged(SessionUserDto? previousUser)
     {
-        try
-        {
-            await Session.EnsureSessionAsync();
-        }
-        catch
-        {
-            // An unexpected error does not mean that the session has ended, so the user stays signed in.
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(Tokens.AccessToken))
-            return;
-
-        string path = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
-        if (path.Length == 0)
-            path = "/";
-
-        if (IsPublic(path))
-            return;
-
-        Navigation.NavigateTo("/login", forceLoad: false, replace: true);
+        if (previousUser is not null)
+            _ = InvokeAsync(RestartAsync);
     }
 
-    private static bool IsPublic(string path) =>
-        path.Equals("/", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("/login", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("/register", StringComparison.OrdinalIgnoreCase) ||
-        path.Equals("/Error", StringComparison.OrdinalIgnoreCase);
+    private async Task RedirectIfSignedOutAsync()
+    {
+        if (!IsPublic(new Uri(Navigation.Uri).AbsolutePath) && await Session.GetUserAsync() is null)
+            Navigation.NavigateTo("/login", forceLoad: false, replace: true);
+    }
 
-    public void Dispose() =>
+    // Restarts the app, so no data of the previous user remains in memory. Otherwise, the next user could see it.
+    private async Task RestartAsync() =>
+        Navigation.NavigateTo(await Session.GetUserAsync() is null ? "/login" : Navigation.Uri, forceLoad: true, replace: true);
+
+    private static bool IsPublic(string path) =>
+        path.TrimEnd('/').ToLowerInvariant() is "" or "/login" or "/register" or "/error";
+
+    public void Dispose()
+    {
         Navigation.LocationChanged -= OnLocationChanged;
+        Session.Changed -= OnSessionChanged;
+    }
 }

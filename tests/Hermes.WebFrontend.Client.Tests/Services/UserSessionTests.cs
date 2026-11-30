@@ -1,0 +1,283 @@
+using System.Net;
+using System.Net.Http.Json;
+using Hermes.WebFrontend.Client.ApiModels;
+using Hermes.WebFrontend.Client.Model;
+using Hermes.WebFrontend.Client.Services.Api;
+using Hermes.WebFrontend.Client.Services.Auth;
+using Hermes.WebFrontend.Client.Tests.Infrastructure;
+using Xunit;
+
+namespace Hermes.WebFrontend.Client.Tests.Services;
+
+/// <summary>
+/// Unit tests verifying how <see cref="UserSession"/> signs users in and out and learns who is signed in.
+/// </summary>
+public sealed class UserSessionTests
+{
+    private static readonly LoginRequestDto _credentials = new() { NameOrEmail = "Erika", Password = "secret" };
+
+    private readonly FakeWebsite _website = new(FakeWebsite.Erika);
+
+    /// <summary>Who was signed in before each change.</summary>
+    private readonly List<SessionUserDto?> _changes = [];
+
+    public UserSessionTests() => _website.Session.Changed += _changes.Add;
+
+    /// <summary>
+    /// Tests that the website is only asked once, also if several parts of a page need the user at the same time.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetUserAsync_Should_AskOnlyOnce(bool isSignedIn)
+    {
+        // Arrange
+        _website.User = isSignedIn ? FakeWebsite.Erika : null;
+
+        // Act
+        SessionUserDto?[] users = await Task.WhenAll(_website.Session.GetUserAsync(), _website.Session.GetUserAsync());
+        SessionUserDto? later = await _website.Session.GetUserAsync();
+
+        // Assert
+        Assert.All([.. users, later], user => Assert.Equal(_website.User, user));
+        Assert.Equal(["GET /session"], _website.Requests);
+        Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that the website is asked again if the first attempt failed. Otherwise, the user would wrongly count as signed
+    /// out until the app restarts.
+    /// </summary>
+    [Theory]
+    [InlineData("offline")]
+    [InlineData("html")]
+    [InlineData("502")]
+    public async Task GetUserAsync_Should_TryAgain_When_WebsiteFailed(string problem)
+    {
+        // Act & Assert: problem
+        _website.Fail(problem);
+        Assert.Null(await _website.Session.GetUserAsync());
+
+        // Act & Assert: the website works again
+        _website.Respond = null;
+        Assert.Equal(FakeWebsite.Erika, await _website.Session.GetUserAsync());
+        Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that others still get the user if one caller no longer needs it, e.g. because its page was closed.
+    /// </summary>
+    [Fact]
+    public async Task GetUserAsync_Should_OnlyStopWaiting_When_Canceled()
+    {
+        // Arrange
+        TaskCompletionSource<HttpResponseMessage> response = new();
+        _website.Respond = () => response.Task;
+        using CancellationTokenSource closePage = new();
+
+        // Act
+        Task<SessionUserDto?> canceled = _website.Session.GetUserAsync(closePage.Token);
+        Task<SessionUserDto?> waiting = _website.Session.GetUserAsync();
+        await closePage.CancelAsync();
+        response.SetResult(new HttpResponseMessage { Content = JsonContent.Create(FakeWebsite.Erika) });
+
+        // Assert
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled);
+        Assert.Equal(FakeWebsite.Erika, await waiting);
+        Assert.Single(_website.Requests);
+    }
+
+    /// <summary>
+    /// Tests that the user is known after signing in without asking the website again.
+    /// </summary>
+    [Fact]
+    public async Task SignInAsync_Should_RememberUser()
+    {
+        // Act
+        ApiResult result = await _website.Session.SignInAsync(_credentials);
+        SessionUserDto? user = await _website.Session.GetUserAsync();
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(FakeWebsite.Erika, user);
+        Assert.Equal(["""POST /session {"nameOrEmail":"Erika","password":"secret"}"""], _website.Requests);
+        Assert.Equal([null], _changes);
+    }
+
+    /// <summary>
+    /// Tests that the user learns why signing in was not possible.
+    /// </summary>
+    [Fact]
+    public async Task SignInAsync_Should_ReturnReason_When_Rejected()
+    {
+        // Arrange
+        _website.Respond = () => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = JsonContent.Create(new { detail = "Wrong password." }) });
+
+        // Act
+        ApiResult result = await _website.Session.SignInAsync(_credentials);
+
+        // Assert
+        Assert.Equal((false, "Wrong password.", 401), (result.IsSuccess, result.ErrorMessage, result.StatusCode));
+        Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that the user gets a helpful message if signing in is not possible for now.
+    /// </summary>
+    [Theory]
+    [InlineData("offline")]
+    [InlineData("html")]
+    [InlineData("502")]
+    public async Task SignInAsync_Should_ReturnMessage_When_WebsiteFails(string problem)
+    {
+        // Arrange
+        _website.Fail(problem);
+
+        // Act
+        ApiResult result = await _website.Session.SignInAsync(_credentials);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.", result.ErrorMessage);
+        Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that the user is only signed out if the website says that the session has ended, not because of other problems.
+    /// </summary>
+    [Theory]
+    [InlineData("OK", true, true)]
+    [InlineData("NoContent", false, false)]
+    [InlineData("ServiceUnavailable", false, true)]
+    [InlineData("offline", false, true)]
+    public async Task TryRenewAsync_Should_OnlySignOut_When_SessionHasEnded(string response, bool expectedSuccess, bool expectedSignedIn)
+    {
+        // Arrange
+        await _website.Session.GetUserAsync();
+        _website.Fail(response);
+
+        // Act
+        bool success = await _website.Session.TryRenewAsync();
+
+        // Assert
+        Assert.Equal((expectedSuccess, expectedSignedIn), (success, await _website.Session.GetUserAsync() is not null));
+        Assert.Equal(["GET /session", "POST /session/renew"], _website.Requests);
+        Assert.Equal(expectedSignedIn ? [] : new[] { FakeWebsite.Erika }, _changes);
+    }
+
+    /// <summary>
+    /// Tests signing out on this device and on all devices.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "DELETE /session")]
+    [InlineData(true, "DELETE /session/all")]
+    public async Task SigningOut_Should_EndSession(bool everywhere, string expectedRequest)
+    {
+        // Arrange
+        await _website.Session.GetUserAsync();
+
+        // Act
+        bool success = await SignOutAsync(everywhere);
+
+        // Assert
+        Assert.True(success);
+        Assert.Null(await _website.Session.GetUserAsync());
+        Assert.Equal(["GET /session", expectedRequest], _website.Requests);
+        Assert.Equal([FakeWebsite.Erika], _changes);
+    }
+
+    /// <summary>
+    /// Tests that the user stays signed in if signing out fails. Only the website can delete the cookies, so the user would
+    /// be signed in again after reloading the page.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "offline")]
+    [InlineData(false, "502")]
+    [InlineData(true, "offline")]
+    [InlineData(true, "503")]
+    public async Task SigningOut_Should_KeepUser_When_WebsiteFails(bool everywhere, string problem)
+    {
+        // Arrange
+        await _website.Session.GetUserAsync();
+        _website.Fail(problem);
+
+        // Act
+        bool success = await SignOutAsync(everywhere);
+
+        // Assert
+        Assert.False(success);
+        Assert.Equal(FakeWebsite.Erika, await _website.Session.GetUserAsync());
+        Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that the app learns if somebody signed in or out in another tab (F4). A new name of the same user is not a
+    /// change, because the app would restart, and entered text would be lost.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(43, "Max", true)]
+    [InlineData(42, "Erika M.", false)]
+    [InlineData(42, "Erika", false)]
+    public async Task CheckAsync_Should_NoticeChangesInOtherTabs(int? userId, string? name, bool expectsChange)
+    {
+        // Arrange
+        await _website.Session.GetUserAsync();
+        _website.User = userId is null ? null : new SessionUserDto(userId.Value, name);
+
+        // Act
+        await _website.Session.CheckAsync();
+
+        // Assert
+        Assert.Equal(_website.User, await _website.Session.GetUserAsync());
+        Assert.Equal(["GET /session", "GET /session"], _website.Requests);
+        Assert.Equal(expectsChange ? new[] { FakeWebsite.Erika } : [], _changes);
+    }
+
+    /// <summary>
+    /// Tests that the user stays signed in if the check fails.
+    /// </summary>
+    [Theory]
+    [InlineData("offline")]
+    [InlineData("html")]
+    [InlineData("502")]
+    public async Task CheckAsync_Should_KeepUser_When_WebsiteFails(string problem)
+    {
+        // Arrange
+        await _website.Session.GetUserAsync();
+        _website.Fail(problem);
+
+        // Act
+        await _website.Session.CheckAsync();
+
+        // Assert
+        Assert.Equal(FakeWebsite.Erika, await _website.Session.GetUserAsync());
+        Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that an old answer does not sign the user out again. The website may have sent it before they signed in.
+    /// </summary>
+    [Fact]
+    public async Task CheckAsync_Should_IgnoreAnswer_When_UserSignsInMeanwhile()
+    {
+        // Arrange
+        TaskCompletionSource<HttpResponseMessage> oldAnswer = new();
+        _website.Respond = () => oldAnswer.Task;
+        Task check = _website.Session.CheckAsync();
+        _website.Respond = null;
+        await _website.Session.SignInAsync(_credentials);
+
+        // Act
+        oldAnswer.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+        await check;
+
+        // Assert
+        Assert.Equal(FakeWebsite.Erika, await _website.Session.GetUserAsync());
+        Assert.Equal([null], _changes);
+    }
+
+    private Task<bool> SignOutAsync(bool everywhere) =>
+        everywhere ? _website.Session.TrySignOutEverywhereAsync() : _website.Session.TrySignOutAsync();
+}

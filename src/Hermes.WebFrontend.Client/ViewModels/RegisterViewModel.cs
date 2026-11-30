@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.Notifications;
@@ -13,7 +12,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// </summary>
 public sealed class RegisterViewModel(
     IAuthApiClient authApi,
-    AuthTokenStore tokenStore,
+    UserSession session,
     NavigationManager navigation,
     IToastNotificationService toastService)
 {
@@ -48,8 +47,7 @@ public sealed class RegisterViewModel(
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        await tokenStore.EnsureLoadedFromStorageAsync(cancellationToken).ConfigureAwait(false);
-        if (!string.IsNullOrEmpty(tokenStore.AccessToken))
+        if (await session.GetUserAsync(cancellationToken).ConfigureAwait(false) is not null)
             navigation.NavigateTo("/home", forceLoad: false, replace: true);
     }
 
@@ -79,18 +77,17 @@ public sealed class RegisterViewModel(
                 return false;
             }
 
-            ApiResult<LoginResponseDto> loginResult = await authApi.LoginAsync(
+            ApiResult loginResult = await session.SignInAsync(
                 new LoginRequestDto { NameOrEmail = Email.Trim(), Password = Password },
                 cancellationToken).ConfigureAwait(false);
 
-            if (!loginResult.IsSuccess || loginResult.Value is null)
+            if (!loginResult.IsSuccess)
             {
                 RegisterError = loginResult.ErrorMessage
                     ?? "Konto wurde angelegt; automatische Anmeldung ist fehlgeschlagen. Bitte auf der Anmeldeseite einloggen.";
                 return false;
             }
 
-            await tokenStore.PersistAsync(loginResult.Value.AccessToken, loginResult.Value.RefreshToken, cancellationToken).ConfigureAwait(false);
             toastService.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung");
             navigation.NavigateTo("/home");
             return true;
