@@ -1,4 +1,5 @@
-// Tests for the service worker, its registration, and the offline page (F1). Needs Node.js 20 or newer, but no packages:
+// Tests for the service worker, its registration, and the offline page (F1). The error page must also work on its own.
+// Needs Node.js 20 or newer, but no packages:
 //   node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -157,9 +158,11 @@ test('App.razor loads the registration and has no inline scripts, because the CS
   assert.doesNotMatch(app, /<script(?![^>]*\ssrc=)/);
 });
 
-test('the offline page needs no other files', () => {
-  const page = readFile(`wwwroot${OFFLINE_PAGE}`);
+test('the offline page and the error page (F19) need no other files', () => {
+  for (const path of [OFFLINE_PAGE, '/error.html']) {
+    const page = readFile(`wwwroot${path}`);
 
-  assert.doesNotMatch(page, /<script|<link|<img|\ssrc=|@import|url\(/);
-  assert.match(page, /<a href="">/);
+    assert.doesNotMatch(page, /<script|<link|<img|\ssrc=|@import|url\(/);
+    assert.match(page, /<a href="">/);
+  }
 });

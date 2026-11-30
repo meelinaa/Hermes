@@ -1,5 +1,4 @@
 using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
@@ -46,15 +45,4 @@ public interface INotificationLogRepository
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The notification log or null if not found.</returns>
     ValueTask<NotificationLog?> GetNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Checks whether a successfully sent notification log exists for the given user, newsletter, and time window.
-    /// </summary>
-    /// <param name="userId">The target user ID.</param>
-    /// <param name="newsId">The newsletter ID.</param>
-    /// <param name="windowStartUtc">Window start timestamp.</param>
-    /// <param name="windowEndUtc">Window end timestamp.</param>
-    /// <param name="cancellationToken">A cancellation token.</param>
-    /// <returns>True if already sent in window; otherwise false.</returns>
-    ValueTask<bool> ExistsSentNotificationInWindowAsync(UserId userId, NewsletterId newsId, DateTime windowStartUtc, DateTime windowEndUtc, CancellationToken cancellationToken = default);
 }

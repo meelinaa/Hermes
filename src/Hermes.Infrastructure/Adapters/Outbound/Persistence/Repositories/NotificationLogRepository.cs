@@ -1,7 +1,6 @@
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Validators;
 using Microsoft.EntityFrameworkCore;
@@ -228,26 +227,6 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
 
         return await db.NotificationLogs.AsNoTracking()
             .FirstOrDefaultAsync(notificationLog => notificationLog.Id == log.Id, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<bool> ExistsSentNotificationInWindowAsync(
-        UserId userId,
-        NewsletterId newsId,
-        DateTime windowStartUtc,
-        DateTime windowEndUtc,
-        CancellationToken cancellationToken = default)
-    {
-        return await db.NotificationLogs.AsNoTracking()
-            .AnyAsync(
-                notificationLog => notificationLog.UserId == userId
-                                   && notificationLog.NewsId == newsId
-                                   && notificationLog.Channel == DeliveryChannel.Email
-                                   && notificationLog.Status == NotificationStatus.Sent
-                                   && ((notificationLog.ScheduledSlotUtc >= windowStartUtc && notificationLog.ScheduledSlotUtc < windowEndUtc)
-                                       || (notificationLog.SentAt >= windowStartUtc && notificationLog.SentAt < windowEndUtc)),
-                cancellationToken)
             .ConfigureAwait(false);
     }
 

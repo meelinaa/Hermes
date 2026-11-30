@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
+    <title>Fehler – Hermes</title>
+    <!-- Styles must be inline: this page also has to work if nothing else does. -->
+    <style>
+        :root { color-scheme: light dark; --text: #111; --background: #fff; --accent: #b00000; }
+        @media (prefers-color-scheme: dark) { :root { --text: #f4f4f5; --background: #16161c; --accent: #ff8a80; } }
+        body { margin: 0; padding: 48px 24px; background: var(--background); color: var(--text); font: 18px/1.6 system-ui, sans-serif; }
+        main { max-width: 560px; margin: 0 auto; }
+        .brand { margin: 0 0 48px; font-size: 14px; font-weight: 700; letter-spacing: .2em; }
+        h1 { margin: 0 0 16px; font-size: 32px; line-height: 1.2; }
+        a { color: var(--accent); font-weight: 700; }
+        a:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="brand">HERMES</p>
+        <h1>Das hat nicht geklappt</h1>
+        <p>In Hermes ist ein Fehler aufgetreten. Bitte versuche es in ein paar Minuten noch einmal.</p>
+        <!-- An empty link opens the current address again, so this also works without JavaScript. -->
+        <p><a href="">Erneut versuchen</a></p>
+    </main>
+</body>
+</html>

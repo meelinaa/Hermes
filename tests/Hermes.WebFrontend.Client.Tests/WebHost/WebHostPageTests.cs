@@ -1,11 +1,19 @@
 using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Middleware;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Moq;
 using Xunit;
+using Match = System.Text.RegularExpressions.Match;
 
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
@@ -15,6 +23,8 @@ namespace Hermes.WebFrontend.Client.Tests.WebHost;
 public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddleware> factory)
     : IClassFixture<WebApplicationFactory<SecurityHeadersMiddleware>>
 {
+    private const string DETAILS = "Secret details";
+
     private static readonly WebApplicationFactoryClientOptions _clientOptions = new()
     {
         BaseAddress = new Uri("https://localhost"),
@@ -68,6 +78,53 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Contains("<script src=\"_framework/blazor.web.", await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>
+    /// Tests that visitors see a page without any details after an unexpected error, and that requests of the app also
+    /// return 500 (F19). The page used to be a Blazor component, which caused another error. So visitors saw an empty
+    /// page. DELETE requests returned 405, because the component only supported GET and POST.
+    /// </summary>
+    [Theory]
+    [InlineData("GET", "/unknown")]
+    [InlineData("DELETE", "/session")]
+    public async Task Unexpected_errors_show_the_error_page(string method, string path)
+    {
+        // Arrange: both requests fail. In development, the website shows the details.
+        Mock<IHttpClientFactory> clients = new();
+        clients.Setup(factory => factory.CreateClient(It.IsAny<string>())).Throws(new InvalidOperationException(DETAILS));
+        using WebApplicationFactory<SecurityHeadersMiddleware> website = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment(Environments.Production);
+            builder.ConfigureTestServices(services => services
+                .AddSingleton<IStartupFilter, UnknownAddressesFail>()
+                .AddSingleton(clients.Object));
+        });
+        using HttpClient client = website.CreateClient(_clientOptions);
+        using HttpRequestMessage request = new(new HttpMethod(method), path);
+        request.Headers.Add(AppHeader.NAME, AppHeader.VALUE);
+        request.Headers.Add("Cookie", "__Host-Http-hermes-access=expired; __Host-Http-hermes-refresh=token");
+
+        // Act
+        using HttpResponseMessage response = await client.SendAsync(request);
+        string html = await response.Content.ReadAsStringAsync();
+
+        // Assert
+        Assert.Equal(
+            (HttpStatusCode.InternalServerError, "text/html; charset=utf-8"),
+            (response.StatusCode, response.Content.Headers.ContentType?.ToString()));
+        Assert.Contains("<h1>Das hat nicht geklappt</h1>", html);
+        Assert.DoesNotContain(DETAILS, html);
+        Assert.True(response.Headers.Contains("Content-Security-Policy"));
+    }
+
+    private sealed class UnknownAddressesFail : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.Run(_ => throw new InvalidOperationException(DETAILS));
+        };
     }
 
     /// <summary>

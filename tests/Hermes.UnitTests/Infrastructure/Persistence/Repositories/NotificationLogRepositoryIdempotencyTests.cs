@@ -238,34 +238,6 @@ public sealed class NotificationLogRepositoryIdempotencyTests
     }
 
     /// <summary>
-    /// Tests that <see cref="HermesDbContext.DeduplicateNotificationLogsAsync"/> removes duplicate historical records while keeping the newest entry.
-    /// </summary>
-    [Fact]
-    public async Task DeduplicateNotificationLogsAsync_Should_RemoveDuplicates_RetainingNewest()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateContext();
-        User user = await SeedUserAsync(ctx);
-
-        DateTime slot = new(2026, 8, 16, 10, 0, 0, DateTimeKind.Utc);
-        NotificationLog log1 = NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(5));
-        NotificationLog log2 = NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(5));
-        NotificationLog log3 = NotificationLog.Create(user.Id, DeliveryChannel.Email, slot, new NewsletterId(5));
-
-        ctx.NotificationLogs.AddRange(log1, log2, log3);
-        await ctx.SaveChangesAsync();
-
-        // Act
-        int deletedCount = await ctx.DeduplicateNotificationLogsAsync();
-
-        // Assert
-        Assert.Equal(2, deletedCount);
-        var remaining = await ctx.NotificationLogs.ToListAsync();
-        Assert.Single(remaining);
-        Assert.Equal(log3.Id, remaining[0].Id);
-    }
-
-    /// <summary>
     /// Tests that when two concurrent attempts race to reclaim the same stale Pending record, exactly one succeeds and the other receives ActiveLeaseInProgress.
     /// </summary>
     [Fact]

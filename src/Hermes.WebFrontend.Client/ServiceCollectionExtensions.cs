@@ -27,7 +27,6 @@ public static class ServiceCollectionExtensions
 
         services.AddAuthorizationCore();
         services.AddSingleton<IToastNotificationService, ToastNotificationService>();
-        services.AddScoped<IWebPushNotificationService, WebPushNotificationService>();
         services.AddScoped<IThemeService, ThemeService>();
         services.AddScoped<AuthenticationStateProvider, HermesAuthenticationStateProvider>();
         services.AddSingleton<UserProfileRefreshStore>();

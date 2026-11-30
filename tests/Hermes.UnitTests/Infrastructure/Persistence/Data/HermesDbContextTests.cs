@@ -1,5 +1,4 @@
 using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
@@ -30,54 +29,6 @@ public sealed class HermesDbContextTests
         ctx.Users.Add(seededUser);
         await ctx.SaveChangesAsync().ConfigureAwait(false);
         return seededUser;
-    }
-
-    [Fact]
-    public async Task ExistsSentNotificationInWindowAsync_ReturnsTrue_WhenSentRowInsideHalfOpenWindow()
-    {
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        var logStore = new NotificationLogRepository(ctx);
-        User user = await SeedUserAsync(ctx);
-
-        DateTime windowStart = new(2026, 4, 10, 8, 15, 0, DateTimeKind.Utc);
-        DateTime windowEnd = windowStart.AddMinutes(1);
-
-        var log1 = NotificationLog.Create(user.Id, DeliveryChannel.Email, windowStart.AddSeconds(40), new NewsletterId(42));
-        log1.MarkAsSent();
-        ctx.NotificationLogs.Add(log1);
-        await ctx.SaveChangesAsync();
-
-        bool exists = await logStore.ExistsSentNotificationInWindowAsync(user.Id, new NewsletterId(42), windowStart, windowEnd, CancellationToken.None);
-
-        Assert.True(exists);
-    }
-
-    [Fact]
-    public async Task ExistsSentNotificationInWindowAsync_ReturnsFalse_WhenOutsideWindowOrWrongStatus()
-    {
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        var logStore = new NotificationLogRepository(ctx);
-        User user = await SeedUserAsync(ctx);
-
-        DateTime windowStart = new(2026, 4, 10, 8, 15, 0, DateTimeKind.Utc);
-        DateTime windowEnd = windowStart.AddMinutes(1);
-
-        var log2 = NotificationLog.Create(user.Id, DeliveryChannel.Email, windowStart.AddMinutes(-5), new NewsletterId(1));
-        log2.MarkAsSent();
-        ctx.NotificationLogs.Add(log2);
-
-        var log3 = NotificationLog.Create(user.Id, DeliveryChannel.Email, windowStart.AddSeconds(20), new NewsletterId(2));
-        log3.MarkAsFailed("error", null);
-        ctx.NotificationLogs.Add(log3);
-
-        var log4 = NotificationLog.Create(user.Id, DeliveryChannel.Email, windowEnd, new NewsletterId(3));
-        log4.MarkAsSent();
-        ctx.NotificationLogs.Add(log4);
-        await ctx.SaveChangesAsync();
-
-        Assert.False(await logStore.ExistsSentNotificationInWindowAsync(user.Id, new NewsletterId(1), windowStart, windowEnd, CancellationToken.None));
-        Assert.False(await logStore.ExistsSentNotificationInWindowAsync(user.Id, new NewsletterId(2), windowStart, windowEnd, CancellationToken.None));
-        Assert.False(await logStore.ExistsSentNotificationInWindowAsync(user.Id, new NewsletterId(3), windowStart, windowEnd, CancellationToken.None));
     }
 
     [Fact]

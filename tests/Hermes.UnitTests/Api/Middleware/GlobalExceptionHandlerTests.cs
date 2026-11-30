@@ -37,12 +37,10 @@ public sealed class GlobalExceptionHandlerTests
     /// </summary>
     [Theory]
     [InlineData(typeof(UserNotFoundException), StatusCodes.Status404NotFound, "User not found.")]
-    [InlineData(typeof(EmailNotVerifiedException), StatusCodes.Status403Forbidden, "Email not verified.")]
     [InlineData(typeof(NewsletterSubscriptionNotFoundException), StatusCodes.Status404NotFound, "Newsletter subscription not found.")]
     [InlineData(typeof(NewsletterSubscriptionAccessDeniedException), StatusCodes.Status403Forbidden, "Newsletter subscription access denied.")]
     [InlineData(typeof(DomainValidationException), StatusCodes.Status400BadRequest, MESSAGE)]
     [InlineData(typeof(InvalidEmailException), StatusCodes.Status400BadRequest, MESSAGE)]
-    [InlineData(typeof(VerificationCodeMismatchException), StatusCodes.Status400BadRequest, MESSAGE)]
     [InlineData(typeof(OtherDomainException), StatusCodes.Status400BadRequest, MESSAGE)]
     public async Task TryHandleAsync_Should_ReturnStatusAndTitle_When_DomainErrorOccurs(Type exceptionType, int status, string title)
     {
@@ -52,22 +50,6 @@ public sealed class GlobalExceptionHandlerTests
 
         Assert.Equal((status, "application/problem+json"), (response.StatusCode, response.ContentType));
         Assert.Equal(((int?)status, title, null, null), (problem.Status, problem.Title, problem.Detail, problem.Type));
-    }
-
-    /// <summary>
-    /// Tests that a wrong current password has its own problem type, so the frontend can show the message next to the field.
-    /// </summary>
-    [Fact]
-    public async Task TryHandleAsync_Should_ReturnProblemType_When_CurrentPasswordIsWrong()
-    {
-        WrongCurrentPasswordException exception = new();
-
-        (HttpResponse response, ProblemDetails problem) = await HandleAsync(exception);
-
-        Assert.Equal(StatusCodes.Status400BadRequest, response.StatusCode);
-        Assert.Equal(
-            (HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Invalid current password", exception.Message),
-            (problem.Type, problem.Title, problem.Detail));
     }
 
     /// <summary>

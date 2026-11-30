@@ -36,7 +36,6 @@ public sealed class HomeViewModelTests
 
         // Assert
         Assert.Equal("Willkommen Max Mustermann.", sut.WelcomeLine);
-        Assert.False(sut.IsLoading);
     }
 
     [Theory]
@@ -55,7 +54,6 @@ public sealed class HomeViewModelTests
 
         // Assert
         Assert.Equal(expectedLine, sut.WelcomeLine);
-        Assert.False(sut.IsLoading);
     }
 
     [Fact]
@@ -69,7 +67,6 @@ public sealed class HomeViewModelTests
 
         // Assert
         Assert.Null(sut.WelcomeLine);
-        Assert.False(sut.IsLoading);
     }
 
     [Fact]
@@ -86,11 +83,13 @@ public sealed class HomeViewModelTests
 
         await sut.InitializeAsync();
         Assert.Equal("Willkommen Old Name.", sut.WelcomeLine);
+        string? shownLine = null;
+        sut.StateChanged += () => shownLine = sut.WelcomeLine;
 
         // Act
         await _profileRefresh.NotifyAsync();
 
         // Assert
-        Assert.Equal("Willkommen New Name.", sut.WelcomeLine);
+        Assert.Equal("Willkommen New Name.", shownLine);
     }
 }

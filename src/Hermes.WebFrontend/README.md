@@ -208,6 +208,7 @@ Users always see a German message that tells them what they can do. Details for 
 - **`ApiResponseReader`** explains errors of the API, whose own texts are English. It uses the problem type, the names of the rejected inputs, or the status code, in this order. **New problem types and inputs need a German text there.** A test checks this for inputs.
 - **`HermesErrorBoundary`** replaces the page after an unexpected error. Trying again or opening another page shows the content again.
 - **`#blazor-error-ui`** in `App.razor` appears if the app crashes, and Blazor makes its buttons work. **`#hermes-start`** is visible until the app has started. After 10 seconds, it also shows a button for reloading the page (`hermes-start.js`). It does not need Blazor, so it also helps if the app does not start at all.
+- **`error.html`** appears after an unexpected error on the website. It is deliberately not a Blazor page: after an error, Blazor runs all components on the server, where the services of the app are missing. So it would only cause another error. In development, ASP.NET Core shows the details instead.
 
 ---
 
@@ -251,10 +252,10 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 ```
 src/
 ├── Hermes.WebFrontend/               ← server host (this README lives here)
-│   ├── Components/           App.razor, Pages (Error)
+│   ├── Components/           App.razor
 │   ├── Hosting/              forwarding API requests, trusted proxies
 │   ├── Session/              cookies, endpoints for signing in and out, access token for API requests
-│   ├── wwwroot/              global CSS, tokens
+│   ├── wwwroot/              global CSS, tokens, offline and error page
 │   └── Program.cs
 └── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
     ├── Components/           auth, news, navigation, …

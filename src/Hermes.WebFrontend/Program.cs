@@ -25,7 +25,12 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // Not a Blazor page. After an error, Blazor runs all components on the server, where the services of the app are missing.
+    app.UseExceptionHandler(errors => errors.Run(context =>
+    {
+        context.Response.ContentType = "text/html; charset=utf-8";
+        return context.Response.SendFileAsync(app.Environment.WebRootFileProvider.GetFileInfo("error.html"));
+    }));
     app.UseHsts();
 }
 

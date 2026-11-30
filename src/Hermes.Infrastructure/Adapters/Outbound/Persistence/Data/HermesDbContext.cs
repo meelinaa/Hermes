@@ -360,43 +360,4 @@ public class HermesDbContext(
             c => c == null ? 0 : c.Aggregate(0, (a, v) => HashCode.Combine(a, v == null ? 0 : v.GetHashCode())),
             c => c == null ? Array.Empty<T>() : c.ToList().AsReadOnly());
     }
-
-    /// <summary>
-    /// Deduplicates historical notification logs before unique constraint indexes are enforced.
-    /// Retains the newest log entry for any duplicate (UserId, NewsId, Channel, ScheduledSlotUtc) tuple.
-    /// </summary>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>The number of deleted duplicate entries.</returns>
-    public async Task<int> DeduplicateNotificationLogsAsync(CancellationToken cancellationToken = default)
-    {
-        var allLogs = await NotificationLogs
-            .Where(n => n.ScheduledSlotUtc != null)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        var duplicateGroups = allLogs
-            .GroupBy(n => new { n.UserId, n.NewsId, n.Channel, n.ScheduledSlotUtc })
-            .Where(g => g.Count() > 1)
-            .Select(g => g.OrderByDescending(x => x.Id).Skip(1).Select(x => x.Id))
-            .ToList();
-
-        List<int> idsToDelete = duplicateGroups.SelectMany(x => x).ToList();
-        if (idsToDelete.Count > 0)
-        {
-            if (Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
-            {
-                var toDelete = allLogs.Where(n => idsToDelete.Contains(n.Id)).ToList();
-                NotificationLogs.RemoveRange(toDelete);
-                await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return toDelete.Count;
-            }
-
-            return await NotificationLogs
-                .Where(n => idsToDelete.Contains(n.Id))
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        return 0;
-    }
 }
