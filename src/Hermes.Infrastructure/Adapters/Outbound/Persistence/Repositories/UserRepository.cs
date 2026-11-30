@@ -128,19 +128,10 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
     }
 
     /// <inheritdoc />
-    public async ValueTask DeleteUserAsync(UserScopeDto user, CancellationToken cancellationToken = default)
+    public async ValueTask DeleteUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(user);
-        if (user.UserId <= 0)
-            throw new ArgumentException("User id must be greater than zero.", nameof(user));
-
-        bool exists = await db.Users.AsNoTracking()
-            .AnyAsync(userEntity => userEntity.Id == new UserId(user.UserId), cancellationToken)
-            .ConfigureAwait(false);
-        if (!exists)
-            throw new UserNotFoundException($"User with id {user.UserId} was not found.");
-
-        await db.Users.Where(u => u.Id == new UserId(user.UserId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        if (await db.Users.Where(user => user.Id == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) == 0)
+            throw new UserNotFoundException($"User with id {userId} was not found.");
     }
 
     /// <inheritdoc />

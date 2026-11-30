@@ -195,6 +195,10 @@ public static class ApiServiceCollectionExtensions
                 options.AddPolicy("VerifyMailPolicy", httpContext =>
                     CreateAuthPartition(httpContext, permitLimit: 8, window: TimeSpan.FromMinutes(1)));
 
+                // As strict as signing in. Otherwise, somebody could guess the password faster with an open session.
+                options.AddPolicy("PasswordCheckPolicy", httpContext =>
+                    CreateAuthPartition(httpContext, permitLimit: 8, window: TimeSpan.FromMinutes(1)));
+
                 options.AddPolicy("SensitiveWritePolicy", httpContext =>
                     CreateAuthPartition(httpContext, permitLimit: 120, window: TimeSpan.FromMinutes(1)));
 
@@ -205,8 +209,8 @@ public static class ApiServiceCollectionExtensions
             {
                 foreach (string policyName in new[]
                          {
-                             "AuthLoginPolicy", "AuthRegisterPolicy", "AuthRefreshPolicy", "VerifyCodePolicy", "VerifyMailPolicy", "SensitiveWritePolicy",
-                             "NewsPreviewPolicy",
+                             "AuthLoginPolicy", "AuthRegisterPolicy", "AuthRefreshPolicy", "VerifyCodePolicy", "VerifyMailPolicy", "PasswordCheckPolicy",
+                             "SensitiveWritePolicy", "NewsPreviewPolicy",
                          })
                 {
                     options.AddPolicy(policyName, _ => RateLimitPartition.GetNoLimiter("testing-" + policyName));

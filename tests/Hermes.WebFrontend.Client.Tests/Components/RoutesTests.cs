@@ -11,7 +11,7 @@ namespace Hermes.WebFrontend.Client.Tests.Components;
 /// <summary>
 /// bUnit tests verifying which page the whole app shows (F15).
 /// </summary>
-public sealed class RoutesTests : BunitContext, IAsyncLifetime
+public sealed class RoutesTests : BunitContext
 {
     private readonly FakeWebsite _website = new();
 
@@ -36,11 +36,6 @@ public sealed class RoutesTests : BunitContext, IAsyncLifetime
         Navigation.NavigateTo(path);
         return Render<Routes>();
     }
-
-    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
-
-    /// <summary>One of the view models can only be disposed asynchronously.</summary>
-    Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
 
     /// <summary>
     /// Tests that exactly these pages can be opened without signing in. All others need [Authorize].

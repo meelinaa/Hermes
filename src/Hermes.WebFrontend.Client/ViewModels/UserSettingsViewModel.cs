@@ -9,12 +9,13 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
 /// ViewModel orchestrating user profile management, password updates, email verification modals, and account deletion workflows.
+/// It lives as long as the app, so the page must call <see cref="Close"/> when it is closed.
 /// </summary>
 public sealed class UserSettingsViewModel(
     IUserApiClient userApi,
     UserSession session,
     UserProfileRefreshStore profileRefresh,
-    IToastNotificationService toastService) : IAsyncDisposable
+    IToastNotificationService toastService)
 {
     private const int RESEND_COOLDOWN_TOTAL_SECONDS = 180;
     private const string WRONG_OR_EXPIRED_CODE_MESSAGE =
@@ -30,44 +31,47 @@ public sealed class UserSettingsViewModel(
     public int? ProfileUserId { get; private set; }
 
     /// <summary>Gets or sets the user's display name.</summary>
-    public string ProfileName { get; set; } = string.Empty;
+    public string ProfileName
+    {
+        get;
+        set => SetInput(ref field, value);
+    } = string.Empty;
 
     /// <summary>Gets or sets the user's email address.</summary>
-    public string ProfileEmail { get; set; } = string.Empty;
+    public string ProfileEmail
+    {
+        get;
+        set => SetInput(ref field, value);
+    } = string.Empty;
 
     /// <summary>Gets or sets whether the user's email address has been verified.</summary>
     public bool ProfileEmailVerified { get; set; }
 
-    private string _oldPassword = string.Empty;
+    private string _savedEmail = string.Empty;
 
-    /// <summary>Gets or sets the current password for verification during updates.</summary>
-    public string OldPassword
+    /// <summary>Gets or sets the current password, which is needed for a new email address or password.</summary>
+    public string CurrentPassword
     {
-        get => _oldPassword;
+        get;
         set
         {
-            string v = value ?? string.Empty;
-            if (string.Equals(_oldPassword, v, StringComparison.Ordinal))
+            if (field == value)
                 return;
-            _oldPassword = v;
-            OldPasswordFieldError = null;
-        }
-    }
 
-    /// <summary>Gets or sets field-specific validation error for current password.</summary>
-    public string? OldPasswordFieldError { get; set; }
+            CurrentPasswordError = null;
+            SetInput(ref field, value);
+        }
+    } = string.Empty;
+
+    /// <summary>Gets or sets the error that is shown below the current password.</summary>
+    public string? CurrentPasswordError { get; set; }
 
     /// <summary>Gets or sets the new password string.</summary>
-    public string NewPassword { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets whether the old password characters are revealed in plain text.</summary>
-    public bool ShowOldPassword { get; set; }
-
-    /// <summary>Gets or sets whether the new password characters are revealed in plain text.</summary>
-    public bool ShowNewPassword { get; set; }
-
-    /// <summary>Gets or sets whether the old password input is temporarily readonly to prevent browser autofill.</summary>
-    public bool OldPasswordReadonly { get; set; } = true;
+    public string NewPassword
+    {
+        get;
+        set => SetInput(ref field, value);
+    } = string.Empty;
 
     /// <summary>Gets or sets whether profile saving is currently in flight.</summary>
     public bool ProfileBusy { get; set; }
@@ -78,14 +82,21 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets whether the user has entered characters in the new password field.</summary>
     public bool IsAttemptingPasswordChange => NewPassword.Length > 0;
 
+    /// <summary>
+    /// Gets whether the current password is needed. The API also checks this. It is not needed for different capital
+    /// letters in the same email address.
+    /// </summary>
+    public bool NeedsCurrentPassword =>
+        IsAttemptingPasswordChange || !string.Equals(ProfileEmail.Trim(), _savedEmail, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Gets whether the form passes all requirements to submit profile updates.</summary>
     public bool CanSaveProfile =>
         ProfileUserId is not null
         && !ProfileBusy
         && !string.IsNullOrWhiteSpace(ProfileName)
         && !string.IsNullOrWhiteSpace(ProfileEmail)
-        && (!IsAttemptingPasswordChange
-            || (OldPassword.Length > 0 && PasswordRules.AreMet(NewPassword)));
+        && (!NeedsCurrentPassword || CurrentPassword.Length > 0)
+        && (!IsAttemptingPasswordChange || PasswordRules.AreMet(NewPassword));
 
     /// <summary>Gets whether submit button should visually appear inactive.</summary>
     public bool ProfileSubmitLooksInactive => !CanSaveProfile && !ProfileBusy;
@@ -105,6 +116,9 @@ public sealed class UserSettingsViewModel(
 
     /// <summary>Gets or sets whether account deletion is currently executing.</summary>
     public bool DeleteAccountBusy { get; set; }
+
+    /// <summary>Gets or sets the password that confirms that the account should be deleted.</summary>
+    public string DeleteAccountPassword { get; set; } = string.Empty;
 
     /// <summary>Gets or sets account deletion error message.</summary>
     public string? DeleteAccountError { get; set; }
@@ -164,9 +178,7 @@ public sealed class UserSettingsViewModel(
         ApiResult<UserScopeDto> result = await userApi.GetUserProfileAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess && result.Value is not null)
         {
-            ProfileName = result.Value.Name ?? string.Empty;
-            ProfileEmail = result.Value.Email ?? string.Empty;
-            ProfileEmailVerified = result.Value.IsEmailVerified;
+            ShowProfile(result.Value);
         }
         else
         {
@@ -182,7 +194,7 @@ public sealed class UserSettingsViewModel(
     public async Task<bool> UpdateProfileAsync(CancellationToken cancellationToken = default)
     {
         ProfileFeedback = null;
-        OldPasswordFieldError = null;
+        CurrentPasswordError = null;
 
         if (ProfileUserId is null)
         {
@@ -199,10 +211,10 @@ public sealed class UserSettingsViewModel(
         }
 
         string? newPw = NewPassword.Length == 0 ? null : NewPassword;
-        string? curPw = OldPassword.Length == 0 ? null : OldPassword;
-        if (newPw is not null && curPw is null)
+        string? curPw = CurrentPassword.Length == 0 ? null : CurrentPassword;
+        if (NeedsCurrentPassword && curPw is null)
         {
-            ProfileFeedback = "Bitte das aktuelle Passwort eingeben, wenn du ein neues Passwort setzen möchtest.";
+            CurrentPasswordError = "Gib dein aktuelles Passwort ein, um deine E-Mail-Adresse oder dein Passwort zu ändern.";
             NotifyStateChanged();
             return false;
         }
@@ -231,34 +243,21 @@ public sealed class UserSettingsViewModel(
             ApiResult<UserScopeDto> result = await userApi.UpdateUserAsync(request, cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess)
             {
-                if (newPw is not null && string.Equals(result.ProblemType, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, StringComparison.Ordinal))
-                {
-                    OldPasswordFieldError = result.ErrorMessage;
-                    ProfileFeedback = null;
-                }
+                if (string.Equals(result.ProblemType, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, StringComparison.Ordinal))
+                    CurrentPasswordError = result.ErrorMessage;
                 else
-                {
-                    OldPasswordFieldError = null;
                     ProfileFeedback = result.ErrorMessage;
-                }
 
                 return false;
             }
 
-            OldPassword = string.Empty;
+            CurrentPassword = string.Empty;
             NewPassword = string.Empty;
-            ShowOldPassword = false;
-            ShowNewPassword = false;
-            OldPasswordReadonly = true;
             ProfileFeedback = "Profil gespeichert.";
             toastService.ShowSuccess("Profil erfolgreich gespeichert.", "Profil");
 
             if (result.Value is not null)
-            {
-                ProfileName = result.Value.Name ?? ProfileName;
-                ProfileEmail = result.Value.Email ?? ProfileEmail;
-                ProfileEmailVerified = result.Value.IsEmailVerified;
-            }
+                ShowProfile(result.Value);
 
             await profileRefresh.NotifyAsync().ConfigureAwait(false);
             return true;
@@ -268,15 +267,6 @@ public sealed class UserSettingsViewModel(
             ProfileBusy = false;
             NotifyStateChanged();
         }
-    }
-
-    /// <summary>Removes readonly attribute from current password input on first user focus.</summary>
-    public void OnOldPasswordFocus()
-    {
-        if (!OldPasswordReadonly)
-            return;
-        OldPasswordReadonly = false;
-        NotifyStateChanged();
     }
 
     /// <summary>Opens the email verification dialog and sends an initial verification code.</summary>
@@ -427,11 +417,7 @@ public sealed class UserSettingsViewModel(
             toastService.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail");
 
             if (result.Value is not null)
-            {
-                ProfileName = result.Value.Name ?? ProfileName;
-                ProfileEmail = result.Value.Email ?? ProfileEmail;
-                ProfileEmailVerified = result.Value.IsEmailVerified;
-            }
+                ShowProfile(result.Value);
 
             await profileRefresh.NotifyAsync().ConfigureAwait(false);
             return true;
@@ -457,16 +443,22 @@ public sealed class UserSettingsViewModel(
         if (DeleteAccountBusy)
             return;
         ShowDeleteAccountModal = false;
+        DeleteAccountPassword = string.Empty;
         DeleteAccountError = null;
         NotifyStateChanged();
     }
 
-    /// <summary>Executes permanent deletion of the user account and signs out.</summary>
+    /// <summary>Permanently deletes the account and signs out. This needs the password.</summary>
     public async Task<bool> ConfirmDeleteAccountAsync(CancellationToken cancellationToken = default)
     {
-        if (ProfileUserId is null)
+        if (DeleteAccountBusy)
+            return false;
+
+        if (ProfileUserId is null || DeleteAccountPassword.Length == 0)
         {
-            DeleteAccountError = "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.";
+            DeleteAccountError = ProfileUserId is null
+                ? "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden."
+                : "Gib dein Passwort ein.";
             NotifyStateChanged();
             return false;
         }
@@ -477,7 +469,7 @@ public sealed class UserSettingsViewModel(
 
         try
         {
-            ApiResult result = await userApi.DeleteAccountAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
+            ApiResult result = await userApi.DeleteAccountAsync(ProfileUserId.Value, DeleteAccountPassword, cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess)
             {
                 DeleteAccountError = result.ErrorMessage;
@@ -485,6 +477,7 @@ public sealed class UserSettingsViewModel(
             }
 
             ShowDeleteAccountModal = false;
+            DeleteAccountPassword = string.Empty;
             await session.TrySignOutAsync().ConfigureAwait(false);
             return true;
         }
@@ -515,6 +508,24 @@ public sealed class UserSettingsViewModel(
             SignOutEverywhereBusy = false;
             NotifyStateChanged();
         }
+    }
+
+    // Updates the whole page, because the button for saving is not in the same component as the inputs.
+    private void SetInput(ref string input, string value)
+    {
+        if (input == value)
+            return;
+
+        input = value;
+        NotifyStateChanged();
+    }
+
+    private void ShowProfile(UserScopeDto user)
+    {
+        ProfileName = user.Name ?? ProfileName;
+        ProfileEmail = user.Email ?? ProfileEmail;
+        ProfileEmailVerified = user.IsEmailVerified;
+        _savedEmail = ProfileEmail;
     }
 
     /// <summary>Formats remaining seconds into mm:ss display string.</summary>
@@ -558,10 +569,17 @@ public sealed class UserSettingsViewModel(
 
     private void NotifyStateChanged() => StateChanged?.Invoke();
 
-    /// <summary>Disposes timers and resources asynchronously.</summary>
-    public async ValueTask DisposeAsync()
+    /// <summary>
+    /// Closes all dialogs and forgets all passwords when the page is closed. Otherwise, they would still be there when
+    /// somebody opens it again.
+    /// </summary>
+    public void Close()
     {
         StopResendCooldownTimer();
-        await Task.CompletedTask.ConfigureAwait(false);
+        ShowVerificationModal = false;
+        ShowDeleteAccountModal = false;
+        DeleteAccountPassword = string.Empty;
+        CurrentPassword = string.Empty;
+        NewPassword = string.Empty;
     }
 }

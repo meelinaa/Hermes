@@ -201,9 +201,8 @@
     margin-bottom: 1.1rem;
 }
 
-.user-profile-field--after-verify {
+.user-profile-passwords {
     margin-top: 1.35rem;
-    margin-bottom: 1.1rem;
 }
 
 .user-profile-label {
@@ -312,6 +311,13 @@
     font-size: 0.85rem;
     color: var(--text-medium);
     margin: 1rem 0 0;
+}
+
+.user-profile-field-hint {
+    font-size: 0.82rem;
+    color: var(--text-medium, #666);
+    margin: 0.45rem 0 0;
+    line-height: 1.35;
 }
 
 .user-profile-field-error {
@@ -449,39 +455,30 @@
     cursor: not-allowed;
 }
 
-.verify-email-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.25rem;
-    box-sizing: border-box;
-}
-
-.verify-email-overlay__backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(20, 22, 28, 0.42);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-}
-
-.verify-email-overlay__dialog {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 420px;
-    max-height: min(92vh, 640px);
+/* Dialogs (HermesDialog.razor) */
+.hermes-dialog {
+    width: calc(100% - 2.5rem);
+    max-width: 480px;
+    max-height: calc(100dvh - 2.5rem);
     overflow: auto;
     padding: 1.5rem 1.5rem 1.35rem;
     background: var(--primary-white, #fff);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: var(--poster-ink, #0d0d0d);
+    border: 1px solid var(--grid-gray, #e5e5e5);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
 }
 
-.verify-email-dialog__header {
+.hermes-dialog::backdrop {
+    background: rgba(20, 22, 28, 0.42);
+    backdrop-filter: blur(10px);
+}
+
+/* The page behind a dialog does not scroll. */
+body:has(.hermes-dialog[open]) {
+    overflow: hidden;
+}
+
+.hermes-dialog__header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -489,19 +486,18 @@
     margin-bottom: 1.25rem;
 }
 
-.verify-email-dialog__title {
+.hermes-dialog__title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding-top: 0.1rem;
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    margin: 0;
-    padding-top: 0.1rem;
-    color: var(--poster-ink, #0d0d0d);
-    flex: 1;
-    min-width: 0;
 }
 
-.verify-email-dialog__close {
+.hermes-dialog__close {
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -511,16 +507,69 @@
     margin: -0.35rem -0.35rem 0 0;
     padding: 0;
     border: none;
-    border-radius: 0;
     background: transparent;
-    color: #64748b;
+    color: var(--text-medium, #666);
     cursor: pointer;
     transition: color 0.15s ease, background 0.15s ease;
 }
 
-.verify-email-dialog__close:hover {
+.hermes-dialog__close:hover:not(:disabled) {
     color: var(--poster-ink, #0d0d0d);
-    background: rgba(0, 0, 0, 0.06);
+    background: var(--grid-gray, #e5e5e5);
+}
+
+.hermes-dialog__text {
+    margin: 0 0 1.15rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.hermes-dialog__error {
+    margin: 0.75rem 0 0;
+    font-size: 0.84rem;
+    color: #b91c1c;
+}
+
+.hermes-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.15rem;
+}
+
+.hermes-dialog__button {
+    padding: 0.65rem 1.1rem;
+    border: none;
+    background: var(--grid-gray, #e5e5e5);
+    color: var(--poster-ink, #0d0d0d);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: var(--font-primary, inherit);
+    transition: filter 0.15s ease;
+}
+
+.hermes-dialog__button:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+.hermes-dialog__button--primary {
+    background: var(--poster-ink, #0d0d0d);
+    color: var(--primary-white, #fff);
+}
+
+.hermes-dialog__button--danger {
+    background: #dc2626;
+    color: #fff;
+}
+
+.hermes-dialog__close:disabled,
+.hermes-dialog__button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .verify-email-dialog__label {
@@ -626,75 +675,6 @@
     font-size: 0.78rem;
     color: #64748b;
     text-align: right;
-}
-
-.verify-email-dialog__delete-question {
-    margin: 0 0 1.15rem;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: var(--poster-ink, #0d0d0d);
-}
-
-.verify-email-dialog__delete-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.65rem;
-    flex-wrap: wrap;
-}
-
-.verify-email-dialog__delete-cancel {
-    padding: 0.65rem 1.1rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 0;
-    background: #f1f5f9;
-    color: #475569;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: pointer;
-    font-family: var(--font-primary, inherit);
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.verify-email-dialog__delete-cancel:hover:not(:disabled) {
-    background: #e2e8f0;
-    border-color: #94a3b8;
-}
-
-.verify-email-dialog__delete-cancel:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.verify-email-dialog__delete-confirm {
-    padding: 0.65rem 1.1rem;
-    border: none;
-    border-radius: 0;
-    background: #dc2626;
-    color: #fff;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-    font-family: var(--font-primary, inherit);
-    transition: background 0.15s ease, opacity 0.15s ease;
-}
-
-.verify-email-dialog__delete-confirm:hover:not(:disabled) {
-    background: #b91c1c;
-}
-
-.verify-email-dialog__delete-confirm:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.verify-email-dialog__feedback {
-    margin: 0.75rem 0 0;
-    font-size: 0.84rem;
-    color: #b91c1c;
 }
 
 /* News settings: pill toggle switch (list + detail). */
@@ -830,12 +810,6 @@
     color: var(--text-medium, #a1a1aa);
 }
 
-[data-theme="dark"] .verify-email-dialog {
-    background: #18181f;
-    border-color: var(--border-color, #3f3f46);
-    color: var(--poster-ink, #f4f4f5);
-}
-
 [data-theme="dark"] .verify-email-dialog__info {
     background: #1e293b;
     border-color: #334155;
@@ -844,18 +818,16 @@
 
 [data-theme="dark"] .user-profile-field-error,
 [data-theme="dark"] .verify-email-dialog__code-feedback,
-[data-theme="dark"] .verify-email-dialog__feedback {
+[data-theme="dark"] .hermes-dialog__error {
     color: #f87171;
 }
 
-[data-theme="dark"] .verify-email-dialog__delete-cancel,
 [data-theme="dark"] .verify-email-dialog__send-secondary {
     background: #272730;
     color: #e4e4e7;
     border-color: #3f3f46;
 }
 
-[data-theme="dark"] .verify-email-dialog__delete-cancel:hover:not(:disabled),
 [data-theme="dark"] .verify-email-dialog__send-secondary:hover:not(:disabled) {
     background: #3f3f46;
 }

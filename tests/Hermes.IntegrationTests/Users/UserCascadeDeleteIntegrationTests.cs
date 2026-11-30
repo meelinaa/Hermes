@@ -71,9 +71,7 @@ public sealed class UserCascadeDeleteIntegrationTests(MySqlApiFixture fixture)
         }
 
         // Act: Delete user account via API
-        using HttpRequestMessage deleteRequest = new(HttpMethod.Delete, $"/api/v1/users/{userId}");
-        deleteRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using HttpResponseMessage deleteResponse = await client.SendAsync(deleteRequest);
+        using HttpResponseMessage deleteResponse = await AuthIntegrationFlows.DeleteUserAsync(client, userId, accessToken);
 
         // Assert: Success (204 NoContent)
         Assert.True(deleteResponse.IsSuccessStatusCode);
@@ -125,9 +123,7 @@ public sealed class UserCascadeDeleteIntegrationTests(MySqlApiFixture fixture)
         }
 
         // Act: Delete only victim user
-        using HttpRequestMessage deleteRequest = new(HttpMethod.Delete, $"/api/v1/users/{victimId}");
-        deleteRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", victimToken);
-        using HttpResponseMessage deleteResponse = await client.SendAsync(deleteRequest);
+        using HttpResponseMessage deleteResponse = await AuthIntegrationFlows.DeleteUserAsync(client, victimId, victimToken);
         Assert.True(deleteResponse.IsSuccessStatusCode);
 
         // Assert: Bystander user and data still intact

@@ -25,6 +25,15 @@ public sealed class UserAuthenticationServiceTests
         IPasswordHasher? passwordHasher = null) =>
         new(db, db, refreshTokens ?? Mock.Of<IRefreshTokenRepository>(), passwordHasher ?? new Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher());
 
+    /// <summary>Creates a database that only contains user 5. It is loaded again each time, like in a real database.</summary>
+    private static Mock<IUserRepository> CreateDatabase(string passwordHash)
+    {
+        Mock<IUserRepository> db = new();
+        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new User { Id = new UserId(5), Email = Email.Parse("user@test.dev"), Name = "User", PasswordHash = passwordHash });
+        return db;
+    }
+
     /// <summary>
     /// Tests that <see cref="UserAuthenticationService.RegisterUserAsync"/> normalizes email addresses,
     /// hashes the plaintext password via BCrypt, and sets user ID from the database response.
@@ -369,45 +378,82 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.UpdateUserAsync"/> requires the current password
-    /// whenever setting a new password.
+    /// Tests that a new email address (M27) or password needs the current password, because both are needed to sign in. An
+    /// invalid hash does not match any password.
     /// </summary>
-    [Fact]
-    public async Task UpdateUserAsync_Should_RequireCurrentPassword_WhenChangingPassword()
+    [Theory]
+    [InlineData("new@test.dev", null)]
+    [InlineData("user@test.dev", "new-secret")]
+    public async Task UpdateUserAsync_Should_NeedCurrentPassword_WhenChangingEmailOrPassword(string email, string? newPassword)
     {
         // Arrange
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(1), Email = Email.Parse("a@b.c"), Name = "N", PasswordHash = "old" });
+        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"));
+        Mock<IUserRepository> invalidDb = CreateDatabase("invalid hash");
         UserAuthenticationService sut = CreateService(db.Object);
 
         // Act
-        Result result = await sut.UpdateUserAsync(userId: 1, name: "N", email: "a@b.c", newPasswordPlain: "new", currentPasswordPlain: null);
+        Result missing = await sut.UpdateUserAsync(5, "User", email, newPassword, currentPasswordPlain: null);
+        Result empty = await sut.UpdateUserAsync(5, "User", email, newPassword, currentPasswordPlain: "");
+        Result wrong = await sut.UpdateUserAsync(5, "User", email, newPassword, currentPasswordPlain: "wrong");
+        Result invalid = await CreateService(invalidDb.Object).UpdateUserAsync(5, "User", email, newPassword, currentPasswordPlain: "secret");
 
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.Contains("Current password is required", result.Errors[0].Message);
+        // Assert: nothing was saved until the password was correct
+        Assert.All([missing, empty], result => Assert.IsType<ValidationError>(Assert.Single(result.Errors)));
+        Assert.All([wrong, invalid], result => Assert.IsType<InvalidCurrentPasswordError>(Assert.Single(result.Errors)));
+        db.Verify(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        invalidDb.Verify(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        Result correct = await sut.UpdateUserAsync(5, "User", email, newPassword, currentPasswordPlain: "secret");
+        Assert.True(correct.IsSuccess);
+        db.Verify(dataStore => dataStore.UpdateUserAsync(It.Is<User>(user => user.Email.Value == email), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.UpdateUserAsync"/> rejects an incorrect current password.
+    /// Tests that the same address with capital letters does not need the password.
     /// </summary>
     [Fact]
-    public async Task UpdateUserAsync_Should_RejectWrongCurrentPassword()
+    public async Task UpdateUserAsync_Should_NotNeedCurrentPassword_WhenAddressIsTheSame()
     {
-        // Arrange
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(9), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(9), Email = Email.Parse("e@f.g"), Name = "E", PasswordHash = BCrypt.Net.BCrypt.HashPassword("real") });
-
-        UserAuthenticationService sut = CreateService(db.Object);
-
         // Act
-        Result result = await sut.UpdateUserAsync(userId: 9, name: "E", email: "e@f.g", newPasswordPlain: "hacker", currentPasswordPlain: "wrong-old");
+        Result result = await CreateService(CreateDatabase("hash").Object).UpdateUserAsync(5, "New Name", "USER@Test.dev", newPasswordPlain: null);
 
         // Assert
-        Assert.True(result.IsFailed);
-        Assert.IsType<InvalidCurrentPasswordError>(result.Errors.First());
+        Assert.True(result.IsSuccess);
+    }
+
+    /// <summary>
+    /// Tests that the user is only deleted with the correct password (F12).
+    /// </summary>
+    [Theory]
+    [InlineData("secret", null)]
+    [InlineData("wrong", typeof(InvalidCurrentPasswordError))]
+    [InlineData("", typeof(ValidationError))]
+    public async Task DeleteUserAsync_Should_NeedCurrentPassword(string password, Type? expectedError)
+    {
+        // Arrange
+        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"));
+
+        // Act
+        Result result = await CreateService(db.Object).DeleteUserAsync(5, password);
+
+        // Assert
+        Assert.Equal(expectedError, result.Errors.SingleOrDefault()?.GetType());
+        db.Verify(
+            dataStore => dataStore.DeleteUserAsync(new UserId(5), It.IsAny<CancellationToken>()),
+            expectedError is null ? Times.Once : Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that deleting a missing user fails.
+    /// </summary>
+    [Fact]
+    public async Task DeleteUserAsync_Should_Fail_WhenUserIsMissing()
+    {
+        // Act
+        Result result = await CreateService(new Mock<IUserRepository>().Object).DeleteUserAsync(404, "secret");
+
+        // Assert
+        Assert.IsType<UserNotFoundError>(Assert.Single(result.Errors));
     }
 
     /// <summary>
@@ -429,27 +475,6 @@ public sealed class UserAuthenticationServiceTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.IsType<UserNotFoundError>(result.Errors.First());
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.UpdateUserAsync"/> fails when the existing account has no stored password hash.
-    /// </summary>
-    [Fact]
-    public async Task UpdateUserAsync_Should_Fail_WhenStoredPasswordHashEmpty()
-    {
-        // Arrange
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(1), Email = Email.Parse("a@b.c"), Name = "N", PasswordHash = string.Empty });
-
-        UserAuthenticationService sut = CreateService(db.Object);
-
-        // Act
-        Result result = await sut.UpdateUserAsync(userId: 1, name: "N", email: "a@b.c", newPasswordPlain: "new-Valid_9!", currentPasswordPlain: "anything");
-
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.Contains("no password is set", result.Errors[0].Message);
     }
 
     /// <summary>

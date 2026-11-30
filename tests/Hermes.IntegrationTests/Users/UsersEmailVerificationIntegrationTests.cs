@@ -192,7 +192,13 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         using HttpRequestMessage changeEmail = new(HttpMethod.Put, $"/api/v1/users/{userId}");
         changeEmail.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
         changeEmail.Content = JsonContent.Create(
-            new { id = userId, name = "Integration Auth User", email = $"victim-{Guid.NewGuid():N}@integration.hermes" },
+            new
+            {
+                id = userId,
+                name = "Integration Auth User",
+                email = $"victim-{Guid.NewGuid():N}@integration.hermes",
+                currentPassword = AuthIntegrationFlows.DEFAULT_PASSWORD
+            },
             options: _jsonWeb);
         using HttpResponseMessage changed = await client.SendAsync(changeEmail);
         changed.EnsureSuccessStatusCode();

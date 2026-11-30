@@ -355,72 +355,8 @@
     line-height: 1.5;
 }
 
-/* Modal Dialog */
-.hermes-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1050;
-    padding: 1rem;
-}
-
-.hermes-modal-dialog {
-    background: #ffffff;
-    border: 1px solid #d4d0c7;
-    border-radius: 10px;
-    max-width: 560px;
-    width: 100%;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-[data-theme="dark"] .hermes-modal-dialog {
-    background: #16161c;
-    border-color: #3f3f46;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-}
-
-.hermes-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid #e5e3dc;
-}
-
-[data-theme="dark"] .hermes-modal-header {
-    border-bottom-color: #272730;
-}
-
-.hermes-modal-title {
-    font-size: 1.25rem;
-    font-weight: 800;
-    margin: 0;
-    color: var(--poster-ink, #0d0d0d);
-}
-
-.hermes-modal-close {
-    background: transparent;
-    border: none;
-    font-size: 1.25rem;
-    cursor: pointer;
-    color: var(--text-medium, #666666);
-    padding: 0.25rem;
-    line-height: 1;
-}
-
-.hermes-modal-close:hover {
-    color: var(--poster-ink, #0d0d0d);
-}
-
+/* Dialog for saving the search as a newsletter */
 .hermes-modal-body {
-    padding: 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
@@ -454,18 +390,4 @@
     letter-spacing: 0.06em;
     color: var(--poster-ink, #0d0d0d);
     margin: 0;
-}
-
-.hermes-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    padding: 1rem 1.5rem;
-    border-top: 1px solid #e5e3dc;
-    background: #ffffff;
-}
-
-[data-theme="dark"] .hermes-modal-footer {
-    border-top-color: #272730;
-    background: #16161c;
 }

@@ -86,28 +86,81 @@ public sealed class NewsSettingsViewModelTests
         Assert.Equal(42, sut.EditModel?.Id);
     }
 
+    /// <summary>
+    /// Tests that newsletters are only deleted after the user has confirmed this (F12).
+    /// </summary>
     [Fact]
-    public async Task DeleteAsync_Should_ShowSuccessToast_When_Successful()
+    public async Task DeleteAsync_Should_OnlyDelete_When_Confirmed()
     {
         // Arrange
-        Mock<HttpMessageHandler> handlerMock = new();
-        HttpResponseMessage httpResponse = new(HttpStatusCode.NoContent);
+        FakeWebsite api = new();
+        NewsSettingsViewModel sut = CreateSut(api);
+        NewsSubscriptionDto newsletter = new() { Id = 77, Keywords = ["Klima", "Energie"] };
 
-        handlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(httpResponse);
+        // Act & Assert: not confirmed
+        sut.AskBeforeDeleting(newsletter);
+        Assert.Same(newsletter, sut.NewsletterToDelete);
+        sut.CancelDeleting();
+        await sut.DeleteAsync();
+        Assert.Empty(api.Requests);
 
-        NewsSettingsViewModel sut = CreateSut(handlerMock.Object);
-        NewsSubscriptionDto dto = new() { Id = 77 };
+        // Act & Assert: confirmed
+        sut.AskBeforeDeleting(newsletter);
+        await sut.DeleteAsync();
+        Assert.Equal("DELETE /api/v1/users/42/newsletter-subscriptions/77", api.Requests[0]);
+        Assert.Null(sut.NewsletterToDelete);
+        _toastMock.Verify(t => t.ShowSuccess("„Klima, Energie“ wurde gelöscht.", "Newsletter", 4000), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the user learns why the newsletter was not deleted and can try again. The list stays visible.
+    /// </summary>
+    [Theory]
+    [InlineData("offline", "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.")]
+    [InlineData("500", "Anfrage fehlgeschlagen (500).")]
+    public async Task DeleteAsync_Should_ShowError_When_Failing(string problem, string expectedError)
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSettingsViewModel sut = CreateSut(api);
+        sut.AskBeforeDeleting(new NewsSubscriptionDto { Id = 77 });
+        api.Fail(problem);
 
         // Act
-        await sut.DeleteAsync(dto);
+        await sut.DeleteAsync();
 
         // Assert
-        _toastMock.Verify(t => t.ShowSuccess("Abonnement #77 erfolgreich gelöscht.", "News-Abonnements", 4000), Times.Once);
+        Assert.Equal((expectedError, null, null), (sut.DeleteError, sut.LoadError, sut.DeletingId));
+        Assert.NotNull(sut.NewsletterToDelete);
+
+        // The error disappears when another newsletter should be deleted.
+        sut.AskBeforeDeleting(new NewsSubscriptionDto { Id = 78 });
+        Assert.Null(sut.DeleteError);
+    }
+
+    /// <summary>
+    /// Tests that the dialog stays open while the newsletter is being deleted, and that it is only deleted once.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_Should_IgnoreOtherActions_While_Running()
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSettingsViewModel sut = CreateSut(api);
+        sut.AskBeforeDeleting(new NewsSubscriptionDto { Id = 77 });
+        TaskCompletionSource<HttpResponseMessage> response = new();
+        api.Respond = () => response.Task;
+
+        // Act
+        Task delete = sut.DeleteAsync();
+        Task deleteAgain = sut.DeleteAsync();
+        sut.CancelDeleting();
+
+        // Assert
+        Assert.Equal(77, sut.NewsletterToDelete?.Id);
+        Assert.Single(api.Requests);
+        response.SetResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        await Task.WhenAll(delete, deleteAgain);
     }
 
     /// <summary>

@@ -134,7 +134,7 @@ reference each other.
 - **Registration & Login:** Secure authentication with short-lived JWT tokens and opaque refresh token rotation, styled in both light and dark poster layouts. The website keeps the tokens in cookies that no script can read ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
 - **Email Verification:** Six-digit security codes with automated verification emails. To prevent spam, these emails are limited per user and per address (at least 60 seconds apart, at most 10 in 24 hours).
 - **Sign-Out:** Ends the session on this device only. The profile page can also end the sessions on all devices.
-- **Profile Security:** Password updates verified against current password hashes with BCrypt.
+- **Profile Security:** Changing the email address or password and deleting the account need the current password. As when signing in, 8 attempts per minute are possible.
 
 ![Hermes login page in the auth layout.](docs/assets/screenshots/LoginPage.png)
 
@@ -438,11 +438,11 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,536 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 899 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 338 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 275 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
-- **Browser Tests (`Hermes.BrowserTests`):** 11 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures, verifying the email address, managing newsletters, and unknown addresses. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
+**Test Suite Coverage (1,582 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 902 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 366 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 286 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Browser Tests (`Hermes.BrowserTests`):** 15 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures, verifying and changing the email address, managing newsletters, deleting the account, using dialogs with the keyboard, and unknown addresses. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 13 tests for the service worker, its registration, the offline page, and the check for changes in other tabs.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

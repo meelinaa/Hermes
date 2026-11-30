@@ -37,6 +37,12 @@ public sealed class NewsSettingsViewModel(
     /// <summary>Gets or sets error message when fetching fails.</summary>
     public string? LoadError { get; set; }
 
+    /// <summary>Gets the newsletter that the user wants to delete, until they confirm or cancel this.</summary>
+    public NewsSubscriptionDto? NewsletterToDelete { get; private set; }
+
+    /// <summary>Gets why <see cref="NewsletterToDelete"/> could not be deleted.</summary>
+    public string? DeleteError { get; private set; }
+
     /// <summary>Gets or sets the ID of the item currently being deleted.</summary>
     public int? DeletingId { get; set; }
 
@@ -283,32 +289,55 @@ public sealed class NewsSettingsViewModel(
         }
     }
 
-    /// <summary>Deletes a newsletter subscription.</summary>
-    public async Task DeleteAsync(NewsSubscriptionDto n, CancellationToken cancellationToken = default)
+    /// <summary>Asks whether the newsletter should really be deleted.</summary>
+    public void AskBeforeDeleting(NewsSubscriptionDto newsletter)
     {
-        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
-        if (userId is null)
+        NewsletterToDelete = newsletter;
+        DeleteError = null;
+        NotifyStateChanged();
+    }
+
+    /// <summary>Keeps the newsletter.</summary>
+    public void CancelDeleting()
+    {
+        if (DeletingId.HasValue)
             return;
 
-        DeletingId = n.Id;
+        NewsletterToDelete = null;
+        NotifyStateChanged();
+    }
+
+    /// <summary>Deletes <see cref="NewsletterToDelete"/>. If this fails, the user can try again.</summary>
+    public async Task DeleteAsync(CancellationToken cancellationToken = default)
+    {
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
+        if (userId is null || NewsletterToDelete is null || DeletingId.HasValue)
+            return;
+
+        DeletingId = NewsletterToDelete.Id;
+        DeleteError = null;
         NotifyStateChanged();
 
         try
         {
             using HttpResponseMessage response = await http.DeleteAsync(
-                $"api/v1/users/{userId.Value}/newsletter-subscriptions/{n.Id}",
+                $"api/v1/users/{userId.Value}/newsletter-subscriptions/{DeletingId}",
                 cancellationToken).ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode)
             {
-                toastService.ShowSuccess($"Abonnement #{n.Id} erfolgreich gelöscht.", "News-Abonnements");
+                toastService.ShowSuccess($"„{TitleFor(NewsletterToDelete)}“ wurde gelöscht.", "Newsletter");
+                NewsletterToDelete = null;
                 await LoadListAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                var (msg, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                LoadError = msg;
+                (DeleteError, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
             }
+        }
+        catch (HttpRequestException)
+        {
+            DeleteError = "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.";
         }
         finally
         {

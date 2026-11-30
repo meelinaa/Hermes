@@ -44,7 +44,8 @@ public interface IUserApiClient
     /// Permanently deletes the user account.
     /// </summary>
     /// <param name="userId">The ID of the user to delete.</param>
+    /// <param name="currentPassword">The user's password, which confirms this.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
     /// <returns>An API result indicating success or failure.</returns>
-    Task<ApiResult> DeleteAccountAsync(int userId, CancellationToken cancellationToken = default);
+    Task<ApiResult> DeleteAccountAsync(int userId, string currentPassword, CancellationToken cancellationToken = default);
 }

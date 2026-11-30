@@ -52,8 +52,8 @@ public interface IUserStore
     /// <summary>
     /// Deletes a user account and triggers cascading removal of associated subscriptions and tokens.
     /// </summary>
-    /// <param name="user">The user scope DTO representing the account to delete.</param>
+    /// <param name="userId">The user to delete.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>A ValueTask representing the asynchronous operation.</returns>
-    ValueTask DeleteUserAsync(UserScopeDto user, CancellationToken cancellationToken = default);
+    ValueTask DeleteUserAsync(UserId userId, CancellationToken cancellationToken = default);
 }

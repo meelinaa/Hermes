@@ -175,63 +175,56 @@
         }
     </div>
 
-    <!-- Save Subscription Modal Dialog -->
-    @if (Model.ShowSaveModal)
-    {
-        <div class="hermes-modal-backdrop" @onclick="Model.CloseSaveModal">
-            <div class="hermes-modal-dialog" @onclick:stopPropagation>
-                <div class="hermes-modal-header">
-                    <h3 class="hermes-modal-title">Als Newsletter-Abonnement speichern</h3>
-                    <button type="button" class="hermes-modal-close" @onclick="Model.CloseSaveModal" aria-label="Schließen">✕</button>
-                </div>
+</div>
 
-                <div class="hermes-modal-body">
-                    <p class="hermes-modal-desc">
-                        Erstelle basierend auf deiner aktuellen Suche einen automatischen E-Mail-Digest:
-                    </p>
+<HermesDialog Title="Als Newsletter-Abonnement speichern"
+              IsOpen="Model.ShowSaveModal"
+              IsBusy="Model.IsSaving"
+              OnClose="Model.CloseSaveModal">
+    <div class="hermes-modal-body">
+        <p class="hermes-modal-desc">
+            Erstelle basierend auf deiner aktuellen Suche einen automatischen E-Mail-Digest:
+        </p>
 
-                    <div class="modal-schedule-card">
-                        <h4 class="modal-schedule-title">Zustellplan</h4>
-                        <div class="news-sub-field">
-                            <span class="news-sub-label">Zustellung an Wochentagen</span>
-                            <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
-                        </div>
+        <div class="modal-schedule-card">
+            <h3 class="modal-schedule-title">Zustellplan</h3>
+            <div class="news-sub-field">
+                <span class="news-sub-label">Zustellung an Wochentagen</span>
+                <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
+            </div>
 
-                        <div class="news-sub-field">
-                            <span class="news-sub-label">Uhrzeiten (täglicher Versand)</span>
-                            <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
-                                            OnSetTime="Model.SetSubscriptionTime"
-                                            OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
-                                            OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
-                        </div>
-                    </div>
-
-                    <div class="hermes-toggle-switch-row">
-                        <label class="hermes-toggle-switch">
-                            <input type="checkbox" class="hermes-toggle-switch__input" role="switch" @bind="Model.SubscriptionEnabled" />
-                            <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
-                        </label>
-                        <span class="hermes-toggle-switch-caption">E-Mail-Versand sofort aktivieren</span>
-                    </div>
-
-                    @if (!string.IsNullOrWhiteSpace(Model.SaveError))
-                    {
-                        <p class="user-profile-feedback" role="alert">@Model.SaveError</p>
-                    }
-                </div>
-
-                <div class="hermes-modal-footer">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="Model.CloseSaveModal" disabled="@Model.IsSaving">
-                        Abbrechen
-                    </button>
-                    <button type="button" class="btn btn-sm btn-primary" @onclick="Model.SaveAsSubscriptionAsync" disabled="@Model.IsSaving">
-                        @(Model.IsSaving ? "Speichert…" : "Abonnement erstellen")
-                    </button>
-                </div>
+            <div class="news-sub-field">
+                <span class="news-sub-label">Uhrzeiten (täglicher Versand)</span>
+                <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
+                                OnSetTime="Model.SetSubscriptionTime"
+                                OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
+                                OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
             </div>
         </div>
-    }
-</div>
+
+        <div class="hermes-toggle-switch-row">
+            <label class="hermes-toggle-switch">
+                <input id="feed-subscription-enabled" type="checkbox" class="hermes-toggle-switch__input" role="switch" @bind="Model.SubscriptionEnabled" />
+                <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
+            </label>
+            <label class="hermes-toggle-switch-caption" for="feed-subscription-enabled">E-Mail-Versand sofort aktivieren</label>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.SaveError))
+        {
+            <p class="user-profile-feedback" role="alert">@Model.SaveError</p>
+        }
+    </div>
+
+    <div class="hermes-dialog__actions">
+        <button type="button" class="hermes-dialog__button" disabled="@Model.IsSaving" @onclick="Model.CloseSaveModal">
+            Abbrechen
+        </button>
+        <button type="button" class="hermes-dialog__button hermes-dialog__button--primary" disabled="@Model.IsSaving" @onclick="Model.SaveAsSubscriptionAsync">
+            @(Model.IsSaving ? "Speichert…" : "Abonnement erstellen")
+        </button>
+    </div>
+</HermesDialog>
 
 @code {
     private static readonly IReadOnlyList<NewsCategory> AllNewsCategories = Enum.GetValues<NewsCategory>();
@@ -266,5 +259,6 @@
     public void Dispose()
     {
         Model.StateChanged -= OnModelStateChanged;
+        Model.CloseSaveModal();
     }
 }

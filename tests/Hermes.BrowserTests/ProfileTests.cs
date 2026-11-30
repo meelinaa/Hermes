@@ -35,4 +35,97 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(Page.GetByText("Verifiziert", new() { Exact = true })).ToBeVisibleAsync();
     }
+
+    /// <summary>
+    /// Tests that the email address can only be changed with the password (M27). It is needed to sign in, so somebody else,
+    /// e.g. at an unlocked computer, could otherwise lock the user out.
+    /// </summary>
+    [Fact]
+    public async Task Address_can_only_be_changed_with_the_password()
+    {
+        // Arrange
+        string oldEmail = await RegisterAsync();
+        string newEmail = $"new-{oldEmail}";
+        await Page.GotoAsync("/user-settings");
+        ILocator email = Page.GetByLabel("E-Mail", new() { Exact = true });
+        await Expect(email).ToHaveValueAsync(oldEmail);
+        ILocator password = Page.GetByLabel("Aktuelles Passwort");
+        ILocator error = Page.GetByRole(AriaRole.Alert);
+
+        // Act & Assert: no password
+        await email.FillAsync(newEmail);
+        await Button("Profil aktualisieren").ClickAsync();
+        await Expect(error).ToHaveTextAsync("Gib dein aktuelles Passwort ein, um deine E-Mail-Adresse oder dein Passwort zu ändern.");
+
+        // Act & Assert: wrong password. The field is read-only until it is used, so the browser cannot fill it in.
+        await password.ClickAsync();
+        await password.FillAsync("Wrong_Password_1!");
+        await Button("Profil aktualisieren").ClickAsync();
+        await Expect(error).ToHaveTextAsync("Das Passwort ist falsch.");
+
+        // Act & Assert: correct password
+        await password.FillAsync(PASSWORD);
+        await Button("Profil aktualisieren").ClickAsync();
+        await Expect(Page.GetByText("Profil gespeichert.")).ToBeVisibleAsync();
+        await SignOutAsync(Page);
+        await SignInAsync(newEmail, PASSWORD);
+        await Expect(Page).ToHaveURLAsync("/home");
+    }
+
+    /// <summary>
+    /// Tests that the account can only be deleted with the password (F12).
+    /// </summary>
+    [Fact]
+    public async Task Account_can_only_be_deleted_with_the_password()
+    {
+        // Arrange
+        string email = await RegisterAsync();
+        await Page.GotoAsync("/user-settings");
+        await Button("Benutzer löschen").ClickAsync();
+        ILocator dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Benutzerkonto löschen" });
+        ILocator password = dialog.GetByLabel("Passwort", new() { Exact = true });
+
+        // Act & Assert: wrong password, entered right away without clicking on the field
+        await Expect(password).ToBeFocusedAsync();
+        await Page.Keyboard.TypeAsync("Wrong_Password_1!");
+        await Page.Keyboard.PressAsync("Enter");
+        await Expect(dialog.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Das Passwort ist falsch.");
+
+        // Act & Assert: correct password
+        await password.FillAsync(PASSWORD);
+        await Button("Endgültig löschen").ClickAsync();
+        await Expect(Page).ToHaveURLAsync("/login");
+        await SignInAsync(email, PASSWORD);
+        await Expect(Page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("E-Mail-Adresse oder Passwort ist falsch.");
+    }
+
+    /// <summary>
+    /// Tests that dialogs can be used with the keyboard (A11Y-4): the focus stays inside, Escape closes them, and the focus
+    /// then returns to where it was. All dialogs use the same component.
+    /// </summary>
+    [Fact]
+    public async Task Dialogs_can_be_used_with_the_keyboard()
+    {
+        // Arrange
+        await RegisterAsync();
+        await Page.GotoAsync("/user-settings");
+        ILocator open = Button("Benutzer löschen");
+        await open.FocusAsync();
+        await Page.Keyboard.PressAsync("Enter");
+        ILocator dialog = Page.GetByRole(AriaRole.Dialog);
+        await Expect(dialog).ToBeVisibleAsync();
+
+        // Act & Assert: the focus stays inside. Between the last and the first element, browsers focus their own interface,
+        // so the body counts as focused.
+        for (int i = 0; i < 8; i++)
+        {
+            await Page.Keyboard.PressAsync("Tab");
+            Assert.True(await Page.EvaluateAsync<bool>("document.activeElement === document.body || !!document.activeElement.closest('[role=dialog], dialog')"));
+        }
+
+        // Act & Assert: Escape
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(open).ToBeFocusedAsync();
+    }
 }

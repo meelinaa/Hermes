@@ -61,18 +61,4 @@ public sealed class UserServiceTests
         
         Assert.True(r.IsFailed);
     }
-
-    [Fact]
-    public async Task DeleteUserAsync_Should_DelegateToStore_WhenScopeValid()
-    {
-        Mock<IUserRepository> db = new();
-        UserScopeDto scope = new() { UserId = 1, Email = Email.Parse("a@b"), Name = "A" };
-        db.Setup(dataStore => dataStore.DeleteUserAsync(scope, It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
-        UserService sut = CreateUserService(db.Object);
-
-        Result r = await sut.DeleteUserAsync(scope);
-
-        Assert.True(r.IsSuccess);
-        db.Verify(dataStore => dataStore.DeleteUserAsync(scope, It.IsAny<CancellationToken>()), Times.Once);
-    }
 }

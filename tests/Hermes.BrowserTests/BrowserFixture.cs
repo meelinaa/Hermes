@@ -18,8 +18,8 @@ namespace Hermes.BrowserTests;
 /// </summary>
 public sealed class BrowserFixture : IAsyncLifetime
 {
-    /// <summary>Loading the app for the first time can take a while.</summary>
     private const float TIMEOUT_IN_MILLISECONDS = 30_000;
+    private const float FIRST_START_TIMEOUT_IN_MILLISECONDS = 180_000;
 
     private readonly MySqlContainer _mySql = new MySqlBuilder(MySqlTestImage.Name).WithCleanUp(true).Build();
 
@@ -49,6 +49,7 @@ public sealed class BrowserFixture : IAsyncLifetime
         _playwright = await Playwright.CreateAsync();
         _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = "msedge" });
         Assertions.SetDefaultExpectTimeout(TIMEOUT_IN_MILLISECONDS);
+        await StartAppAsync();
     }
 
     public async Task DisposeAsync()
@@ -81,6 +82,17 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// </summary>
     public Task SaveVerificationCodeAsync(string email, int code) =>
         UpdateUserAsync(email, $"TwoFactorCode = '{code}', TwoFactorExpiry = UTC_TIMESTAMP() + INTERVAL 10 MINUTE");
+
+    /// <summary>
+    /// Starts the app once, because the first time after building takes much longer. Otherwise, the first test could fail.
+    /// </summary>
+    private async Task StartAppAsync()
+    {
+        await using IBrowserContext context = await OpenBrowserAsync();
+        IPage page = await context.NewPageAsync();
+        await page.GotoAsync("/login", new PageGotoOptions { Timeout = FIRST_START_TIMEOUT_IN_MILLISECONDS });
+        await page.GetByLabel("E-Mail-Adresse").WaitForAsync(new LocatorWaitForOptions { Timeout = FIRST_START_TIMEOUT_IN_MILLISECONDS });
+    }
 
     private async Task UpdateUserAsync(string email, string changes)
     {

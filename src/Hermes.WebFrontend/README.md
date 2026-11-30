@@ -149,8 +149,8 @@ dotnet run
 | `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). After signing in, it opens the page in `returnUrl` or `/home`. |
 | `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
 | `/home` | Home | **AppHomeLayout** (top nav + main area); Swiss poster content. |
-| `/news-settings`, `/news-settings/new` | News configuration | AppHomeLayout; list/edit via **`NewsSettingsPanel`** / **`NewsSubscriptionCard`**. List is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. |
-| `/user-settings` | Profile | AppHomeLayout; name, e-mail, optional password change (`PUT api/v1/users` with `newPassword` / `currentPassword`). **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, modal to enter **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`) and resend with cooldown (`POST api/v1/users/{id}/email-verifications`; if too many were sent, the wait time from `Retry-After` is shown). **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Old password** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
+| `/news-settings`, `/news-settings/new` | News configuration | AppHomeLayout; list/edit via **`NewsSettingsPanel`** / **`NewsSubscriptionCard`**. List is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. Deleting a newsletter needs a confirmation. |
+| `/user-settings` | Profile | AppHomeLayout; name, e-mail, and password (`PUT api/v1/users/{id}`). A new e-mail address or password needs the **current password**. **Deleting the account** (`POST api/v1/users/{id}/deletions`) needs it, too. When the page is closed, all entered passwords are forgotten. **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, modal to enter **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`) and resend with cooldown (`POST api/v1/users/{id}/email-verifications`; if too many were sent, the wait time from `Retry-After` is shown). **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Aktuelles Passwort** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
 
 For unknown addresses, the website responds with **404** but still sends the app, which shows its page `/not-found` with a link to the start page.
 
@@ -207,7 +207,10 @@ Registration is public in the API. Everything else that the app uses requires th
 - **Login/Register:** `AuthSwissPoster` with animated panel background (same palette as the poster).
 - **`prefers-reduced-motion`:** disables poster color animations.
 
-Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `NewsSubscriptionCard`.
+Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `NewsSubscriptionCard`, and:
+
+- **`HermesDialog`**: use it for all dialogs. It is a native `<dialog>`, so the browser keeps the focus inside, closes it with Escape, and returns the focus afterwards. Only scripts can open it like this (`hermes-dialog.js`). Mark the element that should get the focus first with `autofocus`. Close dialogs together with their page, because most view models live as long as the app.
+- **`PasswordField`**: a password with a button to show it, a hint, and an error. Use `PreventAutofill` for passwords that confirm something, so the browser does not fill in a saved password on its own.
 
 ---
 

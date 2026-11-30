@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -56,6 +57,18 @@ public static class AuthIntegrationFlows
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.GetProperty("accessToken").GetString()
             ?? throw new InvalidOperationException("Login response missing accessToken.");
+    }
+
+    /// <summary>Deletes the account. This needs the password, because somebody else may be using the session.</summary>
+    public static async Task<HttpResponseMessage> DeleteUserAsync(
+        HttpClient client, int userId, string accessToken, string? password = DEFAULT_PASSWORD)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, $"/api/v1/users/{userId}/deletions")
+        {
+            Content = JsonContent.Create(new { currentPassword = password }, options: _jsonWeb)
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await client.SendAsync(request);
     }
 
     public static Task<HttpResponseMessage> RefreshResponseAsync(HttpClient client, string refreshToken) =>

@@ -48,7 +48,7 @@ public class UsersController(
     }
 
     /// <summary>
-    /// Applies changes to a user's master record. 
+    /// Applies changes to a user's master record. A new email address or password needs the current password.
     /// Automatically revokes email verification status if the email address is changed.
     /// Enforces IDOR authorization matching caller identity against route parameter id.
     /// </summary>
@@ -57,7 +57,7 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The updated user profile response.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting("PasswordCheckPolicy")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<UserResponseDto>> UpdateUser(int id, [FromBody] UserProfileUpdateRequestDto request, CancellationToken cancellationToken)
     {
@@ -77,22 +77,20 @@ public class UsersController(
 
     /// <summary>
     /// Permanently removes a user and their cascaded data (e.g. subscriptions, tokens) from the system.
-    /// Satisfies right-to-be-forgotten GDPR requirements and returns 204 No Content upon success.
+    /// Satisfies right-to-be-forgotten GDPR requirements and returns 204 No Content upon success. Needs the current
+    /// password. This is a POST request, because DELETE requests should not have a body.
     /// </summary>
     /// <param name="id">The target user ID in the URL path.</param>
+    /// <param name="request">The user's current password.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A 204 No Content result.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
-    [HttpDelete("{id:int}")]
-    public async Task<ActionResult> DeleteUser(int id, CancellationToken cancellationToken)
+    [EnableRateLimiting("PasswordCheckPolicy")]
+    [HttpPost("{id:int}/deletions")]
+    public async Task<ActionResult> DeleteUser(int id, [FromBody] DeleteUserRequestDto request, CancellationToken cancellationToken)
     {
-        Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
-        if (userResult.IsFailed)
-            return this.ToProblemResult(userResult.Errors.First());
-
-        await userService.DeleteUserAsync(userResult.Value, cancellationToken).ConfigureAwait(false);
-        return NoContent();
+        Result result = await authService.DeleteUserAsync(id, request.CurrentPassword, cancellationToken).ConfigureAwait(false);
+        return result.IsFailed ? this.ToProblemResult(result.Errors.First()) : NoContent();
     }
 
     /// <summary>

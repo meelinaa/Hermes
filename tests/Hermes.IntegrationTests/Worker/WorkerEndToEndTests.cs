@@ -304,8 +304,9 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         await using WorkerTestHost worker = CreateWorker();
         await worker.RunSchedulerAsync();
         string jobId = Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId));
-        string path = deleteUser ? $"/api/v1/users/{userId.Value}" : $"/api/v1/users/{userId.Value}/newsletter-subscriptions/{newsId.Value}";
-        using HttpResponseMessage deleted = await SendAsync(HttpMethod.Delete, path, token, body: null);
+        using HttpResponseMessage deleted = deleteUser
+            ? await AuthIntegrationFlows.DeleteUserAsync(_client, userId.Value, token)
+            : await SendAsync(HttpMethod.Delete, $"/api/v1/users/{userId.Value}/newsletter-subscriptions/{newsId.Value}", token, body: null);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
 
         // Act

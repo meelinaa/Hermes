@@ -90,6 +90,8 @@ public static class ApiResponseReader
     /// <returns>The message, or null for all other problem types.</returns>
     private static string? GetMessageForKnownProblem(string? problemType, TimeSpan? retryAfter) => problemType switch
     {
+        HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD =>
+            "Das Passwort ist falsch.",
         HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED =>
             "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
         HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>

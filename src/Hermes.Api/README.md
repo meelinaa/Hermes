@@ -31,12 +31,12 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `POST`   | `/api/v1/auth/refresh`                               | No   | Rotate refresh token for new access + refresh                                                         |
 | `POST`   | `/api/v1/auth/logout`                                | Yes  | End one session (with its refresh token) or the sessions on all devices (without a token)             |
 | `POST`   | `/api/v1/users`                                      | No   | Register a new user                                                                                   |
-| `PUT`    | `/api/v1/users`                                      | Yes  | Update user (caller must match user id)                                                               |
+| `PUT`    | `/api/v1/users/{id}`                                 | Yes  | Update user; a new email address or password needs `currentPassword`                                  |
 | `POST`   | `/api/v1/users/{id}/email-verifications`             | Yes  | Queue verification e-mail for the authenticated user id (ownership checked, limited)                   |
 | `POST`   | `/api/v1/users/{id}/email-verifications/confirmations` | Yes | Submit six-digit e-mail verification code (`userId` + `code` in body)                                |
 | `GET`    | `/api/v1/users/{id}`                                 | Yes  | Get user by id                                                                                        |
 | `GET`    | `/api/v1/users/by-email/{email}`                     | Yes  | Get user by email (URL-encode `@` as `%40`)                                                           |
-| `DELETE` | `/api/v1/users/{id}`                                 | Yes  | Delete user                                                                                           |
+| `POST`   | `/api/v1/users/{id}/deletions`                       | Yes  | Delete user and all their data; needs `currentPassword`                                               |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Paged list (`page`, `pageSize`, `afterId`, `sort`, `q`, `category`), see notes below                  |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Get one subscription                                                                             |
 | `POST`   | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Create a subscription                                                                                 |
@@ -67,7 +67,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 
 | Situation                                                                | HTTP    | `type` (constant: `Hermes.Domain.HermesProblemTypes`) |
 | ------------------------------------------------------------------------ | ------- | ----------------------------------------------------- |
-| Password change: `currentPassword` does not match the stored BCrypt hash | **400** | `https://hermes.dev/problems/wrong-current-password`  |
+| Wrong `currentPassword` when changing the email address or password, or deleting the user | **400** | `https://hermes.dev/problems/wrong-current-password`  |
 | Saving an **active** subscription without a verified email address       | **403** | `https://hermes.dev/problems/email-not-verified`      |
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
@@ -170,7 +170,7 @@ Success: **204 No Content**. Access tokens that were already issued stay valid u
 
 **Rules for new passwords** (when registering and changing them): at least 8 characters, not only spaces, and at most **72 bytes** in UTF-8. An umlaut has two bytes, most emojis have four. BCrypt would ignore everything after that, so any ending would be accepted when signing in. Passwords are always used exactly as entered, including spaces at the start and end. Existing passwords keep working.
 
-**Update** (`PUT /api/v1/users`): body type `[UserProfileUpdateRequest](../Hermes.Application/DTOs/User/UserProfileUpdateRequest.cs)`. Success body is **`UserResponse`** (current profile after save). Omit `newPassword` (or send empty) to keep the existing password. When `newPassword` is set, `**currentPassword`** is required; the API verifies it with **BCrypt** against the stored hash before persisting the new hash.
+**Update** (`PUT /api/v1/users/{id}`): body type `[UserProfileUpdateRequest](../Hermes.Application/DTOs/User/UserProfileUpdateRequest.cs)`. Success body is **`UserResponse`** (current profile after save). Omit `newPassword` (or send empty) to keep the existing password. **A new email address or password needs `currentPassword`**, because both are needed to sign in. Otherwise, somebody else, e.g. at an unlocked computer, could lock the user out. The same address with other capital letters is not a new one. At most **8 requests per minute** and IP address are possible, as when signing in.
 
 ```json
 {
@@ -195,6 +195,14 @@ Password change example:
 ```
 
 If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `false` until the user completes verification again. A code sent to the old address can no longer be used, and no newsletters are sent until the new address is verified.
+
+**Delete** (`POST /api/v1/users/{id}/deletions`): deletes the user and all their data, also with a limit of 8 requests per minute. This is not a `DELETE` request, because these should not have a body. Success: **204 No Content**.
+
+```json
+{
+  "currentPassword": "Secret_1!"
+}
+```
 
 **Get user**: success body is **`UserResponse`**:
 
@@ -392,6 +400,7 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `AuthDtoContractIntegrationTests`: login/refresh JSON **camelCase** fields expected by the SPA; refresh response must omit `userId`                                                                                                                                         |
 |                       | `AuthRefreshConcurrencyIntegrationTests`: parallel refresh with the same token — exactly one **200**, one failure                                                                                                                                                          |
 | **Users**             | `UsersCrudIntegrationTests`: anonymous register (duplicate email → **409 Conflict**), profile GET (by id / by email), update, **password change success**, wrong `currentPassword` → **400** + `type`, delete + GET **404**, cross-account **403**, **401**/ **400** samples |
+|                       | `PasswordConfirmationIntegrationTests`: changing the email address and deleting the user only with the password |
 |                       | `VerificationMailLimitIntegrationTests`: limits for verification e-mails, including parallel requests, e-mail changes, and deleted accounts (delivered to MailHog) |
 |                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
 | **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `newsId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |

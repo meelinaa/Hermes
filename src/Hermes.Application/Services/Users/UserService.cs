@@ -8,26 +8,11 @@ using Hermes.Application.Ports.Outbound.Persistence;
 namespace Hermes.Application.Services.Users;
 
 /// <summary>
-/// Service implementation for querying user profiles and executing user account deletion operations.
+/// Service implementation for querying user profiles.
 /// Follows Interface Segregation by depending strictly on <see cref="IUserStore"/>.
 /// </summary>
 public sealed class UserService(IUserStore db) : IUserService
 {
-    /// <summary>
-    /// Deletes a user account and purges associated resources from the system.
-    /// </summary>
-    /// <param name="user">The user scope DTO identifying the user to delete.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A Result indicating success or validation failure.</returns>
-    public async ValueTask<Result> DeleteUserAsync(UserScopeDto user, CancellationToken cancellationToken = default)
-    {
-        if (user is null)
-            return Result.Fail(new ValidationError("User is required."));
-            
-        await db.DeleteUserAsync(user, cancellationToken).ConfigureAwait(false);
-        return Result.Ok();
-    }
-
     /// <summary>
     /// Looks up a user account by its unique identifier.
     /// </summary>

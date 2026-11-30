@@ -159,9 +159,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, victim.Value, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
         // Act
-        using HttpRequestMessage delete = new(HttpMethod.Delete, $"/api/v1/users/{firstUserId.Value}");
-        delete.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
-        using HttpResponseMessage deleted = await client.SendAsync(delete);
+        using HttpResponseMessage deleted = await AuthIntegrationFlows.DeleteUserAsync(client, firstUserId.Value, access);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         UserId secondUserId = await RegisterAsync(client, victim);
 
@@ -275,7 +273,9 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     {
         using HttpRequestMessage request = new(HttpMethod.Put, $"/api/v1/users/{userId.Value}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
-        request.Content = JsonContent.Create(new { id = userId.Value, name = "Integration User", email }, options: _jsonWeb);
+        request.Content = JsonContent.Create(
+            new { id = userId.Value, name = "Integration User", email, currentPassword = AuthIntegrationFlows.DEFAULT_PASSWORD },
+            options: _jsonWeb);
         return await client.SendAsync(request);
     }
 

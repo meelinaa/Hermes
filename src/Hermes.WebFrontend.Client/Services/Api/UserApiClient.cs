@@ -130,13 +130,15 @@ public sealed class UserApiClient(HttpClient http) : IUserApiClient
     /// Permanently deletes the user account.
     /// </summary>
     /// <param name="userId">The ID of the user to delete.</param>
+    /// <param name="currentPassword">The user's password, which confirms this.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
     /// <returns>An API result indicating success or failure.</returns>
-    public async Task<ApiResult> DeleteAccountAsync(int userId, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> DeleteAccountAsync(int userId, string currentPassword, CancellationToken cancellationToken = default)
     {
         try
         {
-            using HttpResponseMessage response = await http.DeleteAsync($"api/v1/users/{userId}", cancellationToken).ConfigureAwait(false);
+            using HttpResponseMessage response = await http.PostAsJsonAsync(
+                $"api/v1/users/{userId}/deletions", new DeleteUserRequestDto(currentPassword), _json, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 var (msg, type, validation) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);

@@ -12,7 +12,7 @@ namespace Hermes.WebFrontend.Client.Tests.Components;
 /// the app. Otherwise, each visit to a page would leave one more closed component in memory, which is rendered again and
 /// again.
 /// </summary>
-public sealed class ViewModelListenerTests : BunitContext, IAsyncLifetime
+public sealed class ViewModelListenerTests : BunitContext
 {
     private const string EVENT = "StateChanged";
 
@@ -34,11 +34,6 @@ public sealed class ViewModelListenerTests : BunitContext, IAsyncLifetime
         Services.AddHermesClientServices(new Uri("http://localhost/"));
         Services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => new FakeWebsite()));
     }
-
-    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
-
-    /// <summary>One of the view models can only be disposed asynchronously.</summary>
-    Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
 
     /// <summary>
     /// Tests that there is exactly one listener while the component is open and none afterwards.

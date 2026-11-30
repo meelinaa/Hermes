@@ -161,44 +161,38 @@ public sealed class UsersControllerTests
     /// Tests that <see cref="UsersController.DeleteUser"/> returns 204 NoContent when deletion succeeds.
     /// </summary>
     [Fact]
-    public async Task DeleteUser_Should_ReturnOk_WhenUserExistsAndDeleted()
+    public async Task DeleteUser_Should_ReturnNoContent_WhenUserIsDeleted()
     {
         // Arrange
-        Mock<IUserService> users = new();
-        UserScopeDto userScope = new() { UserId = 5, Name = "Alice", Email = "alice@test.dev" };
-        users.Setup(u => u.GetUserByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(userScope));
-        users.Setup(u => u.DeleteUserAsync(userScope, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok());
-
-        UsersController sut = CreateController(userService: users.Object, authenticatedUserId: 5);
+        Mock<IUserAuthenticationService> auth = new();
+        auth.Setup(a => a.DeleteUserAsync(5, "secret", It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok());
+        UsersController sut = CreateController(authService: auth.Object, authenticatedUserId: 5);
 
         // Act
-        ActionResult actionResult = await sut.DeleteUser(5, CancellationToken.None);
+        ActionResult actionResult = await sut.DeleteUser(5, new() { CurrentPassword = "secret" }, CancellationToken.None);
 
         // Assert
         Assert.IsType<NoContentResult>(actionResult);
     }
 
     /// <summary>
-    /// Tests that <see cref="UsersController.DeleteUser"/> returns 404 ProblemDetails when user is missing.
+    /// Tests that <see cref="UsersController.DeleteUser"/> returns ProblemDetails when the user is not deleted.
     /// </summary>
     [Fact]
-    public async Task DeleteUser_Should_ReturnProblemDetails_WhenUserMissing()
+    public async Task DeleteUser_Should_ReturnProblemDetails_WhenUserIsNotDeleted()
     {
         // Arrange
-        Mock<IUserService> users = new();
-        users.Setup(u => u.GetUserByIdAsync(new UserId(99), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Fail(new UserNotFoundError(99)));
-
-        UsersController sut = CreateController(userService: users.Object, authenticatedUserId: 99);
+        Mock<IUserAuthenticationService> auth = new();
+        auth.Setup(a => a.DeleteUserAsync(99, "wrong", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail(new InvalidCurrentPasswordError()));
+        UsersController sut = CreateController(authService: auth.Object, authenticatedUserId: 99);
 
         // Act
-        ActionResult actionResult = await sut.DeleteUser(99, CancellationToken.None);
+        ActionResult actionResult = await sut.DeleteUser(99, new() { CurrentPassword = "wrong" }, CancellationToken.None);
 
         // Assert
         ObjectResult problem = Assert.IsType<ObjectResult>(actionResult);
-        Assert.Equal(StatusCodes.Status404NotFound, problem.StatusCode);
+        Assert.Equal(StatusCodes.Status400BadRequest, problem.StatusCode);
     }
 
     /// <summary>

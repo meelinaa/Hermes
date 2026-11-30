@@ -14,7 +14,7 @@ public sealed record UserProfileUpdateRequestDto
     /// <summary>The updated email address.</summary>
     public string Email { get; init; } = string.Empty;
 
-    /// <summary>The current password plain text for validation when updating password.</summary>
+    /// <summary>The current password, which is needed for a new email address or password.</summary>
     public string? CurrentPassword { get; init; }
 
     /// <summary>The new password plain text.</summary>

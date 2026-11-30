@@ -19,6 +19,7 @@ public sealed class ApiResponseReaderTests
     /// Tests that problems the user can solve are explained in German instead of showing the English API text.
     /// </summary>
     [Theory]
+    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Das Passwort ist falsch.")]
     [InlineData(HttpStatusCode.Forbidden, HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED, "verifiziere zuerst deine E-Mail-Adresse")]
     [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, "maximale Anzahl an Abos")]
     [InlineData(HttpStatusCode.TooManyRequests, HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED, "Neue Suchen sind etwas später wieder möglich")]

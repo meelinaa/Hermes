@@ -225,7 +225,7 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
             name = "Renamed Integration User",
             email = newEmail,
             newPassword = (string?)null,
-            currentPassword = (string?)null,
+            currentPassword = AuthIntegrationFlows.DEFAULT_PASSWORD,
         };
 
         using HttpRequestMessage put = new(HttpMethod.Put, $"/api/v1/users/{userId}");
@@ -257,7 +257,7 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
         (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
-        using HttpResponseMessage deleteResp = await client.SendAsync(AuthorizedDelete($"/api/v1/users/{userId}", access));
+        using HttpResponseMessage deleteResp = await AuthIntegrationFlows.DeleteUserAsync(client, userId, access);
         Assert.Equal(HttpStatusCode.NoContent, deleteResp.StatusCode);
 
         using HttpResponseMessage getResp = await client.SendAsync(AuthorizedGet($"/api/v1/users/{userId}", access));
@@ -320,7 +320,7 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
         (_, string attackerEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
         string attackerAccess = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, attackerEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
-        using HttpResponseMessage response = await client.SendAsync(AuthorizedDelete($"/api/v1/users/{victimId}", attackerAccess));
+        using HttpResponseMessage response = await AuthIntegrationFlows.DeleteUserAsync(client, victimId, attackerAccess);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -380,13 +380,6 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
     private static HttpRequestMessage AuthorizedGet(string relativeUri, string accessToken)
     {
         HttpRequestMessage request = new(HttpMethod.Get, relativeUri);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        return request;
-    }
-
-    private static HttpRequestMessage AuthorizedDelete(string relativeUri, string accessToken)
-    {
-        HttpRequestMessage request = new(HttpMethod.Delete, relativeUri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return request;
     }

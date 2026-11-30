@@ -4,12 +4,12 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @using Hermes.WebFrontend.Client.Components.UserSettings
 @using Hermes.WebFrontend.Client.ViewModels
-@implements IAsyncDisposable
+@implements IDisposable
 @inject UserSettingsViewModel Model
 
 <PageTitle>Profil — Hermes</PageTitle>
 
-<div class="home-content @((Model.ShowVerificationModal || Model.ShowDeleteAccountModal) ? " home-content--modal-open" : "")">
+<div class="home-content">
     <h2 class="home-welcome">Profil &amp; Sicherheit</h2>
 
     <section class="home-panel user-profile-panel">
@@ -59,9 +59,9 @@
 
     private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
 
-    public async ValueTask DisposeAsync()
+    public void Dispose()
     {
         Model.StateChanged -= OnModelStateChanged;
-        await Model.DisposeAsync();
+        Model.Close();
     }
 }
