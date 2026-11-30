@@ -12,11 +12,12 @@ namespace Hermes.WebFrontend.Client.Services.Auth;
 /// Signs the user in and out and knows who is signed in. The tokens are in cookies that no script can read. So the app asks
 /// the website, which also adds the access token to API requests and renews it.
 /// </summary>
-public sealed class UserSession(IHttpClientFactory clients, ILogger<UserSession> logger)
+public sealed class UserSession(IHttpClientFactory clients, TimeProvider timeProvider, ILogger<UserSession> logger)
 {
     public const string HTTP_CLIENT_NAME = "HermesSession";
 
     private const string PATH = "session";
+    private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(2);
     private Task<SessionUserDto?>? _user;
 
     /// <summary>
@@ -26,24 +27,29 @@ public sealed class UserSession(IHttpClientFactory clients, ILogger<UserSession>
 
     /// <summary>
     /// Returns who is signed in, or <see langword="null"/> if nobody is. The website is only asked once. If it cannot be
-    /// reached, the next call tries again.
+    /// reached, this waits and tries again. A wrong answer would be a problem, because Blazor remembers it. If only a later
+    /// answer was correct, the app would change between the login page and the requested page until the browser stops it.
     /// </summary>
     /// <param name="cancellationToken">A token to stop waiting.</param>
     public async Task<SessionUserDto?> GetUserAsync(CancellationToken cancellationToken = default)
     {
-        Task<SessionUserDto?> loading = _user ??= LoadUserAsync();
-        try
+        while (true)
         {
-            return await loading.WaitAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
-        {
-            logger.LogWarning(exception, "The website did not say who is signed in.");
+            Task<SessionUserDto?> loading = _user ??= LoadUserAsync();
+            try
+            {
+                return await loading.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or JsonException)
+            {
+                logger.LogWarning(exception, "The website did not say who is signed in. Trying again soon.");
 
-            // Unless somebody has signed in meanwhile
-            if (_user == loading)
-                _user = null;
-            return null;
+                // Unless somebody has signed in or tried again meanwhile
+                if (_user == loading)
+                    _user = null;
+            }
+
+            await Task.Delay(_retryDelay, timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
 

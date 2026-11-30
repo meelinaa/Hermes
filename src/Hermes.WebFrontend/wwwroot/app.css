@@ -6,6 +6,12 @@ a, .btn-link {
     color: #006bb7;
 }
 
+/* The blue above is hard to read on a dark background. ":where" keeps the colors of links with their own class. */
+:where([data-theme="dark"]) a,
+:where([data-theme="dark"]) .btn-link {
+    color: #7cc4ff;
+}
+
 .btn-primary {
     color: #fff;
     background-color: #1b6ec2;

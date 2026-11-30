@@ -50,10 +50,11 @@ public sealed class HermesAuthenticationStateProviderTests
     }
 
     /// <summary>
-    /// Tests that Blazor learns immediately if the user signs in or the session ends.
+    /// Tests that Blazor learns immediately if the user signs in. If the session ends, the app restarts instead. Otherwise,
+    /// the login page would appear twice, and text that was entered in between would be lost (F15).
     /// </summary>
     [Fact]
-    public async Task Blazor_Should_BeNotified_When_SessionChanges()
+    public async Task Blazor_Should_OnlyBeNotified_When_UserSignsIn()
     {
         // Arrange
         FakeWebsite website = new();
@@ -61,13 +62,14 @@ public sealed class HermesAuthenticationStateProviderTests
         HermesAuthenticationStateProvider sut = new(website.Session);
         sut.AuthenticationStateChanged += async state => isSignedIn.Add((await state).User.Identity!.IsAuthenticated);
 
-        // Act
+        // Act & Assert: sign in and out
         await website.Session.SignInAsync(new());
         await website.Session.TrySignOutAsync();
+        Assert.Equal([true], isSignedIn);
+
+        // Act & Assert: the provider no longer listens after it was disposed
         sut.Dispose();
         await website.Session.SignInAsync(new());
-
-        // Assert
-        Assert.Equal([true, false], isSignedIn);
+        Assert.Equal([true], isSignedIn);
     }
 }

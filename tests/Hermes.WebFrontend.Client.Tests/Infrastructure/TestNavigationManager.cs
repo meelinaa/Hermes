@@ -19,11 +19,15 @@ public sealed class TestNavigationManager : NavigationManager
     /// <summary>Gets whether the most recent navigation requested a force load.</summary>
     public bool LastForceLoad { get; private set; }
 
+    /// <summary>Gets whether the most recent navigation call replaced the previous page, so the back button skips it.</summary>
+    public bool LastReplace { get; private set; }
+
     /// <summary>Captures navigation calls in memory.</summary>
     protected override void NavigateToCore(string uri, NavigationOptions options)
     {
         LastNavigatedUri = uri;
         LastForceLoad = options.ForceLoad;
+        LastReplace = options.ReplaceHistoryEntry;
         Uri = ToAbsoluteUri(uri).ToString();
     }
 }

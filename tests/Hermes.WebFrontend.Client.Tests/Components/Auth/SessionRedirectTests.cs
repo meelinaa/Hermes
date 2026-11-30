@@ -13,8 +13,8 @@ using Xunit;
 namespace Hermes.WebFrontend.Client.Tests.Components.Auth;
 
 /// <summary>
-/// bUnit tests verifying where <see cref="RootRedirect"/> and <see cref="GlobalAuthGuard"/> send users, and when the app
-/// restarts so that no data of the previous user remains (F13).
+/// bUnit tests verifying where <see cref="RootRedirect"/> and <see cref="RedirectToLogin"/> send users, and when
+/// <see cref="SessionMonitor"/> restarts the app so that no data of the previous user remains (F13).
 /// </summary>
 public sealed class SessionRedirectTests : BunitContext
 {
@@ -31,12 +31,12 @@ public sealed class SessionRedirectTests : BunitContext
         return website;
     }
 
-    private async Task<FakeWebsite> RenderGuardAsync(SessionUserDto? user, string path)
+    private async Task<FakeWebsite> RenderMonitorAsync(SessionUserDto? user, string path)
     {
         FakeWebsite website = AddWebsite(user);
         Navigation.NavigateTo(path);
-        IRenderedComponent<GlobalAuthGuard> guard = Render<GlobalAuthGuard>();
-        await guard.WaitForAssertionAsync(() => JSInterop.VerifyInvoke(START_SCRIPT));
+        IRenderedComponent<SessionMonitor> monitor = Render<SessionMonitor>();
+        await monitor.WaitForAssertionAsync(() => JSInterop.VerifyInvoke(START_SCRIPT));
         await website.Session.GetUserAsync();
         return website;
     }
@@ -68,47 +68,33 @@ public sealed class SessionRedirectTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that only the public pages can be opened without signing in.
+    /// Tests that the login page knows which page the user wanted to open (F15), including the query. The back button skips
+    /// that page, because it would lead to the login page again.
     /// </summary>
     [Theory]
-    [InlineData("/news-settings", true, "/news-settings")]
-    [InlineData("/news-settings", false, "/login")]
-    [InlineData("/login", false, "/login")]
-    [InlineData("/Register/", false, "/Register/")]
-    [InlineData("/error", false, "/error")]
-    public async Task GlobalAuthGuard_Should_OnlyAllowPublicPages_When_SignedOut(string path, bool isSignedIn, string expectedPath)
+    [InlineData("/news-settings/new", "/login?returnUrl=%2Fnews-settings%2Fnew")]
+    [InlineData("/feed?q=a&b=c", "/login?returnUrl=%2Ffeed%3Fq%3Da%26b%3Dc")]
+    public void RedirectToLogin_Should_RememberPage(string path, string expectedPath)
     {
+        // Arrange
+        Navigation.NavigateTo(path);
+
         // Act
-        await RenderGuardAsync(isSignedIn ? FakeWebsite.Erika : null, path);
+        Render<RedirectToLogin>();
 
         // Assert
         AssertLastNavigation(expectedPath, isRestart: false);
-    }
-
-    /// <summary>
-    /// Tests that this also applies to pages that are opened later.
-    /// </summary>
-    [Fact]
-    public async Task GlobalAuthGuard_Should_CheckEveryPage()
-    {
-        // Arrange
-        await RenderGuardAsync(user: null, "/login");
-
-        // Act
-        Navigation.NavigateTo("/user-settings");
-
-        // Assert
-        AssertLastNavigation("/login", isRestart: false);
+        Assert.True(Navigation.History.First().Options.ReplaceHistoryEntry);
     }
 
     /// <summary>
     /// Tests that the app restarts with the login page after the session has ended.
     /// </summary>
     [Fact]
-    public async Task GlobalAuthGuard_Should_RestartWithLogin_When_SessionEnds()
+    public async Task SessionMonitor_Should_RestartWithLogin_When_SessionEnds()
     {
         // Arrange
-        FakeWebsite website = await RenderGuardAsync(FakeWebsite.Erika, "/user-settings");
+        FakeWebsite website = await RenderMonitorAsync(FakeWebsite.Erika, "/user-settings");
 
         // Act
         await website.Session.TrySignOutAsync();
@@ -121,10 +107,10 @@ public sealed class SessionRedirectTests : BunitContext
     /// Tests that the app restarts on the same page if another user signed in in another tab (F4).
     /// </summary>
     [Fact]
-    public async Task GlobalAuthGuard_Should_RestartPage_When_AnotherUserSignsIn()
+    public async Task SessionMonitor_Should_RestartPage_When_AnotherUserSignsIn()
     {
         // Arrange
-        FakeWebsite website = await RenderGuardAsync(FakeWebsite.Erika, "/user-settings");
+        FakeWebsite website = await RenderMonitorAsync(FakeWebsite.Erika, "/user-settings");
         website.User = new SessionUserDto(43, "Max");
 
         // Act
@@ -138,10 +124,10 @@ public sealed class SessionRedirectTests : BunitContext
     /// Tests that the app does not restart after signing in. There is no data of another user, and it would take longer.
     /// </summary>
     [Fact]
-    public async Task GlobalAuthGuard_Should_NotRestart_When_UserSignsIn()
+    public async Task SessionMonitor_Should_NotRestart_When_UserSignsIn()
     {
         // Arrange
-        FakeWebsite website = await RenderGuardAsync(user: null, "/login");
+        FakeWebsite website = await RenderMonitorAsync(user: null, "/login");
 
         // Act
         await website.Session.SignInAsync(new());
@@ -154,10 +140,10 @@ public sealed class SessionRedirectTests : BunitContext
     /// Tests that the script can call the session when the user returns to this tab.
     /// </summary>
     [Fact]
-    public async Task GlobalAuthGuard_Should_StartScriptWithSession()
+    public async Task SessionMonitor_Should_StartScriptWithSession()
     {
         // Act
-        FakeWebsite website = await RenderGuardAsync(FakeWebsite.Erika, "/home");
+        FakeWebsite website = await RenderMonitorAsync(FakeWebsite.Erika, "/home");
 
         // Assert
         object? argument = Assert.Single(JSInterop.VerifyInvoke(START_SCRIPT).Arguments);

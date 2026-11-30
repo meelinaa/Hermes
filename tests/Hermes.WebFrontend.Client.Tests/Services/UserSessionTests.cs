@@ -45,23 +45,47 @@ public sealed class UserSessionTests
     }
 
     /// <summary>
-    /// Tests that the website is asked again if the first attempt failed. Otherwise, the user would wrongly count as signed
-    /// out until the app restarts.
+    /// Tests that the website is asked again until it works, but not too often. The user must not count as signed out
+    /// meanwhile, because Blazor would remember this (F25).
     /// </summary>
-    [Theory]
+    [Theory(Timeout = 10_000)]
     [InlineData("offline")]
     [InlineData("html")]
     [InlineData("502")]
-    public async Task GetUserAsync_Should_TryAgain_When_WebsiteFailed(string problem)
+    public async Task GetUserAsync_Should_TryAgain_When_WebsiteFails(string problem)
     {
-        // Act & Assert: problem
-        _website.Fail(problem);
-        Assert.Null(await _website.Session.GetUserAsync());
+        // Arrange
+        _website.Fail(problem, times: 2);
 
-        // Act & Assert: the website works again
-        _website.Respond = null;
-        Assert.Equal(FakeWebsite.Erika, await _website.Session.GetUserAsync());
+        // Act
+        SessionUserDto? user = await _website.Session.GetUserAsync();
+
+        // Assert
+        Assert.Equal(FakeWebsite.Erika, user);
+        Assert.Equal(Enumerable.Repeat("GET /session", 3), _website.Requests);
+        Assert.Equal(Enumerable.Repeat(TimeSpan.FromSeconds(2), 2), _website.Delays);
         Assert.Empty(_changes);
+    }
+
+    /// <summary>
+    /// Tests that somebody who no longer needs the user does not keep asking the website, e.g. because their page was closed.
+    /// </summary>
+    [Fact]
+    public async Task GetUserAsync_Should_StopTrying_When_Canceled()
+    {
+        // Arrange: only the first request fails, so the test also ends if the code keeps trying
+        using CancellationTokenSource closePage = new();
+        _website.Fail("offline", times: 1);
+        Func<Task<HttpResponseMessage>> fail = _website.Respond!;
+        _website.Respond = () =>
+        {
+            closePage.Cancel();
+            return fail();
+        };
+
+        // Act & Assert
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _website.Session.GetUserAsync(closePage.Token));
+        Assert.Single(_website.Requests);
     }
 
     /// <summary>

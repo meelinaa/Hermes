@@ -26,7 +26,7 @@
 
 <body>
     <Routes @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
-    <GlobalAuthGuard @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
+    <SessionMonitor @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
     <script src="@Assets["hermes-dropdown.js"]"></script>
     <script src="@Assets["hermes-push.js"]"></script>
     <script src="@Assets["hermes-session.js"]"></script>

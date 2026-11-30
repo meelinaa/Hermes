@@ -89,7 +89,7 @@ public sealed class RegisterViewModel(
             }
 
             toastService.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung");
-            navigation.NavigateTo("/home");
+            navigation.NavigateTo("/home", replace: true);
             return true;
         }
         finally

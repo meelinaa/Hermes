@@ -24,7 +24,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     /// <summary>All pages of the app, found by their route, so new pages are included automatically.</summary>
     public static TheoryData<string> AllPages => [.. GetRoutes(onlyProtected: false)];
 
-    private static IEnumerable<string> GetRoutes(bool onlyProtected) =>
+    internal static IEnumerable<string> GetRoutes(bool onlyProtected) =>
         typeof(_Imports).Assembly.GetTypes()
             .Where(page => !onlyProtected || page.IsDefined(typeof(AuthorizeAttribute)))
             .SelectMany(page => page.GetCustomAttributes<RouteAttribute>())

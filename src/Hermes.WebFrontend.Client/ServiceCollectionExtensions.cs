@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions
 
         // Must be a singleton, because IHttpClientFactory creates message handlers in their own scope. Otherwise, they would
         // have another session, and the app would not notice when it ends.
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<UserSession>();
         services.AddTransient<SessionMessageHandler>();
         services.AddHttpClient(UserSession.HTTP_CLIENT_NAME, Configure);

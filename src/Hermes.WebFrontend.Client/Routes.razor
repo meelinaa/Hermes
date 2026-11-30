@@ -8,6 +8,10 @@
                 <NotAuthorized>
                     <RedirectToLogin />
                 </NotAuthorized>
+                <Authorizing>
+                    @* Only visible if it takes longer than usual to find out who is signed in. *@
+                    <p class="connection-hint" role="status">Verbindung zu Hermes wird hergestellt …</p>
+                </Authorizing>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
         </Found>

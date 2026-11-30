@@ -17,7 +17,7 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
     public FakeWebsite(SessionUserDto? user = null)
     {
         User = user;
-        Session = new UserSession(this, NullLogger<UserSession>.Instance);
+        Session = new UserSession(this, new NoWaitTimeProvider(Delays), NullLogger<UserSession>.Instance);
     }
 
     /// <summary>The user who signs in.</summary>
@@ -35,18 +35,29 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
     /// <summary>Gets all requests in order with their body, e.g. "GET /session".</summary>
     public List<string> Requests { get; } = [];
 
+    /// <summary>Gets how long the session would have waited before trying again.</summary>
+    public List<TimeSpan> Delays { get; } = [];
+
     public HttpClient CreateClient(string name)
     {
         Assert.Equal(UserSession.HTTP_CLIENT_NAME, name);
         return new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
     }
 
-    /// <summary>Lets all requests fail: "offline", "html" (e.g. a Wi-Fi login page), or a status code.</summary>
-    public void Fail(string problem) => Respond = () => problem switch
+    /// <summary>
+    /// Lets the next requests fail, or all of them by default: "offline", "html" (e.g. a Wi-Fi login page), or a status code.
+    /// </summary>
+    public void Fail(string problem, int times = int.MaxValue) => Respond = () =>
     {
-        "offline" => throw new HttpRequestException("Failed to fetch"),
-        "html" => Task.FromResult(new HttpResponseMessage { Content = new StringContent("<html></html>") }),
-        _ => Task.FromResult(new HttpResponseMessage(Enum.Parse<HttpStatusCode>(problem))),
+        if (--times == 0)
+            Respond = null;
+
+        return problem switch
+        {
+            "offline" => throw new HttpRequestException("Failed to fetch"),
+            "html" => Task.FromResult(new HttpResponseMessage { Content = new StringContent("<html></html>") }),
+            _ => Task.FromResult(new HttpResponseMessage(Enum.Parse<HttpStatusCode>(problem))),
+        };
     };
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -64,5 +75,15 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
         return User is null
             ? new HttpResponseMessage(HttpStatusCode.NoContent)
             : new HttpResponseMessage { Content = JsonContent.Create(User) };
+    }
+
+    /// <summary>Does not really wait, so the tests are fast.</summary>
+    private sealed class NoWaitTimeProvider(List<TimeSpan> delays) : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            delays.Add(dueTime);
+            return base.CreateTimer(callback, state, TimeSpan.Zero, period);
+        }
     }
 }

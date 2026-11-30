@@ -19,19 +19,55 @@ public sealed class LoginViewModelTests
     private LoginViewModel CreateSut() => new(_website.Session, _navManager, _toastMock.Object);
 
     [Theory]
-    [InlineData(true, "http://localhost/home")]
-    [InlineData(false, "http://localhost/")]
-    public async Task InitializeAsync_Should_OnlyRedirectToHome_When_SignedIn(bool isSignedIn, string expectedUri)
+    [InlineData(true, null, "http://localhost/home")]
+    [InlineData(true, "/feed", "http://localhost/feed")]
+    [InlineData(false, "/feed", "http://localhost/")]
+    public async Task InitializeAsync_Should_OnlyOpenNextPage_When_SignedIn(bool isSignedIn, string? returnUrl, string expectedUri)
     {
         // Arrange
         _website.User = isSignedIn ? FakeWebsite.Erika : null;
         LoginViewModel sut = CreateSut();
+        sut.ReturnUrl = returnUrl;
 
         // Act
         await sut.InitializeAsync();
 
         // Assert
         Assert.Equal(expectedUri, _navManager.Uri);
+    }
+
+    /// <summary>
+    /// Tests that the user gets to the page they wanted to open (F15), but never to another website. Browsers treat
+    /// backslashes like slashes and ignore tabs, so they would open "attacker.test" for the first two addresses with this
+    /// name. For .NET, these are paths. The result must be a complete address, so they are paths for browsers as well.
+    /// </summary>
+    [Theory]
+    [InlineData("/news-settings/new?a=b#c", "http://localhost/news-settings/new?a=b#c")]
+    [InlineData("http://localhost/feed", "http://localhost/feed")]
+    [InlineData("/\\attacker.test", "http://localhost//attacker.test")]
+    [InlineData("/\t/attacker.test", "http://localhost/%09/attacker.test")]
+    [InlineData("/.//attacker.test", "http://localhost//attacker.test")]
+    [InlineData("//attacker.test", "/home")]
+    [InlineData("\\\\attacker.test", "/home")]
+    [InlineData("https://attacker.test/login", "/home")]
+    [InlineData("http://localhost@attacker.test", "/home")]
+    [InlineData("http://localhost.attacker.test", "/home")]
+    [InlineData("http://localhost:81/feed", "/home")]
+    [InlineData("javascript:alert(1)", "/home")]
+    [InlineData(null, "/home")]
+    public async Task LoginAsync_Should_OnlyOpenPagesOfThisWebsite(string? returnUrl, string expectedAddress)
+    {
+        // Arrange
+        LoginViewModel sut = CreateSut();
+        sut.Email = "user@example.com";
+        sut.Password = "Secret123!";
+        sut.ReturnUrl = returnUrl;
+
+        // Act
+        await sut.LoginAsync();
+
+        // Assert
+        Assert.Equal((expectedAddress, true), (_navManager.LastNavigatedUri, _navManager.LastReplace));
     }
 
     [Fact]

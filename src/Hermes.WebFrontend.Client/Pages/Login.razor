@@ -59,8 +59,12 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
+        Model.ReturnUrl = ReturnUrl;
         await Model.InitializeAsync();
     }
 

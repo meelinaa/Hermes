@@ -29,13 +29,16 @@ public sealed class LoginViewModel(
     /// <summary>Gets or sets whether an authentication request is currently in flight.</summary>
     public bool IsBusy { get; set; }
 
+    /// <summary>Gets or sets the page that the user wanted to open before they had to sign in.</summary>
+    public string? ReturnUrl { get; set; }
+
     /// <summary>
-    /// Initializes the view state and redirects already authenticated users to the home dashboard.
+    /// Opens the next page right away if the user is already signed in.
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (await session.GetUserAsync(cancellationToken).ConfigureAwait(false) is not null)
-            navigation.NavigateTo("/home", forceLoad: false, replace: true);
+            OpenNextPage();
     }
 
     /// <summary>
@@ -69,12 +72,24 @@ public sealed class LoginViewModel(
             }
 
             toastService.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login");
-            navigation.NavigateTo("/home");
+            OpenNextPage();
             return true;
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>
+    /// Opens the page that the user wanted to open, or the start page. Other websites are not allowed. Otherwise, a link to
+    /// the real login page could lead to a copy of Hermes that asks for the password again. This only opens the checked
+    /// address, because browsers read some texts differently than .NET. For example, they treat "/\" like "//".
+    /// </summary>
+    private void OpenNextPage()
+    {
+        bool isAllowed = Uri.TryCreate(new Uri(navigation.BaseUri), ReturnUrl, out Uri? page)
+            && page.AbsoluteUri.StartsWith(navigation.BaseUri, StringComparison.Ordinal);
+        navigation.NavigateTo(isAllowed ? page!.AbsoluteUri : "/home", replace: true);
     }
 }

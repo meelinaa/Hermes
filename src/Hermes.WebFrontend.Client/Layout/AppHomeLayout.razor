@@ -3,7 +3,9 @@
 @using Hermes.WebFrontend.Client.Components.UI
 
 <div class="app-home-root app-home-shell">
-    <HermesTopNavigation />
+    <AuthorizeView>
+        <HermesTopNavigation />
+    </AuthorizeView>
     <div class="app-home-main app-home-main--with-topnav">
         <HermesErrorBoundary>
             @Body

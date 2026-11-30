@@ -146,7 +146,7 @@ dotnet run
 | Route | Page | Layout / notes |
 |-------|------|----------------|
 | `/` | `RootRedirect` | Opens `/login` or `/home`, depending on whether the user is signed in. |
-| `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). |
+| `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). After signing in, it opens the page in `returnUrl` or `/home`. |
 | `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
 | `/home` | Home | **AppHomeLayout** (top nav + main area); Swiss poster content. |
 | `/news-settings`, `/news-settings/new` | News configuration | AppHomeLayout; list/edit via **`NewsSettingsPanel`** / **`NewsSubscriptionCard`**. List is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. |
@@ -179,9 +179,10 @@ The website keeps the tokens in cookies, and the app never gets them (*Backend f
 
 **App**
 
-- **`UserSession`**: signs in and out and knows who is signed in.
+- **`UserSession`**: signs in and out and knows who is signed in. If the website cannot be reached, it asks again every 2 seconds. Until then, users do **not** count as signed out, because Blazor would remember this. After 3 seconds, a hint appears (`Routes.razor`).
 - **`SessionMessageHandler`**: if the API responds with **401**, the session is renewed and the request is sent once more. If the API rejects it again, the session ends.
-- **`GlobalAuthGuard`**: opens `/login` if nobody is signed in, except on `/`, `/login`, `/register`, and `/error`. If the session ends or another user signs in, the app restarts, so no data of the previous user remains.
+- **`RedirectToLogin`**: replaces pages with `[Authorize]` if nobody is signed in. It opens `/login?returnUrl=…`, so users get to the requested page after signing in, e.g. from a link in a mail. **Other websites are not allowed** in `returnUrl` (`LoginViewModel`). Otherwise, a link to the real login page could lead to a copy of Hermes. It is important to open the checked, complete address, because browsers read some texts differently than .NET. For example, they treat `/\` like `//`.
+- **`SessionMonitor`**: if the session ends or another user signs in, the app restarts, so no data of the previous user remains.
 - **`hermes-session.js`**: checks who is signed in when the user returns to the tab, because all tabs share the session. It also deletes tokens that older versions stored in the browser.
 - **Pages**: the website sends every page to everyone (`AllowAnonymous` in `Program.cs`), because the pages contain no user data. The app and the API check who is signed in.
 

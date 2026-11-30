@@ -1,0 +1,12 @@
+.connection-hint {
+    padding: 3rem 1rem;
+    text-align: center;
+    visibility: hidden;
+    animation: connection-hint-appear 0s 3s forwards;
+}
+
+@keyframes connection-hint-appear {
+    to {
+        visibility: visible;
+    }
+}

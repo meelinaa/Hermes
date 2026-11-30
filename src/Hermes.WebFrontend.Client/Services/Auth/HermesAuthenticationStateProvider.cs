@@ -34,6 +34,11 @@ public sealed class HermesAuthenticationStateProvider : AuthenticationStateProvi
 
     public void Dispose() => _session.Changed -= OnSessionChanged;
 
-    private void OnSessionChanged(SessionUserDto? previousUser) =>
-        NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+    // When a session ends, the app restarts. Without this condition, the login page would also appear right before that, and
+    // entered text would be lost.
+    private void OnSessionChanged(SessionUserDto? previousUser)
+    {
+        if (previousUser is null)
+            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+    }
 }
