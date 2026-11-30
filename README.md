@@ -417,6 +417,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `ForwardedHeaders__KnownNetworks__0` | CIDR | none | Optional | Network of a proxy in front of the API or website, e.g. one that handles HTTPS. Only its information about the visitor's address and HTTPS is trusted. Use `ForwardedHeaders__KnownProxies__0` for single IP addresses. **Never trust networks from which visitors connect directly**, or they could bypass the rate limits. |
 | `Cors__AllowedOrigins__0` | URL | none | Optional | API only: address of another website that may use the API, e.g. `https://app.example.com`. The Hermes website does not need this. |
 | `Pagination__DefaultPageSize` | Integer | `20` | Optional | Default page size for paginated API responses. |
+| `Serilog__WriteTo__0__Name`, `Serilog__WriteTo__0__Args__formatter` | String | none | Optional | API and worker: replace the text in the console. For JSON with all properties, use `Console` and `Serilog.Formatting.Compact.RenderedCompactJsonFormatter, Serilog.Formatting.Compact`. |
 
 ### Local Secrets Setup (.NET User Secrets)
 Run these commands in Bash. On Windows, use Git Bash, which includes `openssl`.
@@ -452,10 +453,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,836 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 981 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,851 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 985 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 472 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 324 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 335 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 

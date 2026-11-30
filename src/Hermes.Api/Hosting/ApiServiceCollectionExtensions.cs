@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -19,6 +20,7 @@ using Hermes.Api.Filters;
 using Hermes.Api.Middleware;
 using Hermes.Api.Validators.Auth;
 using Hermes.Application;
+using Hermes.Application.Logging;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Options.External;
@@ -163,6 +165,8 @@ public static class ApiServiceCollectionExtensions
                     HttpContext = context.HttpContext,
                     ProblemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
                     {
+                        // There is no default type for this status.
+                        Type = "https://tools.ietf.org/html/rfc6585#section-4",
                         Status = StatusCodes.Status429TooManyRequests,
                         Title = "Too many requests.",
                         Detail = "Rate limit exceeded. Please retry later."
@@ -312,10 +316,17 @@ public static class ApiServiceCollectionExtensions
     /// <param name="hostBuilder">The host builder instance.</param>
     public static void UseHermesSerilog(this IHostBuilder hostBuilder)
     {
-        hostBuilder.UseSerilog((context, _, configuration) => configuration
-            .ReadFrom.Configuration(context.Configuration)
-            .Enrich.FromLogContext()
-            .Enrich.WithSpan()
-            .Enrich.WithProperty("Application", "Hermes.Api"));
+        hostBuilder.UseSerilog((context, _, configuration) =>
+        {
+            configuration
+                .ReadFrom.Configuration(context.Configuration)
+                .Enrich.FromLogContext()
+                .Enrich.WithSpan()
+                .Enrich.WithProperty("Application", "Hermes.Api");
+
+            // Outputs in the settings replace this one, e.g. to write JSON with all properties.
+            if (!context.Configuration.GetSection("Serilog:WriteTo").Exists())
+                configuration.WriteTo.Console(outputTemplate: ConsoleLogFormat.TEMPLATE, formatProvider: CultureInfo.InvariantCulture);
+        });
     }
 }

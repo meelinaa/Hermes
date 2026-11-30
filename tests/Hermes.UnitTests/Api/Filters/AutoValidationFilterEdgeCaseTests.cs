@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
@@ -15,6 +16,11 @@ namespace Hermes.UnitTests.Api.Filters;
 
 public sealed class AutoValidationFilterEdgeCaseTests
 {
+    private static readonly IOptions<ApiBehaviorOptions> _options = Options.Create(new ApiBehaviorOptions
+    {
+        InvalidModelStateResponseFactory = context => new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState))
+    });
+
     public sealed class DummyDto { }
 
     private static ActionExecutingContext CreateContext(object? argument, IServiceProvider serviceProvider)
@@ -40,7 +46,7 @@ public sealed class AutoValidationFilterEdgeCaseTests
     public async Task OnActionExecutionAsync_Should_CallNext_When_ArgumentIsNull()
     {
         // Arrange
-        AutoValidationFilter sut = new();
+        AutoValidationFilter sut = new(_options);
         Mock<IServiceProvider> serviceProviderMock = new();
         ActionExecutingContext context = CreateContext(null, serviceProviderMock.Object);
         bool nextCalled = false;
@@ -63,7 +69,7 @@ public sealed class AutoValidationFilterEdgeCaseTests
     public async Task OnActionExecutionAsync_Should_CallNext_When_ValidatorIsNotFound()
     {
         // Arrange
-        AutoValidationFilter sut = new();
+        AutoValidationFilter sut = new(_options);
         Mock<IServiceProvider> serviceProviderMock = new();
         serviceProviderMock.Setup(x => x.GetService(typeof(IValidator<DummyDto>))).Returns((object?)null);
 
@@ -88,7 +94,7 @@ public sealed class AutoValidationFilterEdgeCaseTests
     public async Task OnActionExecutionAsync_Should_CallNext_When_ValidationSucceeds()
     {
         // Arrange
-        AutoValidationFilter sut = new();
+        AutoValidationFilter sut = new(_options);
         DummyDto dummyDto = new();
 
         Mock<IValidator<DummyDto>> validatorMock = new();
@@ -121,7 +127,7 @@ public sealed class AutoValidationFilterEdgeCaseTests
     public async Task OnActionExecutionAsync_Should_ShortCircuitWithBadRequest_When_ValidationFails()
     {
         // Arrange
-        AutoValidationFilter sut = new();
+        AutoValidationFilter sut = new(_options);
         DummyDto dummyDto = new();
 
         ValidationResult validationResult = new(new[]

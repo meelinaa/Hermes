@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Hermes.Domain.Enums;
 using Hermes.IntegrationTests.Auth;
+using Hermes.IntegrationTests.ErrorHandling;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,9 +53,7 @@ public sealed class LargeRequestIntegrationTests : IDisposable
 
         using HttpResponseMessage response = await _client.SendAsync(request);
 
-        Assert.Equal(
-            (HttpStatusCode.RequestEntityTooLarge, "application/problem+json"),
-            (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+        await ErrorFormat.AssertAsync(HttpStatusCode.RequestEntityTooLarge, response);
     }
 
     /// <summary>

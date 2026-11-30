@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Options;
 
 namespace Hermes.Api.Filters;
 
@@ -9,7 +10,8 @@ namespace Hermes.Api.Filters;
 /// for all action parameters that have a registered validator.
 /// If validation fails, it short-circuits the request with a 400 Bad Request ProblemDetails.
 /// </summary>
-public sealed class AutoValidationFilter : IAsyncActionFilter
+/// <param name="options">Creates the same response as for invalid JSON.</param>
+public sealed class AutoValidationFilter(IOptions<ApiBehaviorOptions> options) : IAsyncActionFilter
 {
     /// <summary>
     /// Executes validation logic automatically before the controller action is invoked.
@@ -46,7 +48,7 @@ public sealed class AutoValidationFilter : IAsyncActionFilter
 
         if (!context.ModelState.IsValid)
         {
-            context.Result = new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState));
+            context.Result = options.Value.InvalidModelStateResponseFactory(context);
             return;
         }
 

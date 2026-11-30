@@ -49,6 +49,9 @@ public static class ApiApplicationPipelineExtensions
         // client and returns an empty 499 instead of the 504 response.
         app.UseRequestTimeouts();
 
+        // Must run before everything that rejects requests without a body, e.g. without a token.
+        app.UseStatusCodePages();
+
         app.MapHermesOpenApi();
 
         if (!app.Environment.IsDevelopment())
@@ -62,8 +65,6 @@ public static class ApiApplicationPipelineExtensions
 
         app.UseAuthentication();
         app.UseAuthorization();
-
-        app.UseStatusCodePages();
 
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

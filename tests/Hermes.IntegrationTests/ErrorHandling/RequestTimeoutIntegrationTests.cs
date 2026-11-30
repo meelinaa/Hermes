@@ -53,9 +53,7 @@ public sealed class RequestTimeoutIntegrationTests(MySqlApiFixture fixture)
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/news/preview", new { keywords = "energie" });
 
         // Assert
-        Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement problem = await ErrorFormat.AssertAsync(HttpStatusCode.GatewayTimeout, response);
         Assert.Equal("The server took too long to respond.", problem.GetProperty("detail").GetString());
     }
 }

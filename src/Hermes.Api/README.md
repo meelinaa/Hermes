@@ -56,13 +56,14 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 
 ## Errors
 
-- Validation failures (FluentValidation) return **400** with `application/problem+json` (`ValidationProblemDetails`).
+- **All errors** have a body with `application/problem+json` and a `traceId`, e.g. `00-<trace ID>-<span ID>-00`. All log entries of the request contain the same trace ID.
+- Invalid values return **400** (`ValidationProblemDetails`), and `errors` contains the reasons for each field.
 - Requests can have at most **64 KB**. Larger ones return **413** with a problem body.
 - Resources of other users look like missing ones (**404**), e.g. subscriptions on your own route or `GET /api/v1/users?email=…`. Only routes of another user return **403**.
 - Errors of the domain return **400**, **403**, **404**, **409**, etc. (see [`ApiProblemResultExtensions`](Http/ApiProblemResultExtensions.cs) and [`GlobalExceptionHandler`](Middleware/GlobalExceptionHandler.cs)).
 - Unexpected errors return **500** with a generic problem body (no exception message in production-oriented responses).
 - Requests that take longer than 30 seconds are canceled and return **504** with a problem body.
-- **`X-Correlation-Id`:** every response contains this ID, and all log entries and jobs of the request use it. Clients can send their own one (or `X-Request-Id`), with 1 to 64 letters, digits, `-`, `_`, or `.`. Anything else is replaced.
+- **`X-Correlation-Id`:** every response contains this ID, and all log entries and jobs of the request use it. By default, each line in the log ends with this ID and the trace ID. Clients can send their own one (or `X-Request-Id`), with 1 to 64 letters, digits, `-`, `_`, or `.`. Anything else is replaced.
 
 **Typed problems (RFC 7807 `type`)**: clients can branch on `type` in the JSON body:
 

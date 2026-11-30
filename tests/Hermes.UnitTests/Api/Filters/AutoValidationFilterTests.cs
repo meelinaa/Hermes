@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
@@ -19,6 +20,11 @@ namespace Hermes.UnitTests.Api.Filters;
 /// </summary>
 public sealed class AutoValidationFilterTests
 {
+    private static readonly IOptions<ApiBehaviorOptions> _options = Options.Create(new ApiBehaviorOptions
+    {
+        InvalidModelStateResponseFactory = context => new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState))
+    });
+
     private static (ActionExecutingContext context, Mock<IServiceProvider> serviceProviderMock) CreateActionContext(
         Dictionary<string, object?> actionArguments)
     {
@@ -53,7 +59,7 @@ public sealed class AutoValidationFilterTests
 
         serviceProviderMock.Setup(sp => sp.GetService(typeof(IValidator<RegisterUserRequestDto>))).Returns((object?)null);
 
-        AutoValidationFilter filter = new();
+        AutoValidationFilter filter = new(_options);
         bool nextInvoked = false;
 
         // Act
@@ -88,7 +94,7 @@ public sealed class AutoValidationFilterTests
 
         serviceProviderMock.Setup(sp => sp.GetService(typeof(IValidator<RegisterUserRequestDto>))).Returns(validatorMock.Object);
 
-        AutoValidationFilter filter = new();
+        AutoValidationFilter filter = new(_options);
         bool nextInvoked = false;
 
         // Act
@@ -123,7 +129,7 @@ public sealed class AutoValidationFilterTests
 
         serviceProviderMock.Setup(sp => sp.GetService(typeof(IValidator<RegisterUserRequestDto>))).Returns(validatorMock.Object);
 
-        AutoValidationFilter filter = new();
+        AutoValidationFilter filter = new(_options);
         bool nextInvoked = false;
 
         // Act
