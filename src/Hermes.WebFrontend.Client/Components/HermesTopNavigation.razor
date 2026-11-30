@@ -24,11 +24,14 @@
         <NavLink href="/user-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
             Benutzer
         </NavLink>
+    </nav>
+
+    <div class="hermes-top-nav__actions">
         <ThemeToggle />
         <button type="button" class="hermes-top-nav__logout" @onclick="OnLogoutAsync" disabled="@logoutBusy">
             @(logoutBusy ? "…" : "Abmelden")
         </button>
-    </nav>
+    </div>
 </header>
 
 @code {

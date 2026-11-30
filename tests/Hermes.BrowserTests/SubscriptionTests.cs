@@ -30,6 +30,18 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     }
 
     /// <summary>
+    /// Tests that users can create a newsletter on a phone (F27). The navigation used to hide the button for this, and
+    /// scrolling did not help. Playwright only clicks on elements that nothing else covers.
+    /// </summary>
+    [Fact]
+    public async Task Newsletter_can_be_created_on_a_phone()
+    {
+        await Page.SetViewportSizeAsync(360, 740);
+
+        await CreateNewsletterAsync();
+    }
+
+    /// <summary>
     /// Tests that the switch shows its real state if turning off a newsletter fails (F16). Otherwise, users would believe
     /// that they get no more mails. The newsletters stay visible. While offline, an error used to replace the whole page.
     /// </summary>

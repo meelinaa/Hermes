@@ -9,6 +9,35 @@ namespace Hermes.BrowserTests;
 public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixture)
 {
     /// <summary>
+    /// Tests that the navigation does not hide the top of any page, and that no page is too wide (F27). The sizes are a small
+    /// phone, a tablet, a small window, and a computer. The tests only check whether it would be possible to click on the
+    /// heading, which also means that nothing covers it.
+    /// </summary>
+    [Theory]
+    [InlineData(320, 640)]
+    [InlineData(820, 1180)]
+    [InlineData(1000, 700)]
+    [InlineData(1280, 720)]
+    public async Task Navigation_never_hides_the_page(int width, int height)
+    {
+        // Arrange
+        await Page.SetViewportSizeAsync(width, height);
+        await RegisterAsync();
+
+        foreach (string path in new[] { "/home", "/feed", "/news-settings", "/user-settings", "/unknown" })
+        {
+            // Act
+            await Page.GotoAsync(path);
+            ILocator heading = Page.GetByRole(AriaRole.Heading).First;
+            await Expect(heading).ToBeVisibleAsync();
+
+            // Assert
+            await heading.ClickAsync(new LocatorClickOptions { Trial = true });
+            Assert.Equal(0, await Page.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth"));
+        }
+    }
+
+    /// <summary>
     /// Tests that users see that the app is loading, and that they can reload the page if it does not start (F16). It used
     /// to stay empty. Here, one of the files is missing that the app needs to start.
     /// </summary>

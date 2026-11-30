@@ -214,6 +214,7 @@ Users always see a German message that tells them what they can do. Details for 
 
 - **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing).
 - **Global styles:** `app.css`, `swiss-hermes.css`, `hermes-app-pages.css`.
+- **Navigation:** it stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 820 px), the links have their own row, and the navigation scrolls with the page.
 - **Home:** extra “rail” with vertical type and the same accent color animation.
 - **Login/Register:** `AuthSwissPoster` with animated panel background (same palette as the poster).
 - **`prefers-reduced-motion`:** disables poster color animations.
