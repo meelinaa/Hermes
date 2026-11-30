@@ -165,8 +165,7 @@ public sealed class NewsletterHtmlServiceTests
 
         // Assert
         Assert.Contains("Title without both", html);
-        Match image = Assert.Single(Regex.Matches(html, "<img src=\"(.*?)\" alt=\"(.*?)\""));
-        Assert.Equal(("https://img/1", "Title with both"), (image.Groups[1].Value, image.Groups[2].Value));
+        Assert.Equal("https://img/1", Assert.Single(Regex.Matches(html, "<img src=\"(.*?)\" alt=\"\"")).Groups[1].Value);
         Assert.Equal("https://news/1", Assert.Single(Regex.Matches(html, "<a href=\"([^\"]*)\"[^>]*>Weiterlesen")).Groups[1].Value);
         Assert.DoesNotContain("{{", html);
     }
@@ -195,7 +194,7 @@ public sealed class NewsletterHtmlServiceTests
         Assert.Contains(">{{TITLE}}</span>", html);
         Assert.Equal("{{CONTENT}} {{IMAGE}}", Regex.Match(html, "<h2[^>]*>\\s*(.*?)\\s*</h2>").Groups[1].Value);
         Assert.Contains(" {{URL}} {{IMAGEURL}}", html);
-        Assert.Contains("<img src=\"https://img/1\" alt=\"{{CONTENT}} {{IMAGE}}\"", html);
+        Assert.Contains("<img src=\"https://img/1\"", html);
         Assert.Contains("<a href=\"https://hermes.test/unsubscribe?token={{SETTINGSFOOTER}}\"", html);
     }
 

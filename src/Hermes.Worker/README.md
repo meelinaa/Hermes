@@ -117,6 +117,8 @@ dotnet test Hermes.slnx
 
 **`WorkerMailTests`** check retries, the rate limit, and encryption with the real worker and a small mail server (`FakeSmtpServer`) that causes problems on purpose.
 
+**`MailTests`** in **`Hermes.BrowserTests`** check both mails with axe, e.g. the contrast of all texts. In the templates (`Hermes.Notifications`), tables that are only for the layout need `role="presentation"`. Images of articles have an empty `alt` text, because screen readers would otherwise read the title twice.
+
 The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Program.cs`, so new services and recurring jobs belong there. Update the expected job IDs in the tests when you add a recurring job.
 
 ---
