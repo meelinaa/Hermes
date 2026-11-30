@@ -87,7 +87,7 @@ public class NewsletterSubscription
 
     /// <summary>
     /// Updates the topic, category, language, and country filtering criteria for news article matching.
-    /// Sanitizes keyword inputs by trimming whitespace and removing empty entries.
+    /// Sanitizes keyword inputs by trimming whitespace and removing empty entries. Removes duplicates of all filters.
     /// </summary>
     /// <param name="keywords">The search keywords or topics.</param>
     /// <param name="categories">The news categories to include.</param>
@@ -99,10 +99,10 @@ public class NewsletterSubscription
         IEnumerable<Language>? languages,
         IEnumerable<Country>? countries)
     {
-        Keywords = keywords?.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).ToList();
-        Category = categories?.ToList();
-        Languages = languages?.ToList();
-        Countries = countries?.ToList();
+        Keywords = keywords?.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).Distinct().ToList();
+        Category = categories?.Distinct().ToList();
+        Languages = languages?.Distinct().ToList();
+        Countries = countries?.Distinct().ToList();
     }
 
     /// <summary>

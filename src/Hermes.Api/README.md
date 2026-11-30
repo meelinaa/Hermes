@@ -56,6 +56,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 ## Errors
 
 - Validation failures (FluentValidation) return **400** with `application/problem+json` (`ValidationProblemDetails`).
+- Requests can have at most **64 KB**. Larger ones return **413** with a problem body.
 - Resources of other users look like missing ones (**404**), e.g. subscriptions on your own route or `GET /api/v1/users?email=…`. Only routes of another user return **403**.
 - Errors of the domain return **400**, **403**, **404**, **409**, etc. (see [`ApiProblemResultExtensions`](Http/ApiProblemResultExtensions.cs) and [`GlobalExceptionHandler`](Middleware/GlobalExceptionHandler.cs)).
 - Unexpected errors return **500** with a generic problem body (no exception message in production-oriented responses).
@@ -279,6 +280,7 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 - Changes to the same subscription run one after another, so none of them gets lost, e.g. if somebody unsubscribes while the form is being saved.
 - A newsletter that is already due is still sent if you change anything except for its schedule.
 - Each subscription can have up to **24 send times** (**400** otherwise). Seconds are cut off, and times within the same minute count once.
+- `keywords` can have up to **20 values** with up to 100 characters each. `category`, `languages`, `countries`, and `sendOnWeekdays` can have at most as many values as there are, e.g. 7 weekdays (**400** otherwise). Duplicates are removed.
 
 **Unsubscribe link:** every newsletter contains a signed link to `/api/v1/newsletter-subscriptions/unsubscribe`, in the footer and in the `List-Unsubscribe` header. Opening it (`GET`) only shows a confirmation page, because mail scanners open links automatically. `POST` pauses exactly this subscription. The link works without login, does not expire, and needs the same `Unsubscribe:SigningKey` in the API and the worker. For one-click unsubscribe, mail providers also require the mail to be DKIM-signed, including the `List-Unsubscribe` and `List-Unsubscribe-Post` headers. Configure this on the SMTP server.
 

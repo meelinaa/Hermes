@@ -80,6 +80,29 @@ public sealed class NewsletterSubscriptionTests
     }
 
     /// <summary>
+    /// Tests that each filter is only saved once (H10).
+    /// </summary>
+    [Fact]
+    public void UpdateFilters_Should_RemoveDuplicates()
+    {
+        // Arrange
+        NewsletterSubscription sut = NewsletterSubscription.CreateForUser(new UserId(1));
+
+        // Act
+        sut.UpdateFilters(
+            ["ai", "cloud", " ai "],
+            [NewsCategory.Science, NewsCategory.Technology, NewsCategory.Science],
+            [Language.German, Language.German],
+            [Country.Austria, Country.Germany, Country.Austria]);
+
+        // Assert
+        Assert.Equal(["ai", "cloud"], sut.Keywords!);
+        Assert.Equal([NewsCategory.Science, NewsCategory.Technology], sut.Category!);
+        Assert.Equal([Language.German], sut.Languages!);
+        Assert.Equal([Country.Austria, Country.Germany], sut.Countries!);
+    }
+
+    /// <summary>
     /// Tests that <see cref="NewsletterSubscription.UpdateFilters"/> allows null collections
     /// and resets the respective properties to null.
     /// </summary>

@@ -5,6 +5,9 @@ using Hermes.WebFrontend.Session;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The same limit as in the API (H10).
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 64 * 1024);
+
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 

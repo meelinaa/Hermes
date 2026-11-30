@@ -3,6 +3,7 @@ using Hermes.Api.Middleware;
 using Hermes.Domain.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Moq;
 using Xunit;
 
@@ -61,6 +62,20 @@ public sealed class GlobalExceptionHandlerTests
 
         Assert.Equal(StatusCodes.Status409Conflict, response.StatusCode);
         Assert.Equal((HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS, "Email already exists"), (problem.Type, problem.Title));
+    }
+
+    /// <summary>
+    /// Tests that requests that cannot be read are not reported as errors of the API, e.g. if they are too large (H10).
+    /// </summary>
+    [Theory]
+    [InlineData(StatusCodes.Status400BadRequest)]
+    [InlineData(StatusCodes.Status413PayloadTooLarge)]
+    public async Task TryHandleAsync_Should_ReturnStatus_When_RequestCannotBeRead(int status)
+    {
+        (HttpResponse response, ProblemDetails problem) = await HandleAsync(new BadHttpRequestException("Details", status));
+
+        Assert.Equal((status, (int?)status), (response.StatusCode, problem.Status));
+        Assert.Equal((ReasonPhrases.GetReasonPhrase(status), null), (problem.Title, problem.Detail));
     }
 
     /// <summary>

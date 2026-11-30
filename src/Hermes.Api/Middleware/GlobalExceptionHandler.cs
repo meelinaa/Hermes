@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Serilog;
 
 using Hermes.Api.Constants;
@@ -27,6 +28,8 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
             },
             UserNotFoundException => CreateProblem(StatusCodes.Status404NotFound, "User not found."),
             DomainException => CreateProblem(StatusCodes.Status400BadRequest, exception.Message),
+            // The request could not be read, e.g. because it is too large or was not sent completely.
+            BadHttpRequestException badRequest => CreateProblem(badRequest.StatusCode, ReasonPhrases.GetReasonPhrase(badRequest.StatusCode)),
             _ => CreateProblem(StatusCodes.Status500InternalServerError, "An error occurred.")
         };
 

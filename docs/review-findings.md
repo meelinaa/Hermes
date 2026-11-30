@@ -217,6 +217,26 @@
 
 Die Historie umzuschreiben ersetzt das nicht, weil die Schlüssel schon kopiert worden sein können.
 
+### H10 – Ein einzelnes Konto konnte Datenbank und API überlasten `[EMP]` ✅ erledigt
+> ✅ **Umgesetzt (2026-11-30):**
+> - **Größe:** API und Website nehmen nur noch Anfragen bis 64 KB an, vorher waren es 28,6 MB. Größere lehnen sie mit 413 ab, ohne den Inhalt zu verarbeiten. Bei der API kommen sie nie vollständig an. Der größte mögliche Newsletter hat 14 KB.
+> - **Listen:** Kategorien, Sprachen, Länder und Wochentage dürfen höchstens so viele Werte enthalten, wie es gibt. Doppelte Werte entfernt Hermes. Pro Liste gibt es höchstens eine Fehlermeldung statt einer für jeden Wert.
+> - **Fehler:** Anfragen, die sich nicht lesen lassen, z. B. weil sie zu groß sind, galten als Fehler der API (500). Jetzt liefern sie den passenden Status, z. B. 413.
+>
+> Nachweis: `LargeRequestIntegrationTests` und `LargeRequestTests` mit echten Webservern (der Server der anderen Tests kennt keine Grenze), `NewsletterListValidationTests`, `UpdateFilters_Should_RemoveDuplicates` und `TryHandleAsync_Should_ReturnStatus_When_RequestCannotBeRead` (14 Fälle schlugen vorher fehl, der größte mögliche Newsletter ging auch vorher durch). Gegenprobe mit Stryker.NET: Die Tests bemerken 101 von 105 Änderungen an den Validatoren und der Fehlerbehandlung. Die übrigen vier betreffen nur das Logging und einen Ersatzwert, dessen Inhalt keine Rolle spielt. Vorher bemerkten die Tests nur 87 von 126 Änderungen an den Validatoren.
+
+**Mit Stryker.NET gefunden:** Kein Test bemerkte, wenn ungültige Kategorien, Sprachen, Länder oder Wochentage erlaubt waren. Beim Lesen zeigte sich mehr: Für diese Listen gab es keine Höchstzahl, und eine Anfrage durfte 28,6 MB groß sein.
+
+**Mit MySQL nachgestellt**, und zwar mit einem neuen Konto ohne bestätigte E-Mail-Adresse. Jedes Konto kann 10 Newsletter haben:
+
+| Anfrage | Folge |
+|---|---|
+| Newsletter mit 1.000.000-mal derselben Kategorie (2 MB) | 11 MB in der Datenbank |
+| Newsletter mit 4.000.000-mal derselben Kategorie (8 MB) | 44 MB in der Datenbank. Die Liste beider Newsletter war 55 MB groß, und der Testprozess mit der API brauchte danach über 1 GB Arbeitsspeicher |
+| 500.000 ungültige Wochentage (1,5 MB) | 2,6 Sekunden und rund 250 MB zusätzlicher Arbeitsspeicher, weil für jeden Wert eine Fehlermeldung entstand |
+
+Mit der erlaubten Größe von 28,6 MB wäre es entsprechend mehr gewesen.
+
 ---
 
 ## 3. Mittel
@@ -440,7 +460,7 @@ Agent abgeschlossen. `Client/` = `src/Hermes.WebFrontend.Client/`, `Server/` = `
 - **News-Client:** ✅ erledigt: ungültiges JSON, Artikel ohne Link oder Titel, API-Key nur im Header und nicht im Log, echte Resilience-Pipeline (503→OK, Anzahl der Versuche, kein Retry bei 400/401), Timeout (M24) und Tageslimit (H7).
 - **SMTP:** ✅ erledigt mit der echten Pipeline des Workers (`WorkerMailTests`) und MailHog (`WorkerEndToEndTests`).
 - **HTML/XSS:** ✅ unsichere Links und Bilder (M17), Platzhalter in Inhalten (L24), Footer-Links und Begrüßung nach deutscher Zeit (L11).
-- **Validatoren/Pagination:** Max/Max+1 für jede Grenze, undefinierter Wochentag; ✅ erledigt: `RefreshRequestValidatorTests`, doppelte Zeiten, alle erlaubten und verbotenen Listenabfragen (dabei war die API-README falsch: `afterId` zusammen mit `sort=-id` liefert 400), `List_Should_ClampPageSize…`, `List_Should_FilterByCategory_OnMySql`, `List_Should_PageWithAfterIdCursor_WithoutDuplicates`.
+- **Validatoren/Pagination:** ✅ erledigt: alle Grenzen und unbekannte Werte (H10), `RefreshRequestValidatorTests`, doppelte Zeiten, alle erlaubten und verbotenen Listenabfragen (dabei war die API-README falsch: `afterId` zusammen mit `sort=-id` liefert 400), `List_Should_ClampPageSize…`, `List_Should_FilterByCategory_OnMySql`, `List_Should_PageWithAfterIdCursor_WithoutDuplicates`.
 - **IDOR:** ✅ erledigt: `EndpointSecurityIntegrationTests` liest alle Endpunkte aus der API, damit auch neue geprüft werden: öffentlich erreichbar sind nur die vorgesehenen, alle anderen liefern ohne Token 401 und bei fremdem Nutzer im Pfad 403. Dazu fremde `newsId` auf der eigenen Route (L3) und „alle Abos löschen“.
 - **Fehlermapping:** ✅ erledigt: `InvalidEmailException` → 400, Zeitüberschreitung → 504 (L29), und Abbrüche durch den Client übernimmt ASP.NET Core (siehe L6). Correlation-IDs prüft die API seit L1. Offen: TraceId in ProblemDetails.
 - **Frontend:** ✅ erledigt, seit F5 in `SessionTests` und `UserSessionTests`: Frist ohne Aktivität, rechtzeitiges Erneuern, Fehler beim Erneuern, nur eine Erneuerung bei gleichzeitigen Anfragen, Änderungen in anderen Tabs und fremde Adressen nach dem Anmelden (`LoginAsync_Should_OnlyOpenPagesOfThisWebsite`).
@@ -584,4 +604,5 @@ Folgen nach Abschluss der Frontend-Analyse.
 | 2026-11-30 | ✅ L26 erledigt: Die Doku der API stimmt wieder, und Tests vergleichen sie jetzt mit der echten API. **Dabei gefunden und behoben:** 20 von 81 Links in den READMEs führten ins Leere, und die Datei mit der MIT-Lizenz fehlte. Damit sind alle Befunde behoben, außer H9 (veröffentlichte Schlüssel austauschen). Gegenprobe: 21 von 21 Eingriffen erkannt. Stand: Unit 938/938, bUnit + Web-Host 467/467, Integration 292/292, JS 14/14, Browser 40/40 grün |
 | 2026-11-30 | ✅ L36 (neu) erledigt: Verschiedene Artikel, deren Adressen sich nur durch einen Parameter ohne Namen unterscheiden (`story?1` und `story?2`), galten als gleich. Einer fehlte dann im Newsletter. Emojis in langen Beschreibungen konnten in der Mitte abgeschnitten werden. Beides habe ich gefunden, weil Stryker.NET Änderungen am Code machte, die kein Test bemerkte. Jetzt bemerken die Tests 119 von 122 Änderungen an dieser Datei, die übrigen drei haben keine Auswirkungen. Stand: Unit 960/960, bUnit + Web-Host 467/467, Integration 292/292, JS 14/14, Browser 40/40 grün |
 | 2026-11-30 | ✅ Testlücken geschlossen und unbenutzter Code entfernt, beides mit Stryker.NET gefunden: u. a. beide Event-Handler, MySQL-Fehler beim Speichern, Grenzwerte von Sitzungen und Codes, der Wochentag in Deutschland statt in UTC, abgebrochene und fehlgeschlagene Sendungen und der nächste Termin, wenn eine Ausgabe schon erledigt ist. Einige Tests prüften wenig, z. B. den Zeitpunkt nach einer übersprungenen Ausgabe nur auf zwei Minuten genau. 49 alte Tests fielen weg: 42 prüften nur unbenutzten Code, 7 waren doppelt oder sind ersetzt. **Außerdem korrigiert:** In der API-README stand, dass `afterId` immer aufsteigend sortiert. Mit `sort=-id` liefert die API aber 400. Die Liste der Testlücken im Bericht ist wieder aktuell. Stand: Unit 954/954, bUnit + Web-Host 467/467, Integration 296/296, JS 14/14, Browser 40/40 grün |
+| 2026-11-30 | ✅ **H10 (neu) gefunden und behoben:** Für Kategorien, Sprachen, Länder und Wochentage gab es keine Höchstzahl, und Anfragen durften 28,6 MB groß sein. Ein neues Konto ohne bestätigte Adresse konnte mit einer Anfrage von 8 MB 44 MB speichern, und das Abrufen der Liste brauchte danach über 1 GB Arbeitsspeicher. Jetzt nehmen API und Website höchstens 64 KB an, Listen haben eine Höchstzahl, und es gibt höchstens eine Fehlermeldung pro Liste. Gefunden habe ich es, weil laut Stryker.NET viele Prüfungen der Validatoren keinen Test hatten. Jetzt bemerken die Tests 101 von 105 Änderungen. Stand: Unit 967/967, bUnit + Web-Host 469/469, Integration 299/299, JS 14/14, Browser 40/40 grün |
 | 2026-11-28 | Frontend-Analyse übernommen (Abschnitt 8.1: F1–F19, A11Y-1–9, Design- und Funktionsinventar); F1, F2, F5 (CSP), F9, F10, A11Y-1, A11Y-2 selbst geprüft |

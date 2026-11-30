@@ -14,28 +14,11 @@ public sealed class NewsPreviewRequestValidator : AbstractValidator<NewsPreviewR
     /// </summary>
     public NewsPreviewRequestValidator()
     {
-        When(request => !string.IsNullOrEmpty(request.Keywords), () =>
-        {
-            RuleFor(request => request.Keywords)
-                .MaximumLength(200).WithMessage("Keywords query cannot exceed 200 characters.");
-        });
+        RuleFor(request => request.Keywords)
+            .MaximumLength(200).WithMessage("Keywords query cannot exceed 200 characters.");
 
-        When(request => request.Categories is not null, () =>
-        {
-            RuleForEach(request => request.Categories)
-                .IsInEnum().WithMessage("Invalid category specified.");
-        });
-
-        When(request => request.Languages is not null, () =>
-        {
-            RuleForEach(request => request.Languages)
-                .IsInEnum().WithMessage("Invalid language specified.");
-        });
-
-        When(request => request.Countries is not null, () =>
-        {
-            RuleForEach(request => request.Countries)
-                .IsInEnum().WithMessage("Invalid country specified.");
-        });
+        RuleFor(request => request.Categories).MustBeKnown();
+        RuleFor(request => request.Languages).MustBeKnown();
+        RuleFor(request => request.Countries).MustBeKnown();
     }
 }

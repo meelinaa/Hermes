@@ -16,42 +16,17 @@ public sealed class CreateNewsletterSubscriptionRequestValidator : AbstractValid
     public CreateNewsletterSubscriptionRequestValidator()
     {
         RuleFor(request => request.SendOnWeekdays)
-            .NotEmpty().WithMessage("At least one weekday must be specified for digest delivery.");
-
-        RuleForEach(request => request.SendOnWeekdays)
-            .IsInEnum().WithMessage("Invalid weekday specified.");
+            .NotEmpty().WithMessage("At least one weekday must be specified for digest delivery.")
+            .MustBeKnown();
 
         RuleFor(request => request.SendAtTimes)
             .NotEmpty().WithMessage("At least one delivery time must be specified for digest delivery.")
             .Must(times => times is null || times.Count <= ScheduleWindow.MAX_SEND_TIMES)
             .WithMessage($"At most {ScheduleWindow.MAX_SEND_TIMES} delivery times may be specified.");
 
-        When(request => request.Keywords is not null, () =>
-        {
-            RuleFor(request => request.Keywords)
-                .Must(k => k!.Count <= 20).WithMessage("At most 20 keywords may be specified.");
-
-            RuleForEach(request => request.Keywords)
-                .NotEmpty().WithMessage("Keywords cannot be empty.")
-                .MaximumLength(100).WithMessage("Individual keywords cannot exceed 100 characters.");
-        });
-
-        When(request => request.Category is not null, () =>
-        {
-            RuleForEach(request => request.Category)
-                .IsInEnum().WithMessage("Invalid news category specified.");
-        });
-
-        When(request => request.Languages is not null, () =>
-        {
-            RuleForEach(request => request.Languages)
-                .IsInEnum().WithMessage("Invalid language specified.");
-        });
-
-        When(request => request.Countries is not null, () =>
-        {
-            RuleForEach(request => request.Countries)
-                .IsInEnum().WithMessage("Invalid country specified.");
-        });
+        RuleFor(request => request.Keywords).MustBeKeywords();
+        RuleFor(request => request.Category).MustBeKnown();
+        RuleFor(request => request.Languages).MustBeKnown();
+        RuleFor(request => request.Countries).MustBeKnown();
     }
 }
