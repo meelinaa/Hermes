@@ -62,7 +62,12 @@ public class HermesDbContext(
             entity.Property(userEntity => userEntity.Id)
                 .HasConversion(id => id.Value, val => new UserId(val))
                 .ValueGeneratedOnAdd();
-            entity.Property(userEntity => userEntity.Email).HasConversion(e => e.Value, val => Email.Parse(val));
+
+            // By default, MySQL treats some different addresses as equal, e.g. with "ss" and "ß". Addresses only have small
+            // letters, so an exact comparison is enough.
+            entity.Property(userEntity => userEntity.Email)
+                .HasConversion(e => e.Value, val => Email.Parse(val))
+                .UseCollation("utf8mb4_0900_bin");
             entity.HasIndex(userEntity => userEntity.Email).IsUnique();
 
             // Changes are only saved if there has been no new password since the user was loaded.

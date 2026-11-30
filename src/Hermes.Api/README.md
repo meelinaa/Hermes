@@ -170,7 +170,7 @@ Registering, getting a user, updating a profile, and confirming a code return [`
 }
 ```
 
-**Email addresses** can have up to 254 characters, because longer ones cannot receive mails.
+**Email addresses** can have up to 254 characters, because longer ones cannot receive mails. Capital letters make no difference, but accents do: `info@muller.example` and `info@müller.example` can belong to different users.
 
 **Rules for new passwords** (when registering and changing them): at least 8 characters, not only spaces, and at most **72 bytes** in UTF-8. An umlaut has two bytes, most emojis have four. BCrypt would ignore everything after that, so any ending would be accepted when signing in. Passwords are always used exactly as entered, including spaces at the start and end. Existing passwords keep working.
 

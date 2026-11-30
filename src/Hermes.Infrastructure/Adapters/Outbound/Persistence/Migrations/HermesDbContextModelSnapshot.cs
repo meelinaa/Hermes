@@ -17,7 +17,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.2")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -236,7 +236,8 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("varchar(255)")
+                        .UseCollation("utf8mb4_0900_bin");
 
                     b.Property<bool>("IsEmailVerified")
                         .HasColumnType("tinyint(1)");

@@ -173,7 +173,6 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
             .SqlQuery<string>($"SELECT Email FROM users WHERE Id = {userId.Value} FOR UPDATE")
             .ToListAsync(cancellationToken);
 
-        // Compared here and not in SQL: the column's collation treats some different addresses as equal, e.g. "ss" and "ß".
         if (lockedEmails.Count == 0 || EmailAddress.Parse(lockedEmails[0]) != recipient)
             return VerificationMailReservation.AddressChanged();
 

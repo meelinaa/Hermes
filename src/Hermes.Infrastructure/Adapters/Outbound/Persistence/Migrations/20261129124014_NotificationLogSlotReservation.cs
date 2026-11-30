@@ -149,7 +149,6 @@ public partial class NotificationLogSlotReservation : Migration
             table: "notification_logs",
             type: "datetime(6)",
             nullable: false,
-            defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
             oldClrType: typeof(DateTime),
             oldType: "datetime(6)",
             oldNullable: true);
