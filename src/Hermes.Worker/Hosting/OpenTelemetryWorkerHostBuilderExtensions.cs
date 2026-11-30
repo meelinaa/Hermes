@@ -38,6 +38,7 @@ public static class OpenTelemetryWorkerHostBuilderExtensions
                 .SetSampler(new AlwaysOnSampler())
                 .AddSource("Hermes.Api", "Hermes.Worker", "Hermes.Hangfire")
                 .AddEntityFrameworkCoreInstrumentation()
+                .AddHttpClientInstrumentation()
                 .AddOtlpExporter(ote => ConfigureOtlp(ote, options)))
             .WithMetrics(m => m
                 .AddRuntimeInstrumentation()
