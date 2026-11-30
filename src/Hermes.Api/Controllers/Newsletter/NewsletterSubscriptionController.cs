@@ -241,26 +241,18 @@ public class NewsletterSubscriptionController(
     [HttpDelete("{userId:int}/newsletter-subscriptions/{newsId:int}")]
     public async Task<ActionResult> DeleteNews(int userId, int newsId, CancellationToken cancellationToken)
     {
-        Result<NewsletterSubscription> deleteResult = await newsService.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken).ConfigureAwait(false);
-        if (deleteResult.IsFailed)
-            return this.NotFoundProblem();
-
-        await newsService.DeleteNewsAsync(deleteResult.Value, cancellationToken).ConfigureAwait(false);
-        return NoContent();
+        Result result = await newsService
+            .DeleteNewsAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken)
+            .ConfigureAwait(false);
+        return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
     }
 
     private async Task<ActionResult> ChangeAsync(
         int userId, int newsId, Action<NewsletterSubscription> change, CancellationToken cancellationToken)
     {
-        // Same response for missing and foreign subscriptions, so users cannot find out which ones exist.
-        Result<NewsletterSubscription> existing = await newsService
-            .GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken)
+        Result result = await newsService
+            .ChangeNewsAsync(new UserId(userId), new NewsletterId(newsId), change, cancellationToken)
             .ConfigureAwait(false);
-        if (existing.IsFailed)
-            return this.NotFoundProblem();
-
-        change(existing.Value);
-        Result result = await newsService.UpdateNewsAsync(existing.Value, cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
     }
 }

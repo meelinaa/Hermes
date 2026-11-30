@@ -26,8 +26,6 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
                 Status = StatusCodes.Status409Conflict
             },
             UserNotFoundException => CreateProblem(StatusCodes.Status404NotFound, "User not found."),
-            NewsletterSubscriptionNotFoundException => CreateProblem(StatusCodes.Status404NotFound, "Newsletter subscription not found."),
-            NewsletterSubscriptionAccessDeniedException => CreateProblem(StatusCodes.Status403Forbidden, "Newsletter subscription access denied."),
             DomainException => CreateProblem(StatusCodes.Status400BadRequest, exception.Message),
             _ => CreateProblem(StatusCodes.Status500InternalServerError, "An error occurred.")
         };

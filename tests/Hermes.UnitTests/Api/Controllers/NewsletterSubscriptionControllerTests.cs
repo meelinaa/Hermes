@@ -204,15 +204,9 @@ public sealed class NewsletterSubscriptionControllerTests
     public async Task DeleteNews_Should_DeleteSubscription_When_Exists()
     {
         // Arrange
-        NewsletterSubscription existing = NewsletterSubscription.CreateForUser(new UserId(1));
-
         Mock<INewsletterSubscriptionService> newsService = new();
-
-        newsService.Setup(s => s.GetNewsByIdAsync(new UserId(1), new NewsletterId(10), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(existing));
-
-        newsService.Setup(s => s.DeleteNewsAsync(existing, It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<Result>(Result.Ok()));
+        newsService.Setup(s => s.DeleteNewsAsync(new UserId(1), new NewsletterId(10), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok());
 
         NewsletterSubscriptionController sut = CreateController(
             newsService: newsService.Object,
@@ -223,7 +217,6 @@ public sealed class NewsletterSubscriptionControllerTests
 
         // Assert
         Assert.IsType<NoContentResult>(result);
-        newsService.Verify(s => s.DeleteNewsAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>

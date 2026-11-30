@@ -53,6 +53,18 @@ public sealed class ApiProblemResultPatternMatchingTests
         Assert.Equal("Not Found", problem.Title);
     }
 
+    /// <summary>
+    /// Tests that the response is the same as for other missing resources, without any details.
+    /// </summary>
+    [Fact]
+    public void ToProblemResult_SubscriptionNotFoundError_Returns_NotFound404_WithoutDetail()
+    {
+        ActionResult result = _controller.ToProblemResult(new SubscriptionNotFoundError());
+
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(Assert.IsType<ObjectResult>(result).Value);
+        Assert.Equal((404, null), (problem.Status, problem.Detail));
+    }
+
     [Fact]
     public void ToProblemResult_InvalidCredentialsError_Returns_Unauthorized401()
     {

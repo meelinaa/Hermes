@@ -277,6 +277,8 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 - An **active** subscription requires a verified email address (**403** otherwise). Paused subscriptions (`isEnabled: false`) can always be saved.
 - Each user can have up to **10 subscriptions**, including paused ones (**409** otherwise).
+- Changes to the same subscription run one after another, so none of them gets lost, e.g. if somebody unsubscribes while the form is being saved.
+- A newsletter that is already due is still sent if you change anything except for its schedule.
 - Each subscription can have up to **24 send times** (**400** otherwise). Seconds are cut off, and times within the same minute count once.
 
 **Unsubscribe link:** every newsletter contains a signed link to `/api/v1/newsletter-subscriptions/unsubscribe`, in the footer and in the `List-Unsubscribe` header. Opening it (`GET`) only shows a confirmation page, because mail scanners open links automatically. `POST` pauses exactly this subscription. The link works without login, does not expire, and needs the same `Unsubscribe:SigningKey` in the API and the worker. For one-click unsubscribe, mail providers also require the mail to be DKIM-signed, including the `List-Unsubscribe` and `List-Unsubscribe-Post` headers. Configure this on the SMTP server.

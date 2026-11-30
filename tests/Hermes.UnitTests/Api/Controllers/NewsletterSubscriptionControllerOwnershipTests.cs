@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FluentResults;
 using Hermes.Api.Controllers.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
+using Hermes.Application.Errors;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
@@ -45,8 +46,7 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
     }
 
     /// <summary>
-    /// Tests that the subscription is looked up together with the user. A foreign one is therefore not found and never
-    /// changed, and the response does not reveal that it exists (L3).
+    /// Tests that a foreign subscription is not found, so the response does not reveal that it exists (L3).
     /// </summary>
     [Fact]
     public async Task UpdateNews_Should_ReturnNotFound_When_SubscriptionBelongsToDifferentUser()
@@ -56,8 +56,9 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         const int newsId = 42;
 
         Mock<INewsletterSubscriptionService> newsServiceMock = new();
-        newsServiceMock.Setup(s => s.GetNewsByIdAsync(new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Fail("Not found."));
+        newsServiceMock.Setup(s => s.ChangeNewsAsync(
+                new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<Action<NewsletterSubscription>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail(new SubscriptionNotFoundError()));
 
         ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
         NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, user: caller);
@@ -79,7 +80,6 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         // Assert
         ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status404NotFound, objectResult.StatusCode);
-        newsServiceMock.Verify(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -91,11 +91,9 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
 
         Mock<INewsletterSubscriptionService> newsServiceMock = new();
         NewsletterSubscription ownSubscription = NewsletterSubscription.CreateForUser(new UserId(callerUserId));
-        typeof(NewsletterSubscription).GetProperty("Id")!.SetValue(ownSubscription, new NewsletterId(newsId));
-
-        newsServiceMock.Setup(s => s.GetNewsByIdAsync(new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok(ownSubscription));
-        newsServiceMock.Setup(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
+        newsServiceMock.Setup(s => s.ChangeNewsAsync(
+                new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<Action<NewsletterSubscription>>(), It.IsAny<CancellationToken>()))
+            .Callback((UserId _, NewsletterId _, Action<NewsletterSubscription> change, CancellationToken _) => change(ownSubscription))
             .ReturnsAsync(Result.Ok());
 
         ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
@@ -117,6 +115,6 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
 
         // Assert
         Assert.IsType<NoContentResult>(result);
-        newsServiceMock.Verify(s => s.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal(["valid-keyword"], ownSubscription.Keywords);
     }
 }

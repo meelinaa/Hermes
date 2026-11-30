@@ -20,12 +20,22 @@ public interface INewsletterSubscriptionStore
     ValueTask<bool> TrySetNewsAsync(NewsletterSubscription news, int maxSubscriptionsPerUser, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Updates an existing newsletter subscription in the store.
+    /// Changes a newsletter subscription. Others cannot change it at the same time, so no change gets lost, e.g. when the
+    /// user unsubscribes or the worker plans the next newsletter (L7).
     /// </summary>
-    /// <param name="news">The newsletter subscription entity with modified state.</param>
+    /// <param name="userId">The owner user ID.</param>
+    /// <param name="id">The newsletter subscription ID.</param>
+    /// <param name="change">Changes the latest version. Nothing is saved if it returns <see langword="false"/>.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A ValueTask representing the asynchronous operation.</returns>
-    ValueTask UpdateNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default);
+    /// <returns>
+    /// <see langword="false"/> if the subscription does not exist or belongs to another user;
+    /// otherwise <see langword="true"/>, even if nothing was saved.
+    /// </returns>
+    ValueTask<bool> TryChangeNewsAsync(
+        UserId userId,
+        NewsletterId id,
+        Func<NewsletterSubscription, ValueTask<bool>> change,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Pauses a newsletter subscription without touching its other fields, so a parallel slot update by the worker is not overwritten.
@@ -40,12 +50,13 @@ public interface INewsletterSubscriptionStore
     ValueTask<bool> TryDisableNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes the specified newsletter subscription from the store.
+    /// Deletes a newsletter subscription.
     /// </summary>
-    /// <param name="news">The newsletter subscription entity to delete.</param>
+    /// <param name="userId">The owner user ID.</param>
+    /// <param name="id">The newsletter subscription ID.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A ValueTask representing the asynchronous operation.</returns>
-    ValueTask DeleteNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default);
+    /// <returns><see langword="false"/> if the subscription does not exist or belongs to another user.</returns>
+    ValueTask<bool> TryDeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves a paged list of newsletter subscriptions matching the query parameters.

@@ -30,6 +30,7 @@ public static class ApiProblemResultExtensions
             DuplicateEmailError duplicate => controller.EmailAlreadyExistsProblem(duplicate.Message),
             InvalidCurrentPasswordError wrongPass => controller.WrongCurrentPasswordProblem(wrongPass.Message),
             UserNotFoundError notFound => controller.NotFoundProblem(notFound.Message),
+            SubscriptionNotFoundError => controller.NotFoundProblem(),
             InvalidCredentialsError unauthorized => controller.UnauthorizedProblem(unauthorized.Message),
             TokenCompromisedError compromised => controller.UnauthorizedProblem(compromised.Message),
             VerificationCodeMismatchError mismatch => controller.BadRequestProblem(mismatch.Message),

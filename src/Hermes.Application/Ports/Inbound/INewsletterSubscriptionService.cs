@@ -9,9 +9,24 @@ public interface INewsletterSubscriptionService
 {
     ValueTask<Result<NewsletterId>> SetNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default);
 
-    ValueTask<Result> UpdateNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Changes a subscription and plans its next newsletter if necessary. Parallel changes run one after another, so none of
+    /// them gets lost (L7).
+    /// </summary>
+    /// <returns>
+    /// Success, or an error if the subscription was not found or may not be active. Nothing is saved in this case.
+    /// </returns>
+    ValueTask<Result> ChangeNewsAsync(
+        UserId userId,
+        NewsletterId id,
+        Action<NewsletterSubscription> change,
+        CancellationToken cancellationToken = default);
 
-    ValueTask<Result> DeleteNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Deletes a subscription.
+    /// </summary>
+    /// <returns>Success, or an error if the subscription was not found.</returns>
+    ValueTask<Result> DeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default);
 
     ValueTask<Result<NewsletterSubscription>> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default);
 

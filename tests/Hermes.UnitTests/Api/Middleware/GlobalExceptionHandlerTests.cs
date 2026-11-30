@@ -37,8 +37,6 @@ public sealed class GlobalExceptionHandlerTests
     /// </summary>
     [Theory]
     [InlineData(typeof(UserNotFoundException), StatusCodes.Status404NotFound, "User not found.")]
-    [InlineData(typeof(NewsletterSubscriptionNotFoundException), StatusCodes.Status404NotFound, "Newsletter subscription not found.")]
-    [InlineData(typeof(NewsletterSubscriptionAccessDeniedException), StatusCodes.Status403Forbidden, "Newsletter subscription access denied.")]
     [InlineData(typeof(DomainValidationException), StatusCodes.Status400BadRequest, MESSAGE)]
     [InlineData(typeof(InvalidEmailException), StatusCodes.Status400BadRequest, MESSAGE)]
     [InlineData(typeof(OtherDomainException), StatusCodes.Status400BadRequest, MESSAGE)]

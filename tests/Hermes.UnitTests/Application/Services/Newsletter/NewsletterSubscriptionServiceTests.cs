@@ -10,6 +10,7 @@ using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 using Hermes.Application.Ports.Outbound.Persistence;
@@ -19,6 +20,15 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 public sealed class NewsletterSubscriptionServiceTests
 {
     private static readonly IOptions<NewsletterOptions> _defaultNewsletterOpts = Options.Create(new NewsletterOptions());
+
+    /// <summary>Tuesday, 10:30 in Berlin.</summary>
+    private static readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 1, 9, 30, 0, TimeSpan.Zero));
+
+    /// <summary>The next time of <see cref="CreateNews"/>: Monday, 10:00 in Berlin.</summary>
+    private static readonly DateTime _nextMonday = new(2026, 12, 7, 9, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Whether the last change from <see cref="CreateStore"/> was saved.</summary>
+    private bool? _isSaved;
 
     /// <summary>
     /// Creates the service. By default, the subscription owner is verified and the news API supports all filters.
@@ -32,7 +42,7 @@ public sealed class NewsletterSubscriptionServiceTests
             users ?? CreateUserStore(isEmailVerified: true),
             Mock.Of<INewsArticleProvider>(provider => provider.GetSupport(It.IsAny<NewsArticleQueryDto>()) == support),
             _defaultNewsletterOpts,
-            TimeProvider.System);
+            _time);
 
     private static IUserStore CreateUserStore(bool isEmailVerified)
     {
@@ -52,6 +62,20 @@ public sealed class NewsletterSubscriptionServiceTests
         return news;
     }
 
+    /// <summary>Creates a store with this subscription. Like the real one, it only saves successful changes.</summary>
+    private INewsletterSubscriptionRepository CreateStore(NewsletterSubscription news)
+    {
+        Mock<INewsletterSubscriptionRepository> db = new();
+        db.Setup(store => store.TryChangeNewsAsync(
+                news.UserId, news.Id, It.IsAny<Func<NewsletterSubscription, ValueTask<bool>>>(), It.IsAny<CancellationToken>()))
+            .Returns(async (UserId _, NewsletterId _, Func<NewsletterSubscription, ValueTask<bool>> change, CancellationToken _) =>
+            {
+                _isSaved = await change(news);
+                return true;
+            });
+        return db.Object;
+    }
+
     /// <summary>
     /// Tests that an active subscription is not stored if the news API cannot answer its filters, because its owner would
     /// never get a newsletter (M13). A paused one is stored, so an older one can still be turned off.
@@ -62,18 +86,20 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task Save_Should_OnlyStorePausedSubscription_When_FiltersAreNotSupported(NewsQuerySupport support, Type expectedError)
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
-        NewsletterSubscriptionService sut = CreateSut(db.Object, support: support);
+        NewsletterSubscription news = CreateNews(id: 5);
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news), support: support);
+        Mock<INewsletterSubscriptionRepository> emptyStore = new();
 
         // Act & Assert 1: active
-        Assert.IsType(expectedError, Assert.Single((await sut.SetNewsAsync(CreateNews())).Errors));
-        Assert.IsType(expectedError, Assert.Single((await sut.UpdateNewsAsync(CreateNews(id: 5))).Errors));
-        db.VerifyNoOtherCalls();
+        Assert.IsType(
+            expectedError, Assert.Single((await CreateSut(emptyStore.Object, support: support).SetNewsAsync(CreateNews())).Errors));
+        emptyStore.VerifyNoOtherCalls();
+        Assert.IsType(expectedError, Assert.Single((await sut.ChangeNewsAsync(news.UserId, news.Id, _ => { })).Errors));
+        Assert.False(_isSaved);
 
         // Act & Assert 2: paused
-        NewsletterSubscription paused = CreateNews(isEnabled: false, id: 5);
-        Assert.True((await sut.UpdateNewsAsync(paused)).IsSuccess);
-        db.Verify(store => store.UpdateNewsAsync(paused, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.True((await sut.ChangeNewsAsync(news.UserId, news.Id, subscription => subscription.Disable())).IsSuccess);
+        Assert.True(_isSaved);
     }
 
     [Fact]
@@ -101,37 +127,31 @@ public sealed class NewsletterSubscriptionServiceTests
         Assert.True(result.IsFailed);
     }
 
+    /// <summary>
+    /// Tests that a new subscription is stored together with the time of its first newsletter (L7). The worker could
+    /// otherwise see it without this time and send a newsletter right away.
+    /// </summary>
     [Fact]
-    public async Task SetNewsAsync_Should_ReturnPersistedId_AfterRepositoryAssignsKey()
+    public async Task SetNewsAsync_Should_StoreFirstNewsletter_And_ReturnNewId()
     {
-        NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
-        news.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0)]));
+        // Arrange
         Mock<INewsletterSubscriptionRepository> db = new();
-        db.Setup(repository => repository.TrySetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .Callback<NewsletterSubscription, int, CancellationToken>((n, _, _) => n.SetId(new NewsletterId(55)))
+        DateTime? storedSlot = null;
+        db.Setup(store => store.TrySetNewsAsync(
+                It.IsAny<NewsletterSubscription>(), NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, It.IsAny<CancellationToken>()))
+            .Callback((NewsletterSubscription news, int _, CancellationToken _) =>
+            {
+                storedSlot = news.NextDigestSlotUtc;
+                news.SetId(new NewsletterId(55));
+            })
             .ReturnsAsync(true);
-        db.Setup(dataStore => dataStore.AdvanceNextDigestSlotAsync(
-                It.IsAny<NewsletterId>(), It.IsAny<UserId>(), It.IsAny<TimeZoneInfo>(), It.IsAny<DateTime>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
 
-        NewsletterSubscriptionService sut = CreateSut(db.Object);
+        // Act
+        Result<NewsletterId> result = await CreateSut(db.Object).SetNewsAsync(CreateNews());
 
-        Result<NewsletterId> result = await sut.SetNewsAsync(news);
-
-        Assert.True(result.IsSuccess);
+        // Assert
         Assert.Equal(55, result.Value.Value);
-        db.Verify(
-            dataStore => dataStore.TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, It.IsAny<CancellationToken>()),
-            Times.Once);
-        db.Verify(
-            dataStore => dataStore.AdvanceNextDigestSlotAsync(
-                new NewsletterId(55),
-                new UserId(1),
-                It.IsAny<TimeZoneInfo>(),
-                It.IsAny<DateTime>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        Assert.Equal(_nextMonday, storedSlot);
     }
 
     /// <summary>
@@ -191,7 +211,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that reaching the limit is reported as its own error and has no side effects (H5).
+    /// Tests that reaching the limit is reported as its own error (H5).
     /// </summary>
     [Fact]
     public async Task SetNewsAsync_Should_FailWithLimitReached_When_StoreRejectsTheSubscription()
@@ -209,49 +229,100 @@ public sealed class NewsletterSubscriptionServiceTests
         Assert.True(result.IsFailed);
         SubscriptionLimitReachedError error = Assert.IsType<SubscriptionLimitReachedError>(result.Errors.First());
         Assert.Contains(NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER.ToString(), error.Message);
-        db.Verify(
-            store => store.AdvanceNextDigestSlotAsync(
-                It.IsAny<NewsletterId>(), It.IsAny<UserId>(), It.IsAny<TimeZoneInfo>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
-            Times.Never);
     }
 
     /// <summary>
     /// Tests that an unverified user can neither activate a subscription nor save an active one (H5).
     /// </summary>
     [Fact]
-    public async Task UpdateNewsAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
+    public async Task ChangeNewsAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
-        NewsletterSubscriptionService sut = CreateSut(
-            db.Object, CreateUserStore(isEmailVerified: false));
+        NewsletterSubscription news = CreateNews(id: 3);
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news), CreateUserStore(isEmailVerified: false));
 
         // Act
-        Result result = await sut.UpdateNewsAsync(CreateNews(id: 3));
+        Result result = await sut.ChangeNewsAsync(news.UserId, news.Id, _ => { });
 
         // Assert
-        Assert.IsType<EmailNotVerifiedError>(result.Errors.First());
-        db.Verify(store => store.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.IsType<EmailNotVerifiedError>(Assert.Single(result.Errors));
+        Assert.False(_isSaved);
     }
 
     /// <summary>
     /// Tests that pausing always works, even after the address changed and is unverified again (H5).
     /// </summary>
     [Fact]
-    public async Task UpdateNewsAsync_Should_Succeed_When_PausingWithUnverifiedEmail()
+    public async Task ChangeNewsAsync_Should_Succeed_When_PausingWithUnverifiedEmail()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
-        NewsletterSubscriptionService sut = CreateSut(
-            db.Object, CreateUserStore(isEmailVerified: false));
-        NewsletterSubscription paused = CreateNews(isEnabled: false, id: 3);
+        NewsletterSubscription news = CreateNews(id: 3);
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news), CreateUserStore(isEmailVerified: false));
 
         // Act
-        Result result = await sut.UpdateNewsAsync(paused);
+        Result result = await sut.ChangeNewsAsync(news.UserId, news.Id, subscription => subscription.Disable());
 
         // Assert
         Assert.True(result.IsSuccess);
-        db.Verify(store => store.UpdateNewsAsync(paused, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.True(_isSaved);
+    }
+
+    /// <summary>
+    /// Tests that the next newsletter is only planned if there is none yet, e.g. after the schedule has changed. An overdue
+    /// one stays planned, so the worker still sends it (L7).
+    /// </summary>
+    [Fact]
+    public async Task ChangeNewsAsync_Should_PlanNextNewsletter_OnlyIfThereIsNone()
+    {
+        // Arrange
+        DateTime overdue = _nextMonday.AddDays(-7);
+        NewsletterSubscription news = CreateNews(id: 1);
+        news.SetNextDigestSlot(overdue);
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news));
+
+        // Act & Assert 1: something else changes
+        Result filtersChanged = await sut.ChangeNewsAsync(
+            news.UserId, news.Id, subscription => subscription.UpdateFilters(["climate"], null, null, null));
+        Assert.True(filtersChanged.IsSuccess);
+        Assert.Equal<(bool?, DateTime?)>((true, overdue), (_isSaved, news.NextDigestSlotUtc));
+
+        // Act & Assert 2: the schedule changes
+        Result scheduleChanged = await sut.ChangeNewsAsync(
+            news.UserId,
+            news.Id,
+            subscription => subscription.AssignDigestSchedule(
+                ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0), new TimeOnly(11, 0)])));
+        Assert.True(scheduleChanged.IsSuccess);
+        Assert.Equal(_nextMonday, news.NextDigestSlotUtc);
+    }
+
+    /// <summary>
+    /// Tests that missing subscriptions and those of other users cannot be changed or deleted. Both look the same.
+    /// </summary>
+    [Fact]
+    public async Task ChangeAndDelete_Should_FailWithNotFound_When_StoreDoesNotFindTheSubscription()
+    {
+        // Arrange (a mock without setup finds nothing)
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
+
+        // Act
+        Result changed = await sut.ChangeNewsAsync(new UserId(1), new NewsletterId(5), _ => { });
+        Result deleted = await sut.DeleteNewsAsync(new UserId(1), new NewsletterId(5));
+
+        // Assert
+        Assert.IsType<SubscriptionNotFoundError>(Assert.Single(changed.Errors));
+        Assert.IsType<SubscriptionNotFoundError>(Assert.Single(deleted.Errors));
+    }
+
+    [Fact]
+    public async Task DeleteNewsAsync_Should_Succeed_When_StoreDeletesTheSubscription()
+    {
+        Mock<INewsletterSubscriptionRepository> db = new();
+        db.Setup(store => store.TryDeleteNewsAsync(new UserId(4), new NewsletterId(5), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        Result result = await CreateSut(db.Object).DeleteNewsAsync(new UserId(4), new NewsletterId(5));
+
+        Assert.True(result.IsSuccess);
     }
 
     [Theory]
@@ -265,60 +336,6 @@ public sealed class NewsletterSubscriptionServiceTests
         Result<NewsletterSubscription> result = await sut.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId));
 
         Assert.True(result.IsFailed);
-    }
-
-    [Fact]
-    public async Task DeleteNewsAsync_Should_RemoveFromStore_WithoutAdvancingDigestSlot()
-    {
-        Mock<INewsletterSubscriptionRepository> db = new();
-        NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(4));
-        news.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Tuesday], [new TimeOnly(8, 0)]));
-        db.Setup(dataStore => dataStore.DeleteNewsAsync(news, It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
-
-        NewsletterSubscriptionService sut = CreateSut(db.Object);
-
-        Result result = await sut.DeleteNewsAsync(news);
-
-        Assert.True(result.IsSuccess);
-        db.Verify(dataStore => dataStore.DeleteNewsAsync(news, It.IsAny<CancellationToken>()), Times.Once);
-        db.Verify(
-            dataStore => dataStore.AdvanceNextDigestSlotAsync(
-                It.IsAny<NewsletterId>(),
-                It.IsAny<UserId>(),
-                It.IsAny<TimeZoneInfo>(),
-                It.IsAny<DateTime>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
-    public async Task UpdateNewsAsync_Should_AdvanceDigestSlot_AfterPersist()
-    {
-        NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
-        news.SetId(new NewsletterId(1));
-        news.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0)]));
-        Mock<INewsletterSubscriptionRepository> db = new();
-        db.Setup(dataStore => dataStore.UpdateNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        db.Setup(dataStore => dataStore.AdvanceNextDigestSlotAsync(
-                It.IsAny<NewsletterId>(),
-                It.IsAny<UserId>(),
-                It.IsAny<TimeZoneInfo>(),
-                It.IsAny<DateTime>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-
-        NewsletterSubscriptionService sut = CreateSut(db.Object);
-
-        Result result = await sut.UpdateNewsAsync(news);
-
-        Assert.True(result.IsSuccess);
-        db.Verify(dataStore => dataStore.AdvanceNextDigestSlotAsync(
-            new NewsletterId(1),
-            new UserId(1),
-            It.IsAny<TimeZoneInfo>(),
-            It.IsAny<DateTime>(),
-            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -342,26 +359,6 @@ public sealed class NewsletterSubscriptionServiceTests
         NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
 
         Result<int> result = await sut.DeleteAllNewsByUserAsync(new UserId(invalidUserId));
-
-        Assert.True(result.IsFailed);
-    }
-
-    [Fact]
-    public async Task UpdateNewsAsync_Should_Fail_WhenNewsNull()
-    {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
-
-        Result result = await sut.UpdateNewsAsync(null!);
-
-        Assert.True(result.IsFailed);
-    }
-
-    [Fact]
-    public async Task DeleteNewsAsync_Should_Fail_WhenNewsNull()
-    {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
-
-        Result result = await sut.DeleteNewsAsync(null!);
 
         Assert.True(result.IsFailed);
     }

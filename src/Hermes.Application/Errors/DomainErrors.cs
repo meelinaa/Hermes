@@ -136,6 +136,21 @@ public sealed class EmailNotVerifiedError : DomainError
 }
 
 /// <summary>
+/// Error representing a newsletter subscription that does not exist or belongs to another user. Both look the same, so users
+/// cannot find out which subscriptions exist. Maps to HTTP 404 Not Found.
+/// </summary>
+public sealed class SubscriptionNotFoundError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SubscriptionNotFoundError"/> class.
+    /// </summary>
+    public SubscriptionNotFoundError()
+        : base("Newsletter subscription not found.")
+    {
+    }
+}
+
+/// <summary>
 /// Error representing an attempt to create more newsletter subscriptions than allowed per user.
 /// Maps to HTTP 409 Conflict with custom Problem Type (https://hermes.dev/problems/subscription-limit-reached).
 /// </summary>

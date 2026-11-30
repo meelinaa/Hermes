@@ -6,6 +6,7 @@ using Hermes.Application.Mapping;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
+using Hermes.Domain.Services;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
 using Hermes.Application.Ports.Outbound.External;
@@ -30,13 +31,10 @@ public sealed class NewsletterSubscriptionService(
             return Result.Fail("News subscription cannot be null.");
         if (news.UserId.Value <= 0)
             return Result.Fail("Owning user ID must be greater than zero.");
-            
-        ScheduleWindow window = ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes);
-        news.AssignDigestSchedule(window);
 
-        Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken).ConfigureAwait(false);
-        if (activationCheck.IsFailed)
-            return activationCheck;
+        Result check = await PrepareAsync(news, cancellationToken).ConfigureAwait(false);
+        if (check.IsFailed)
+            return check;
 
         bool stored = await db
             .TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, cancellationToken)
@@ -44,25 +42,51 @@ public sealed class NewsletterSubscriptionService(
         if (!stored)
             return Result.Fail(new SubscriptionLimitReachedError(NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
 
-        await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
         return Result.Ok(news.Id);
     }
 
-    public async ValueTask<Result> UpdateNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
+    public async ValueTask<Result> ChangeNewsAsync(
+        UserId userId,
+        NewsletterId id,
+        Action<NewsletterSubscription> change,
+        CancellationToken cancellationToken = default)
     {
-        if (news is null)
-            return Result.Fail("News subscription cannot be null.");
-            
-        ScheduleWindow window = ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes);
-        news.AssignDigestSchedule(window);
+        Result check = Result.Ok();
+        bool exists = await db
+            .TryChangeNewsAsync(
+                userId,
+                id,
+                async news =>
+                {
+                    change(news);
+                    check = await PrepareAsync(news, cancellationToken).ConfigureAwait(false);
+                    return check.IsSuccess;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return exists ? check : Result.Fail(new SubscriptionNotFoundError());
+    }
+
+    /// <summary>
+    /// Checks a subscription before it is saved. Also plans its next newsletter if there is none yet, e.g. after the schedule
+    /// has changed. An overdue one stays planned, so the worker still sends it.
+    /// </summary>
+    private async ValueTask<Result> PrepareAsync(NewsletterSubscription news, CancellationToken cancellationToken)
+    {
+        news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes));
 
         Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken).ConfigureAwait(false);
-        if (activationCheck.IsFailed)
-            return activationCheck;
+        if (activationCheck.IsSuccess && news.NextDigestSlotUtc is null)
+        {
+            news.SetNextDigestSlot(NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+                news.SendOnWeekdays,
+                news.SendAtTimes,
+                newsletterOptions.Value.GetTimeZone(),
+                timeProvider.GetUtcNow().UtcDateTime));
+        }
 
-        await db.UpdateNewsAsync(news, cancellationToken).ConfigureAwait(false);
-        await AdvanceDigestSlotAfterMutationAsync(news, cancellationToken).ConfigureAwait(false);
-        return Result.Ok();
+        return activationCheck;
     }
 
     /// <summary>
@@ -88,20 +112,10 @@ public sealed class NewsletterSubscriptionService(
         return support.ToError() is { } error ? Result.Fail(error) : Result.Ok();
     }
 
-    private async ValueTask AdvanceDigestSlotAfterMutationAsync(NewsletterSubscription news, CancellationToken cancellationToken)
+    public async ValueTask<Result> DeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
-        TimeZoneInfo zone = newsletterOptions.Value.GetTimeZone();
-        await db.AdvanceNextDigestSlotAsync(news.Id, news.UserId, zone, timeProvider.GetUtcNow().UtcDateTime, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    public async ValueTask<Result> DeleteNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
-    {
-        if (news is null)
-            return Result.Fail("News subscription cannot be null.");
-            
-        await db.DeleteNewsAsync(news, cancellationToken).ConfigureAwait(false);
-        return Result.Ok();
+        bool deleted = await db.TryDeleteNewsAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        return deleted ? Result.Ok() : Result.Fail(new SubscriptionNotFoundError());
     }
 
     public async ValueTask<Result<NewsletterSubscription>> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)

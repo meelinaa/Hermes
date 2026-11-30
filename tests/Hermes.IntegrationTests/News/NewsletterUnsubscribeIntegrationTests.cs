@@ -132,7 +132,7 @@ public sealed class NewsletterUnsubscribeIntegrationTests(MySqlApiFixture fixtur
         using HttpClient client = fixture.Factory.CreateClient();
         NewsletterSubscription news = await CreateSubscriptionAsync();
         using (IServiceScope scope = fixture.Factory.Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>().DeleteNewsAsync(news);
+            await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>().DeleteAllNewsByUserAsync(news.UserId);
 
         // Act
         using HttpResponseMessage response = await client.PostAsync(UnsubscribeUrl(news.UserId, news.Id), null);

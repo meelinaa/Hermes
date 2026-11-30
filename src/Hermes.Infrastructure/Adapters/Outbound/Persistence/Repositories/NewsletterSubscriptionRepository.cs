@@ -56,30 +56,38 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         return true;
     }
 
-    /// <summary>
-    /// Updates an existing newsletter subscription in the database.
-    /// </summary>
-    public async ValueTask UpdateNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async ValueTask<bool> TryChangeNewsAsync(
+        UserId userId,
+        NewsletterId id,
+        Func<NewsletterSubscription, ValueTask<bool>> change,
+        CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(news);
-        if (news.UserId.Value <= 0)
-            throw new ArgumentException("News.UserId must be greater than zero.", nameof(news));
-        if (news.Id.Value <= 0)
-            throw new NewsletterSubscriptionNotFoundException("A valid news id is required for update.");
+        ArgumentNullException.ThrowIfNull(change);
 
-        NewsletterSubscription? existing = await db.NewsletterSubscriptions.AsNoTracking()
-            .FirstOrDefaultAsync(newsEntity => newsEntity.Id == news.Id, cancellationToken)
+        // READ COMMITTED: otherwise, searching for an ID that does not exist would also block new subscriptions.
+        await using IDbContextTransaction transaction = await db.Database
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
             .ConfigureAwait(false);
-        if (existing is null)
-            throw new NewsletterSubscriptionNotFoundException($"News with id {news.Id} was not found.");
-        if (existing.UserId != news.UserId)
-            throw new NewsletterSubscriptionAccessDeniedException("This news entry belongs to another user.");
 
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, news.UserId, cancellationToken).ConfigureAwait(false);
-        if (existsResult.IsFailed)
-            throw new UserNotFoundException(existsResult.Errors[0].Message);
-        db.NewsletterSubscriptions.Update(news);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // Waits for other changes, reads the result, and locks the row until the transaction ends. Do not add LINQ methods that
+        // change this SQL, because EF would then wrap it in another query.
+        List<NewsletterSubscription> rows = await db.NewsletterSubscriptions
+            .FromSql($"SELECT * FROM news WHERE Id = {id.Value} AND UserId = {userId.Value} FOR UPDATE")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (rows.Count == 0)
+            return false;
+
+        if (await change(rows[0]).ConfigureAwait(false))
+        {
+            db.NewsletterSubscriptions.Update(rows[0]);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -92,25 +100,14 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         return updated == 1;
     }
 
-    /// <summary>
-    /// Deletes a specific newsletter subscription from the database.
-    /// </summary>
-    public async ValueTask DeleteNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async ValueTask<bool> TryDeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(news);
-        if (news.Id.Value <= 0)
-            throw new ArgumentException("News id must be greater than zero.", nameof(news));
-        if (news.UserId.Value <= 0)
-            throw new ArgumentException("News.UserId must be greater than zero.", nameof(news));
-
-        bool exists = await db.NewsletterSubscriptions.AsNoTracking()
-            .AnyAsync(newsEntity => newsEntity.Id == news.Id && newsEntity.UserId == news.UserId, cancellationToken)
+        int deleted = await db.NewsletterSubscriptions
+            .Where(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
-        if (!exists)
-            throw new NewsletterSubscriptionNotFoundException($"News with id {news.Id} was not found for user {news.UserId}.");
-
-        db.NewsletterSubscriptions.Remove(news);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return deleted == 1;
     }
 
     /// <summary>
