@@ -58,10 +58,10 @@ public sealed class AuthControllerTests
         // Arrange
         Mock<IUserAuthenticationService> authServiceMock = new();
         authServiceMock.Setup(x => x.LoginAsync("valid@test.com", "Password123", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new LoginResultDto(true, null, 1, "valid@test.com", "ValidUser"));
+            .ReturnsAsync(new LoginResultDto(new UserId(1), "valid@test.com", "ValidUser", PasswordVersion: 4));
 
         Mock<IAuthTokenService> authTokenServiceMock = new();
-        authTokenServiceMock.Setup(x => x.IssueTokensAsync(new UserId(1), "valid@test.com", "ValidUser", It.IsAny<CancellationToken>()))
+        authTokenServiceMock.Setup(x => x.IssueTokensAsync(new UserId(1), "valid@test.com", "ValidUser", 4, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(new AuthTokensResultDto("access-token", DateTime.UtcNow.AddMinutes(15), "refresh-token", DateTime.UtcNow.AddDays(7))));
 
         AuthController sut = CreateController(authServiceMock.Object);
@@ -111,7 +111,7 @@ public sealed class AuthControllerTests
         // Arrange
         Mock<IUserAuthenticationService> authServiceMock = new();
         authServiceMock.Setup(x => x.LoginAsync("invalid@test.com", "WrongPassword", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new LoginResultDto(false, "Invalid credentials.", null));
+            .ReturnsAsync(Result.Fail<LoginResultDto>(new InvalidCredentialsError()));
 
         AuthController sut = CreateController(authServiceMock.Object);
         LoginRequestDto request = new() { Email = Email.Parse("invalid@test.com"), Password = "WrongPassword" };
@@ -134,10 +134,10 @@ public sealed class AuthControllerTests
         // Arrange
         Mock<IUserAuthenticationService> authServiceMock = new();
         authServiceMock.Setup(x => x.LoginAsync("valid@test.com", "Password123", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new LoginResultDto(true, null, 1, "valid@test.com", "ValidUser"));
+            .ReturnsAsync(new LoginResultDto(new UserId(1), "valid@test.com", "ValidUser", PasswordVersion: 4));
 
         Mock<IAuthTokenService> authTokenServiceMock = new();
-        authTokenServiceMock.Setup(x => x.IssueTokensAsync(new UserId(1), "valid@test.com", "ValidUser", It.IsAny<CancellationToken>()))
+        authTokenServiceMock.Setup(x => x.IssueTokensAsync(new UserId(1), "valid@test.com", "ValidUser", 4, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Fail<AuthTokensResultDto>(new TokenCompromisedError("Token generation rejected.")));
 
         AuthController sut = CreateController(authServiceMock.Object);

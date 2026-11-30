@@ -92,41 +92,52 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
     }
 
     /// <inheritdoc />
-    public async ValueTask UpdateUserAsync(User user, CancellationToken cancellationToken = default)
+    public async ValueTask RenameUserAsync(UserId userId, string name, CancellationToken cancellationToken = default) =>
+        await db.Users
+            .Where(user => user.Id == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.Name, name), cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<User?> GetUserForUpdateAsync(UserId userId, CancellationToken cancellationToken = default) =>
+        await db.Users.FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryUpdateUserAsync(User user, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(user);
-        if (user.Id.Value <= 0)
-            throw new ArgumentException("User id must be greater than zero for update.", nameof(user));
+        EntityEntry<User> entry = db.Entry(user);
+        if (entry.State == EntityState.Detached)
+            throw new ArgumentException($"The user must be loaded with {nameof(GetUserForUpdateAsync)}.", nameof(user));
 
-        User? entity = await db.Users.FirstOrDefaultAsync(userEntity => userEntity.Id == user.Id, cancellationToken);
-        if (entity is null)
-            throw new UserNotFoundException($"User with id {user.Id} was not found.");
-
-        entity.Rename(user.Name);
-        if (entity.ChangePrimaryEmail(user.Email))
+        if (entry.Property(userEntity => userEntity.Email).IsModified)
         {
             // EF only writes columns that differ from the loaded values. If a parallel request verifies the old address
             // between load and save, "unverified" looks unchanged here and the new address would end up verified.
             // So the reset is always written in the same statement as the new address.
-            EntityEntry<User> entry = db.Entry(entity);
             entry.Property(userEntity => userEntity.IsEmailVerified).IsModified = true;
             entry.Property(userEntity => userEntity.TwoFactorCode).IsModified = true;
             entry.Property(userEntity => userEntity.TwoFactorExpiry).IsModified = true;
             entry.Property(userEntity => userEntity.VerificationFailedAttempts).IsModified = true;
         }
 
-        if (!string.IsNullOrWhiteSpace(user.PasswordHash))
-            entity.ReplacePasswordHash(user.PasswordHash);
-
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Otherwise, loading the user again would return the same outdated one.
+            db.ChangeTracker.Clear();
+            return false;
+        }
     }
 
     /// <inheritdoc />
-    public async ValueTask DeleteUserAsync(UserId userId, CancellationToken cancellationToken = default)
-    {
-        if (await db.Users.Where(user => user.Id == userId).ExecuteDeleteAsync(cancellationToken) == 0)
-            throw new UserNotFoundException($"User with id {userId} was not found.");
-    }
+    public async ValueTask<bool> TryDeleteUserAsync(
+        UserId userId, int passwordVersion, CancellationToken cancellationToken = default) =>
+        await db.Users
+            .Where(user => user.Id == userId && user.PasswordVersion == passwordVersion)
+            .ExecuteDeleteAsync(cancellationToken) == 1;
 
     /// <inheritdoc />
     public async ValueTask<VerificationMailReservation> TryReserveVerificationMailAsync(

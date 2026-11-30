@@ -39,6 +39,13 @@ public class User : AggregateRoot
     public string Name { get; internal set; } = string.Empty;
     public Email Email { get; internal set; } = default!;
     public string PasswordHash { get; internal set; } = string.Empty;
+
+    /// <summary>
+    /// Increases with each new password. Everything that is based on an older password is not valid any more: sessions, and
+    /// changes that have not been saved yet.
+    /// </summary>
+    public int PasswordVersion { get; internal set; }
+
     public bool IsEmailVerified { get; internal set; }
     public string? TwoFactorCode { get; internal set; }
     public DateTime? TwoFactorExpiry { get; internal set; }
@@ -88,7 +95,8 @@ public class User : AggregateRoot
     }
 
     /// <summary>
-    /// Replaces the BCrypt password hash when a user changes their credentials.
+    /// Replaces the BCrypt password hash when a user sets a new password. This ends all sessions (see
+    /// <see cref="PasswordVersion"/>).
     /// </summary>
     /// <param name="bcryptHash">The newly computed BCrypt hash string.</param>
     /// <exception cref="DomainValidationException">Thrown when <paramref name="bcryptHash"/> is null or whitespace.</exception>
@@ -97,5 +105,6 @@ public class User : AggregateRoot
         if (string.IsNullOrWhiteSpace(bcryptHash))
             throw new DomainValidationException("Password hash cannot be empty.");
         PasswordHash = bcryptHash;
+        PasswordVersion++;
     }
 }

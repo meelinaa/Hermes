@@ -19,7 +19,6 @@ namespace Hermes.Application.Services.Users;
 public sealed class UserAuthenticationService(
     IUserStore userStore,
     IUserAuthStore authStore,
-    IRefreshTokenRepository refreshTokenRepository,
     IPasswordHasher passwordHasher) : IUserAuthenticationService
 {
     /// <summary>
@@ -77,7 +76,7 @@ public sealed class UserAuthenticationService(
     /// <param name="email">The user's email address.</param>
     /// <param name="password">The plain-text password to verify.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A result containing the login result DTO if credentials are valid, or an error if invalid.</returns>
+    /// <returns>A result containing the user if credentials are valid, or an error if invalid.</returns>
     public async Task<Result<LoginResultDto>> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -96,13 +95,14 @@ public sealed class UserAuthenticationService(
         if (!IsPassword(user, password))
             return Result.Fail(new InvalidCredentialsError());
 
-        return Result.Ok(new LoginResultDto(true, null, user.Id.Value, user.Email.Value, user.Name));
+        return Result.Ok(new LoginResultDto(user.Id, user.Email.Value, user.Name, user.PasswordVersion));
     }
 
     /// <summary>
-    /// Updates user account details including name, email, and password. Revokes all active refresh tokens if the password is changed.
+    /// Updates user account details including name, email, and password. A new password ends all sessions.
     /// Changing the email address or the password needs the current password (M27). Both are needed to sign in, so somebody
-    /// else, e.g. at an unlocked computer, could otherwise lock the user out.
+    /// else, e.g. at an unlocked computer, could otherwise lock the user out. If somebody sets a new password in the
+    /// meantime, nothing is saved (M30).
     /// </summary>
     /// <param name="userId">The unique identifier of the user to update.</param>
     /// <param name="name">The new display name.</param>
@@ -119,15 +119,14 @@ public sealed class UserAuthenticationService(
             return Result.Fail(new ValidationError("Email is required."));
 
         UserId uid = new UserId(userId);
-        User? existing = await userStore.GetUserEntityByIdAsync(uid, cancellationToken);
+        User? existing = await userStore.GetUserForUpdateAsync(uid, cancellationToken);
         if (existing is null)
             return Result.Fail(new UserNotFoundError(userId));
 
-        bool emailChanged;
+        Email newEmail;
         try
         {
-            existing.Rename(name);
-            emailChanged = existing.ChangePrimaryEmail(Email.Parse(email));
+            newEmail = Email.Parse(email);
         }
         catch (InvalidEmailException ex)
         {
@@ -135,25 +134,29 @@ public sealed class UserAuthenticationService(
         }
 
         bool passwordChanged = !string.IsNullOrEmpty(newPasswordPlain);
-        if ((emailChanged || passwordChanged) && CheckCurrentPassword(existing, currentPasswordPlain) is { } error)
+        if (!passwordChanged && newEmail == existing.Email)
+        {
+            await userStore.RenameUserAsync(uid, name.Trim(), cancellationToken);
+            return Result.Ok();
+        }
+
+        if (CheckCurrentPassword(existing, currentPasswordPlain) is { } error)
             return Result.Fail(error);
 
+        existing.Rename(name);
+        existing.ChangePrimaryEmail(newEmail);
         if (passwordChanged)
             existing.ReplacePasswordHash(passwordHasher.HashPassword(newPasswordPlain!));
 
-        await userStore.UpdateUserAsync(existing, cancellationToken);
-
-        if (passwordChanged)
-        {
-            await refreshTokenRepository.RevokeAllRefreshTokensForUserAsync(uid, cancellationToken);
-        }
-
-        return Result.Ok();
+        return await userStore.TryUpdateUserAsync(existing, cancellationToken)
+            ? Result.Ok()
+            : Result.Fail(await GetConflictErrorAsync(uid, cancellationToken));
     }
 
     /// <summary>
     /// Deletes the user and all their data, e.g. newsletters and sessions. This needs the current password (F12). Otherwise,
-    /// a few seconds at an unlocked computer would be enough.
+    /// a few seconds at an unlocked computer would be enough. If somebody sets a new password in the meantime, nothing is
+    /// deleted (M30).
     /// </summary>
     /// <param name="userId">The user to delete.</param>
     /// <param name="currentPassword">The user's current password.</param>
@@ -169,9 +172,19 @@ public sealed class UserAuthenticationService(
         if (CheckCurrentPassword(user, currentPassword) is { } error)
             return Result.Fail(error);
 
-        await userStore.DeleteUserAsync(id, cancellationToken);
-        return Result.Ok();
+        return await userStore.TryDeleteUserAsync(id, user.PasswordVersion, cancellationToken)
+            ? Result.Ok()
+            : Result.Fail(await GetConflictErrorAsync(id, cancellationToken));
     }
+
+    /// <returns>
+    /// Why nothing was changed, although the password was correct when it was checked: in the meantime, the user has been
+    /// deleted or has a new password.
+    /// </returns>
+    private async Task<DomainError> GetConflictErrorAsync(UserId userId, CancellationToken cancellationToken) =>
+        await userStore.GetUserByIdAsync(userId, cancellationToken) is null
+            ? new UserNotFoundError(userId.Value)
+            : new InvalidCurrentPasswordError();
 
     /// <returns>The error, or <see langword="null"/> if the password is correct.</returns>
     private DomainError? CheckCurrentPassword(User user, string? password)

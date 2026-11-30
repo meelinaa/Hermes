@@ -37,7 +37,15 @@ public sealed class AuthTokenService(
     /// <summary>
     /// Issues a new JWT access token and a persisted refresh token for the given user with an absolute session lifetime bound.
     /// </summary>
-    public async ValueTask<Result<AuthTokensResultDto>> IssueTokensAsync(UserId userId, string? email, string? name, CancellationToken cancellationToken = default)
+    /// <param name="userId">The user who signed in.</param>
+    /// <param name="email">The user's email address.</param>
+    /// <param name="name">The user's name.</param>
+    /// <param name="passwordVersion">The version of the password that was checked. If the user has a new one in the
+    /// meantime, the session cannot be renewed.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The tokens.</returns>
+    public async ValueTask<Result<AuthTokensResultDto>> IssueTokensAsync(
+        UserId userId, string? email, string? name, int passwordVersion, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
             return Result.Fail("User ID must be positive.");
@@ -45,7 +53,7 @@ public sealed class AuthTokenService(
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         JwtAccessTokenResultDto access = jwt.Issue(userId, email, name);
         string? plain = CreateRefreshPlain();
-        RefreshToken row = CreateRefreshToken(userId, plain, nowUtc, nowUtc.AddDays(_o.MaxSessionDays));
+        RefreshToken row = CreateRefreshToken(userId, plain, nowUtc, nowUtc.AddDays(_o.MaxSessionDays), passwordVersion);
         await db.AddRefreshTokenAsync(row, cancellationToken);
         return Result.Ok(new AuthTokensResultDto(
             access.Token,
@@ -57,7 +65,7 @@ public sealed class AuthTokenService(
     /// <summary>
     /// Replaces a refresh token with a new one and issues a new access token. If the token has just been replaced, the same
     /// new refresh token is returned again (see <see cref="ReuseInterval"/>). If it was replaced earlier, or the new one has
-    /// already been used, somebody may have stolen it. The whole session then ends.
+    /// already been used, somebody may have stolen it. The whole session then ends. A new password also ends it.
     /// </summary>
     /// <param name="refreshTokenPlain">The refresh token.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -70,7 +78,7 @@ public sealed class AuthTokenService(
         string plain = refreshTokenPlain.Trim();
         string hash = RefreshTokenHashUtility.Hash(plain);
         RefreshToken? old = await db.GetRefreshTokenByHashAsync(hash, cancellationToken);
-        if (old?.User is null)
+        if (old?.User is null || old.PasswordVersion != old.User.PasswordVersion)
             return Result.Fail(new InvalidCredentialsError());
 
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
@@ -92,7 +100,7 @@ public sealed class AuthTokenService(
             return Result.Fail(new InvalidCredentialsError());
 
         RefreshToken newRow = CreateRefreshToken(
-            old.UserId, successorPlain, nowUtc, old.AbsoluteExpiresAt ?? nowUtc.AddDays(_o.MaxSessionDays));
+            old.UserId, successorPlain, nowUtc, old.AbsoluteExpiresAt ?? nowUtc.AddDays(_o.MaxSessionDays), old.PasswordVersion);
         if (await db.CompleteRefreshRotationAsync(old, newRow, cancellationToken))
             return CreateResult(old.User, successorPlain, newRow);
 
@@ -113,7 +121,8 @@ public sealed class AuthTokenService(
     /// <summary>
     /// Creates a refresh token that is never valid longer than the session.
     /// </summary>
-    private RefreshToken CreateRefreshToken(UserId userId, string plain, DateTime nowUtc, DateTime sessionExpiresAt)
+    private RefreshToken CreateRefreshToken(
+        UserId userId, string plain, DateTime nowUtc, DateTime sessionExpiresAt, int passwordVersion)
     {
         DateTime expiresAt = nowUtc.AddDays(_o.RefreshTokenDays);
         return RefreshToken.Create(
@@ -121,7 +130,8 @@ public sealed class AuthTokenService(
             RefreshTokenHashUtility.Hash(plain),
             expiresAt < sessionExpiresAt ? expiresAt : sessionExpiresAt,
             nowUtc,
-            sessionExpiresAt);
+            sessionExpiresAt,
+            passwordVersion);
     }
 
     private Result<AuthTokensResultDto> CreateResult(User user, string refreshTokenPlain, RefreshToken refreshToken)

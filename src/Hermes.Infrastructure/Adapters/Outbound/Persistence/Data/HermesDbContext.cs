@@ -65,6 +65,9 @@ public class HermesDbContext(
             entity.Property(userEntity => userEntity.Email).HasConversion(e => e.Value, val => Email.Parse(val));
             entity.HasIndex(userEntity => userEntity.Email).IsUnique();
 
+            // Changes are only saved if there has been no new password since the user was loaded.
+            entity.Property(userEntity => userEntity.PasswordVersion).IsConcurrencyToken();
+
             entity.Navigation(e => e.NewsletterSubscriptions).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(e => e.NotificationLogs).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(e => e.RefreshTokens).UsePropertyAccessMode(PropertyAccessMode.Field);

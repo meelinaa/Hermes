@@ -282,21 +282,21 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         UserId userId = new(id);
         Email newEmail = Email.Parse($"new-{Guid.NewGuid():N}@integration.hermes");
 
-        using IServiceScope changeScope = fixture.Factory.Services.CreateScope();
-        HermesDbContext changeDb = changeScope.ServiceProvider.GetRequiredService<HermesDbContext>();
-        User loadedBeforeVerification = await changeDb.Users.FirstAsync(u => u.Id == userId);
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        User loadedBeforeVerification = (await users.GetUserForUpdateAsync(userId))!;
         Assert.False(loadedBeforeVerification.IsEmailVerified);
 
         await StoreChallengeAsync(fixture.Factory, id, "stored", DateTime.UtcNow.AddMinutes(10));
         Assert.True(await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(userId, "stored")));
         Assert.True((await LoadUserAsync(id)).IsEmailVerified);
 
-        // Act (the repository reuses the user that this scope loaded earlier)
-        User update = await LoadUserAsync(id);
-        update.ChangePrimaryEmail(newEmail);
-        await changeScope.ServiceProvider.GetRequiredService<IUserRepository>().UpdateUserAsync(update);
+        // Act
+        loadedBeforeVerification.ChangePrimaryEmail(newEmail);
+        bool saved = await users.TryUpdateUserAsync(loadedBeforeVerification);
 
         // Assert
+        Assert.True(saved);
         User stored = await LoadUserAsync(id);
         Assert.Equal(newEmail, stored.Email);
         Assert.False(stored.IsEmailVerified);
@@ -363,10 +363,11 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
 
     private async Task ChangeEmailAsync(int userId, Email email)
     {
-        User user = await LoadUserAsync(userId);
-        user.ChangePrimaryEmail(email);
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IUserRepository>().UpdateUserAsync(user);
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        User user = (await users.GetUserForUpdateAsync(new UserId(userId)))!;
+        user.ChangePrimaryEmail(email);
+        Assert.True(await users.TryUpdateUserAsync(user));
     }
 
     private async Task<T> UseVerificationStoreAsync<T>(Func<IUserVerificationStore, ValueTask<T>> action)

@@ -24,9 +24,10 @@ public sealed class RefreshTokenTests
         DateTime expiresAt = createdAt.AddDays(7);
 
         // Act
-        RefreshToken token = RefreshToken.Create(userId, tokenHash, expiresAt, createdAt);
+        RefreshToken token = RefreshToken.Create(userId, tokenHash, expiresAt, createdAt, passwordVersion: 4);
 
         // Assert
+        Assert.Equal(4, token.PasswordVersion);
         Assert.Equal(userId, token.UserId);
         Assert.Equal(tokenHash, token.TokenHash);
         Assert.Equal(createdAt, token.CreatedAt);

@@ -29,6 +29,17 @@ public sealed class UserRepositoryTests : IAsyncDisposable
         await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).SetUserAsync(user).AsTask());
     }
 
+    /// <summary>
+    /// Tests that only loaded users can be saved. Otherwise, nothing would be saved, but it would look like it was.
+    /// </summary>
+    [Fact]
+    public async Task TryUpdateUserAsync_Should_ThrowArgumentException_WhenUserWasNotLoaded()
+    {
+        User user = new() { Id = new UserId(42), Name = "Existing", Email = Email.Parse("existing@test.dev"), PasswordHash = "hash" };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).TryUpdateUserAsync(user).AsTask());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

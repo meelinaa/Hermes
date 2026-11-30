@@ -198,6 +198,9 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int>("PasswordVersion")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ReplacedByTokenId")
                         .HasColumnType("int");
 
@@ -245,6 +248,10 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<int>("PasswordVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
 
                     b.Property<string>("TwoFactorCode")
                         .HasColumnType("longtext");

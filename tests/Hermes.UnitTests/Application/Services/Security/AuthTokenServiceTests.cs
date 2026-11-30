@@ -63,14 +63,14 @@ public sealed class AuthTokenServiceTests
         AuthTokenService sut = CreateSut(db, jwt);
 
         // Act
-        Result<AuthTokensResultDto> result = await sut.IssueTokensAsync(new UserId(3), "a@test.example", "Alice");
+        Result<AuthTokensResultDto> result = await sut.IssueTokensAsync(new UserId(3), "a@test.example", "Alice", passwordVersion: 4);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal("access-jwt", result.Value.AccessToken);
         Assert.False(string.IsNullOrEmpty(result.Value.RefreshToken));
         Assert.NotNull(captured);
-        Assert.Equal(new UserId(3), captured!.UserId);
+        Assert.Equal((new UserId(3), 4), (captured!.UserId, captured.PasswordVersion));
         Assert.Equal(RefreshTokenHashUtility.Hash(result.Value.RefreshToken), captured.TokenHash);
         jwt.Verify(tokenIssuer => tokenIssuer.Issue(new UserId(3), "a@test.example", "Alice"), Times.Once);
         db.Verify(dataStore => dataStore.AddRefreshTokenAsync(captured, It.IsAny<CancellationToken>()), Times.Once);
@@ -88,7 +88,8 @@ public sealed class AuthTokenServiceTests
         AuthTokenService sut = CreateSut(new Mock<IRefreshTokenRepository>(), new Mock<IJwtTokenProvider>());
 
         // Act
-        Result<AuthTokensResultDto> result = await sut.IssueTokensAsync(new UserId(invalidUserId), "a@test.dev", "X");
+        Result<AuthTokensResultDto> result = await sut.IssueTokensAsync(
+            new UserId(invalidUserId), "a@test.dev", "X", passwordVersion: 0);
 
         // Assert
         Assert.True(result.IsFailed);
@@ -240,7 +241,7 @@ public sealed class AuthTokenServiceTests
 
         // Act
         Result<AuthTokensResultDto> result = await CreateSut(db, jwt, options: options, timeProvider: time)
-            .IssueTokensAsync(new UserId(7), "u@example.org", "Uwe");
+            .IssueTokensAsync(new UserId(7), "u@example.org", "Uwe", passwordVersion: 0);
 
         // Assert
         DateTimeOffset expected = time.GetUtcNow().AddDays(expectedDays);
@@ -320,12 +321,50 @@ public sealed class AuthTokenServiceTests
         Assert.Equal(64, Convert.FromBase64String(successor).Length);
     }
 
-    private static RefreshToken CreateToken(string plain, DateTime now, int id)
+    /// <summary>
+    /// Tests that a new password ends the session (M30). Otherwise, it stays valid for the same password as before. This
+    /// does not count as a stolen token, even if it has already been replaced.
+    /// </summary>
+    [Theory]
+    [InlineData(4, false, true)]
+    [InlineData(5, false, false)]
+    [InlineData(5, true, false)]
+    public async Task RotateAsync_Should_FailForNewPassword(int passwordVersion, bool isReplaced, bool isAllowed)
     {
-        RefreshToken token = RefreshToken.Create(new UserId(7), RefreshTokenHashUtility.Hash(plain), now.AddDays(7), now);
+        // Arrange
+        DateTime now = DateTime.UtcNow;
+        RefreshToken old = CreateToken("old-token", now, id: 10, sessionPasswordVersion: 4, passwordVersion);
+        if (isReplaced)
+            old.Revoke(now.AddHours(-1), replacedByTokenId: 20);
+        RefreshToken? successor = null;
+        Mock<IRefreshTokenRepository> db = new();
+        db.Setup(store => store.GetRefreshTokenByHashAsync(old.TokenHash, It.IsAny<CancellationToken>())).ReturnsAsync(old);
+        db.Setup(store => store.CompleteRefreshRotationAsync(old, It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()))
+            .Callback((RefreshToken _, RefreshToken newToken, CancellationToken _) => successor = newToken)
+            .ReturnsAsync(true);
+        Mock<IJwtTokenProvider> jwt = new();
+        jwt.Setup(issuer => issuer.Issue(old.UserId, "u@example.org", "Uwe"))
+            .Returns(new JwtAccessTokenResultDto("access", now.AddMinutes(15)));
+
+        // Act
+        Result<AuthTokensResultDto> result = await CreateSut(db, jwt).RotateAsync("old-token");
+
+        // Assert
+        Assert.Equal(isAllowed ? null : typeof(InvalidCredentialsError), result.Errors.SingleOrDefault()?.GetType());
+        Assert.Equal(isAllowed ? 4 : null, successor?.PasswordVersion);
+    }
+
+    private static RefreshToken CreateToken(
+        string plain, DateTime now, int id, int sessionPasswordVersion = 0, int userPasswordVersion = 0)
+    {
+        RefreshToken token = RefreshToken.Create(
+            new UserId(7), RefreshTokenHashUtility.Hash(plain), now.AddDays(7), now, passwordVersion: sessionPasswordVersion);
         SetId(token, id);
-        typeof(RefreshToken).GetProperty(nameof(RefreshToken.User))!
-            .SetValue(token, new User { Id = new UserId(7), Email = Email.Parse("u@example.org"), Name = "Uwe" });
+        User user = new()
+        {
+            Id = new UserId(7), Email = Email.Parse("u@example.org"), Name = "Uwe", PasswordVersion = userPasswordVersion
+        };
+        typeof(RefreshToken).GetProperty(nameof(RefreshToken.User))!.SetValue(token, user);
         return token;
     }
 

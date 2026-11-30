@@ -3,8 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Hermes.Api.Constants;
+using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Domain.ValueObjects;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hermes.IntegrationTests.Users;
 
@@ -55,11 +58,15 @@ public sealed class PasswordConfirmationIntegrationTests(MySqlApiFixture fixture
     }
 
     /// <summary>
-    /// Tests that other changes do not need the password. The same address in capital letters is not a different one.
+    /// Tests that other changes do not need the password. The same address in capital letters is not a different one. Other
+    /// users keep their names.
     /// </summary>
     [Fact]
     public async Task Name_can_be_changed_without_the_password()
     {
+        // Arrange
+        (int otherUserId, _) = await AuthIntegrationFlows.RegisterUserAsync(_client);
+
         // Act
         using HttpResponseMessage response = await UpdateAsync("New Name", _email.ToUpperInvariant(), password: null);
         JsonElement user = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -67,6 +74,9 @@ public sealed class PasswordConfirmationIntegrationTests(MySqlApiFixture fixture
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(("New Name", _email), (user.GetProperty("name").GetString(), user.GetProperty("email").GetString()));
+        using IServiceScope scope = fixture.Factory.Services.CreateScope();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        Assert.NotEqual("New Name", (await users.GetUserByIdAsync(new UserId(otherUserId)))!.Name);
     }
 
     /// <summary>

@@ -19,18 +19,25 @@ namespace Hermes.UnitTests.Application.Services.Users;
 /// </summary>
 public sealed class UserAuthenticationServiceTests
 {
-    private static UserAuthenticationService CreateService(
-        IUserRepository db,
-        IRefreshTokenRepository? refreshTokens = null,
-        IPasswordHasher? passwordHasher = null) =>
-        new(db, db, refreshTokens ?? Mock.Of<IRefreshTokenRepository>(), passwordHasher ?? new Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher());
+    private static UserAuthenticationService CreateService(IUserRepository db, IPasswordHasher? passwordHasher = null) =>
+        new(db, db, passwordHasher ?? new Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher());
 
-    /// <summary>Creates a database that only contains user 5. It is loaded again each time, like in a real database.</summary>
-    private static Mock<IUserRepository> CreateDatabase(string passwordHash)
+    /// <summary>
+    /// Creates a database that only contains user 5. It is loaded again each time, like in a real database.
+    /// </summary>
+    /// <param name="passwordHash">The hash of the user's password.</param>
+    /// <param name="canSave">Whether changes can be saved, because the password is still the same.</param>
+    private static Mock<IUserRepository> CreateDatabase(string passwordHash, bool canSave = true)
     {
+        User CreateUser() => new()
+        {
+            Id = new UserId(5), Email = Email.Parse("user@test.dev"), Name = "User", PasswordHash = passwordHash, PasswordVersion = 3
+        };
         Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new User { Id = new UserId(5), Email = Email.Parse("user@test.dev"), Name = "User", PasswordHash = passwordHash });
+        db.Setup(store => store.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>())).ReturnsAsync(CreateUser);
+        db.Setup(store => store.GetUserForUpdateAsync(new UserId(5), It.IsAny<CancellationToken>())).ReturnsAsync(CreateUser);
+        db.Setup(store => store.TryUpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).ReturnsAsync(canSave);
+        db.Setup(store => store.TryDeleteUserAsync(new UserId(5), 3, It.IsAny<CancellationToken>())).ReturnsAsync(canSave);
         return db;
     }
 
@@ -234,7 +241,10 @@ public sealed class UserAuthenticationServiceTests
         string hash = BCrypt.Net.BCrypt.HashPassword("good");
         Mock<IUserRepository> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("me@test.dev", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(3), Email = Email.Parse("me@test.dev"), PasswordHash = hash, Name = "Me" });
+            .ReturnsAsync(new User
+            {
+                Id = new UserId(3), Email = Email.Parse("me@test.dev"), PasswordHash = hash, PasswordVersion = 4, Name = "Me"
+            });
 
         UserAuthenticationService sut = CreateService(db.Object);
 
@@ -243,8 +253,7 @@ public sealed class UserAuthenticationServiceTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.True(result.Value.Success);
-        Assert.Equal(3, result.Value.UserId);
+        Assert.Equal(new LoginResultDto(new UserId(3), "me@test.dev", "Me", PasswordVersion: 4), result.Value);
     }
 
     /// <summary>
@@ -261,7 +270,7 @@ public sealed class UserAuthenticationServiceTests
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(accountExists ? new User { Id = new UserId(1), PasswordHash = "hash", Name = "bob", Email = Email.Parse("bob@test.dev") } : null);
         Mock<IPasswordHasher> hasher = new();
-        UserAuthenticationService sut = new(db.Object, db.Object, Mock.Of<IRefreshTokenRepository>(), hasher.Object);
+        UserAuthenticationService sut = CreateService(db.Object, hasher.Object);
 
         // Act
         Result<LoginResultDto> result = await sut.LoginAsync("bob@test.dev", "wrong");
@@ -341,20 +350,21 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_HashNewPassword_WhenCurrentPasswordVerified()
     {
         // Arrange
-        string existingHash = BCrypt.Net.BCrypt.HashPassword("oldpw");
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(5), Email = Email.Parse("x@y.z"), Name = "X", PasswordHash = existingHash });
-        db.Setup(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
-
-        UserAuthenticationService sut = CreateService(db.Object);
+        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("oldpw"));
 
         // Act
-        Result result = await sut.UpdateUserAsync(userId: 5, name: "X", email: "x@y.z", newPasswordPlain: "new-secret", currentPasswordPlain: "oldpw");
+        Result result = await CreateService(db.Object).UpdateUserAsync(
+            userId: 5, name: " New Name ", email: "user@test.dev", newPasswordPlain: "new-secret", currentPasswordPlain: "oldpw");
 
-        // Assert
+        // Assert: the new version ends all sessions
         Assert.True(result.IsSuccess);
-        db.Verify(dataStore => dataStore.UpdateUserAsync(It.Is<User>(u => BCrypt.Net.BCrypt.Verify("new-secret", u.PasswordHash)), It.IsAny<CancellationToken>()), Times.Once);
+        db.Verify(
+            store => store.TryUpdateUserAsync(
+                It.Is<User>(user => user.Name == "New Name"
+                    && user.PasswordVersion == 4
+                    && BCrypt.Net.BCrypt.Verify("new-secret", user.PasswordHash)),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     /// <summary>
@@ -420,25 +430,55 @@ public sealed class UserAuthenticationServiceTests
         // Assert: nothing was saved until the password was correct
         Assert.All([missing, empty], result => Assert.IsType<ValidationError>(Assert.Single(result.Errors)));
         Assert.All([wrong, invalid], result => Assert.IsType<InvalidCurrentPasswordError>(Assert.Single(result.Errors)));
-        db.Verify(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
-        invalidDb.Verify(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        db.Verify(store => store.TryUpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        invalidDb.Verify(store => store.TryUpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
 
         Result correct = await sut.UpdateUserAsync(5, "User", email, newPassword, currentPasswordPlain: "secret");
         Assert.True(correct.IsSuccess);
-        db.Verify(dataStore => dataStore.UpdateUserAsync(It.Is<User>(user => user.Email.Value == email), It.IsAny<CancellationToken>()), Times.Once);
+        db.Verify(store => store.TryUpdateUserAsync(It.Is<User>(user => user.Email.Value == email), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>
-    /// Tests that the same address with capital letters does not need the password.
+    /// Tests that a new name does not need the password, and that nothing else is changed (M30). The same address with
+    /// capital letters is not a different one.
     /// </summary>
-    [Fact]
-    public async Task UpdateUserAsync_Should_NotNeedCurrentPassword_WhenAddressIsTheSame()
+    [Theory]
+    [InlineData("user@test.dev", null)]
+    [InlineData(" USER@Test.dev ", "")]
+    public async Task UpdateUserAsync_Should_OnlyChangeName_When_EverythingElseIsTheSame(string email, string? newPassword)
     {
+        // Arrange
+        Mock<IUserRepository> db = CreateDatabase("hash");
+
         // Act
-        Result result = await CreateService(CreateDatabase("hash").Object).UpdateUserAsync(5, "New Name", "USER@Test.dev", newPasswordPlain: null);
+        Result result = await CreateService(db.Object).UpdateUserAsync(5, " New Name ", email, newPassword);
 
         // Assert
         Assert.True(result.IsSuccess);
+        db.Verify(store => store.RenameUserAsync(new UserId(5), "New Name", It.IsAny<CancellationToken>()), Times.Once);
+        db.Verify(store => store.TryUpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that changes and deletions fail if the user has been deleted or has a new password in the meantime (M30).
+    /// </summary>
+    [Theory]
+    [InlineData(true, typeof(InvalidCurrentPasswordError))]
+    [InlineData(false, typeof(UserNotFoundError))]
+    public async Task Changes_Should_Fail_When_PasswordIsNoLongerValid(bool userExists, Type expectedError)
+    {
+        // Arrange
+        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"), canSave: false);
+        db.Setup(store => store.GetUserByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userExists ? new UserScopeDto { UserId = 5 } : null);
+        UserAuthenticationService sut = CreateService(db.Object);
+
+        // Act
+        Result update = await sut.UpdateUserAsync(5, "User", "new@test.dev", newPasswordPlain: null, currentPasswordPlain: "secret");
+        Result deletion = await sut.DeleteUserAsync(5, "secret");
+
+        // Assert
+        Assert.All([update, deletion], result => Assert.IsType(expectedError, Assert.Single(result.Errors)));
     }
 
     /// <summary>
@@ -459,7 +499,7 @@ public sealed class UserAuthenticationServiceTests
         // Assert
         Assert.Equal(expectedError, result.Errors.SingleOrDefault()?.GetType());
         db.Verify(
-            dataStore => dataStore.DeleteUserAsync(new UserId(5), It.IsAny<CancellationToken>()),
+            store => store.TryDeleteUserAsync(new UserId(5), 3, It.IsAny<CancellationToken>()),
             expectedError is null ? Times.Once : Times.Never);
     }
 
@@ -484,7 +524,7 @@ public sealed class UserAuthenticationServiceTests
     {
         // Arrange
         Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(404), It.IsAny<CancellationToken>()))
+        db.Setup(store => store.GetUserForUpdateAsync(new UserId(404), It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
 
         UserAuthenticationService sut = CreateService(db.Object);
@@ -495,95 +535,5 @@ public sealed class UserAuthenticationServiceTests
         // Assert
         Assert.True(result.IsFailed);
         Assert.IsType<UserNotFoundError>(result.Errors.First());
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.UpdateUserAsync"/> updates name and email
-    /// without touching password hash when new password is omitted.
-    /// </summary>
-    [Fact]
-    public async Task UpdateUserAsync_Should_UpdateWithoutPassword_WhenNewPasswordOmitted()
-    {
-        // Arrange
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("u@x.y"), Name = "OldName", PasswordHash = "hash" });
-
-        UserAuthenticationService sut = CreateService(db.Object);
-
-        // Act
-        Result result = await sut.UpdateUserAsync(userId: 2, name: "NewName", email: "u@x.y", newPasswordPlain: null, currentPasswordPlain: null);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        db.Verify(dataStore => dataStore.GetUserEntityByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()), Times.Once);
-        db.Verify(dataStore => dataStore.UpdateUserAsync(
-            It.Is<User>(u => u.Name == "NewName" && u.PasswordHash == "hash"), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.UpdateUserAsync"/> revokes all active refresh tokens for the user
-    /// when the password has been successfully modified.
-    /// </summary>
-    [Fact]
-    public async Task UpdateUserAsync_Should_RevokeAllRefreshTokens_WhenPasswordChanged()
-    {
-        // Arrange
-        string currentHash = BCrypt.Net.BCrypt.HashPassword("current-secret-123");
-        Mock<IUserRepository> db = new();
-        Mock<IRefreshTokenRepository> refreshTokens = new();
-
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(5), Email = Email.Parse("u@test.dev"), Name = "User5", PasswordHash = currentHash });
-        db.Setup(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        refreshTokens.Setup(repo => repo.RevokeAllRefreshTokensForUserAsync(new UserId(5), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-
-        UserAuthenticationService sut = CreateService(db.Object, refreshTokens.Object);
-
-        // Act
-        Result result = await sut.UpdateUserAsync(
-            userId: 5,
-            name: "User5",
-            email: "u@test.dev",
-            newPasswordPlain: "new-secret-456",
-            currentPasswordPlain: "current-secret-123");
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        refreshTokens.Verify(repo => repo.RevokeAllRefreshTokensForUserAsync(new UserId(5), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.UpdateUserAsync"/> does not revoke refresh tokens
-    /// when only name or email is modified and password remains unchanged.
-    /// </summary>
-    [Fact]
-    public async Task UpdateUserAsync_Should_NotRevokeRefreshTokens_WhenPasswordNotChanged()
-    {
-        // Arrange
-        Mock<IUserRepository> db = new();
-        Mock<IRefreshTokenRepository> refreshTokens = new();
-
-        db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(5), Email = Email.Parse("u@test.dev"), Name = "User5", PasswordHash = "hash" });
-        db.Setup(dataStore => dataStore.UpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-
-        UserAuthenticationService sut = CreateService(db.Object, refreshTokens.Object);
-
-        // Act
-        Result result = await sut.UpdateUserAsync(
-            userId: 5,
-            name: "NewName",
-            email: "u@test.dev",
-            newPasswordPlain: null,
-            currentPasswordPlain: null);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        refreshTokens.Verify(repo => repo.RevokeAllRefreshTokensForUserAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

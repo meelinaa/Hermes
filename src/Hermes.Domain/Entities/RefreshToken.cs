@@ -51,6 +51,11 @@ public class RefreshToken
     public int? ReplacedByTokenId { get; private set; }
 
     /// <summary>
+    /// Gets the <see cref="User.PasswordVersion"/> with which the session was started. A new password ends the session.
+    /// </summary>
+    public int PasswordVersion { get; private set; }
+
+    /// <summary>
     /// Gets the successor refresh token entity.
     /// </summary>
     public RefreshToken? ReplacedByToken { get; private set; }
@@ -71,13 +76,15 @@ public class RefreshToken
     /// <param name="expiresAt">The sliding window expiration timestamp in UTC.</param>
     /// <param name="createdAt">The creation timestamp in UTC.</param>
     /// <param name="absoluteExpiresAt">Optional absolute session lifetime expiration timestamp in UTC.</param>
+    /// <param name="passwordVersion">The <see cref="User.PasswordVersion"/> with which the session was started.</param>
     /// <returns>A newly configured <see cref="RefreshToken"/> instance.</returns>
     public static RefreshToken Create(
         UserId userId,
         string tokenHash,
         DateTime expiresAt,
         DateTime createdAt,
-        DateTime? absoluteExpiresAt = null)
+        DateTime? absoluteExpiresAt = null,
+        int passwordVersion = 0)
     {
         return new RefreshToken
         {
@@ -85,7 +92,8 @@ public class RefreshToken
             TokenHash = tokenHash,
             ExpiresAt = expiresAt,
             CreatedAt = createdAt,
-            AbsoluteExpiresAt = absoluteExpiresAt
+            AbsoluteExpiresAt = absoluteExpiresAt,
+            PasswordVersion = passwordVersion
         };
     }
 

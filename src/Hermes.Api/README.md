@@ -17,6 +17,7 @@ REST API for user management, JWT-based authentication, newsletter subscriptions
 - Access tokens are short-lived; use **refresh** to obtain a new pair without re-entering credentials.
 - Refresh tokens are opaque strings; only a hash is stored server-side. Each refresh replaces the token with a new one.
 - For **30 seconds** after that, the old token returns the same new token again. So several tabs can refresh at the same time, and a client can try again if a response gets lost. If the old token is used later, or after the new one has been used, somebody may have stolen it. The whole session then ends (**401**).
+- **A new password ends all sessions.** The old password then allows nothing any more, not even in requests that have already checked it. Refreshing returns **401**, and changes that need the password return **400**, as with a wrong password. Access tokens that were already issued stay valid until they expire.
 
 Configuration for signing and validation lives under the `Jwt` section (see `appsettings*.json`). Production secrets should be supplied via environment variables (e.g. `Jwt__SigningKey`), not committed to source control. Except in development, the API does not start with a signing key that was ever published in this repository.
 

@@ -34,18 +34,16 @@ public class AuthController(IUserAuthenticationService authService) : Controller
         if (loginResult.IsFailed)
             return this.ToProblemResult(loginResult.Errors.First());
 
-        LoginResultDto result = loginResult.Value;
-        if (!result.Success)
-            return this.UnauthorizedProblem(result.ErrorMessage);
-
-        Result<AuthTokensResultDto> tokensResult = await authTokens.IssueTokensAsync(new UserId(result.UserId!.Value), result.Email, result.Name, cancellationToken);
+        LoginResultDto user = loginResult.Value;
+        Result<AuthTokensResultDto> tokensResult = await authTokens.IssueTokensAsync(
+            user.UserId, user.Email, user.Name, user.PasswordVersion, cancellationToken);
         if (tokensResult.IsFailed)
             return this.ToProblemResult(tokensResult.Errors.First());
         
         AuthTokensResultDto tokens = tokensResult.Value;
         LoginResponseDto body = new(
             Success: true,
-            UserId: result.UserId!.Value,
+            UserId: user.UserId.Value,
             AccessToken: tokens.AccessToken,
             TokenType: "Bearer",
             ExpiresAt: tokens.AccessTokenExpiresAtUtc,

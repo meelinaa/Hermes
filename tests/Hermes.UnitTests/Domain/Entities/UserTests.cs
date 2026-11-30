@@ -199,19 +199,20 @@ public sealed class UserTests
     }
 
     /// <summary>
-    /// Tests that <see cref="User.ReplacePasswordHash"/> replaces the stored hash with a new valid hash value.
+    /// Tests that <see cref="User.ReplacePasswordHash"/> replaces the stored hash and increases the version, so everything
+    /// that is based on the old password is not valid any more.
     /// </summary>
     [Fact]
     public void ReplacePasswordHash_Should_UpdatePasswordHash()
     {
         // Arrange
-        User sut = new() { PasswordHash = "old-hash" };
+        User sut = new() { PasswordHash = "old-hash", PasswordVersion = 3 };
 
         // Act
         sut.ReplacePasswordHash("new-hash");
 
         // Assert
-        Assert.Equal("new-hash", sut.PasswordHash);
+        Assert.Equal(("new-hash", 4), (sut.PasswordHash, sut.PasswordVersion));
     }
 
     /// <summary>
