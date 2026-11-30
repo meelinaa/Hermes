@@ -143,7 +143,7 @@ are internal, so other projects can only use their ports. The website and the ap
 
 ![Hermes login page in the auth layout.](docs/assets/screenshots/LoginPage.png)
 
-![Registration page before submit.](docs/assets/screenshots/RestisterPage.png)
+![Registration page before submit.](docs/assets/screenshots/RegisterPage.png)
 
 ![Registration page with fields filled.](docs/assets/screenshots/FilledOutRegisterPage.png)
 
@@ -158,12 +158,18 @@ are internal, so other projects can only use their ports. The website and the ap
 
 ![Hermes home after sign-in.](docs/assets/screenshots/HomePage.png)
 
+![Hermes home in the dark design.](docs/assets/screenshots/HomePageDark.png)
+
 ---
 
 ### 3. Interactive Live Feed Explorer (`/feed`)
 - Real-time search across global news sources with multi-select filters for categories, languages, and countries, optimized with high-contrast cards in both **Light and Dark Mode**.
 - With a keyword, you can search in 14 languages, e.g. German, or in other countries by their main language. Without a keyword, NewsAPI only finds English news by category or from the US ([details](src/Hermes.Api/README.md#supported-searches)).
 - Direct **"Save as Newsletter Subscription"** modal enabling users to convert any live search query into a scheduled email digest with custom weekday and time settings.
+
+![Search results in the live feed (demo mode).](docs/assets/screenshots/LiveFeed.png)
+
+![Dialog for saving a search as a newsletter, in the dark design.](docs/assets/screenshots/SaveSearchDark.png)
 
 ---
 
@@ -188,7 +194,7 @@ are internal, so other projects can only use their ports. The website and the ap
 
 ![User settings with verified e-mail.](docs/assets/screenshots/UserSettingsVerifiedMail.png)
 
-![User settings while e-mail is not yet verified.](docs/assets/screenshots/UserSettingsNotVerfiedMail.png)
+![User settings while e-mail is not yet verified.](docs/assets/screenshots/UserSettingsNotVerifiedMail.png)
 
 ---
 
@@ -196,9 +202,9 @@ are internal, so other projects can only use their ports. The website and the ap
 - Newsletters are compiled as responsive, modern HTML emails featuring publication headers, categories, summaries, and direct article links.
 - Local email delivery is captured and inspectable via MailHog.
 
-![Rendered newsletter HTML preview.](docs/assets/screenshots/NewsMailSneekPeek.png)
+![Newsletter with made-up articles (demo mode).](docs/assets/screenshots/NewsletterMail.png)
 
-Sample raw MIME artifact: **[`docs/assets/ExampleMail.eml`](docs/assets/ExampleMail.eml)**.
+Sample mail with HTML and plain text: **[`docs/assets/ExampleMail.eml`](docs/assets/ExampleMail.eml)**.
 
 ---
 
@@ -457,9 +463,9 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,950 Tests Total):**
+**Test Suite Coverage (1,951 Tests Total):**
 - **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,048 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 488 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 489 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 355 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.

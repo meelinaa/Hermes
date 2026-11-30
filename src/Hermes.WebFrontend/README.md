@@ -22,6 +22,10 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 *After login, users land on **Home** (`AppHomeLayout`): welcome text, Swiss poster backdrop, and **top navigation** toward profile and news settings.*
 
+![Hermes home in the dark design.](../../docs/assets/screenshots/HomePageDark.png)
+
+*The same page in the **dark design**. The navigation contains a button for switching.*
+
 ### Login (`/login`)
 
 ![Login form in auth layout with split Swiss poster chrome.](../../docs/assets/screenshots/LoginPage.png)
@@ -30,9 +34,9 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ### Registration (`/register`)
 
-![Registration page before submit.](../../docs/assets/screenshots/RestisterPage.png)
+![Registration page before submit.](../../docs/assets/screenshots/RegisterPage.png)
 
-*Empty **registration** form. The file committed to the repo is still named **`RestisterPage.png`** (typo). Flow: `POST /api/v1/users`, then automatic login and redirect to `/home`.*
+*Empty **registration** form. Flow: `POST /api/v1/users`, then automatic login and redirect to `/home`.*
 
 ![Registration form with illustrative sample fields.](../../docs/assets/screenshots/FilledOutRegisterPage.png)
 
@@ -72,25 +76,35 @@ _**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-acti
 
 *Realistic fixture for manual/demo validation of **`POST` / `PUT`** news mutations.*
 
+### Live feed (`/feed`)
+
+![Search results in the live feed (demo mode).](../../docs/assets/screenshots/LiveFeed.png)
+
+*The results of a search. In demo mode, the API returns made-up articles.*
+
+![Dialog for saving a search as a newsletter, in the dark design.](../../docs/assets/screenshots/SaveSearchDark.png)
+
+*Every search can be saved as a newsletter.*
+
 ### User profile (`/user-settings`)
 
 ![User settings page with verified e-mail.](../../docs/assets/screenshots/UserSettingsVerifiedMail.png)
 
 *When **`UserScope.isEmailVerified`** is **true**, the UI shows verified email status (badge / calm baseline state).*
 
-![User profile with pending e-mail verification.](../../docs/assets/screenshots/UserSettingsNotVerfiedMail.png)
+![User profile with pending e-mail verification.](../../docs/assets/screenshots/UserSettingsNotVerifiedMail.png)
 
-*Warning + verification actions remain until e-mail succeeds. Repo filename: **`UserSettingsNotVerfiedMail.png`** (typo *Verfied*).*
+*The warning and the button remain until the address is verified.*
 
 ### Generated newsletter preview (MailHog or browser tools)
 
-![Cropped preview of rendered HTML newsletter.](../../docs/assets/screenshots/NewsMailSneekPeek.png)
+![Newsletter with made-up articles (demo mode).](../../docs/assets/screenshots/NewsletterMail.png)
 
-*Output assembled by **`NewsletterRenderer`**, usually inspected inside **MailHog** or dev tools—header, repeating article rows, and footer. Repo filename: **`NewsMailSneekPeek.png`** (*SneekPeek*).*
+*Output assembled by **`NewsletterRenderer`**, usually inspected inside **MailHog** or dev tools—header, repeating article rows, and footer.*
 
 ### Raw MIME sample (not a PNG)
 
-Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) without the UI shell to inspect headers, multipart structure, and the HTML part emitted by the same pipeline.
+Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) to see the headers, the plain text, and the HTML of a real newsletter. The worker sent it in demo mode.
 
 ---
 

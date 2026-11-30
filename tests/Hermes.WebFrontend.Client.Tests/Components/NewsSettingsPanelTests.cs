@@ -53,6 +53,18 @@ public sealed class NewsSettingsPanelTests : BunitContext
     }
 
     /// <summary>
+    /// Tests that the number of newsletters is also correct German if there is only one.
+    /// </summary>
+    [Fact]
+    public void Panel_Should_UseSingular_When_ThereIsOneNewsletter()
+    {
+        IRenderedComponent<NewsSettingsPanel> panel = RenderPanel(
+            $$"""{ "items": [{{NEWSLETTER}}], "page": 1, "totalCount": 1, "totalPages": 1 }""");
+
+        Assert.Equal("Seite 1 von 1 (1 Eintrag)", panel.Find(".news-settings-pageinfo").TextContent);
+    }
+
+    /// <summary>
     /// Tests that an empty list explains whether there are no newsletters or whether the filters do not match any.
     /// </summary>
     [Fact]
