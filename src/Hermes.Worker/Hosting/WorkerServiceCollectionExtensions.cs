@@ -13,6 +13,7 @@ using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Outbound.Notifications;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Infrastructure;
+using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
 using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Hermes.Notifications;
@@ -86,20 +87,39 @@ public static class WorkerServiceCollectionExtensions
         builder.Services.AddHangfire(configuration => configuration
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
-            .UseStorage(new MySqlStorage(hangfireConnection, new MySqlStorageOptions
-            {
-                TablesPrefix = "Hangfire"
-            }))
+            .UseStorage(CreateJobStorage(hangfireConnection))
             .UseFilter(new AutomaticRetryAttribute
             {
                 Attempts = 3,
                 OnAttemptsExceeded = AttemptsExceededAction.Fail,
                 ExceptOn = [typeof(PermanentJobFailureException), typeof(EmailRejectedException)],
             })
+            .UseFilter(new NewsletterQueueFilter())
             .UseFilter(new CorrelationIdServerFilter())
             .UseFilter(new HangfireTraceContextServerFilter()));
 
-        builder.Services.AddHangfireServer();
+        // Only one of the servers has to run the schedulers.
+        builder.Services.AddHangfireServer(options => options.WorkerCount = 5);
+        builder.Services.AddHangfireServer(options =>
+        {
+            options.Queues = [NewsletterQueueFilter.QUEUE_NAME];
+            options.WorkerCount = 10;
+            options.IsLightweightServer = true;
+        });
+    }
+
+    private static MySqlStorage CreateJobStorage(string connectionString)
+    {
+        MySqlStorage storage = new(connectionString, new MySqlStorageOptions
+        {
+            TablesPrefix = "Hangfire",
+
+            // The storage does not tell the worker about new jobs, so each thread checks for them regularly. With the
+            // default of 15 seconds, verification mails would often be late.
+            QueuePollInterval = TimeSpan.FromSeconds(2),
+        });
+        HangfireScoreColumn.UseDouble(connectionString);
+        return storage;
     }
 
     /// <summary>

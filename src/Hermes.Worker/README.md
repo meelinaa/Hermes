@@ -37,11 +37,15 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 3. **Background jobs**  
    For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC). If NewsAPI cannot answer the filters of an older subscription, the newsletter is skipped without a request, and a warning is logged (see [supported searches](../Hermes.Api/README.md#supported-searches)). If there is nothing to send, e.g. because there are no articles, the slot is stored as **`Skipped`** and is not tried again. If the subscription or its user has been deleted since the job was queued, the job does nothing. Hangfire repeats failed jobs up to three times, but not if a retry cannot help, e.g. when the daily limit of the news API is reached. In that case, the job is marked as failed right away (`PermanentJobFailureException`).
 
+   Newsletters have their own queue (`newsletters`) with 10 threads, also when they are repeated (`NewsletterQueueFilter`). All other jobs use the default queue with 5 threads. So many or slow newsletters do not hold up verification e-mails and recurring jobs.
+
 4. **Verification e-mails**
    Right before sending, `VerificationDigestService` records each e-mail in `verification_mails` and stores its code in the same transaction. This enforces the limit (60 seconds apart, at most 10 in 24 hours, per user and per address) for **every** trigger, even if jobs run in parallel. If sending fails, the record is removed, so the Hangfire retry is not blocked. The address is only stored as a **hash**. The records are kept when the account is deleted, because the limit could otherwise be bypassed, and deleted after 24 hours.
 
 5. **Shared storage with the API**  
-   Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. The API uses them to queue verification e-mails. Changed subscriptions do **not** start the scheduler, because it runs every minute anyway.
+   Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. The API uses them to queue verification e-mails. Changed subscriptions do **not** start the scheduler, because it runs every minute anyway. The storage does not tell the worker about new jobs, so each thread checks for them every 2 seconds.
+
+   On startup, the worker changes the column `HangfireSet.Score` from `FLOAT` to `DOUBLE` if necessary (`HangfireScoreColumn`), so the database user needs the `ALTER` permission. The column contains when jobs are due, and `FLOAT` rounds these times to 128 seconds. Jobs would start late or be left out ([Hangfire.MySqlStorage #31](https://github.com/arnoldasgudas/Hangfire.MySqlStorage/issues/31)).
 
 ---
 ## Configuration
@@ -119,7 +123,7 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 
 ## Operations and production notes
 
-- **Tick frequency:** The code uses **every minute** so due times align with minute granularity. For production you might switch to a less aggressive cron or a dedicated queue strategy; the **due-selection logic** in application services should remain the source of truth.
+- **Tick frequency:** The scheduler runs **every minute**, because send times are set to the minute. Hangfire checks every 15 seconds which recurring jobs are due, so newsletters start up to about 20 seconds after their send time.
 - **Time zones:** The scheduler uses `Newsletter:TimeZoneId`. If the host does not know this time zone, it does **not start**. Use the same valid ID for the API and the worker.
 - **Secrets:** Do not commit API keys or SMTP passwords; use **user secrets**, environment variables, or a secret manager.
 - **Observability:** Structured logs are emitted from `NewsletterSchedulerService` and `NotificationJobService` (Application); notification outcomes are also persisted for auditing.
@@ -131,10 +135,10 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 | Path | Responsibility |
 |------|----------------|
 | `Program.cs` | Builds and runs the host: logging, OpenTelemetry, `AddHermesWorker`, `AddHermesRecurringJobs`. |
-| `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsApiClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, Hangfire server + MySQL storage. |
+| `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsApiClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, MySQL storage, and the two Hangfire servers (newsletters and all other jobs). |
 | `Hosting/RecurringJobHostExtensions.cs` | `AddHermesRecurringJobs`: registers all recurring jobs against Application inbound ports. |
 | `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/WorkerSerilog*.cs` | Tracing, metrics, and structured logging setup. |
-| `Filters/Hangfire/` | Server-side Hangfire filters (correlation id, trace context). |
+| `Filters/Hangfire/` | Hangfire filters: queue for newsletters, correlation id, trace context. |
 | `Logging/SmtpLogExtensions.cs` | Logs the settings for the mail server on startup, and a warning if the password is sent without encryption. |
 
 For REST routes and OpenAPI, see [`Hermes.Api/README.md`](../Hermes.Api/README.md). For the Blazor client, see [`Hermes.WebFrontend/README.md`](../Hermes.WebFrontend/README.md). For the overall product and repository map, see the [root `README.md`](../../README.md), including **[Documentation assets](../../README.md#documentation-assets-screenshots--diagrams)** covering MailHog/SMTP previews and Hangfire-oriented diagrams alongside `docs/assets/screenshots/` PNGs.

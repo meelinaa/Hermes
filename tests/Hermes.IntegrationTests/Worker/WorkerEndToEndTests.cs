@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Hangfire.MySql;
 using Hangfire.States;
 using Hangfire.Storage;
 using Hermes.Application.Services.NotificationLogs;
@@ -13,6 +15,7 @@ using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
+using Hermes.Worker.Filters.Hangfire;
 using Hermes.Worker.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -61,8 +64,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     [Fact]
     public async Task Worker_Should_DeliverNewsletter_When_NewUserVerifiesAddressAndSubscribes()
     {
-        // Act 1: register and verify the address with the code from the mail. The worker starts after the registration, so
-        // it picks up the mail right away instead of at its next check for new jobs, up to 15 seconds later.
+        // Act 1: register and verify the address with the code from the mail
         (int id, string email) = await AuthIntegrationFlows.RegisterUserAsync(_client);
         await using WorkerTestHost worker = CreateWorker();
         await worker.StartAsync();
@@ -108,7 +110,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         await firstWorker.StartAsync();
         await secondWorker.StartAsync();
         await WaitUntilAsync(firstWorker, "two skipped jobs", () => CountSucceeded(firstWorker, jobIds) == 2 && _newsApi.RequestCount == 1);
-        Assert.Equal(2, firstWorker.GetServerCount());
+        Assert.Equal(2, firstWorker.GetWorkerCount());
         Assert.Empty(await GetMailsAsync(email, NEWSLETTER_SUBJECT));
 
         // Act 2: let the first job finish
@@ -124,8 +126,8 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that a failed delivery is repeated (H3). Hangfire schedules another attempt, which sends exactly one newsletter
-    /// and completes the same log entry.
+    /// Tests that a failed delivery is repeated (H3). Hangfire schedules another attempt in the same queue (L28), which sends
+    /// exactly one newsletter and completes the same log entry.
     /// </summary>
     [Fact]
     public async Task Worker_Should_DeliverExactlyOneNewsletter_When_FirstAttemptFails()
@@ -154,6 +156,49 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         Assert.Equal(2, _newsApi.RequestCount);
         await AssertDeliveredOnceAsync(worker, email, newsId, slotUtc);
         Assert.Equal(failed.Id, Assert.Single(await GetLogsAsync(newsId)).Id);
+        Assert.Equal([NewsletterQueueFilter.QUEUE_NAME, NewsletterQueueFilter.QUEUE_NAME], worker.GetQueueHistory(jobId));
+    }
+
+    /// <summary>
+    /// Tests that verification mails arrive quickly (L28). The first one must not wait for slow newsletters, which used to
+    /// occupy all threads. After it, the worker has just checked for new jobs, so the second one has to wait as long as
+    /// possible for the next check. This used to take 15 seconds.
+    /// </summary>
+    [Fact]
+    public async Task VerificationMail_Should_ArriveQuickly_When_NewslettersAreSlow()
+    {
+        // Arrange: more newsletters than threads, and the news API does not respond
+        _newsApi.Release = new TaskCompletionSource().Task;
+        for (int user = 0; user < 3; user++)
+        {
+            (UserId userId, _, string token) = await RegisterVerifiedUserAsync();
+            for (int i = 0; i < NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER; i++)
+                await CreateDueSubscriptionAsync(userId.Value, token);
+        }
+
+        await using WorkerTestHost worker = CreateWorker();
+        await worker.RunSchedulerAsync();
+        await worker.StartAsync();
+        await WaitUntilAsync(worker, "the newsletters", () =>
+            worker.GetThreadCount(NewsletterQueueFilter.QUEUE_NAME) is > 0 and int threads && _newsApi.RequestCount == threads);
+        int requests = _newsApi.RequestCount;
+
+        // Act
+        TimeSpan firstWait = await MeasureVerificationMailAsync();
+        TimeSpan secondWait = await MeasureVerificationMailAsync();
+
+        // Assert
+        Assert.InRange(firstWait, TimeSpan.Zero, TimeSpan.FromSeconds(8));
+        Assert.InRange(secondWait, TimeSpan.Zero, TimeSpan.FromSeconds(8));
+        Assert.Equal(requests, _newsApi.RequestCount);
+
+        async Task<TimeSpan> MeasureVerificationMailAsync()
+        {
+            Stopwatch waitTime = Stopwatch.StartNew();
+            (_, string email) = await AuthIntegrationFlows.RegisterUserAsync(_client);
+            await WaitForMailAsync(worker, email, VERIFICATION_SUBJECT);
+            return waitTime.Elapsed;
+        }
     }
 
     /// <summary>
@@ -486,6 +531,34 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         // Assert
         Assert.True(updated.IsSuccessStatusCode && deleted.IsSuccessStatusCode, $"{updated.StatusCode} {deleted.StatusCode}");
         Assert.Equal(jobsBefore, worker.GetQueuedJobCount());
+    }
+
+    /// <summary>
+    /// Tests that Hangfire finds jobs exactly when they are due (M26), also with tables of an older version. They stored the
+    /// times as FLOAT, which would round the first one down and the second one up, by about half a minute each.
+    /// </summary>
+    [Theory]
+    [InlineData(1_796_008_740)]
+    [InlineData(1_796_008_800)]
+    public async Task Jobs_Should_BeFound_When_TheyAreDue(long dueAt)
+    {
+        // Arrange
+        _ = new MySqlStorage(_connectionString, new MySqlStorageOptions { TablesPrefix = "Hangfire" });
+        await using (HermesDbContext db = CreateDbContext())
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE HangfireSet MODIFY Score FLOAT NOT NULL");
+        await using WorkerTestHost worker = CreateWorker();
+        using IStorageConnection storage = worker.OpenStorage();
+
+        // Act
+        using (IWriteOnlyTransaction transaction = storage.CreateWriteTransaction())
+        {
+            transaction.AddToSet("test", "job", dueAt);
+            transaction.Commit();
+        }
+
+        // Assert
+        Assert.Null(storage.GetFirstByLowestScoreFromSet("test", 0, dueAt - 1));
+        Assert.Equal("job", storage.GetFirstByLowestScoreFromSet("test", 0, dueAt));
     }
 
     /// <summary>

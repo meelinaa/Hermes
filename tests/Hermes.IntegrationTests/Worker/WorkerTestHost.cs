@@ -7,6 +7,7 @@ using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.IntegrationTests.Infrastructure;
+using Hermes.Worker.Filters.Hangfire;
 using Hermes.Worker.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,8 @@ namespace Hermes.IntegrationTests.Worker;
 /// </summary>
 internal sealed class WorkerTestHost : IAsyncDisposable
 {
+    private static readonly string[] _queues = [EnqueuedState.DefaultQueue, NewsletterQueueFilter.QUEUE_NAME];
+
     private readonly IHost _host;
     private readonly JobStorage _storage;
     private readonly IMonitoringApi _monitoring;
@@ -125,7 +128,18 @@ internal sealed class WorkerTestHost : IAsyncDisposable
         await scope.ServiceProvider.GetRequiredService<INewsletterSchedulerRunner>().RunAsync();
     }
 
-    public int GetServerCount() => _monitoring.Servers().Count;
+    /// <summary>
+    /// Returns how many workers are running. Each of them has two Hangfire servers, but only one for the default queue.
+    /// </summary>
+    public int GetWorkerCount() => _monitoring.Servers().Count(server => server.Queues.Contains(EnqueuedState.DefaultQueue));
+
+    /// <summary>
+    /// Returns how many threads process this queue.
+    /// </summary>
+    public int GetThreadCount(string queue) =>
+        _monitoring.Servers().Where(server => server.Queues.Contains(queue)).Sum(server => server.WorkersCount);
+
+    public IStorageConnection OpenStorage() => _storage.GetConnection();
 
     public List<RecurringJobDto> GetRecurringJobs()
     {
@@ -139,11 +153,19 @@ internal sealed class WorkerTestHost : IAsyncDisposable
     /// Returns the IDs of waiting jobs that call the given method for this user.
     /// </summary>
     public List<string> GetQueuedJobs(string methodName, UserId userId) =>
-        [.. _monitoring.EnqueuedJobs("default", 0, 1000)
+        [.. _queues.SelectMany(queue => _monitoring.EnqueuedJobs(queue, 0, 1000))
             .Where(job => job.Value.Job?.Method.Name == methodName && userId.Equals(job.Value.Job.Args[0]))
             .Select(job => job.Key)];
 
-    public long GetQueuedJobCount() => _monitoring.EnqueuedCount("default");
+    public long GetQueuedJobCount() => _queues.Sum(_monitoring.EnqueuedCount);
+
+    /// <summary>
+    /// Returns the queues into which a job has been put, starting with the latest one.
+    /// </summary>
+    public string[] GetQueueHistory(string jobId) =>
+        [.. _monitoring.JobDetails(jobId).History
+            .Where(state => state.StateName == EnqueuedState.StateName)
+            .Select(state => state.Data["Queue"])];
 
     public string? GetJobState(string jobId)
     {
