@@ -195,6 +195,69 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
+    /// Tests that other spellings of an address do not send it further mails (M32). Mails to most of them would arrive at
+    /// the same address, so they are rejected. The others are allowed, but they share one limit, because many providers
+    /// deliver their mails to the same mailbox.
+    /// </summary>
+    [Fact]
+    public async Task Other_spellings_of_an_address_send_no_further_mails()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        string name = $"victim-{Guid.NewGuid():N}";
+        Email victim = Email.Parse($"{name}@integration.hermes");
+        Assert.True(await SendMailLikeWorkerAsync(await RegisterAsync(client, victim)));
+
+        // Act & Assert: rejected
+        foreach (string spelling in new[] { $"{victim} (1)", $"{victim}.", $"{name}\r\n@integration.hermes", $"\"{name}\"@integration.hermes" })
+        {
+            using HttpResponseMessage response = await AuthIntegrationFlows.RegisterResponseAsync(
+                client, spelling, AuthIntegrationFlows.DEFAULT_PASSWORD);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("A valid email address is required.", await response.Content.ReadAsStringAsync());
+        }
+
+        // Act & Assert: allowed
+        foreach (string spelling in new[] { $"{name}+1@integration.hermes", $"{name.Insert(3, ".")}@integration.hermes" })
+        {
+            UserId userId = await RegisterAsync(client, Email.Parse(spelling));
+            Assert.False(await SendMailLikeWorkerAsync(userId));
+            Assert.Empty(await _mailHog.GetMailsAsync(spelling));
+        }
+
+        using MimeMessage onlyMail = Assert.Single(await _mailHog.GetMailsAsync(victim.Value));
+    }
+
+    /// <summary>
+    /// Tests that accounts still work if they already use an address that is now rejected (M32). It can be kept but only
+    /// replaced with an accepted one.
+    /// </summary>
+    [Fact]
+    public async Task Account_with_rejected_address_still_works()
+    {
+        // Arrange: an account from before the check
+        using HttpClient client = fixture.Factory.CreateClient();
+        (UserId userId, _) = await RegisterAsync(client);
+        string address = $"\"old {Guid.NewGuid():N}\"@integration.hermes";
+        using (IServiceScope scope = fixture.Factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<HermesDbContext>().Database
+                .ExecuteSqlAsync($"UPDATE users SET Email = {address} WHERE Id = {userId.Value}");
+        }
+
+        // Act
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, address, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        using HttpResponseMessage unchanged = await ChangeEmailAsync(client, userId, access, address);
+        using HttpResponseMessage rejected = await ChangeEmailAsync(client, userId, access, address.Replace("old", "new"));
+        using HttpResponseMessage changed = await ChangeEmailAsync(client, userId, access, $"{Guid.NewGuid():N}@integration.hermes");
+
+        // Assert
+        Assert.Equal(
+            (HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.OK),
+            (unchanged.StatusCode, rejected.StatusCode, changed.StatusCode));
+    }
+
+    /// <summary>
     /// Tests that an outage of the mail server does not count: the retry sends the mail right away, and its code verifies the address.
     /// </summary>
     [Fact]

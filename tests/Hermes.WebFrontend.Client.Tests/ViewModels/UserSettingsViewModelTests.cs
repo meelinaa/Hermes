@@ -25,10 +25,10 @@ public sealed class UserSettingsViewModelTests
         new(_userApiMock.Object, _website.Session, _profileRefresh, _toastMock.Object, _time);
 
     /// <summary>Loads Erika's profile.</summary>
-    private async Task<UserSettingsViewModel> CreateLoadedSutAsync()
+    private async Task<UserSettingsViewModel> CreateLoadedSutAsync(string email = "erika@test.de")
     {
         _userApiMock.Setup(api => api.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de" }));
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = email }));
         UserSettingsViewModel sut = CreateSut();
         await sut.LoadAsync();
         return sut;
@@ -121,6 +121,35 @@ public sealed class UserSettingsViewModelTests
             undo();
             Assert.False(sut.HasChanges);
         }
+    }
+
+    /// <summary>
+    /// Tests that the app notices typos in a new address right away (M32). An address that has not been changed may be
+    /// unusual, because the account still works.
+    /// </summary>
+    [Theory]
+    [InlineData("erika@test.de", "erika@test,de", false)]
+    [InlineData("erika@test.de", "erika muster@test.de", false)]
+    [InlineData("\"erika\" @test.de", " \"Erika\" @test.de ", true)]
+    [InlineData("erika@test.de", " new@test.de ", true)]
+    public async Task UpdateProfileAsync_Should_OnlySend_When_NewAddressIsValid(string saved, string entered, bool isSent)
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync(saved);
+        sut.ProfileEmail = entered;
+        sut.CurrentPassword = "CurrentPassword123!";
+        _userApiMock.Setup(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto()));
+        Assert.Equal(isSent, sut.CanSaveProfile);
+
+        // Act
+        bool success = await sut.UpdateProfileAsync();
+
+        // Assert
+        Assert.Equal((isSent, isSent ? null : "Bitte eine gültige E-Mail-Adresse eingeben."), (success, sut.SaveError));
+        _userApiMock.Verify(
+            u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(isSent ? 1 : 0));
     }
 
     [Fact]

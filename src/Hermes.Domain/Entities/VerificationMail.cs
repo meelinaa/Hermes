@@ -48,10 +48,20 @@ public class VerificationMail
     };
 
     /// <summary>
-    /// Returns the value an address is stored and looked up by: its SHA-256 hash as 64 uppercase hex characters.
+    /// Returns the value an address is stored and looked up by: a SHA-256 hash as 64 uppercase hex characters. Both
+    /// spellings of an international domain have the same hash. Many providers also ignore dots and everything after "+"
+    /// in front of the "@", so these spellings have the same hash, too. With other providers, they can belong to different
+    /// people, who then share the limit. So the hash must not be used to identify users.
     /// </summary>
     /// <param name="recipient">The address.</param>
     /// <returns>The hash.</returns>
-    public static string HashRecipient(Email recipient) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(recipient.Value)));
+    public static string HashRecipient(Email recipient)
+    {
+        string[] parts = recipient.Value.Split('@');
+        string name = parts[0].Split('+')[0].Replace(".", string.Empty, StringComparison.Ordinal);
+
+        // Older accounts can have an invalid domain.
+        string domain = Email.ToAsciiDomain(parts[1]) ?? parts[1];
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{name}@{domain}")));
+    }
 }

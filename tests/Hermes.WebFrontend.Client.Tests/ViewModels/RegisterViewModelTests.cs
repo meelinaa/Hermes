@@ -36,9 +36,16 @@ public sealed class RegisterViewModelTests
         Assert.Equal(expectedUri, _navManager.Uri);
     }
 
+    /// <summary>
+    /// Tests that the app notices typos right away, so nobody waits for a mail that will never be sent (M32).
+    /// </summary>
     [Theory]
-    [InlineData("valid@domain.com", true)]
+    [InlineData(" valid@domain.com ", true)]
+    [InlineData("info@müller.de", true)]
     [InlineData("not-an-email", false)]
+    [InlineData("max muster@domain.com", false)]
+    [InlineData("max@domain,com", false)]
+    [InlineData("max@domain.com (text)", false)]
     [InlineData("", false)]
     public void EmailFormat_Should_ValidateFormat(string email, bool expectedValid)
     {

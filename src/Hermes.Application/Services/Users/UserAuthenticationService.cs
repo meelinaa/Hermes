@@ -41,7 +41,7 @@ public sealed class UserAuthenticationService(
         Email email;
         try
         {
-            email = Email.Parse(request.Email);
+            email = Email.ParseNew(request.Email);
         }
         catch (InvalidEmailException ex)
         {
@@ -133,6 +133,10 @@ public sealed class UserAuthenticationService(
         try
         {
             newEmail = Email.Parse(email);
+
+            // Older accounts can keep an address that new ones cannot use.
+            if (newEmail != existing.Email)
+                newEmail = Email.ParseNew(email);
         }
         catch (InvalidEmailException ex)
         {

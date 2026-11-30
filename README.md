@@ -327,6 +327,7 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 - `POST /api/v1/users/{id}/deletions` with `currentPassword` replaces `DELETE /api/v1/users/{id}`.
 - `POST /api/v1/users/{userId}/notification-logs` no longer exists.
 - If an email address is already in use, the response (**409**) has the type `email-already-exists`. Addresses can have up to 254 characters.
+- New accounts and changed addresses are rejected with **400** if mails cannot be sent to the address or would arrive at another one, e.g. `max muster@example.com` or `max@example.com (text)`. Existing accounts can keep their address.
 - Requesting a verification code for a verified address returns **409** (`email-already-verified`).
 - The API description (OpenAPI) now matches the API. Create clients again that were generated from the old one. For example, it contained wrong status codes, and numbers instead of names such as `"Monday"`.
 - Requests can have at most 64 KB (**413** otherwise). `category`, `languages`, `countries`, and `sendOnWeekdays` can have at most as many values as there are (**400** otherwise), and duplicates are removed.
@@ -456,10 +457,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,891 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 999 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 480 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 353 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,950 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,048 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 488 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 355 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 

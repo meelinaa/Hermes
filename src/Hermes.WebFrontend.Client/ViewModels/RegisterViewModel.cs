@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
@@ -16,8 +15,6 @@ public sealed class RegisterViewModel(
     NavigationManager navigation,
     IToastNotificationService toastService)
 {
-    private static readonly EmailAddressAttribute _emailValidator = new();
-
     /// <summary>Gets or sets the desired username.</summary>
     public string Username { get; set; } = string.Empty;
 
@@ -34,7 +31,7 @@ public sealed class RegisterViewModel(
     public bool IsBusy { get; set; }
 
     /// <summary>Checks whether the entered email address is formatted correctly.</summary>
-    public bool EmailFormatOk => !string.IsNullOrWhiteSpace(Email) && _emailValidator.IsValid(Email.Trim());
+    public bool EmailFormatOk => EmailRules.IsValid(Email);
 
     /// <summary>Gets whether the email format error hint should be displayed.</summary>
     public bool ShowEmailFormatError => !string.IsNullOrWhiteSpace(Email) && !EmailFormatOk;

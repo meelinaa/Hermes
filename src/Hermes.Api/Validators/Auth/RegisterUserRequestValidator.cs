@@ -20,7 +20,7 @@ public sealed class RegisterUserRequestValidator : AbstractValidator<RegisterUse
 
         RuleFor(request => request.Email)
             .NotEmpty().WithMessage("Email is required.")
-            .EmailAddress().WithMessage("A valid email address is required.")
+            .Must(Email.CanBeUsed).WithMessage("A valid email address is required.")
             .MaximumLength(Email.MAX_LENGTH).WithMessage($"Email cannot exceed {Email.MAX_LENGTH} characters.");
 
         RuleFor(request => request.Password).MustBeValidNewPassword("Password");

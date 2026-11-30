@@ -75,18 +75,21 @@ public sealed class UserAuthenticationServiceTests
 
     /// <summary>
     /// Tests that an invalid address is a validation error like other invalid inputs (L19). It used to cause an exception,
-    /// because the wrong type was caught.
+    /// because the wrong type was caught. This also applies to addresses at which no mails arrive (M32).
     /// </summary>
-    [Fact]
-    public async Task RegisterAndUpdate_Should_Fail_WhenEmailIsInvalid()
+    [Theory]
+    [InlineData("invalid")]
+    [InlineData("max muster@test.dev")]
+    [InlineData("user@test.dev (text)")]
+    public async Task RegisterAndUpdate_Should_Fail_WhenEmailIsInvalid(string email)
     {
         // Arrange
         UserAuthenticationService sut = CreateService(CreateDatabase("hash").Object);
 
         // Act
         Result<UserScopeDto> registration = await sut.RegisterUserAsync(
-            new RegisterUserRequestDto { Name = "Tester", Email = "invalid", Password = "secret" });
-        Result update = await sut.UpdateUserAsync(5, "User", "invalid", newPasswordPlain: null);
+            new RegisterUserRequestDto { Name = "Tester", Email = email, Password = "secret" });
+        Result update = await sut.UpdateUserAsync(5, "User", email, newPasswordPlain: null);
 
         // Assert
         Assert.All([registration.Errors, update.Errors], errors =>

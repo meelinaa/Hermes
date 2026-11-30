@@ -104,8 +104,9 @@ public sealed class UserSettingsViewModel(
     /// Gets whether the current password is needed. The API also checks this. It is not needed for different capital
     /// letters in the same email address.
     /// </summary>
-    public bool NeedsCurrentPassword =>
-        IsAttemptingPasswordChange || !string.Equals(ProfileEmail.Trim(), SavedEmail, StringComparison.OrdinalIgnoreCase);
+    public bool NeedsCurrentPassword => IsAttemptingPasswordChange || HasNewEmail;
+
+    private bool HasNewEmail => !string.Equals(ProfileEmail.Trim(), SavedEmail, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Gets whether the form passes all requirements to submit profile updates.</summary>
     public bool CanSaveProfile =>
@@ -113,6 +114,7 @@ public sealed class UserSettingsViewModel(
         && !ProfileBusy
         && !string.IsNullOrWhiteSpace(ProfileName)
         && !string.IsNullOrWhiteSpace(ProfileEmail)
+        && (!HasNewEmail || EmailRules.IsValid(ProfileEmail))
         && (!NeedsCurrentPassword || CurrentPassword.Length > 0)
         && (!IsAttemptingPasswordChange || PasswordRules.AreMet(NewPassword));
 
@@ -204,6 +206,13 @@ public sealed class UserSettingsViewModel(
         if (string.IsNullOrWhiteSpace(ProfileName) || string.IsNullOrWhiteSpace(ProfileEmail))
         {
             SaveError = "Name und E-Mail dürfen nicht leer sein.";
+            NotifyStateChanged();
+            return false;
+        }
+
+        if (HasNewEmail && !EmailRules.IsValid(ProfileEmail))
+        {
+            SaveError = EmailRules.ERROR;
             NotifyStateChanged();
             return false;
         }

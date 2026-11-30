@@ -82,6 +82,8 @@ public sealed class RegisterUserRequestValidatorTests
     [InlineData("notanemail")]
     [InlineData("plainaddress")]
     [InlineData("@domain.com")]
+    [InlineData("max muster@domain.com")]
+    [InlineData("max@domain.com (text)")]
     public void Should_HaveError_When_EmailIsInvalid(string invalidEmail)
     {
         // Arrange
