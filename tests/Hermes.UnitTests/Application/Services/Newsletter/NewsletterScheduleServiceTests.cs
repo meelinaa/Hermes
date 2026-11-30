@@ -1,4 +1,3 @@
-using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;

@@ -107,12 +107,12 @@ public class RefreshToken
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         return now >= ExpiresAt || (AbsoluteExpiresAt != null && now >= AbsoluteExpiresAt.Value);
     }
-    
+
     /// <summary>
     /// Gets a value indicating whether this token has been revoked or rotated.
     /// </summary>
     public bool IsRevoked => RevokedAt != null;
-    
+
     /// <summary>
     /// Determines whether the token is currently active and eligible for rotation.
     /// </summary>

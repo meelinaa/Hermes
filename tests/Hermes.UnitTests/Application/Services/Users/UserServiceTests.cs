@@ -59,7 +59,7 @@ public sealed class UserServiceTests
         UserService sut = CreateUserService(Mock.Of<IUserRepository>());
 
         Result<UserScopeDto> r = await sut.GetUserByEmailAsync("  ");
-        
+
         Assert.True(r.IsFailed);
     }
 }

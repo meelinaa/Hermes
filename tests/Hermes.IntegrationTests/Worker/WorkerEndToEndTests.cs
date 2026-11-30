@@ -13,7 +13,6 @@ using Hermes.Domain.Enums;
 using Hermes.Domain.Events;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
 using Hermes.Worker.Filters.Hangfire;
 using Hermes.Worker.Hosting;

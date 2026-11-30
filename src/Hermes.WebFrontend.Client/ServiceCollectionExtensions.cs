@@ -5,7 +5,6 @@ using Hermes.WebFrontend.Client.Services.Theme;
 using Hermes.WebFrontend.Client.Services.User;
 using Hermes.WebFrontend.Client.ViewModels;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Hermes.WebFrontend.Client;
 

@@ -1,6 +1,5 @@
 using System.Globalization;
 using Hermes.Application.Logging;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Enrichers.Span;

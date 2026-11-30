@@ -6,12 +6,9 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using Hangfire;
 using Hangfire.MySql;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Net.Http.Headers;
 using Serilog;
 using Serilog.Enrichers.Span;
@@ -21,7 +18,6 @@ using Hermes.Api.Middleware;
 using Hermes.Api.Validators.Auth;
 using Hermes.Application;
 using Hermes.Application.Logging;
-using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.Common;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
@@ -161,7 +157,10 @@ public static class ApiServiceCollectionExtensions
                 context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
 
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
-                    context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                {
+                    int seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+                    context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+                }
 
                 await problemDetailsService.WriteAsync(new ProblemDetailsContext
                 {

@@ -26,7 +26,7 @@ public sealed class DuplicateEmailError : DomainError
     /// Initializes a new instance of the <see cref="DuplicateEmailError"/> class.
     /// </summary>
     /// <param name="email">The duplicate email address.</param>
-    public DuplicateEmailError(string email) 
+    public DuplicateEmailError(string email)
         : base($"A user with email '{email}' already exists.")
     {
     }
@@ -41,7 +41,7 @@ public sealed class InvalidCurrentPasswordError : DomainError
     /// <summary>
     /// Initializes a new instance of the <see cref="InvalidCurrentPasswordError"/> class.
     /// </summary>
-    public InvalidCurrentPasswordError() 
+    public InvalidCurrentPasswordError()
         : base("Current password verification failed.")
     {
     }
@@ -57,7 +57,7 @@ public sealed class UserNotFoundError : DomainError
     /// Initializes a new instance of the <see cref="UserNotFoundError"/> class for an identifier.
     /// </summary>
     /// <param name="userId">The missing user identifier.</param>
-    public UserNotFoundError(int userId) 
+    public UserNotFoundError(int userId)
         : base($"User with id '{userId}' not found.")
     {
     }
@@ -81,7 +81,7 @@ public sealed class InvalidCredentialsError : DomainError
     /// <summary>
     /// Initializes a new instance of the <see cref="InvalidCredentialsError"/> class.
     /// </summary>
-    public InvalidCredentialsError() 
+    public InvalidCredentialsError()
         : base("Invalid login or password.")
     {
     }
@@ -97,7 +97,7 @@ public sealed class TokenCompromisedError : DomainError
     /// Initializes a new instance of the <see cref="TokenCompromisedError"/> class.
     /// </summary>
     /// <param name="message">The security revocation message.</param>
-    public TokenCompromisedError(string message) 
+    public TokenCompromisedError(string message)
         : base(message)
     {
     }
@@ -113,7 +113,7 @@ public sealed class ValidationError : DomainError
     /// Initializes a new instance of the <see cref="ValidationError"/> class.
     /// </summary>
     /// <param name="message">The validation failure message.</param>
-    public ValidationError(string message) 
+    public ValidationError(string message)
         : base(message)
     {
     }
@@ -299,7 +299,7 @@ public sealed class VerificationCodeMismatchError : DomainError
     /// Initializes a new instance of the <see cref="VerificationCodeMismatchError"/> class.
     /// </summary>
     /// <param name="message">Optional custom message describing the verification mismatch.</param>
-    public VerificationCodeMismatchError(string message = "Verification code does not match, has expired, or is missing.") 
+    public VerificationCodeMismatchError(string message = "Verification code does not match, has expired, or is missing.")
         : base(message)
     {
     }

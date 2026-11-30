@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Hangfire.Server;
-using OpenTelemetry.Trace;
 
 namespace Hermes.Worker.Filters.Hangfire;
 

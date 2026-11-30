@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Hermes.Api.Controllers.Auth;
 
 /// <summary>
-/// Exposes authentication flows to client applications, enabling session establishment, 
+/// Exposes authentication flows to client applications, enabling session establishment,
 /// token rotation, and secure logout.
 /// </summary>
 [ApiController]
@@ -41,7 +41,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
             user.UserId, user.Email, user.Name, user.PasswordVersion, cancellationToken);
         if (tokensResult.IsFailed)
             return this.ToProblemResult(tokensResult.Errors.First());
-        
+
         AuthTokensResultDto tokens = tokensResult.Value;
         LoginResponseDto body = new(
             Success: true,
@@ -71,7 +71,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
         Result<AuthTokensResultDto> nextResult = await authTokens.RotateAsync(request.RefreshToken, cancellationToken);
         if (nextResult.IsFailed)
             return this.UnauthorizedProblem(nextResult.Errors.First().Message);
-            
+
         AuthTokensResultDto next = nextResult.Value;
 
         RefreshResponseDto body = new(

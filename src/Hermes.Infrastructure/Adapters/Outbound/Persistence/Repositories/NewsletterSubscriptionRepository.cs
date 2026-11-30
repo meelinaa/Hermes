@@ -110,11 +110,11 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
     {
         ArgumentNullException.ThrowIfNull(query);
         if (query.UserId <= 0)
-            throw new ArgumentOutOfRangeException(nameof(query.UserId), query.UserId, "User id must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(query), query.UserId, "User id must be greater than zero.");
         if (query.Page < 1)
-            throw new ArgumentOutOfRangeException(nameof(query.Page), query.Page, "Page must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(query), query.Page, "Page must be at least 1.");
         if (query.PageSize < 1)
-            throw new ArgumentOutOfRangeException(nameof(query.PageSize), query.PageSize, "Page size must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(query), query.PageSize, "Page size must be at least 1.");
 
         var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, new UserId(query.UserId), cancellationToken);
         if (existsResult.IsFailed)

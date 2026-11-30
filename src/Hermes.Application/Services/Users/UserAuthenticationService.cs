@@ -37,7 +37,7 @@ public sealed class UserAuthenticationService(
 
         if (string.IsNullOrWhiteSpace(request.Email))
             return Result.Fail(new ValidationError("User email is required."));
-            
+
         Email email;
         try
         {
@@ -47,18 +47,18 @@ public sealed class UserAuthenticationService(
         {
             return Result.Fail(new ValidationError(ex.Message));
         }
-        
+
         UserScopeDto? existing = await userStore.GetUserByEmailAsync(email.Value, cancellationToken);
         if (existing is not null)
             return Result.Fail(new DuplicateEmailError(email.Value));
-            
+
         string passwordHash = passwordHasher.HashPassword(request.Password);
-        
+
         User user = User.Create(request.Name, email, passwordHash);
         await userStore.SetUserAsync(user, cancellationToken);
         if (user.Id.Value <= 0)
             return Result.Fail(new ValidationError("Failed to create user."));
-        
+
         UserScopeDto userScope = new()
         {
             Name = user.Name,

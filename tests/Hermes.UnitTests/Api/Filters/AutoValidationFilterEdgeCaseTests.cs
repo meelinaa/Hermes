@@ -10,7 +10,6 @@ using Moq;
 using Xunit;
 
 using Hermes.Api.Filters;
-using Hermes.Api.Validators.Auth;
 
 namespace Hermes.UnitTests.Api.Filters;
 

@@ -1,5 +1,4 @@
 using System.Net;
-using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
 
 namespace Hermes.IntegrationTests.Users;

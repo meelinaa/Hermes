@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Enums;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;

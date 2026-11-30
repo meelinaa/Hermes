@@ -1,7 +1,6 @@
 using System.Globalization;
 using Hermes.Api.Http;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
 namespace Hermes.Api.Authorization;

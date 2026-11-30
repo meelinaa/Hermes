@@ -88,7 +88,7 @@ Hermes/
 ├── scripts/                      Developer tooling (dev.ps1 / dev.cmd all-in-one runner)
 ├── .config/                      Tools (Stryker.NET, ReportGenerator)
 ├── .github/workflows/            CI/CD pipeline and mutation tests
-├── Directory.Build.props         Settings of all projects (target framework, nullable, warnings, banned methods)
+├── Directory.Build.props         Settings of all projects (target framework, nullable, analyzers, code coverage)
 ├── Directory.Packages.props      Versions of all NuGet packages
 ├── global.json                   Version of the .NET SDK
 ├── Hermes.sln / Hermes.slnx      Solution files with the same projects (SolutionFileTests check this)
@@ -474,7 +474,7 @@ dotnet stryker --project Hermes.Application.csproj
 dotnet stryker --project Hermes.Api.csproj --mutate "**/Validators/**"
 ```
 
-The CI build also fails if there are compiler warnings or packages with known vulnerabilities.
+The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
 
 ---
 

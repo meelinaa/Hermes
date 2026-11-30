@@ -439,7 +439,7 @@
 <h3>Build &amp; Abhängigkeiten</h3>
 <ul class="tight">
   <li class="is-done"><b>Central Package Management</b> (<code>Directory.Packages.props</code>) für alle 58 Pakete. <span class="done">✓ erledigt</span></li>
-  <li><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code> und <code>TreatWarningsAsErrors</code> (in der CI) zentral, 0 statt 39 Warnungen <span class="done">✓ erledigt</span>. Offen: zusätzliche Analyzer.</li>
+  <li class="is-done"><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code> und <code>TreatWarningsAsErrors</code> (in der CI) zentral, 0 statt 39 Warnungen. Alle Sicherheits- und Zuverlässigkeitsregeln von .NET sind aktiv. <span class="done">✓ erledigt</span></li>
   <li class="is-done"><b><code>global.json</code></b>: SDK 10 in der CI und in den Containern, lokal geht auch ein neueres. <span class="done">✓ erledigt (L37)</span></li>
   <li class="is-done"><b>EF Core 10</b> (Updates bis November 2028) mit dem Nachfolger von Pomelo, Schema unverändert. <span class="done">✓ erledigt</span> Für die Telemetrie der Datenbank gibt es weiterhin nur ein Beta-Paket, aber ein Test prüft sie jetzt.</li>
   <li class="is-done"><b>BannedApiAnalyzers</b>: <code>DateTime.UtcNow</code> und Ähnliches ist im Programmcode verboten, überall <code>TimeProvider</code>. <span class="done">✓ erledigt</span></li>
@@ -989,7 +989,7 @@
     <div class="phase">Phase 3 · 1–2 Wochen</div>
     <h4>Fundament &amp; Tests</h4>
     <ul class="tight">
-      <li>Analyzer <span class="done">✓ <code>global.json</code>, Central Package Management und Warnungen erledigt</span></li>
+      <li class="is-done">Analyzer, <code>global.json</code>, Central Package Management und Warnungen <span class="done">✓ erledigt</span></li>
       <li class="is-done">Eigene Hangfire-Queue <span class="done">✓ erledigt (L28, M26)</span></li>
       <li class="is-done">Backend-for-Frontend <span class="done">✓ F4, F5, F7, F8, F13, F14 erledigt</span></li>
       <li>Stryker.NET <span class="done">✓ erledigt</span> <span class="done">✓ Playwright erledigt</span> <span class="done">✓ Worker-E2E mit MailHog, Mail und Redis (M1–M3, M14, M25) erledigt</span></li>

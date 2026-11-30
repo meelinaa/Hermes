@@ -1,7 +1,6 @@
 using Hermes.Api;
 using Hermes.Application.Options.Auth;
 using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

@@ -21,13 +21,13 @@ internal static class UserExistenceValidator
     {
         if (userId.Value <= 0)
             return Result.Fail($"No user with id {userId.Value} exists.");
-            
+
         bool exists = await db.Users.AsNoTracking()
             .AnyAsync(userEntity => userEntity.Id == userId, cancellationToken);
-            
+
         if (!exists)
             return Result.Fail($"No user with id {userId.Value} exists.");
-            
+
         return Result.Ok();
     }
 }

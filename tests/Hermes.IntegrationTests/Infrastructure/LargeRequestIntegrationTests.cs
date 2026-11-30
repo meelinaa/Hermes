@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Hermes.Domain.Enums;
-using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.ErrorHandling;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;

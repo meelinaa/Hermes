@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 
 namespace Hermes.WebFrontend.Middleware;
@@ -57,7 +58,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
         headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
         headers.TryAdd("X-XSS-Protection", "0");
         headers.TryAdd("Permissions-Policy", PERMISSIONS_POLICY);
-        headers.TryAdd("Content-Security-Policy", string.Format(CSP_POLICY, context.GetCspNonce(), _moreConnections));
+        headers.TryAdd("Content-Security-Policy", string.Format(CultureInfo.InvariantCulture, CSP_POLICY, context.GetCspNonce(), _moreConnections));
 
         if (context.Request.IsHttps)
         {

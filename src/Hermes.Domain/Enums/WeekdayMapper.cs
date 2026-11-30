@@ -1,4 +1,3 @@
-using Hermes.Domain.Enums;
 
 namespace Hermes.Domain.Enums;
 

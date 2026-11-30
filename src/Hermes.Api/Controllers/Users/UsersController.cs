@@ -7,14 +7,13 @@ using Hermes.Api.Http;
 using Hermes.Api.Mapping.Users;
 using Hermes.Application.DTOs.User;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using FluentResults;
 
 namespace Hermes.Api.Controllers.Users;
 
 /// <summary>
-/// Provides lifecycle management for user accounts. 
+/// Provides lifecycle management for user accounts.
 /// Handles self-registration, profile updates, account deletion, and email address verification workflows.
 /// </summary>
 [Authorize]

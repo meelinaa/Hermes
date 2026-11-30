@@ -1,9 +1,7 @@
 using System.Security.Claims;
 using Hermes.Api.Authorization;
-using Hermes.Api.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
 using Moq;
 using Xunit;
 

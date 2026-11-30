@@ -13,7 +13,6 @@ using Hermes.Api.Constants;
 using Hermes.Api.Options;
 using Hermes.Application.DTOs.Login;
 using Hermes.Application.Options.Auth;
-using Hermes.Application.Options.Common;
 
 namespace Hermes.Api.Hosting;
 

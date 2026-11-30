@@ -1,6 +1,5 @@
 using Hermes.Application.DTOs.Login;
 using Hermes.Application.DTOs.User;
-using Hermes.Domain.Entities;
 
 using FluentResults;
 

@@ -7,7 +7,6 @@ using Hermes.Application.Ports.Outbound.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

@@ -2,7 +2,6 @@ using FluentResults;
 using Hermes.Application.DTOs.Security;
 using Hermes.Application.Errors;
 using Hermes.Application.Options.Auth;
-using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;

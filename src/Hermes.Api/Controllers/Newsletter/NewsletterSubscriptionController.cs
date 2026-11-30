@@ -9,7 +9,6 @@ using Hermes.Api.Http;
 using Hermes.Api.Mapping.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Common;
-using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -18,7 +17,7 @@ using Hermes.Domain.ValueObjects;
 namespace Hermes.Api.Controllers.Newsletter;
 
 /// <summary>
-/// Exposes endpoints to manage newsletter configurations. 
+/// Exposes endpoints to manage newsletter configurations.
 /// Enables users to customize topics, frequency, and delivery times for their personal news digests.
 /// </summary>
 [Authorize]
@@ -173,7 +172,7 @@ public class NewsletterSubscriptionController(
         Result<NewsletterId> setNewsResult = await newsService.SetNewsAsync(entity, cancellationToken);
         if (setNewsResult.IsFailed)
             return this.ToProblemResult(setNewsResult.Errors.First());
-            
+
         int newsId = setNewsResult.Value.Value;
         return CreatedAtAction(nameof(GetNewsById), new { userId, newsId }, new CreateNewsletterSubscriptionResponseDto(userId, newsId));
     }

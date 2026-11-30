@@ -7,6 +7,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- All rules for security and reliability, but not for the tests. src/.editorconfig contains the exceptions. -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
+    <AnalysisModeReliability>All</AnalysisModeReliability>
+  </PropertyGroup>
+
   <!-- BannedSymbols.txt contains everything that only the tests may use. -->
   <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />

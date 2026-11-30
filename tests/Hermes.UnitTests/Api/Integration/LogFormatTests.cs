@@ -4,7 +4,6 @@ using System.Text.Json;
 using Hermes.Api;
 using Hermes.UnitTests.TestHelpers;
 using Hermes.Worker.Hosting;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

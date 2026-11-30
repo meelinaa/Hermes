@@ -122,11 +122,11 @@ public sealed class NewsletterSubscriptionService(
             return Result.Fail("User id must be greater than zero.");
         if (id.Value <= 0)
             return Result.Fail("News id must be greater than zero.");
-            
+
         NewsletterSubscription? news = await db.GetNewsByIdAsync(userId, id, cancellationToken);
         if (news is null)
             return Result.Fail($"Newsletter subscription with id '{id.Value}' not found for user '{userId.Value}'.");
-            
+
         return Result.Ok(news);
     }
 
@@ -151,7 +151,7 @@ public sealed class NewsletterSubscriptionService(
     {
         if (userId.Value <= 0)
             return Result.Fail("User id must be greater than zero.");
-            
+
         int count = await db.DeleteAllNewsByUserAsync(userId, cancellationToken);
         return Result.Ok(count);
     }

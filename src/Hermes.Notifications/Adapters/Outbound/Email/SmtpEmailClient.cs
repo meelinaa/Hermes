@@ -101,7 +101,7 @@ public sealed class SmtpEmailClient(
         MimeMessage mail = new() { MessageId = MimeUtils.GenerateMessageId(sender.Domain) };
         mail.From.Add(sender);
         mail.To.Add(new MailboxAddress(message.To.DisplayName ?? string.Empty, message.To.Address));
-        
+
         mail.Subject = message.Subject;
         mail.Headers.Add("X-Mailer", settings.XMailer);
         mail.ReplyTo.Add(new MailboxAddress(settings.DefaultReplyToName, settings.DefaultReplyToAddress));

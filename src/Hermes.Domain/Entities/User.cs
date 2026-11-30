@@ -1,5 +1,4 @@
 using Hermes.Domain.Exceptions;
-using System;
 using System.Collections.Generic;
 using Hermes.Domain.Events;
 using Hermes.Domain.ValueObjects;
@@ -21,7 +20,7 @@ public class User : AggregateRoot
         Email = email;
         PasswordHash = passwordHash;
         IsEmailVerified = false;
-        
+
         AddDomainEvent(new UserRegisteredEvent(Id));
     }
 
@@ -31,7 +30,7 @@ public class User : AggregateRoot
             throw new DomainValidationException("Name is required.");
         if (string.IsNullOrWhiteSpace(passwordHash))
             throw new DomainValidationException("PasswordHash is required.");
-        
+
         return new User(name.Trim(), email, passwordHash);
     }
 

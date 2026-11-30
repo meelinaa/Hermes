@@ -3,7 +3,7 @@ using Hermes.Domain.Enums;
 namespace Hermes.Application.DTOs.NewsletterSubscription;
 
 /// <summary>
-/// Data transfer object used by the API to collect all necessary criteria and scheduling rules 
+/// Data transfer object used by the API to collect all necessary criteria and scheduling rules
 /// for establishing a new, automated news digest delivery.
 /// </summary>
 public sealed record CreateNewsletterSubscriptionRequestDto

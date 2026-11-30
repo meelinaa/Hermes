@@ -21,11 +21,11 @@ internal static class NewsletterSubscriptionHttpMapper
         news.UpdateFilters(dto.Keywords, dto.Category, dto.Languages, dto.Countries);
         if (dto.IsEnabled == false)
             news.Disable();
-        
+
         // Use the domain value object to set the schedule
         var window = Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling(dto.SendOnWeekdays, dto.SendAtTimes);
         news.AssignDigestSchedule(window);
-        
+
         return news;
     }
 

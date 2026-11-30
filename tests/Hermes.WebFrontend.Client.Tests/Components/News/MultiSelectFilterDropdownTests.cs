@@ -1,7 +1,6 @@
 using Bunit;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Components.News;
-using Microsoft.AspNetCore.Components;
 using Xunit;
 
 namespace Hermes.WebFrontend.Client.Tests.Components.News;

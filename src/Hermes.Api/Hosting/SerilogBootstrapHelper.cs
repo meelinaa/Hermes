@@ -1,3 +1,4 @@
+using System.Globalization;
 using Serilog;
 
 namespace Hermes.Api.Hosting;
@@ -13,7 +14,7 @@ public static class SerilogBootstrapHelper
     /// <returns>A configured <see cref="LoggerConfiguration"/> instance.</returns>
     public static LoggerConfiguration CreateBootstrapLoggerConfiguration() =>
         new LoggerConfiguration()
-            .WriteTo.Console();
+            .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Initializes the static global Serilog logger for early application startup logging.
