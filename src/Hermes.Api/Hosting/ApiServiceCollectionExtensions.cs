@@ -56,8 +56,7 @@ public static class ApiServiceCollectionExtensions
         services.AddHermesPersistence(connectionString, pinnedServerVersion);
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
-        var resilienceOptions = configuration.GetSection(HttpResilienceOptions.SECTION_NAME).Get<HttpResilienceOptions>() ?? new HttpResilienceOptions();
-        services.AddHermesNewsApiClient(resilienceOptions);
+        services.AddHermesNewsApiClient();
         Log.Information("Registered infrastructure adapters: persistence, security, Hangfire job adapters, NewsAPI client");
 
         // Use cases (inbound ports)
@@ -66,7 +65,6 @@ public static class ApiServiceCollectionExtensions
 
         // Configuration
         services.AddHermesNewsApiOptions();
-        services.AddOptions<HttpResilienceOptions>().BindConfiguration(HttpResilienceOptions.SECTION_NAME);
         services.AddOptions<HermesSiteUrlsOptions>().BindConfiguration(HermesSiteUrlsOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<PaginationOptions>().BindConfiguration(PaginationOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<NewsletterOptions>().BindConfiguration(NewsletterOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();

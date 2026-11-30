@@ -48,7 +48,6 @@ public static class WorkerServiceCollectionExtensions
         // Configuration
         builder.Services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddHermesNewsApiOptions().ValidateDataAnnotations().ValidateOnStart();
-        builder.Services.AddOptions<HttpResilienceOptions>().BindConfiguration(HttpResilienceOptions.SECTION_NAME);
         builder.Services.AddOptions<HermesSiteUrlsOptions>().BindConfiguration(HermesSiteUrlsOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddOptions<NewsletterOptions>().BindConfiguration(NewsletterOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddOptions<UnsubscribeOptions>()
@@ -75,8 +74,7 @@ public static class WorkerServiceCollectionExtensions
             })
             .AddRateLimiter(CreateRateLimiter(context.ServiceProvider, "smtp_global_ratelimit")));
 
-        var resilienceOptions = builder.Configuration.GetSection(HttpResilienceOptions.SECTION_NAME).Get<HttpResilienceOptions>() ?? new HttpResilienceOptions();
-        builder.Services.AddHermesNewsApiClient(resilienceOptions, services => CreateRateLimiter(services, "newsapi_global_ratelimit"));
+        builder.Services.AddHermesNewsApiClient(services => CreateRateLimiter(services, "newsapi_global_ratelimit"));
 
         // Use cases (inbound ports) driven by Hangfire jobs
         builder.Services.AddHermesBackgroundUseCases();

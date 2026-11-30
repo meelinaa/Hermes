@@ -1,6 +1,5 @@
 using Hangfire;
 using Hermes.Application;
-using Hermes.Application.Options.External;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Infrastructure;
@@ -8,6 +7,7 @@ using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Notifications;
 using Hermes.Notifications.Adapters.Outbound.Email;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Polly;
@@ -40,7 +40,7 @@ public sealed class CompositionRootTests
         services.AddHermesPersistence(DUMMY_CONNECTION, HermesMySqlServerVersionConstants.PinnedMysql84);
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
-        services.AddHermesNewsApiClient(new HttpResilienceOptions());
+        services.AddHermesNewsApiClient();
         services.AddHermesInteractiveUseCases();
 
         // Act
@@ -69,7 +69,7 @@ public sealed class CompositionRootTests
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
         services.AddHermesNotifications();
-        services.AddHermesNewsApiClient(new HttpResilienceOptions());
+        services.AddHermesNewsApiClient();
         services.AddHermesBackgroundUseCases();
 
         // Act
@@ -110,6 +110,7 @@ public sealed class CompositionRootTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddOptions();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddSingleton(Mock.Of<JobStorage>());
         services.AddSingleton(Mock.Of<IBackgroundJobClient>());
         return services;

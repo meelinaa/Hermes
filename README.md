@@ -383,7 +383,7 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 
 ## ⚙️ Configuration & Environment Variables
 
-Hermes can be configured via environment variables, `.env` files, or `appsettings.json`.
+Hermes can be configured via environment variables, `.env` files, or `appsettings.json`. The API and the worker check their settings and do not start with invalid values.
 
 | Key / Environment Variable | Type | Default | Required | Description |
 |---|---|---|---|---|
@@ -452,8 +452,8 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,779 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 945 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,784 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 950 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 470 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 307 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 43 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.

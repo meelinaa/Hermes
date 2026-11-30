@@ -22,7 +22,7 @@ public sealed class HttpResilienceOptions
     /// <summary>
     /// Gets or sets the base backoff delay in milliseconds before the first retry attempt.
     /// </summary>
-    [Range(100, 10000)]
+    [Range(10, 10000)]
     public int BaseDelayMilliseconds { get; set; } = 1000;
 
     /// <summary>

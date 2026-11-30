@@ -7,6 +7,7 @@ using Hermes.Application.Ports.Outbound.External;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.UnitTests.TestHelpers;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -34,8 +35,13 @@ public sealed class NewsApiClientTests : IAsyncDisposable
         services.AddLogging();
         services.AddSingleton<ILogger<NewsApiClient>>(_logger);
         services.Configure<NewsApiOptions>(options => options.Key = $" {API_KEY} ");
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
+        [
+            new("HttpResilience:MaxRetryAttempts", "2"),
+            new("HttpResilience:BaseDelayMilliseconds", "10")
+        ]).Build());
         services
-            .AddHermesNewsApiClient(new HttpResilienceOptions { MaxRetryAttempts = 2, BaseDelayMilliseconds = 1 }, _ => _rateLimiter)
+            .AddHermesNewsApiClient(_ => _rateLimiter)
             .ConfigurePrimaryHttpMessageHandler(() => _network);
         _services = services.BuildServiceProvider();
     }

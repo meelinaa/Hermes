@@ -7,6 +7,7 @@ using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.UnitTests.TestHelpers;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -130,8 +131,9 @@ public sealed class DemoModeTests
         ServiceCollection services = new();
         services.AddLogging();
         services.AddSingleton<ILogger<DemoModeStartupWarning>>(logger);
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.Configure<NewsApiOptions>(options => options.DemoMode = demoMode);
-        services.AddHermesNewsApiClient(new HttpResilienceOptions());
+        services.AddHermesNewsApiClient();
         await using ServiceProvider provider = services.BuildServiceProvider();
 
         // Act

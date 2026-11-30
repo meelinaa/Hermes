@@ -132,10 +132,10 @@ public static class DependencyInjection
     /// <summary>
     /// Registers the NewsAPI client with the standard HTTP resilience pipeline, and the cache for live searches. In demo
     /// mode (<see cref="NewsApiOptions.DemoMode"/>), <see cref="INewsArticleProvider"/> makes up articles instead of using
-    /// the client, and the host logs a warning at startup. Requires <see cref="AddHermesNewsApiOptions"/>.
+    /// the client, and the host logs a warning at startup. Requires <see cref="AddHermesNewsApiOptions"/>. The host does not
+    /// start if the settings in <see cref="HttpResilienceOptions"/> are invalid or do not fit together.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="resilience">Retry, timeout, and circuit breaker settings.</param>
     /// <param name="createRateLimiter">
     /// Creates a limiter for all searches, or null for none. Retries do not count, because waiting for the limiter would
     /// then count as a slow response of the news API.
@@ -143,11 +143,8 @@ public static class DependencyInjection
     /// <returns>The HTTP client builder for further customization.</returns>
     public static IHttpClientBuilder AddHermesNewsApiClient(
         this IServiceCollection services,
-        HttpResilienceOptions resilience,
         Func<IServiceProvider, RateLimiter>? createRateLimiter = null)
     {
-        ArgumentNullException.ThrowIfNull(resilience);
-
         services.AddMemoryCache();
         services.TryAddSingleton<INewsPreviewCache, MemoryNewsPreviewCache>();
         services.AddHostedService<DemoModeStartupWarning>();
@@ -155,9 +152,11 @@ public static class DependencyInjection
             ? new DemoNewsArticleProvider()
             : sp.GetRequiredService<NewsApiClient>());
 
+        services.AddOptions<HttpResilienceOptions>().BindConfiguration(HttpResilienceOptions.SECTION_NAME).ValidateDataAnnotations();
         IHttpClientBuilder builder = services.AddHttpClient<NewsApiClient>();
-        builder.AddStandardResilienceHandler().Configure((options, serviceProvider) =>
+        string pipelineName = builder.AddStandardResilienceHandler().Configure((options, serviceProvider) =>
         {
+            HttpResilienceOptions resilience = serviceProvider.GetRequiredService<IOptions<HttpResilienceOptions>>().Value;
             options.Retry.MaxRetryAttempts = resilience.MaxRetryAttempts;
             options.Retry.Delay = TimeSpan.FromMilliseconds(resilience.BaseDelayMilliseconds);
             options.Retry.BackoffType = DelayBackoffType.Exponential;
@@ -166,9 +165,14 @@ public static class DependencyInjection
             options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(resilience.CircuitBreakerSamplingDurationSeconds);
             options.CircuitBreaker.FailureRatio = resilience.CircuitBreakerFailureRatio;
             options.CircuitBreaker.MinimumThroughput = resilience.CircuitBreakerMinimumThroughput;
-            if (createRateLimiter?.Invoke(serviceProvider) is { } rateLimiter)
-                options.RateLimiter.RateLimiter = args => rateLimiter.AcquireAsync(1, args.Context.CancellationToken);
-        });
+            if (createRateLimiter is not null)
+            {
+                // Checking the settings on startup must not wait for Redis.
+                Lazy<RateLimiter> rateLimiter = new(() => createRateLimiter(serviceProvider));
+                options.RateLimiter.RateLimiter = args => rateLimiter.Value.AcquireAsync(1, args.Context.CancellationToken);
+            }
+        }).PipelineName;
+        services.AddOptions<HttpStandardResilienceOptions>(pipelineName).ValidateOnStart();
 
         return builder;
     }
