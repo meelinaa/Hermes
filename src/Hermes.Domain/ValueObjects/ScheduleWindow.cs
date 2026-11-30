@@ -8,7 +8,7 @@ namespace Hermes.Domain.ValueObjects;
 /// Digest schedule invariant: at least one weekday, and between one and <see cref="MAX_SEND_TIMES"/> send times.
 /// Send times are full minutes, because the scheduler works on minute slots.
 /// </summary>
-public sealed record ScheduleWindow
+public sealed class ScheduleWindow
 {
     /// <summary>Maximum number of send times per subscription. Limits how many mails a single subscription can trigger.</summary>
     public const int MAX_SEND_TIMES = 24;

@@ -454,7 +454,7 @@
   <li class="is-done">CI-Schritt <code>dotnet ef migrations has-pending-model-changes</code> – hätte K1/K2 sofort gefunden. <span class="done">✓ erledigt (als Integrationstest)</span></li>
   <li class="is-done">EF-<b>Migration-Bundle</b> statt SDK-Container mit <code>dotnet ef</code> zur Laufzeit. <span class="done">✓ erledigt</span></li>
   <li class="is-done">Überall MySQL 8.4 statt <code>AutoDetect</code> beim Start. <span class="done">✓ erledigt</span> <code>EnableRetryOnFailure</code> bewusst nicht: Es passt nicht zu den eigenen Transaktionen (43 von 52 Tests schlugen damit fehl).</li>
-  <li>JSON-Listen als <b>Primitive Collections</b> oder eigene Tabellen (einfachere Abfragen; M12 ist ohne Umbau behoben).</li>
+  <li class="is-done">JSON-Listen bleiben unverändert. <span class="done">✓ geprüft</span> Für Primitive Collections erzeugt EF <code>JSON_TABLE</code> in einer Unterabfrage. Damit meldete MySQL 8.4.11 einen Fehler oder fand keine Treffer (siehe auch M12).</li>
   <li class="is-done">Aufräum-Jobs: Tokens beendeter Sitzungen, Versandprotokoll nach 90 Tagen, Outbox nach 7 Tagen. <span class="done">✓ erledigt (Outbox mit L16)</span></li>
   <li>Ungenutzte Dapper-Queries: nutzen oder entfernen (der Interview-Leitfaden beschreibt sie) <span class="done">✓ weiterer toter Code entfernt</span></li>
 </ul>
@@ -463,7 +463,7 @@
 <ul class="tight">
   <li class="is-done"><b>Claim-then-enqueue</b> <span class="done">✓ nicht mehr nötig: K4, H6 und M11 sind anders gelöst (siehe L28)</span></li>
   <li class="is-done">Eigene Hangfire-Queue für Newsletter, getrennt von allen anderen Jobs. <span class="done">✓ erledigt (L28)</span></li>
-  <li><code>[DisableConcurrentExecution]</code> auf dem Scheduler <span class="done">✓ die Outbox sperrt ihre Nachrichten selbst (L16)</span>.</li>
+  <li class="is-done"><code>[DisableConcurrentExecution]</code> <span class="done">✓ nicht nötig</span> Die Outbox sperrt ihre Nachrichten selbst (L16). Läuft der Scheduler doppelt, überspringen die zusätzlichen Jobs den Newsletter, weil der Termin reserviert ist.</li>
   <li>Hangfire-Dashboard gesichert (Admin-Rolle) einbinden – Gold wert für Demos.</li>
   <li class="is-done">Eingereihte Jobs laufen auch nach einem Update: Ein Test mit echten gespeicherten Jobs bemerkt Umbenennungen, und die Outbox speichert nur den Klassennamen. <span class="done">✓ erledigt</span></li>
 </ul>
@@ -473,9 +473,9 @@
 <ul class="tight">
   <li class="is-done"><b>Backend-for-Frontend</b>: Die Website verwaltet die Sitzung in HttpOnly-Cookies. <span class="done">✓ erledigt (F4, F5, F7, F8, F13, F14)</span></li>
   <li class="is-done"><b>ForwardedHeaders</b> mit bekannten Proxies; Rate-Limit pro IP <i>und</i> pro Konto. <span class="done">✓ ForwardedHeaders + IP erledigt</span></li>
-  <li>Einheitliches Fehlermodell: Result-Pattern durchziehen, Exceptions nur für Unerwartetes.</li>
+  <li class="is-done">Einheitliches Fehlermodell: Alle Fehler der API haben dasselbe Format mit <code>traceId</code>. <span class="done">✓ erledigt</span> Intern liefern Dienste erwartete Fehler als <code>Result</code>. Verletzte Regeln der Domäne bleiben Ausnahmen, damit sie niemand übersieht.</li>
   <li class="is-done"><b>PATCH</b> zum An- und Ausschalten von Abos, <code>PUT</code> ersetzt alle Einstellungen. <span class="done">✓ erledigt (M7)</span></li>
-  <li>Validierungsmeldungen lokalisieren (UI deutsch, API englisch).</li>
+  <li class="is-done">Validierungsmeldungen: Die App zeigt eigene deutsche Texte (F16), die API bleibt für Entwickler englisch. <span class="done">✓ erledigt</span></li>
   <li class="is-done">Options vollständig validieren (<code>JwtOptions</code>, <code>HttpResilienceOptions</code>, <code>PaginationOptions</code>). <span class="done">✓ erledigt</span></li>
   <li class="is-done">BCrypt mit Faktor 12, ältere Hashes werden beim Login ersetzt, Passwörter haben höchstens 72 Bytes. <span class="done">✓ erledigt (auch mit M5)</span></li>
 </ul>
@@ -498,9 +498,9 @@
 
 <h3>Dokumentation</h3>
 <ul class="tight">
-  <li>Provider korrekt benennen: Code ruft <code>newsapi.org</code>, README und Klassen sagen NewsData.io.</li>
-  <li>Nutzer-Endpunkte in API-README und Postman-Beispielen korrigieren (L26); Abo-Endpunkte <span class="done">✓ erledigt</span></li>
-  <li>C4-Diagramme (Kontext/Container) und Sequenzdiagramm „Digest-Zustellung“.</li>
+  <li class="is-done">Code und READMEs nennen den News-Anbieter richtig (NewsAPI.org). <span class="done">✓ erledigt (M13)</span></li>
+  <li class="is-done">API-README und Beispiele stimmen. Tests vergleichen sie mit den echten Endpunkten und der API-Beschreibung. <span class="done">✓ erledigt (L26, L41)</span></li>
+  <li class="is-done">Diagramme: Architektur (README) und Zustellung eines Newsletters (Worker-README). <span class="done">✓ erledigt</span></li>
   <li>Screenshots für <code>/feed</code> und Dark Mode ergänzen, Tippfehler in Dateinamen korrigieren.</li>
 </ul>
 </div>
@@ -653,7 +653,7 @@
   <tbody>
     <tr class="is-done"><td>Coverage</td><td>97,0 % der Zeilen und 89,1 % der Verzweigungen, zusammen mit der Website und ohne Migrationen</td><td><span class="done">✓ erledigt</span> Fehler unter 95 % und 86 %, Zusammenfassung in jedem CI-Lauf</td></tr>
     <tr class="is-done"><td>Mutationstests</td><td>Stryker.NET: Tests bemerken 94 % (Domain), 92 % (Application) und 99 % (Validatoren der API) der Änderungen</td><td><span class="done">✓ erledigt</span> Fehler unter 85 %, Start von Hand</td></tr>
-    <tr class="is-done"><td>E2E-Browser</td><td>40 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
+    <tr class="is-done"><td>E2E-Browser</td><td>45 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
     <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
     <tr class="is-done"><td>Contract</td><td>Integrationstests vergleichen jede Antwort mit <code>docs/api/openapi.json</code></td><td><span class="done">✓ erledigt</span> (L41) ohne weiteres Paket</td></tr>
     <tr class="is-done"><td>Architektur</td><td>20 Tests</td><td><span class="done">✓ erledigt</span> erlaubte Projektverweise, Hangfire nur an wenigen Stellen, Repositories <code>internal</code></td></tr>

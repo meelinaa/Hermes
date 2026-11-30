@@ -52,6 +52,39 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 
    On startup, the worker changes the column `HangfireSet.Score` from `FLOAT` to `DOUBLE` if necessary (`HangfireScoreColumn`), so the database user needs the `ALTER` permission. The column contains when jobs are due, and `FLOAT` rounds these times to 128 seconds. Jobs would start late or be left out ([Hangfire.MySqlStorage #31](https://github.com/arnoldasgudas/Hangfire.MySqlStorage/issues/31)).
 
+### How a newsletter is delivered
+
+```mermaid
+sequenceDiagram
+    participant S as Scheduler
+    participant H as Hangfire
+    participant J as Newsletter job
+    participant D as MySQL
+    participant N as NewsAPI.org
+    participant M as Mail server
+
+    loop Every minute
+        S->>D: Find due newsletters of verified users
+        S->>H: Queue a job for each newsletter and slot
+    end
+
+    H->>J: Start the job (each worker runs up to 10 at once)
+    J->>D: Reserve the slot for 4 minutes
+    alt The slot is finished or another job is sending it
+        J->>D: Plan the next slot
+    else The slot is reserved
+        J->>D: Load the user and the newsletter
+        J->>D: Count the request (daily limit)
+        J->>N: Load the articles
+        J->>M: Send the mail (up to 4 attempts)
+        J->>D: Save the result (sent, skipped, or failed)
+        J->>D: Plan the next slot
+    end
+
+    Note over H,J: After an error, Hangfire repeats the job up to 3 times,<br/>unless this cannot help, e.g. if the mailbox does not exist.
+    Note over H,J: If the worker crashes, the job starts again<br/>5 minutes after its start.
+```
+
 ---
 ## Configuration
 

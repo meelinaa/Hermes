@@ -67,7 +67,7 @@ Hermes/
 │   ├── Hermes.Domain/            Entities, value objects, domain events (no dependencies)
 │   ├── Hermes.Application/       Use cases, ports (inbound/outbound), DTOs
 │   ├── Hermes.Infrastructure/    EF Core, Dapper, repositories, external API adapters
-│   ├── Hermes.Notifications/     HTML e-mail rendering and SMTP delivery
+│   ├── Hermes.Notifications/     E-mail rendering (HTML and plain text) and SMTP delivery
 │   ├── Hermes.Api/               REST API host (composition root)
 │   ├── Hermes.Worker/            Hangfire background worker host
 │   ├── Hermes.WebFrontend/       Website: serves the app, manages sessions, forwards API requests
