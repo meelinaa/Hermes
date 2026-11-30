@@ -54,7 +54,9 @@ public sealed class UserCascadeDeleteIntegrationTests(MySqlApiFixture fixture)
             NotificationLog log1 = NotificationLog.Create(
                 typedUserId,
                 DeliveryChannel.Email,
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                newsId: null,
+                createdAtUtc: DateTime.UtcNow);
             log1.MarkAsSent(DateTime.UtcNow);
 
             db.NotificationLogs.Add(log1);

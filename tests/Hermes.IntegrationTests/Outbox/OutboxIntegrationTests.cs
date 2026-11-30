@@ -13,6 +13,7 @@ using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Hermes.IntegrationTests.Outbox;
 
@@ -25,18 +26,24 @@ namespace Hermes.IntegrationTests.Outbox;
 public sealed class OutboxIntegrationTests : IAsyncLifetime
 {
     private readonly RecordingDispatcher _dispatcher = new();
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
     private readonly ServiceProvider _services;
 
     public OutboxIntegrationTests(MySqlApiFixture fixture)
     {
         ServiceCollection services = new();
         services.AddLogging();
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IDomainEventDispatcher>(_dispatcher);
         services.AddHermesPersistence(fixture.ConnectionString, HermesMySqlServerVersionConstants.PinnedMysql84);
         services.AddScoped<IOutboxMessageProcessor, OutboxMessageProcessor>();
         _services = services.BuildServiceProvider();
     }
+
+    /// <summary>
+    /// The current time for the messages. The worker uses it to leave new messages to the API.
+    /// </summary>
+    private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>
     /// Deletes the messages of other tests, so they cannot influence these tests.
@@ -71,7 +78,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         Assert.All(messages, message =>
         {
             Assert.Equal(JsonSerializer.Serialize(new { UserId = new { user.Id.Value } }), message.Content);
-            Assert.NotNull(message.ProcessedAtUtc);
+            Assert.Equal((Now, Now), (message.CreatedAtUtc, message.ProcessedAtUtc!.Value));
         });
     }
 
@@ -183,7 +190,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         // Arrange
         await UseDatabaseAsync(db =>
         {
-            db.OutboxMessages.Add(OutboxMessage.Create("UnknownEvent", "{}", DateTime.UtcNow.AddMinutes(-10)));
+            db.OutboxMessages.Add(OutboxMessage.Create("UnknownEvent", "{}", Now.AddMinutes(-10)));
             return db.SaveChangesAsync();
         });
         await AddMessagesAsync(1);
@@ -209,9 +216,9 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         // Arrange
         OutboxMessage CreateAged(int userId, int hours, bool isProcessed = false, int failures = 0)
         {
-            OutboxMessage message = CreateMessage(userId, DateTime.UtcNow.AddHours(-hours));
+            OutboxMessage message = CreateMessage(userId, Now.AddHours(-hours));
             if (isProcessed)
-                message.MarkProcessed(DateTime.UtcNow);
+                message.MarkProcessed(Now);
             for (int i = 0; i < failures; i++)
                 message.MarkFailed("Error");
             return message;
@@ -343,10 +350,10 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         return db.SaveChangesAsync();
     }
 
-    private static OutboxMessage CreateMessage(int userId, DateTime? createdAtUtc = null) => OutboxMessage.Create(
+    private OutboxMessage CreateMessage(int userId, DateTime? createdAtUtc = null) => OutboxMessage.Create(
         nameof(UserRegisteredEvent),
         JsonSerializer.Serialize(new { UserId = new { Value = userId } }),
-        createdAtUtc ?? DateTime.UtcNow);
+        createdAtUtc ?? Now);
 
     /// <summary>
     /// Adds messages for the users 1, 2, 3, and so on, as if the API had stopped before it could handle them.

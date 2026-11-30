@@ -20,8 +20,11 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 public class HermesDbContext(
     DbContextOptions<HermesDbContext> options,
     IDomainEventDispatcher? dispatcher = null,
-    ILogger<HermesDbContext>? logger = null) : DbContext(options)
+    ILogger<HermesDbContext>? logger = null,
+    TimeProvider? timeProvider = null) : DbContext(options)
 {
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+
     /// <inheritdoc />
     public DbSet<User> Users { get; set; } = null!;
 
@@ -242,7 +245,7 @@ public class HermesDbContext(
             return await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
         bool hasOuterTransaction = Database.CurrentTransaction is not null;
-        await using IDbContextTransaction? transaction = hasOuterTransaction || !Database.IsRelational()
+        await using IDbContextTransaction? transaction = hasOuterTransaction
             ? null
             : await Database.BeginTransactionAsync(cancellationToken);
 
@@ -280,7 +283,7 @@ public class HermesDbContext(
         }
     }
 
-    private static (IDomainEvent Event, OutboxMessage Message) CreateMessage(IDomainEvent domainEvent, AggregateRoot aggregate)
+    private (IDomainEvent Event, OutboxMessage Message) CreateMessage(IDomainEvent domainEvent, AggregateRoot aggregate)
     {
         IDomainEvent savedEvent = (domainEvent, aggregate) switch
         {
@@ -289,7 +292,7 @@ public class HermesDbContext(
             _ => domainEvent,
         };
         (string typeName, string content) = JsonDomainEventSerializer.Serialize(savedEvent);
-        return (savedEvent, OutboxMessage.Create(typeName, content, DateTime.UtcNow));
+        return (savedEvent, OutboxMessage.Create(typeName, content, _timeProvider.GetUtcNow().UtcDateTime));
     }
 
     /// <summary>
@@ -303,7 +306,7 @@ public class HermesDbContext(
             try
             {
                 await eventDispatcher.DispatchAsync(domainEvent, CancellationToken.None);
-                message.MarkProcessed(DateTime.UtcNow);
+                message.MarkProcessed(_timeProvider.GetUtcNow().UtcDateTime);
             }
             catch (Exception exception)
             {

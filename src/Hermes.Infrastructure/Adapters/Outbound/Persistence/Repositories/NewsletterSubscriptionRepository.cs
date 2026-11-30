@@ -304,20 +304,6 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         if (!next.HasValue)
             return;
 
-        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
-        {
-            NewsletterSubscription? row = await db.NewsletterSubscriptions
-                .FirstOrDefaultAsync(n => n.Id == newsId && n.UserId == userId && (n.NextDigestSlotUtc == null || n.NextDigestSlotUtc <= referenceUtcExclusive), cancellationToken);
-
-            if (row is not null)
-            {
-                row.SetNextDigestSlot(next.Value);
-                await db.SaveChangesAsync(cancellationToken);
-            }
-
-            return;
-        }
-
         await db.NewsletterSubscriptions
             .Where(n => n.Id == newsId && n.UserId == userId && (n.NextDigestSlotUtc == null || n.NextDigestSlotUtc <= referenceUtcExclusive))
             .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.NextDigestSlotUtc, next.Value), cancellationToken);

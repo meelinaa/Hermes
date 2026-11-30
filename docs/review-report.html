@@ -277,8 +277,8 @@
   <div>
     <h3>Schwächen (Muster)</h3>
     <ul class="tight">
-      <li><b>InMemory-Blindheit:</b> Unique-Constraints, Nullability und LINQ-Übersetzung existieren dort nicht – genau dort liegen K1–K3 und M12.</li>
-      <li><b>Zeit als Nebenwirkung:</b> Scheduler, Lease und Reaper lesen die Uhr direkt; Grenzfälle (DST, Minutengrenzen) sind untestbar und ungetestet.</li>
+      <li><b>InMemory-Blindheit:</b> Unique-Constraints, Nullability und LINQ-Übersetzung existieren dort nicht – genau dort liegen K1–K3 und M12. <span class="done">✓ entfernt, alles wird mit MySQL getestet</span></li>
+      <li><b>Zeit als Nebenwirkung:</b> Scheduler, Lease und Reaper lesen die Uhr direkt; Grenzfälle (DST, Minutengrenzen) sind untestbar und ungetestet. <span class="done">✓ behoben (<code>TimeProvider</code>)</span></li>
       <li><b>„Beim Versand weiterrechnen“:</b> Der nächste Slot wird nur nach einem Versand fortgeschrieben – jeder ausgefallene Job hinterlässt eine Sackgasse.</li>
       <li><b>Missbrauchsschutz fehlt:</b> keine Mengenlimits, keine Verifizierungspflicht, Rate-Limit umgehbar.</li>
       <li><b>Frontend-Infrastruktur:</b> Service Worker, CSP und Konfiguration sind nur für <code>localhost</code> korrekt.</li>
@@ -436,7 +436,7 @@
   <li><b><code>Directory.Build.props</code></b>: <code>TargetFramework</code>, <code>Nullable</code> und <code>TreatWarningsAsErrors</code> (in der CI) zentral, 0 statt 39 Warnungen <span class="done">✓ erledigt</span>. Offen: zusätzliche Analyzer.</li>
   <li class="is-done"><b><code>global.json</code></b>: SDK 10 in der CI und in den Containern, lokal geht auch ein neueres. <span class="done">✓ erledigt (L37)</span></li>
   <li><b>EF Core auf 10.x</b> heben (aktuell 9.0.2/Pomelo 9.0.0 auf .NET 10), Beta-Paket <code>OpenTelemetry.Instrumentation.EntityFrameworkCore</code> ersetzen.</li>
-  <li><b>BannedApiAnalyzers</b>: <code>DateTime.UtcNow</code>/<code>DateTimeOffset.UtcNow</code> in Application/Infrastructure verbieten – <code>TimeProvider</code> überall.</li>
+  <li class="is-done"><b>BannedApiAnalyzers</b>: <code>DateTime.UtcNow</code> und Ähnliches ist im Programmcode verboten, überall <code>TimeProvider</code>. <span class="done">✓ erledigt</span></li>
   <li><b>Renovate/Dependabot</b> (Dependabot wurde am 16.08.2026 bewusst entfernt). <code>dotnet list package --vulnerable</code> als CI-Fehler <span class="done">✓ erledigt</span></li>
 </ul>
 
@@ -525,8 +525,8 @@
     <ul class="tight">
       <li class="is-done"><code>NotificationLog</code> (Zustandsübergänge) <span class="done">✓ erledigt</span></li>
       <li class="is-done"><code>UserRegisteredEventHandler</code>, <code>UserEmailChangedEventHandler</code> <span class="done">✓ erledigt</span></li>
-      <li><code>NewsletterSubscriptionRepository</code> (fast komplett)</li>
-      <li>MySQL-Zweig von <code>NotificationLogRepository</code></li>
+      <li class="is-done"><code>NewsletterSubscriptionRepository</code> (fast komplett) <span class="done">✓ erledigt (mit MySQL)</span></li>
+      <li class="is-done">MySQL-Zweig von <code>NotificationLogRepository</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li class="is-done"><code>MySqlDbUpdateExceptionMapper</code>, Fehlermapping in <code>SaveChangesAsync</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li><code>BCryptPasswordHasher</code>, <code>UserExistenceValidator</code></li>
       <li><code>CorrelationIdClientFilter</code>, <code>VerificationMailJobWrapper</code></li>

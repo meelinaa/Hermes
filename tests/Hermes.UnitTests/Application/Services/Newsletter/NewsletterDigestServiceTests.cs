@@ -478,7 +478,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_SaveError_When_InnerFails()
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
         Mock<INotificationLogRepository> logs = CreateLogStore(log);
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -510,7 +510,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_ThrowCancellation_When_ItDidNotTakeTooLong(bool workerStops)
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(async (UserId _, NewsletterId _, DateTime _, CancellationToken token) =>
@@ -544,7 +544,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_LogSuccess_WhenInnerSucceeds()
     {
         // Arrange
-        var createdLog = NotificationLog.Create(new UserId(2), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(12));
+        var createdLog = NotificationLog.Create(new UserId(2), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(12), DateTime.UtcNow);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -583,7 +583,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_LogErrorAndThrow_WhenInnerThrows()
     {
         // Arrange
-        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -620,7 +620,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_HandleDailyQuotaExceededTerminally_WithoutRethrowing()
     {
         // Arrange
-        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -672,7 +672,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_NeverMarkSentNewsletterAsFailed()
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
         Mock<INotificationLogRepository> logs = CreateLogStore(log);
         logs.Setup(store => store.UpdateNotificationLogAsync(log, It.IsAny<CancellationToken>()))
             .Throws(new InvalidOperationException("No database"));
@@ -709,7 +709,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_CancelDelivery_When_ItTakesTooLong()
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(async (UserId _, NewsletterId _, DateTime _, CancellationToken token) =>
@@ -757,7 +757,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_ReclaimPendingAndSend_WhenPreviousAttemptCrashed()
     {
         // Arrange
-        var stalePendingLog = NotificationLog.Create(new UserId(3), DeliveryChannel.Email, DateTime.UtcNow.AddMinutes(-2), new NewsletterId(33));
+        var stalePendingLog = NotificationLog.Create(new UserId(3), DeliveryChannel.Email, DateTime.UtcNow.AddMinutes(-2), new NewsletterId(33), DateTime.UtcNow);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),

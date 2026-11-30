@@ -11,7 +11,7 @@ namespace Hermes.UnitTests.Domain.Entities;
 public sealed class NotificationLogTests
 {
     private static NotificationLog CreatePending() =>
-        NotificationLog.Create(new UserId(1), DeliveryChannel.Email, new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc), new NewsletterId(1));
+        NotificationLog.Create(new UserId(1), DeliveryChannel.Email, new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc), new NewsletterId(1), DateTime.UtcNow);
 
     /// <summary>
     /// Tests that a failed delivery can be reopened while attempts are left and that reopening does not count as another failure.

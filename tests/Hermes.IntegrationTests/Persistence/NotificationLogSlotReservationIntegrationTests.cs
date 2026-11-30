@@ -6,19 +6,19 @@ using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 using Hermes.IntegrationTests.Auth;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using MySqlConnector;
 using Xunit;
 
 namespace Hermes.IntegrationTests.Persistence;
 
 /// <summary>
-/// Verifies the migrated MySQL schema and the digest slot reservation against a real database.
-/// The InMemory provider used by unit tests enforces neither nullability nor unique indexes, so these
-/// checks must run on MySQL.
+/// Verifies the migrated MySQL schema, the digest slot reservation, and the cleanup of stopped deliveries on MySQL.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -81,7 +81,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         // Arrange
         (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
         DateTime slotUtc = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
-        NotificationLog log = NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId);
+        NotificationLog log = NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow);
 
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
         INotificationLogRepository repository = scope.ServiceProvider.GetRequiredService<INotificationLogRepository>();
@@ -109,8 +109,8 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         DateTime slotUtc = new(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
 
         // Act – two independent scopes simulate two workers
-        SlotReservationResult first = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
-        SlotReservationResult second = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+        SlotReservationResult first = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
+        SlotReservationResult second = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
 
         // Assert
         Assert.Equal(SlotReservationStatus.Reserved, first.Status);
@@ -130,14 +130,14 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         // Arrange
         (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
         DateTime slotUtc = new(2026, 12, 3, 8, 0, 0, DateTimeKind.Utc);
-        SlotReservationResult first = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+        SlotReservationResult first = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
         int logId = first.Log!.Id;
 
         // Act + Assert: each failed attempt can be retried until the limit is reached
         for (int attempt = 1; attempt <= NotificationLog.MAX_DELIVERY_ATTEMPTS; attempt++)
         {
             await MarkFailedAsync(logId);
-            SlotReservationResult retry = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+            SlotReservationResult retry = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
 
             if (attempt < NotificationLog.MAX_DELIVERY_ATTEMPTS)
             {
@@ -175,7 +175,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
             DateTime slotUtc = new DateTime(2026, 12, 4, 8, 0, 0, DateTimeKind.Utc).AddMinutes(round);
             if (delivery != "new")
             {
-                SlotReservationResult previous = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+                SlotReservationResult previous = await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
                 if (delivery == "failed")
                     await MarkFailedAsync(previous.Log!.Id);
                 else
@@ -187,7 +187,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
             Task<SlotReservationResult>[] workers = [.. Enumerable.Range(0, 8).Select(async _ =>
             {
                 await start.Task;
-                return await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId));
+                return await ReserveInNewScopeAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow));
             })];
             start.SetResult();
             SlotReservationResult[] results = await Task.WhenAll(workers);
@@ -203,23 +203,25 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     }
 
     /// <summary>
-    /// Moves the start of a delivery back, as if its worker had stopped without finishing it.
+    /// Tests that a sent or skipped (M8) newsletter is final, even after the lease has expired: another job for the same slot
+    /// does not try it again, and the cleanup of stopped deliveries does not mark it as failed.
     /// </summary>
-    /// <summary>
-    /// Tests that a skipped newsletter is final (M8), even after the lease has expired: another job for the same slot does
-    /// not try it again, and the cleanup of stopped deliveries does not mark it as failed.
-    /// </summary>
-    [Fact]
-    public async Task SkippedSlot_Should_BeFinalOnMySql()
+    [Theory]
+    [InlineData(NotificationStatus.Sent, SlotReservationStatus.AlreadySent)]
+    [InlineData(NotificationStatus.Skipped, SlotReservationStatus.AlreadySkipped)]
+    public async Task FinishedSlot_Should_BeFinalOnMySql(NotificationStatus status, SlotReservationStatus expected)
     {
         // Arrange
         (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
         DateTime slotUtc = new(2026, 12, 5, 8, 0, 0, DateTimeKind.Utc);
-        NotificationLog CreateLog() => NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId);
+        NotificationLog CreateLog() => NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, DateTime.UtcNow);
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
         INotificationLogRepository repository = scope.ServiceProvider.GetRequiredService<INotificationLogRepository>();
         NotificationLog log = (await repository.TryReserveSlotAsync(CreateLog(), _lease)).Log!;
-        log.MarkAsSkipped();
+        if (status == NotificationStatus.Sent)
+            log.MarkAsSent(slotUtc);
+        else
+            log.MarkAsSkipped();
         await repository.UpdateNotificationLogAsync(log);
         await ExpireLeaseAsync(log.Id);
 
@@ -228,12 +230,89 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
         await repository.ReapStalePendingNotificationsAsync(_lease);
 
         // Assert
-        Assert.Equal((SlotReservationStatus.AlreadySkipped, false), (result.Status, result.IsAcquired));
+        Assert.Equal((expected, false), (result.Status, result.IsAcquired));
         await using HermesDbContext db = CreateDbContext();
         NotificationLog stored = await db.NotificationLogs.AsNoTracking().SingleAsync(n => n.UserId == userId);
-        Assert.Equal((NotificationStatus.Skipped, null, 0), (stored.Status, stored.ErrorMessage, stored.RetryCount));
+        Assert.Equal((status, null, 0), (stored.Status, stored.ErrorMessage, stored.RetryCount));
     }
 
+    /// <summary>
+    /// Tests that another worker takes over a delivery exactly when its lease ends.
+    /// </summary>
+    [Theory]
+    [InlineData(1, SlotReservationStatus.ActiveLeaseInProgress)]
+    [InlineData(0, SlotReservationStatus.Reclaimed)]
+    public async Task TryReserveSlotAsync_Should_TakeOverDelivery_When_LeaseEnds(int secondsLeft, SlotReservationStatus expected)
+    {
+        // Arrange
+        (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
+        DateTime now = new(2026, 12, 6, 8, 5, 0, DateTimeKind.Utc);
+        DateTime slotUtc = now.AddMinutes(-5);
+        await SaveAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, now - _lease + TimeSpan.FromSeconds(secondsLeft)));
+
+        // Act
+        await using HermesDbContext db = CreateDbContext();
+        SlotReservationResult result = await new NotificationLogRepository(db, new FakeTimeProvider(now))
+            .TryReserveSlotAsync(NotificationLog.Create(userId, DeliveryChannel.Email, slotUtc, newsId, now), _lease);
+
+        // Assert
+        Assert.Equal(expected, result.Status);
+        await using HermesDbContext check = CreateDbContext();
+        NotificationLog stored = await check.NotificationLogs.AsNoTracking().SingleAsync(log => log.UserId == userId);
+        Assert.Equal(
+            expected == SlotReservationStatus.Reclaimed ? (now, 1) : (now - _lease + TimeSpan.FromSeconds(secondsLeft), 0),
+            (stored.CreatedAtUtc, stored.RetryCount));
+    }
+
+    /// <summary>
+    /// Tests that only stopped deliveries are marked as failed, and that their attempts count (L9). The clock is in the past,
+    /// so this does not affect the data of other tests.
+    /// </summary>
+    [Fact]
+    public async Task ReapStalePendingNotificationsAsync_Should_OnlyFailStoppedDeliveries()
+    {
+        // Arrange
+        (UserId userId, NewsletterId newsId) = await CreateUserWithSubscriptionAsync();
+        DateTime now = new(2020, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        TimeSpan limit = TimeSpan.FromMinutes(5);
+        NotificationLog stopped = NotificationLog.Create(userId, DeliveryChannel.Email, now.AddMinutes(-3), newsId, now - limit);
+        NotificationLog running = NotificationLog.Create(
+            userId, DeliveryChannel.Email, now.AddMinutes(-2), newsId, now - limit + TimeSpan.FromSeconds(1));
+        NotificationLog sent = NotificationLog.Create(userId, DeliveryChannel.Email, now.AddMinutes(-1), newsId, now.AddDays(-1));
+        sent.MarkAsSent(now);
+        await SaveAsync(stopped, running, sent);
+
+        // Act
+        int count;
+        await using (HermesDbContext db = CreateDbContext())
+            count = await new NotificationLogRepository(db, new FakeTimeProvider(now)).ReapStalePendingNotificationsAsync(limit);
+
+        // Assert
+        Assert.Equal(1, count);
+        await using HermesDbContext check = CreateDbContext();
+        List<NotificationLog> stored = await check.NotificationLogs.AsNoTracking()
+            .Where(log => log.UserId == userId)
+            .OrderBy(log => log.ScheduledSlotUtc)
+            .ToListAsync();
+        Assert.Equal(
+            [
+                (NotificationStatus.Failed, "Worker lease expired before completion", 1),
+                (NotificationStatus.Pending, null, 0),
+                (NotificationStatus.Sent, null, 0)
+            ],
+            stored.Select(log => (log.Status, log.ErrorMessage, log.RetryCount)));
+    }
+
+    private async Task SaveAsync(params NotificationLog[] logs)
+    {
+        await using HermesDbContext db = CreateDbContext();
+        db.NotificationLogs.AddRange(logs);
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Moves the start of a delivery back, as if its worker had stopped without finishing it.
+    /// </summary>
     private async Task ExpireLeaseAsync(int logId)
     {
         DateTime startedAtUtc = DateTime.UtcNow - (2 * _lease);

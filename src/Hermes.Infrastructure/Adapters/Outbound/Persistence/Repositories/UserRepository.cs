@@ -167,7 +167,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         await db.VerificationMails.AddAsync(mail, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
-        // Same effect as User.EnableTwoFactor.
+        // The new code starts with a fresh number of attempts.
         await db.Users
             .Where(userEntity => userEntity.Id == userId)
             .ExecuteUpdateAsync(setters => setters
@@ -231,22 +231,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
             throw new ArgumentOutOfRangeException(nameof(userId), userId.Value, "User id must be greater than zero.");
         ArgumentException.ThrowIfNullOrWhiteSpace(checkedVerificationCode);
 
-        if (!db.Database.IsRelational())
-        {
-            User? user = await db.Users
-                .FirstOrDefaultAsync(
-                    userEntity => userEntity.Id == userId && userEntity.TwoFactorCode == checkedVerificationCode,
-                    cancellationToken);
-            if (user is null)
-                return false;
-
-            user.VerifyEmail();
-            user.DisableTwoFactor();
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-
-        // Same effect as User.VerifyEmail and User.DisableTwoFactor, but only while the checked code is still stored.
+        // Only while the checked code is still stored. Otherwise, it was replaced, or the address has changed.
         int updated = await db.Users
             .Where(userEntity => userEntity.Id == userId && userEntity.TwoFactorCode == checkedVerificationCode)
             .ExecuteUpdateAsync(setters => setters
@@ -264,17 +249,6 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         if (userId.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(userId), userId.Value, "User id must be greater than zero.");
         ArgumentOutOfRangeException.ThrowIfLessThan(maxAttempts, 1);
-
-        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
-        {
-            User? user = await db.Users
-                .FirstOrDefaultAsync(u => u.Id == userId && u.VerificationFailedAttempts < maxAttempts, cancellationToken);
-            if (user is null || !user.TryRegisterVerificationAttempt())
-                return false;
-
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
 
         // Conditional increment: concurrent requests cannot both pass the limit check.
         int updated = await db.Users

@@ -2,27 +2,20 @@ using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
+using Hermes.UnitTests.TestHelpers;
 using Xunit;
 
 namespace Hermes.UnitTests.Infrastructure.Persistence.Data;
 
 public sealed class HermesDbContextValueComparerTests
 {
-    private static HermesDbContext CreateInMemoryContext()
-    {
-        DbContextOptions<HermesDbContext> options = new DbContextOptionsBuilder<HermesDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        return new HermesDbContext(options);
-    }
-
     [Fact]
-    public async Task ValueComparer_Should_DetectEqualSequences_As_Unchanged()
+    public void ValueComparer_Should_DetectEqualSequences_As_Unchanged()
     {
         // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
+        using HermesDbContext ctx = UnconnectedDatabase.Create();
         var subscription = NewsletterSubscription.CreateForUser(new UserId(1));
+        subscription.SetId(new NewsletterId(1));
         subscription.UpdateFilters(
             ["dotnet", "csharp"],
             [NewsCategory.Technology],
@@ -32,8 +25,7 @@ public sealed class HermesDbContextValueComparerTests
             [Weekdays.Monday, Weekdays.Friday],
             [new TimeOnly(8, 0), new TimeOnly(18, 30)]);
 
-        ctx.NewsletterSubscriptions.Add(subscription);
-        await ctx.SaveChangesAsync();
+        ctx.Attach(subscription);
 
         // Act - reassign with new List instance containing same elements
         subscription.UpdateFilters(
@@ -56,11 +48,12 @@ public sealed class HermesDbContextValueComparerTests
     }
 
     [Fact]
-    public async Task ValueComparer_Should_DetectModifiedSequences_As_Modified()
+    public void ValueComparer_Should_DetectModifiedSequences_As_Modified()
     {
         // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
+        using HermesDbContext ctx = UnconnectedDatabase.Create();
         var subscription = NewsletterSubscription.CreateForUser(new UserId(1));
+        subscription.SetId(new NewsletterId(1));
         subscription.UpdateFilters(
             ["ai"],
             [NewsCategory.Science],
@@ -70,8 +63,7 @@ public sealed class HermesDbContextValueComparerTests
             [Weekdays.Monday],
             [new TimeOnly(9, 0)]);
 
-        ctx.NewsletterSubscriptions.Add(subscription);
-        await ctx.SaveChangesAsync();
+        ctx.Attach(subscription);
 
         // Act - update with different elements
         subscription.UpdateFilters(
@@ -94,18 +86,18 @@ public sealed class HermesDbContextValueComparerTests
     }
 
     [Fact]
-    public async Task ValueComparer_Should_Handle_Null_Collections()
+    public void ValueComparer_Should_Handle_Null_Collections()
     {
         // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
+        using HermesDbContext ctx = UnconnectedDatabase.Create();
         var subscription = NewsletterSubscription.CreateForUser(new UserId(1));
+        subscription.SetId(new NewsletterId(1));
         subscription.UpdateFilters(null, null, null, null);
         subscription.SetSchedule(
             [Weekdays.Monday],
             [new TimeOnly(9, 0)]);
 
-        ctx.NewsletterSubscriptions.Add(subscription);
-        await ctx.SaveChangesAsync();
+        ctx.Attach(subscription);
 
         // Act - keep null
         subscription.UpdateFilters(null, null, null, null);

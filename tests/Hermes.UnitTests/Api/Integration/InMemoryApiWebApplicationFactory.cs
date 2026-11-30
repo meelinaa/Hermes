@@ -3,12 +3,10 @@ using System.Text.Encodings.Web;
 using Hermes.Api;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -19,11 +17,10 @@ namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>
 /// In-memory WebApplicationFactory for fast, isolated HTTP pipeline testing without Docker or external MySQL/Hangfire servers.
+/// All services that use the database are replaced.
 /// </summary>
 public sealed class InMemoryApiWebApplicationFactory : WebApplicationFactory<ApiWebApplicationMarker>
 {
-    private readonly string _inMemoryDbName = Guid.NewGuid().ToString();
-
     public Mock<IUserService> UserServiceMock { get; } = new();
     public Mock<IUserAuthenticationService> AuthServiceMock { get; } = new();
     public Mock<IUserVerificationService> VerificationServiceMock { get; } = new();
@@ -47,12 +44,6 @@ public sealed class InMemoryApiWebApplicationFactory : WebApplicationFactory<Api
 
         builder.ConfigureTestServices(services =>
         {
-            // Replace DbContext with InMemory
-            services.RemoveAll<DbContextOptions<HermesDbContext>>();
-            services.RemoveAll<HermesDbContext>();
-            services.AddDbContext<HermesDbContext>(options =>
-                options.UseInMemoryDatabase(_inMemoryDbName));
-
             // Replace application services with mocks
             services.RemoveAll<IUserService>();
             services.AddScoped(_ => UserServiceMock.Object);

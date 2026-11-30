@@ -1,231 +1,38 @@
-using Hermes.Application.DTOs.User;
 using Hermes.Domain.Entities;
-using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
-using Microsoft.EntityFrameworkCore;
+using Hermes.UnitTests.TestHelpers;
 using Xunit;
 
 namespace Hermes.UnitTests.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Contains unit tests for <see cref="UserRepository"/> using an in-memory database,
-/// verifying CRUD operations, unique email constraints, authentication queries, and 2FA verification workflows.
+/// Tests that <see cref="UserRepository"/> rejects invalid arguments before it uses the database. The integration tests
+/// check everything else with MySQL.
 /// </summary>
-public sealed class UserRepositoryTests
+public sealed class UserRepositoryTests : IAsyncDisposable
 {
-    private static HermesDbContext CreateInMemoryContext()
-    {
-        DbContextOptions<HermesDbContext> options = new DbContextOptionsBuilder<HermesDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        return new HermesDbContext(options);
-    }
+    private readonly HermesDbContext _db = UnconnectedDatabase.Create();
 
-    /// <summary>
-    /// Tests that <see cref="UserRepository.SetUserAsync"/> throws <see cref="ArgumentNullException"/>
-    /// when the provided user entity is null.
-    /// </summary>
+    public ValueTask DisposeAsync() => _db.DisposeAsync();
+
     [Fact]
-    public async Task SetUserAsync_Should_ThrowArgumentNullException_WhenUserIsNull()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
+    public async Task SetUserAsync_Should_ThrowArgumentNullException_WhenUserIsNull() =>
+        await Assert.ThrowsAsync<ArgumentNullException>(() => new UserRepository(_db).SetUserAsync(null!).AsTask());
 
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => sut.SetUserAsync(null!).AsTask());
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserRepository.SetUserAsync"/> throws <see cref="ArgumentException"/>
-    /// when the user entity has a non-zero identifier prior to insertion.
-    /// </summary>
     [Fact]
     public async Task SetUserAsync_Should_ThrowArgumentException_WhenUserIdIsNotZero()
     {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-        User user = new()
-        {
-            Id = new UserId(42),
-            Name = "Existing",
-            Email = Email.Parse("existing@test.dev"),
-            PasswordHash = "hash"
-        };
+        User user = new() { Id = new UserId(42), Name = "Existing", Email = Email.Parse("existing@test.dev"), PasswordHash = "hash" };
 
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(() => sut.SetUserAsync(user).AsTask());
+        await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).SetUserAsync(user).AsTask());
     }
 
-    /// <summary>
-    /// Tests that <see cref="UserRepository.SetUserAsync"/> throws <see cref="EmailAlreadyExistsException"/>
-    /// when another user with the same email address already exists.
-    /// </summary>
-    [Fact]
-    public async Task SetUserAsync_Should_ThrowEmailAlreadyExistsException_WhenEmailDuplicate()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        User firstUser = new()
-        {
-            Id = new UserId(1),
-            Name = "First",
-            Email = Email.Parse("dup@test.dev"),
-            PasswordHash = "hash1"
-        };
-        ctx.Users.Add(firstUser);
-        await ctx.SaveChangesAsync();
-
-        User newUser = new()
-        {
-            Id = new UserId(0),
-            Name = "Second",
-            Email = Email.Parse("dup@test.dev"),
-            PasswordHash = "hash2"
-        };
-
-        // Act & Assert
-        await Assert.ThrowsAsync<EmailAlreadyExistsException>(() => sut.SetUserAsync(newUser).AsTask());
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserRepository.SetUserAsync"/> successfully inserts a valid new user entity.
-    /// </summary>
-    [Fact]
-    public async Task SetUserAsync_Should_InsertUser_WhenValid()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        User user = new()
-        {
-            Id = new UserId(0),
-            Name = "ValidUser",
-            Email = Email.Parse("valid@test.dev"),
-            PasswordHash = "hash123"
-        };
-
-        // Act
-        await sut.SetUserAsync(user);
-
-        // Assert
-        User? saved = await ctx.Users.FirstOrDefaultAsync(u => u.Name == "ValidUser");
-        Assert.NotNull(saved);
-        Assert.Equal("valid@test.dev", saved!.Email);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserRepository.GetUserByEmailAsync"/> returns the matching user scope DTO.
-    /// </summary>
-    [Fact]
-    public async Task GetUserByEmailAsync_Should_ReturnUserScope_WhenFound()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        User user = new()
-        {
-            Id = new UserId(10),
-            Name = "EmailUser",
-            Email = Email.Parse("lookup@test.dev"),
-            PasswordHash = "hash"
-        };
-        ctx.Users.Add(user);
-        await ctx.SaveChangesAsync();
-
-        // Act
-        UserScopeDto? result = await sut.GetUserByEmailAsync("lookup@test.dev");
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(10, result!.UserId);
-        Assert.Equal("EmailUser", result.Name);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserRepository.GetUserByIdAsync"/> throws <see cref="ArgumentOutOfRangeException"/>
-    /// when the provided user identifier is zero or negative.
-    /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public async Task GetUserByIdAsync_Should_ThrowArgumentOutOfRangeException_WhenIdNotPositive(int invalidId)
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => sut.GetUserByIdAsync(new UserId(invalidId)).AsTask());
-    }
-
-    /// <summary>
-    /// Tests authentication query methods: email and ID entity retrieval.
-    /// </summary>
-    [Fact]
-    public async Task GetUserEntityForAuthentication_Should_ReturnUser_WhenCriteriaMatch()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        User user = new()
-        {
-            Id = new UserId(5),
-            Name = "AuthUser",
-            Email = Email.Parse("auth@test.dev"),
-            PasswordHash = "hashedPassword"
-        };
-        ctx.Users.Add(user);
-        await ctx.SaveChangesAsync();
-
-        // Act
-        User? byEmail = await sut.GetUserEntityForAuthenticationByEmailAsync("auth@test.dev");
-        User? byId = await sut.GetUserEntityForAuthenticationByIdAsync(new UserId(5));
-
-        // Assert
-        Assert.NotNull(byEmail);
-        Assert.NotNull(byId);
-        Assert.Equal("hashedPassword", byEmail.PasswordHash);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserRepository.TryCompleteUserEmailVerificationAsync"/> only accepts the stored code,
-    /// marks the address as verified, and discards the code.
-    /// </summary>
-    [Fact]
-    public async Task TryCompleteUserEmailVerificationAsync_Should_VerifyAddressAndDiscardCode_When_CodeMatches()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        User user = new()
-        {
-            Id = new UserId(7),
-            Name = "VerifyMe",
-            Email = Email.Parse("verify@test.dev"),
-            PasswordHash = "hash"
-        };
-        user.EnableTwoFactor("123456", DateTime.UtcNow.AddMinutes(15));
-        ctx.Users.Add(user);
-        await ctx.SaveChangesAsync();
-
-        // Act & Assert
-        Assert.False(await sut.TryCompleteUserEmailVerificationAsync(new UserId(7), "999999"));
-        Assert.True(await sut.TryCompleteUserEmailVerificationAsync(new UserId(7), "123456"));
-
-        User? completed = await ctx.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == new UserId(7));
-        Assert.NotNull(completed);
-        Assert.True(completed!.IsEmailVerified);
-        Assert.Null(completed.TwoFactorCode);
-        Assert.Null(completed.TwoFactorExpiry);
-    }
+    public async Task GetUserByIdAsync_Should_ThrowArgumentOutOfRangeException_WhenIdNotPositive(int invalidId) =>
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => new UserRepository(_db).GetUserByIdAsync(new UserId(invalidId)).AsTask());
 }

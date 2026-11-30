@@ -25,7 +25,7 @@ public sealed class NewsletterDigestNextSlotTests
 
     private readonly Mock<INotificationLogRepository> _logs = new();
     private readonly Mock<INewsletterSubscriptionRepository> _subscriptions = new();
-    private readonly NotificationLog _log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slot, new NewsletterId(2));
+    private readonly NotificationLog _log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slot, new NewsletterId(2), DateTime.UtcNow);
 
     private async Task SendAsync(string now, bool isSent)
     {

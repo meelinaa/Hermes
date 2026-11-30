@@ -92,8 +92,10 @@ public sealed class BrowserFixture : IAsyncLifetime
         Email address = Email.Parse(email);
         User user = await db.Users.SingleAsync(user => user.Email == address);
         string hash = scope.ServiceProvider.GetRequiredService<IVerificationCodeHasher>().Hash(user.Id, code);
-        user.EnableTwoFactor(hash, DateTime.UtcNow.AddMinutes(10));
-        await db.SaveChangesAsync();
+        DateTime expiry = DateTime.UtcNow.AddMinutes(10);
+        await db.Users.Where(entity => entity.Id == user.Id).ExecuteUpdateAsync(setters => setters
+            .SetProperty(entity => entity.TwoFactorCode, hash)
+            .SetProperty(entity => entity.TwoFactorExpiry, expiry));
     }
 
     /// <summary>

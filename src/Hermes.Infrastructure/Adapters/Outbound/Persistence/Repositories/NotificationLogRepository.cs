@@ -12,7 +12,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 /// <summary>
 /// Infrastructure adapter for persisting, updating, and atomically reserving notification audit logs.
 /// </summary>
-public sealed class NotificationLogRepository(HermesDbContext db) : INotificationLogRepository
+public sealed class NotificationLogRepository(HermesDbContext db, TimeProvider timeProvider) : INotificationLogRepository
 {
     /// <inheritdoc />
     public async ValueTask UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)
@@ -39,51 +39,8 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
         if (existsResult.IsFailed)
             throw new UserNotFoundException(existsResult.Errors[0].Message);
 
-        DateTime nowUtc = DateTime.UtcNow;
+        DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         DateTime staleThresholdUtc = nowUtc - leaseDuration;
-
-        // In-memory provider emulation for unique constraint
-        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
-        {
-            NotificationLog? inMemoryExisting = await db.NotificationLogs
-                .FirstOrDefaultAsync(
-                    n => n.UserId == log.UserId
-                         && n.NewsId == log.NewsId
-                         && n.Channel == log.Channel
-                         && n.ScheduledSlotUtc == log.ScheduledSlotUtc,
-                    cancellationToken);
-
-            if (inMemoryExisting is not null)
-            {
-                if (inMemoryExisting.Status == NotificationStatus.Sent)
-                    return SlotReservationResult.AlreadySent();
-
-                if (inMemoryExisting.Status == NotificationStatus.Skipped)
-                    return SlotReservationResult.AlreadySkipped();
-
-                if (inMemoryExisting.Status == NotificationStatus.Pending)
-                {
-                    if (inMemoryExisting.CreatedAtUtc > staleThresholdUtc)
-                        return SlotReservationResult.ActiveLease();
-
-                    inMemoryExisting.ReclaimLease(nowUtc);
-                    await db.SaveChangesAsync(cancellationToken);
-                    return SlotReservationResult.Reclaimed(inMemoryExisting);
-                }
-
-                // Failed: retry while attempts are left, then final.
-                if (!inMemoryExisting.CanRetryDelivery)
-                    return SlotReservationResult.RetryLimitReached();
-
-                inMemoryExisting.ReopenForRetry(nowUtc);
-                await db.SaveChangesAsync(cancellationToken);
-                return SlotReservationResult.Reclaimed(inMemoryExisting);
-            }
-
-            await db.NotificationLogs.AddAsync(log, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-            return SlotReservationResult.NewReservation(log);
-        }
 
         try
         {
@@ -117,11 +74,11 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
             {
                 if (existing.CreatedAtUtc > staleThresholdUtc)
                 {
-                    // In-flight active delivery (< 60s); do not steal lease
+                    // In-flight active delivery; do not steal lease
                     return SlotReservationResult.ActiveLease();
                 }
 
-                // Stale pending (> 60s); attempt atomic Compare-And-Swap (CAS) update
+                // The lease has expired; attempt atomic Compare-And-Swap (CAS) update
                 int affectedRows = await db.NotificationLogs
                     .Where(n => n.Id == existing.Id && n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= staleThresholdUtc)
                     .ExecuteUpdateAsync(setters => setters
@@ -167,26 +124,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
     /// <inheritdoc />
     public async ValueTask<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default)
     {
-        DateTime cutoffUtc = DateTime.UtcNow - olderThan;
-
-        if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
-        {
-            var staleLogs = await db.NotificationLogs
-                .Where(n => n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= cutoffUtc)
-                .ToListAsync(cancellationToken);
-
-            foreach (var log in staleLogs)
-            {
-                log.MarkAsFailed("Worker lease expired before completion", null);
-            }
-
-            if (staleLogs.Count > 0)
-            {
-                await db.SaveChangesAsync(cancellationToken);
-            }
-
-            return staleLogs.Count;
-        }
+        DateTime cutoffUtc = timeProvider.GetUtcNow().UtcDateTime - olderThan;
 
         // Same semantics as MarkAsFailed: a crashed attempt counts towards NotificationLog.MAX_DELIVERY_ATTEMPTS.
         return await db.NotificationLogs

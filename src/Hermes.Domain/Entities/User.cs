@@ -49,19 +49,6 @@ public class User : AggregateRoot
     /// <summary>Number of verification attempts made against the currently issued code (reset when a new code is issued).</summary>
     public int VerificationFailedAttempts { get; internal set; }
 
-    /// <summary>
-    /// Counts one attempt against the currently issued verification code.
-    /// </summary>
-    /// <returns><see langword="true"/> if the attempt was allowed; <see langword="false"/> if no code is issued or the limit is reached.</returns>
-    public bool TryRegisterVerificationAttempt()
-    {
-        if (TwoFactorCode is null || VerificationFailedAttempts >= MAX_VERIFICATION_ATTEMPTS)
-            return false;
-
-        VerificationFailedAttempts++;
-        return true;
-    }
-
     public IReadOnlyList<NewsletterSubscription> NewsletterSubscriptions => _newsletterSubscriptions.AsReadOnly();
     public IReadOnlyList<NotificationLog> NotificationLogs => _notificationLogs.AsReadOnly();
     public IReadOnlyList<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
@@ -93,17 +80,11 @@ public class User : AggregateRoot
 
         IsEmailVerified = false;
         // A code proves access to the address it was sent to, so it must never confirm a different one.
-        DisableTwoFactor();
+        TwoFactorCode = null;
+        TwoFactorExpiry = null;
+        VerificationFailedAttempts = 0;
         AddDomainEvent(new UserEmailChangedEvent(Id));
         return true;
-    }
-
-    /// <summary>
-    /// Marks the user's primary email address as verified upon successful OTP confirmation.
-    /// </summary>
-    public void VerifyEmail()
-    {
-        IsEmailVerified = true;
     }
 
     /// <summary>
@@ -116,31 +97,5 @@ public class User : AggregateRoot
         if (string.IsNullOrWhiteSpace(bcryptHash))
             throw new DomainValidationException("Password hash cannot be empty.");
         PasswordHash = bcryptHash;
-    }
-
-    /// <summary>
-    /// Stores an active two-factor challenge code and its expiration timestamp on the user aggregate.
-    /// </summary>
-    /// <param name="code">The hash of the code.</param>
-    /// <param name="expiry">The UTC timestamp when the challenge expires.</param>
-    /// <exception cref="DomainValidationException">Thrown when <paramref name="code"/> is null or whitespace.</exception>
-    public void EnableTwoFactor(string code, DateTime expiry)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new DomainValidationException("Code cannot be empty.");
-        
-        TwoFactorCode = code;
-        TwoFactorExpiry = expiry;
-        VerificationFailedAttempts = 0;
-    }
-
-    /// <summary>
-    /// Clears any active two-factor challenge code and expiration timestamp.
-    /// </summary>
-    public void DisableTwoFactor()
-    {
-        TwoFactorCode = null;
-        TwoFactorExpiry = null;
-        VerificationFailedAttempts = 0;
     }
 }

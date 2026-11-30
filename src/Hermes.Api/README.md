@@ -362,7 +362,7 @@ The tests of the API are in **`Hermes.UnitTests`** (fast, without Docker) and **
 | Verification mail pipeline        | `VerificationDigestServiceTests`                                                  |
 | HTTP / controllers                | `ControllerUserExtensionsTests`                                                   |
 | Documentation                     | `ApiDocumentationTests`, `DocumentationTests`                                     |
-| Notification / digest persistence | `HermesDbContextTests` (notification send window), `NewsletterDigestServiceTests` |
+| Newsletter delivery               | `NewsletterDigestServiceTests`                                                    |
 
 
 ### `Hermes.IntegrationTests`

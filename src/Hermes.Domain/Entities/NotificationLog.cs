@@ -64,7 +64,7 @@ public class NotificationLog
     /// Gets the creation timestamp in UTC.
     /// Used for lease expiration and stale pending detection.
     /// </summary>
-    public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAtUtc { get; private set; }
 
     /// <summary>
     /// Private constructor required for EF Core materialization.
@@ -78,14 +78,14 @@ public class NotificationLog
     /// <param name="channel">The delivery channel to utilize.</param>
     /// <param name="scheduledSlotUtc">The target delivery slot timestamp in UTC.</param>
     /// <param name="newsId">Optional newsletter subscription ID.</param>
-    /// <param name="createdAtUtc">Optional creation timestamp in UTC (defaults to UtcNow).</param>
+    /// <param name="createdAtUtc">The current time in UTC, when the lease starts.</param>
     /// <returns>A new <see cref="NotificationLog"/> instance.</returns>
     public static NotificationLog Create(
         UserId userId,
         DeliveryChannel channel,
         DateTime? scheduledSlotUtc,
-        NewsletterId? newsId = null,
-        DateTime? createdAtUtc = null)
+        NewsletterId? newsId,
+        DateTime createdAtUtc)
     {
         return new NotificationLog
         {
@@ -94,7 +94,7 @@ public class NotificationLog
             NewsId = newsId,
             ScheduledSlotUtc = scheduledSlotUtc,
             Status = NotificationStatus.Pending,
-            CreatedAtUtc = createdAtUtc ?? DateTime.UtcNow
+            CreatedAtUtc = createdAtUtc
         };
     }
 
