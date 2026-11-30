@@ -13,6 +13,11 @@
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/BannedSymbols.txt" />
   </ItemGroup>
 
+  <!-- What does not count for the code coverage. Migrations are always fully covered, so they would hide gaps. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <ExcludeByFile>**/Migrations/*.cs,**/obj/**</ExcludeByFile>
+  </PropertyGroup>
+
   <!-- New warnings fail the CI build. Vulnerable packages (NU190x) have their own check in the CI workflow. -->
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

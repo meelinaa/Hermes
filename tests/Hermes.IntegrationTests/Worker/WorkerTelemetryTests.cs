@@ -9,12 +9,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenTelemetry;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Trace;
 
 namespace Hermes.IntegrationTests.Worker;
 
 /// <summary>
-/// Tests what the worker records for OpenTelemetry. Nobody receives it in these tests.
+/// Tests what the worker records for OpenTelemetry. Nobody receives it in these tests, so they do not wait long for this.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -70,6 +71,7 @@ public sealed class WorkerTelemetryTests(MySqlApiFixture fixture)
         });
         builder.AddHermesWorkerOpenTelemetry();
         ActivityCollector collector = new();
+        builder.Services.PostConfigure<OtlpExporterOptions>(options => options.TimeoutMilliseconds = 100);
         builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(collector));
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddHermesPersistence(fixture.ConnectionString);

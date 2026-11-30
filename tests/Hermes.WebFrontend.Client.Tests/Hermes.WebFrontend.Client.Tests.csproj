@@ -3,7 +3,6 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <RootNamespace>Hermes.WebFrontend.Client.Tests</RootNamespace>
-    <!-- Coverlet hooks live on Hermes.UnitTests/Hermes.IntegrationTests; omit here unless coverage for Razor is needed. -->
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,6 +13,10 @@
     <PackageReference Include="Moq" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.msbuild">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
