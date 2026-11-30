@@ -16,6 +16,7 @@
     <Project Path="src/Hermes.WebFrontend/Hermes.WebFrontend.csproj" Id="13eb8d64-6f7a-42e9-9fbd-5e8e577dd21e" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj" />
     <Project Path="tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj" Id="07764314-1905-4031-9d27-5da304083214">
       <Build Solution="Debug|*" Project="false" />
     </Project>

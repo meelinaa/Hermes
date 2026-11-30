@@ -129,6 +129,17 @@ jobs:
             /p:ThresholdType=line \
             /p:ThresholdStat=total \
             /p:Threshold=65
+
+      # Uses the preinstalled Microsoft Edge, so no browser has to be downloaded.
+      - name: Run Browser Tests (Playwright)
+        run: |
+          dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj \
+            --configuration Release \
+            --no-build \
+            --verbosity normal \
+            --logger "trx;LogFileName=browser-test-results.trx" \
+            --results-directory ${{ github.workspace }}/test-results
+
       - name: Upload Code Coverage Artifact
         uses: actions/upload-artifact@v4
         if: always()

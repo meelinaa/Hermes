@@ -1,0 +1,101 @@
+using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.IntegrationTests.Infrastructure;
+using Hermes.WebFrontend.Middleware;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using MySqlConnector;
+using Testcontainers.MySql;
+
+namespace Hermes.BrowserTests;
+
+/// <summary>
+/// The real API and website on free ports, with MySQL in a container. The tests use the installed Microsoft Edge, so no
+/// browser has to be downloaded. GitHub's Ubuntu image contains it as well.
+/// </summary>
+public sealed class BrowserFixture : IAsyncLifetime
+{
+    /// <summary>Loading the app for the first time can take a while.</summary>
+    private const float TIMEOUT_IN_MILLISECONDS = 30_000;
+
+    private readonly MySqlContainer _mySql = new MySqlBuilder(MySqlTestImage.Name).WithCleanUp(true).Build();
+
+    private HermesApiWebApplicationFactory _api = null!;
+    private WebsiteFactory _website = null!;
+    private IPlaywright _playwright = null!;
+    private IBrowser _browser = null!;
+    private string _websiteAddress = null!;
+
+    /// <summary>
+    /// The website as during development, because only then does it find the files of the app without publishing them.
+    /// </summary>
+    private sealed class WebsiteFactory(string apiAddress) : WebApplicationFactory<SecurityHeadersMiddleware>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+            builder.UseEnvironment("Development").UseSetting("ApiBaseUrl", apiAddress);
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _mySql.StartAsync();
+        await HermesDatabaseMigrationService.MigrateAsync(_mySql.GetConnectionString());
+        _api = new HermesApiWebApplicationFactory(_mySql.GetConnectionString());
+        _website = new WebsiteFactory(Start(_api));
+        _websiteAddress = Start(_website);
+
+        _playwright = await Playwright.CreateAsync();
+        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = "msedge" });
+        Assertions.SetDefaultExpectTimeout(TIMEOUT_IN_MILLISECONDS);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _browser.DisposeAsync();
+        _playwright.Dispose();
+        await _website.DisposeAsync();
+        await _api.DisposeAsync();
+        await _mySql.DisposeAsync();
+    }
+
+    /// <summary>
+    /// Opens a browser without any cookies or stored data, like a new visitor.
+    /// </summary>
+    public async Task<IBrowserContext> OpenBrowserAsync()
+    {
+        IBrowserContext context = await _browser.NewContextAsync(
+            new BrowserNewContextOptions { BaseURL = _websiteAddress, Locale = "de-DE" });
+        context.SetDefaultTimeout(TIMEOUT_IN_MILLISECONDS);
+        return context;
+    }
+
+    /// <summary>
+    /// Marks the address as verified, which active newsletters require.
+    /// </summary>
+    public Task VerifyEmailAsync(string email) => UpdateUserAsync(email, "IsEmailVerified = 1");
+
+    /// <summary>
+    /// Saves the code that verifies the address. Otherwise, the worker creates and sends it.
+    /// </summary>
+    public Task SaveVerificationCodeAsync(string email, int code) =>
+        UpdateUserAsync(email, $"TwoFactorCode = '{code}', TwoFactorExpiry = UTC_TIMESTAMP() + INTERVAL 10 MINUTE");
+
+    private async Task UpdateUserAsync(string email, string changes)
+    {
+        await using MySqlConnection connection = new(_mySql.GetConnectionString());
+        await connection.OpenAsync();
+        await using MySqlCommand command = new($"UPDATE users SET {changes} WHERE Email = @email", connection);
+        command.Parameters.AddWithValue("email", email);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+    }
+
+    /// <returns>The address of the server.</returns>
+    private static string Start<T>(WebApplicationFactory<T> factory) where T : class
+    {
+        factory.UseKestrel(0);
+        factory.StartServer();
+        return factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+    }
+}
