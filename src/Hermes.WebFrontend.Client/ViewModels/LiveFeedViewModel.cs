@@ -88,11 +88,15 @@ public sealed class LiveFeedViewModel(
     }
 
     /// <summary>
-    /// Queries the API for latest articles matching active search and filter criteria.
+    /// Queries the API for latest articles matching active search and filter criteria. Does nothing while another search is
+    /// running, because each one counts towards the daily limit, and an older result could replace a newer one.
     /// </summary>
     /// <returns>A task representing the asynchronous load operation.</returns>
     public async Task LoadArticlesAsync()
     {
+        if (IsLoading)
+            return;
+
         HasSearched = true;
         IsLoading = true;
         ErrorMessage = null;

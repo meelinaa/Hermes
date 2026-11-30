@@ -1,6 +1,7 @@
 @using Hermes.WebFrontend.Client.ApiModels
 @using Hermes.WebFrontend.Client.Components.News
 @using Hermes.WebFrontend.Client.ViewModels
+@implements IDisposable
 @inject NewsSettingsViewModel Model
 
 <div class="news-settings-panel">
@@ -103,6 +104,8 @@
     }
 
     private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Model.StateChanged -= OnModelStateChanged;
 
     private async Task OnToggleEnabled(NewsSubscriptionDto n, ChangeEventArgs e)
     {

@@ -64,6 +64,30 @@ public sealed class LiveFeedViewModelTests
         Assert.Null(_sut.ErrorMessage);
     }
 
+    /// <summary>
+    /// Tests that a running search is not started again (F11), e.g. by pressing Enter twice.
+    /// </summary>
+    [Fact]
+    public async Task LoadArticlesAsync_Should_IgnoreSecondCall_When_SearchIsRunning()
+    {
+        // Arrange
+        TaskCompletionSource<ApiResult<IReadOnlyList<NewsArticleDto>>> response = new();
+        _newsFeedApiMock
+            .Setup(api => api.GetPreviewArticlesAsync(It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()))
+            .Returns(response.Task);
+
+        // Act
+        Task first = _sut.LoadArticlesAsync();
+        Task second = _sut.LoadArticlesAsync();
+        response.SetResult(ApiResult<IReadOnlyList<NewsArticleDto>>.Success([]));
+        await Task.WhenAll(first, second);
+
+        // Assert
+        _newsFeedApiMock.Verify(
+            api => api.GetPreviewArticlesAsync(It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     [Fact]
     public void ToggleCategory_Should_Add_And_Remove_Category()
     {

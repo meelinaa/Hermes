@@ -438,11 +438,11 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,498 Tests Total):**
+**Test Suite Coverage (1,509 Tests Total):**
 - **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 899 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 306 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 316 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 275 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
-- **Browser Tests (`Hermes.BrowserTests`):** 5 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, verifying the email address, and managing newsletters. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
+- **Browser Tests (`Hermes.BrowserTests`):** 6 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, verifying the email address, managing newsletters, and unknown addresses. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 13 tests for the service worker, its registration, the offline page, and the check for changes in other tabs.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

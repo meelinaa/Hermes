@@ -3,6 +3,7 @@
 @using Hermes.WebFrontend.Client.Components.News
 @using Hermes.WebFrontend.Client.Enums
 @using Hermes.WebFrontend.Client.ViewModels
+@implements IDisposable
 @inject NewsSubscriptionCardViewModel Model
 
 <section class="news-sub">
@@ -108,6 +109,8 @@
     }
 
     private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Model.StateChanged -= OnModelStateChanged;
 
     private async Task BackToList()
     {

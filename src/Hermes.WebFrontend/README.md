@@ -98,10 +98,10 @@ Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) wi
 
 | Project | Role |
 |--------|------|
-| **Hermes.WebFrontend** | ASP.NET Core host: `Program.cs`, sessions (`Session/`), forwarding API requests (`Hosting/`), root `App.razor`, `Routes`, **MainLayout**, error/not-found pages, static assets under `wwwroot/` (global CSS, Swiss tokens). |
-| **Hermes.WebFrontend.Client** | Blazor **WebAssembly** assembly: pages, layouts, components, `Program.cs` (DI, `HttpClient`), client `wwwroot/appsettings*.json`. |
+| **Hermes.WebFrontend** | ASP.NET Core host: `Program.cs`, sessions (`Session/`), forwarding API requests (`Hosting/`), root `App.razor`, static assets under `wwwroot/` (global CSS, Swiss tokens). |
+| **Hermes.WebFrontend.Client** | Blazor **WebAssembly** assembly: router (`Routes.razor`), pages, layouts, components, `Program.cs` (DI, `HttpClient`), client `wwwroot/appsettings*.json`. |
 
-The router loads routes from **both** assemblies; the default layout is **MainLayout** (full-viewport poster background + content slot for `@Body`).
+All pages belong to the app, and the website sends the same page for all of them. The default layout is **AppHomeLayout**.
 
 ---
 
@@ -145,14 +145,14 @@ dotnet run
 
 | Route | Page | Layout / notes |
 |-------|------|----------------|
-| `/` | `RootRedirect` | MainLayout; redirects to login or home depending on session. |
+| `/` | `RootRedirect` | Opens `/login` or `/home`, depending on whether the user is signed in. |
 | `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). |
 | `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
 | `/home` | Home | **AppHomeLayout** (top nav + main area); Swiss poster content. |
 | `/news-settings`, `/news-settings/new` | News configuration | AppHomeLayout; list/edit via **`NewsSettingsPanel`** / **`NewsSubscriptionCard`**. List is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. |
 | `/user-settings` | Profile | AppHomeLayout; name, e-mail, optional password change (`PUT api/v1/users` with `newPassword` / `currentPassword`). **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, modal to enter **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`) and resend with cooldown (`POST api/v1/users/{id}/email-verifications`; if too many were sent, the wait time from `Retry-After` is shown). **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Old password** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
 
-Error pages: server components under `Hermes.WebFrontend/Components/Pages/` (e.g. `/Error`, status-code reexecute to not-found).
+For unknown addresses, the website responds with **404** but still sends the app, which shows its page `/not-found` with a link to the start page.
 
 ---
 
@@ -202,7 +202,6 @@ Registration is public in the API. Everything else that the app uses requires th
 
 - **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing).
 - **Global styles:** `app.css`, `swiss-hermes.css`, `hermes-app-pages.css`.
-- **MainLayout:** full-viewport “hermes” poster (fixed background) with color animation on accent layers; content above.
 - **Home:** extra “rail” with vertical type and the same accent color animation.
 - **Login/Register:** `AuthSwissPoster` with animated panel background (same palette as the poster).
 - **`prefers-reduced-motion`:** disables poster color animations.
@@ -231,7 +230,7 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 ```
 src/
 ├── Hermes.WebFrontend/               ← server host (this README lives here)
-│   ├── Components/           App.razor, Routes, Layout/MainLayout, Pages (Error, NotFound)
+│   ├── Components/           App.razor, Pages (Error)
 │   ├── Hosting/              forwarding API requests, trusted proxies
 │   ├── Session/              cookies, endpoints for signing in and out, access token for API requests
 │   ├── wwwroot/              global CSS, tokens
@@ -239,7 +238,7 @@ src/
 └── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
     ├── Components/           auth, news, navigation, …
     ├── Layout/               AuthLayout, AppHomeLayout
-    ├── Pages/                Login, Register, Home, UserSettings, NewsSettings, RootRedirect
+    ├── Pages/                Login, Register, Home, LiveFeed, UserSettings, NewsSettings, NotFound, RootRedirect
     ├── Services/             auth, news, user, …
     ├── wwwroot/appsettings*.json
     └── Program.cs

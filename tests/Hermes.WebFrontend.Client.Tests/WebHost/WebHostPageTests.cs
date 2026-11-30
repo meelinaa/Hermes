@@ -21,11 +21,8 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
         AllowAutoRedirect = false
     };
 
-    /// <summary>
-    /// All pages of the app, found by their route, so new pages are included automatically.
-    /// "/not-found" is excluded, because its route currently exists twice (F10).
-    /// </summary>
-    public static TheoryData<string> AllPages => [.. GetRoutes(onlyProtected: false).Where(route => route != "/not-found")];
+    /// <summary>All pages of the app, found by their route, so new pages are included automatically.</summary>
+    public static TheoryData<string> AllPages => [.. GetRoutes(onlyProtected: false)];
 
     private static IEnumerable<string> GetRoutes(bool onlyProtected) =>
         typeof(_Imports).Assembly.GetTypes()
@@ -54,6 +51,26 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     }
 
     /// <summary>
+    /// Tests that unknown addresses return 404 with the app, which then shows its own page (F10). They used to cause an
+    /// error, because the server had another page with the same route. The second address is used by browser tools.
+    /// </summary>
+    [Theory]
+    [InlineData("/unknown")]
+    [InlineData("/.well-known/appspecific/com.chrome.devtools.json")]
+    public async Task Unknown_addresses_return_404_with_the_app(string path)
+    {
+        // Arrange
+        using HttpClient client = factory.CreateClient(_clientOptions);
+
+        // Act
+        using HttpResponseMessage response = await client.GetAsync(path);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("<script src=\"_framework/blazor.web.", await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>
     /// Tests that the pages linked in mails exist and are protected, so the test above covers the case that was broken.
     /// </summary>
     [Theory]
@@ -61,6 +78,33 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     [InlineData("/user-settings")]
     public void Pages_linked_in_mails_exist_and_are_protected(string path) =>
         Assert.Contains(path, GetRoutes(onlyProtected: true));
+
+    /// <summary>
+    /// Tests that all files of the page exist. The styles of the app's components are in a generated file, which is only
+    /// included by another generated file.
+    /// </summary>
+    [Fact]
+    public async Task All_files_of_the_page_exist()
+    {
+        // Arrange
+        using HttpClient client = factory.CreateClient(_clientOptions);
+
+        // Act
+        string html = await client.GetStringAsync("/login");
+        List<string> files = [.. Regex.Matches(html, """<(?:link|script)\s[^>]*(?:href|src)="([^"]+)""").Select(match => match.Groups[1].Value)];
+        string styles = await client.GetStringAsync(Assert.Single(files, file => file.Contains(".styles.")));
+        string componentStyles = Assert.Single(Regex.Matches(styles, "@import '([^']+)'")).Groups[1].Value;
+
+        // Assert
+        Assert.Contains("_framework/blazor.web.", string.Join(' ', files));
+        foreach (string file in files.Append(componentStyles))
+        {
+            using HttpResponseMessage response = await client.GetAsync(file);
+            Assert.True(response.IsSuccessStatusCode, $"{file}: {response.StatusCode}");
+        }
+
+        Assert.Contains(".hermes-top-nav", await client.GetStringAsync(componentStyles));
+    }
 
     /// <summary>
     /// Tests that the page loads its font from the website itself (F2). The Content-Security-Policy blocks other websites,

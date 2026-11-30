@@ -1,6 +1,5 @@
 /* Swiss poster home: black rail + vertical type, cream content panel */
 
-/* Gleicher Farbzyklus wie MainLayout-Poster (nur part1/part2) */
 @keyframes poster-home-accent-cycle {
     0%,
     100% {
