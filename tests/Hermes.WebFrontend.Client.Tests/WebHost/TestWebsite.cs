@@ -24,9 +24,7 @@ internal static class TestWebsite
             builder.UseSetting("ApiBaseUrl", apiAddress);
             foreach ((string name, string value) in settings)
                 builder.UseSetting(name, value);
-            builder.ConfigureServices(services => services
-                .AddSingleton<VisitorFilter>()
-                .AddSingleton<IStartupFilter>(provider => provider.GetRequiredService<VisitorFilter>()));
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, VisitorFilter>());
         });
 
     /// <summary>Creates a browser that neither follows redirects nor stores cookies.</summary>
@@ -40,19 +38,14 @@ internal static class TestWebsite
         });
 
     /// <summary>
-    /// Counts the requests of visitors. The test server has no network connection, so this also adds the visitor's address.
+    /// Adds the visitor's address to each request, because the test server has no network connection.
     /// </summary>
-    internal sealed class VisitorFilter : IStartupFilter
+    private sealed class VisitorFilter : IStartupFilter
     {
-        private int _requestCount;
-
-        public int RequestCount => Volatile.Read(ref _requestCount);
-
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
             app.Use((context, continuation) =>
             {
-                Interlocked.Increment(ref _requestCount);
                 context.Connection.RemoteIpAddress = Visitor;
                 return continuation(context);
             });

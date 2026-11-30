@@ -5,6 +5,7 @@ using System.Text.Json;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Middleware;
+using Hermes.WebFrontend.Session;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -286,30 +287,27 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     }
 
     /// <summary>
-    /// Tests that requests at the same time share one renewal, because the API limits renewals per address.
+    /// Tests that requests at the same time share one renewal, because the API limits renewals per address. Each call of
+    /// the service returns once it waits for the renewal. So all of them are waiting before the API completes it.
     /// </summary>
     [Fact(Timeout = 30_000)]
     public async Task Parallel_requests_share_one_renewal()
     {
         // Arrange
-        TaskCompletionSource finishRenewal = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _api.Responses[REFRESH] = async _ =>
-        {
-            await finishRenewal.Task;
-            return CreateTokens();
-        };
+        TaskCompletionSource finishRenewal = HoldBackRenewal();
+        SessionService sessions = _website.Services.GetRequiredService<SessionService>();
+        HttpContext[] requests = [.. Enumerable.Range(0, 5).Select(_ => CreateRequest())];
 
         // Act
-        Task<HttpResponseMessage>[] requests =
-            [.. Enumerable.Range(0, 5).Select(_ => SendAsync(HttpMethod.Get, "/api/v1/users/42", _expiredToken))];
-        await WaitForRequestsAsync(5);
+        Task<(SessionStatus, string?)>[] results = await Task.WhenAll(requests.Select(request =>
+            Task.Factory.StartNew(() => sessions.GetAccessTokenAsync(request), TaskCreationOptions.LongRunning)));
         finishRenewal.SetResult();
-        HttpResponseMessage[] responses = await Task.WhenAll(requests);
 
         // Assert
-        Assert.All(responses, AssertNewCookies);
-        Assert.Single(_api.Requests, request => request.Path == REFRESH);
-        Assert.Equal(5, _api.Requests.Count(request => request.GetHeader("Authorization") == $"Bearer {_newToken}"));
+        Assert.All(await Task.WhenAll(results), result => Assert.Equal((SessionStatus.SignedIn, _newToken), result));
+        Assert.All(requests, request =>
+            AssertNewCookies(SetCookieHeaderValue.ParseList([.. request.Response.Headers.SetCookie.OfType<string>()])));
+        Assert.Equal([REFRESH], _api.Requests.Select(request => request.Path));
     }
 
     /// <summary>
@@ -319,29 +317,21 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     [Fact(Timeout = 30_000)]
     public async Task Canceled_request_does_not_cancel_the_renewal()
     {
-        // Arrange
-        TaskCompletionSource finishRenewal = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _api.Responses[REFRESH] = async _ =>
-        {
-            await finishRenewal.Task;
-            return CreateTokens();
-        };
+        // Arrange: both calls return once they wait for the renewal
+        TaskCompletionSource finishRenewal = HoldBackRenewal();
+        SessionService sessions = _website.Services.GetRequiredService<SessionService>();
         using CancellationTokenSource leavePage = new();
-        Task<HttpResponseMessage> canceled =
-            SendAsync(HttpMethod.Get, "/api/v1/users/42", _expiredToken, cancellationToken: leavePage.Token);
-        await WaitForRequestsAsync(1);
-        Task<HttpResponseMessage> waiting = SendAsync(HttpMethod.Get, "/api/v1/users/42", _expiredToken);
-        await WaitForRequestsAsync(2);
+        Task<(SessionStatus, string?)> canceled = sessions.GetAccessTokenAsync(CreateRequest(leavePage.Token));
+        Task<(SessionStatus, string?)> waiting = sessions.GetAccessTokenAsync(CreateRequest());
 
         // Act
         await leavePage.CancelAsync();
         finishRenewal.SetResult();
-        using HttpResponseMessage response = await waiting;
-        await Task.WhenAny(canceled);
 
         // Assert
-        AssertNewCookies(response);
-        Assert.Single(_api.Requests, request => request.Path == REFRESH);
+        Assert.Equal((SessionStatus.SignedIn, _newToken), await waiting);
+        Assert.Equal((SessionStatus.SignedIn, _newToken), await canceled);
+        Assert.Equal([REFRESH], _api.Requests.Select(request => request.Path));
     }
 
     /// <summary>
@@ -624,14 +614,30 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     }
 
     /// <summary>
-    /// Waits until this many requests have arrived at the website, plus a moment until they wait for the renewal.
+    /// Creates a request for calling the service directly. Its access token has expired.
     /// </summary>
-    private async Task WaitForRequestsAsync(int count)
+    private static DefaultHttpContext CreateRequest(CancellationToken cancellationToken = default)
     {
-        TestWebsite.VisitorFilter visitors = _website.Services.GetRequiredService<TestWebsite.VisitorFilter>();
-        while (visitors.RequestCount < count)
-            await Task.Delay(10);
-        await Task.Delay(200);
+        DefaultHttpContext context = new() { RequestAborted = cancellationToken };
+        context.Request.Scheme = "https";
+        context.Request.Headers.Cookie =
+            $"__Host-Http-hermes-access={_expiredToken}; __Host-Http-hermes-refresh={Uri.EscapeDataString(REFRESH_TOKEN)}";
+        return context;
+    }
+
+    /// <summary>
+    /// Makes the API wait before it returns new tokens.
+    /// </summary>
+    /// <returns>Set its result to complete the renewal.</returns>
+    private TaskCompletionSource HoldBackRenewal()
+    {
+        TaskCompletionSource finishRenewal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _api.Responses[REFRESH] = async _ =>
+        {
+            await finishRenewal.Task;
+            return CreateTokens();
+        };
+        return finishRenewal;
     }
 
     private static string? GetValue(FakeApi.ApiRequest request, string name)
@@ -648,9 +654,11 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     private static (string Name, string Value) GetNameAndValue(SetCookieHeaderValue cookie) =>
         (cookie.Name.ToString(), Uri.UnescapeDataString(cookie.Value.ToString()));
 
-    private static void AssertNewCookies(HttpResponseMessage response) => Assert.Equal(
+    private static void AssertNewCookies(HttpResponseMessage response) => AssertNewCookies(GetCookies(response));
+
+    private static void AssertNewCookies(IEnumerable<SetCookieHeaderValue> cookies) => Assert.Equal(
         [("__Host-Http-hermes-access", _newToken), ("__Host-Http-hermes-refresh", NEW_REFRESH_TOKEN)],
-        GetCookies(response).Select(GetNameAndValue));
+        cookies.Select(GetNameAndValue));
 
     /// <summary>Browsers only delete cookies with this prefix if the response repeats what the prefix requires.</summary>
     private static void AssertDeletedCookies(HttpResponseMessage response)

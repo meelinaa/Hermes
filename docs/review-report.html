@@ -641,6 +641,7 @@
   <li class="is-done"><b>Tests gegen den Mock statt das System:</b> NewsAPI-Timeout, SMTP mit eigener Pipeline, „Integrationstests“ mit fast nur Mocks. <span class="done">✓ erledigt</span> (ersetzt oder entfernt)</li>
   <li class="is-done"><b>Echte Uhr:</b> Kein bekannter Unit-Test hängt mehr von der Uhrzeit oder der Sommerzeit ab. <span class="done">✓ erledigt</span></li>
   <li class="is-done"><b>Echte Wartezeiten</b> gibt es nur noch, wo Zeit vergehen muss, z. B. für Redis, und als kurze Pausen beim Warten auf ein Ergebnis. <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><b>Zwei unzuverlässige Tests der Website</b> (fester Port 5000, feste Wartezeit von 200 ms): Unter Last schlugen 16 von 20 Durchläufen fehl, jetzt keiner mehr. <span class="done">✓ erledigt</span></li>
   <li class="is-done"><b>Geteilter Zustand:</b> statisches Dictionary im Controller <span class="done">✓ erledigt</span> (mit M22). Die gemeinsame MySQL-Instanz bleibt, weil jeder Test eigene Nutzer anlegt.</li>
   <li><b>Keine Test-Data-Builder</b>, uneinheitliche Testnamen (snake_case, <code>Renders_…</code>, <code>Method_Should_X_When_Y</code>).</li>
   <li><b>Positiv:</b> keine übersprungenen oder auskommentierten Tests.</li>

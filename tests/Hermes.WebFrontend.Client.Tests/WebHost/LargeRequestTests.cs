@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Middleware;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -26,8 +27,12 @@ public sealed class LargeRequestTests
         // Arrange
         await using FakeApi api = await FakeApi.StartAsync();
         using WebApplicationFactory<SecurityHeadersMiddleware> factory = new();
-        using WebApplicationFactory<SecurityHeadersMiddleware> website = factory.CreateWebsite(api.Address);
-        website.UseKestrel(0);
+
+        // UseKestrel(0) would have no effect, because the first factory starts the server of the second one and does not
+        // know the port. The server would always use port 5000, so the test would fail if it is already in use.
+        using WebApplicationFactory<SecurityHeadersMiddleware> website =
+            factory.CreateWebsite(api.Address, (WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0"));
+        website.UseKestrel();
         website.StartServer();
         string address = website.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
         using HttpClient browser = new() { BaseAddress = new Uri(address) };

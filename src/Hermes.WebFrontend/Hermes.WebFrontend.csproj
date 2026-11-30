@@ -10,4 +10,8 @@
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hermes.WebFrontend.Client.Tests" />
+  </ItemGroup>
+
 </Project>
