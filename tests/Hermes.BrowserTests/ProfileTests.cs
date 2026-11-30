@@ -37,6 +37,22 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
     }
 
     /// <summary>
+    /// Tests that the profile shows why it could not be loaded, and that users can try again.
+    /// </summary>
+    [Fact]
+    public async Task Profile_can_be_loaded_again_after_an_error()
+    {
+        // Arrange
+        string email = await RegisterAsync();
+
+        // Act
+        await OpenAfterErrorAsync("/user-settings");
+
+        // Assert
+        await Expect(Page.GetByLabel("E-Mail", new() { Exact = true })).ToHaveValueAsync(email);
+    }
+
+    /// <summary>
     /// Tests that the email address can only be changed with the password (M27). It is needed to sign in, so somebody else,
     /// e.g. at an unlocked computer, could otherwise lock the user out.
     /// </summary>

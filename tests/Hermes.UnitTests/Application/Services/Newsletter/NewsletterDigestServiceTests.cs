@@ -28,6 +28,8 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 /// </summary>
 public sealed class NewsletterDigestServiceTests
 {
+    private static readonly DateTime _slotUtc = new(2026, 11, 30, 8, 0, 0, DateTimeKind.Utc);
+
     /// <summary>Creates the service with readable fake tokens (<c>signed-{userId}-{newsletterId}</c>) and test URLs.</summary>
     private static NewsletterDigestService CreateSut(
         IUserStore users,
@@ -74,7 +76,7 @@ public sealed class NewsletterDigestServiceTests
         var sut = CreateSut(Mock.Of<IUserStore>(), Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(userId), new NewsletterId(newsId), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(userId), new NewsletterId(newsId), _slotUtc);
 
         // Assert
         Assert.True(result.IsFailed);
@@ -92,7 +94,7 @@ public sealed class NewsletterDigestServiceTests
         var sut = CreateSut(users.Object, Mock.Of<INewsletterSubscriptionStore>(), Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(7), new NewsletterId(99), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(7), new NewsletterId(99), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -116,7 +118,7 @@ public sealed class NewsletterDigestServiceTests
         var sut = CreateSut(users.Object, newsPort.Object, Mock.Of<IArticleFetchingService>(), Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(1), new NewsletterId(42), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(1), new NewsletterId(42), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -141,7 +143,7 @@ public sealed class NewsletterDigestServiceTests
         NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, Mock.Of<INewsletterHtmlService>());
 
         // Act
-        Result<bool> result = await sut.SendAsync(new UserId(6), new NewsletterId(60), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(new UserId(6), new NewsletterId(60), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -170,7 +172,7 @@ public sealed class NewsletterDigestServiceTests
         var sut = CreateSut(users.Object, newsStore.Object, articleFetchingService.Object, Mock.Of<IEmailProvider>(), Mock.Of<INewsletterHtmlService>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(5), new NewsletterId(10), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(5), new NewsletterId(10), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -247,7 +249,7 @@ public sealed class NewsletterDigestServiceTests
         NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, news.Object, Mock.Of<IEmailProvider>(), renderer.Object);
 
         // Act
-        Result<bool> result = await sut.SendAsync(user.Id, new NewsletterId(1), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(user.Id, new NewsletterId(1), _slotUtc);
 
         // Assert
         Assert.True(result.Value);
@@ -302,7 +304,7 @@ public sealed class NewsletterDigestServiceTests
         var sut = CreateSut(users.Object, newsPort.Object, articles.Object, email.Object, renderer.Object);
 
         // Act
-        var result = await sut.SendAsync(new UserId(2), new NewsletterId(12), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(2), new NewsletterId(12), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -381,6 +383,8 @@ public sealed class NewsletterDigestServiceTests
 /// </summary>
 public sealed class NewsletterDigestLoggingDecoratorTests
 {
+    private static readonly DateTime _slotUtc = new(2026, 11, 30, 8, 0, 0, DateTimeKind.Utc);
+
     private static INewsletterSubscriptionRepository CreateDefaultNewsStore()
     {
         Mock<INewsletterSubscriptionRepository> mock = new();
@@ -436,7 +440,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        Result<bool> result = await sut.SendAsync(new UserId(5), new NewsletterId(10), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(new UserId(5), new NewsletterId(10), _slotUtc);
 
         // Assert
         Assert.Equal((true, false), (result.IsSuccess, result.Value));
@@ -463,7 +467,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        Result<bool> result = await sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc);
 
         // Assert
         Assert.Equal((true, false), (result.IsSuccess, result.Value));
@@ -478,7 +482,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_SaveError_When_InnerFails()
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slotUtc, new NewsletterId(1), _slotUtc);
         Mock<INotificationLogRepository> logs = CreateLogStore(log);
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -492,7 +496,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        Result<bool> result = await sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
+        Result<bool> result = await sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc);
 
         // Assert
         Assert.Equal("No template", Assert.Single(result.Errors).Message);
@@ -510,7 +514,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_ThrowCancellation_When_ItDidNotTakeTooLong(bool workerStops)
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slotUtc, new NewsletterId(1), _slotUtc);
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(async (UserId _, NewsletterId _, DateTime _, CancellationToken token) =>
@@ -528,7 +532,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         using CancellationTokenSource stop = new();
 
         // Act
-        Task<Result<bool>> sending = sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow, stop.Token);
+        Task<Result<bool>> sending = sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc, stop.Token);
         if (workerStops)
             await stop.CancelAsync();
 
@@ -544,7 +548,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_LogSuccess_WhenInnerSucceeds()
     {
         // Arrange
-        var createdLog = NotificationLog.Create(new UserId(2), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(12), DateTime.UtcNow);
+        var createdLog = NotificationLog.Create(new UserId(2), DeliveryChannel.Email, _slotUtc, new NewsletterId(12), _slotUtc);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -568,7 +572,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(2), new NewsletterId(12), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(2), new NewsletterId(12), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -583,7 +587,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_LogErrorAndThrow_WhenInnerThrows()
     {
         // Arrange
-        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
+        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slotUtc, new NewsletterId(1), _slotUtc);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -607,7 +611,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act & Assert
-        var exception = await Assert.ThrowsAsync<Exception>(() => sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow));
+        var exception = await Assert.ThrowsAsync<Exception>(() => sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc));
 
         Assert.Equal("SMTP unavailable", exception.Message);
         logs.Verify(l => l.UpdateNotificationLogAsync(It.Is<NotificationLog>(n => n.Status == NotificationStatus.Failed && n.ErrorMessage == "SMTP unavailable"), It.IsAny<CancellationToken>()), Times.Once);
@@ -620,7 +624,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_HandleDailyQuotaExceededTerminally_WithoutRethrowing()
     {
         // Arrange
-        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
+        var createdLog = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slotUtc, new NewsletterId(1), _slotUtc);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -655,7 +659,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc);
 
         // Assert
         Assert.True(result.IsFailed);
@@ -672,7 +676,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_NeverMarkSentNewsletterAsFailed()
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slotUtc, new NewsletterId(1), _slotUtc);
         Mock<INotificationLogRepository> logs = CreateLogStore(log);
         logs.Setup(store => store.UpdateNotificationLogAsync(log, It.IsAny<CancellationToken>()))
             .Throws(new InvalidOperationException("No database"));
@@ -692,7 +696,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
 
         // Act
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow, workerStops.Token));
+            () => sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc, workerStops.Token));
 
         // Assert
         Assert.Equal(NotificationStatus.Sent, log.Status);
@@ -709,7 +713,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_CancelDelivery_When_ItTakesTooLong()
     {
         // Arrange
-        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1), DateTime.UtcNow);
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slotUtc, new NewsletterId(1), _slotUtc);
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(async (UserId _, NewsletterId _, DateTime _, CancellationToken token) =>
@@ -727,7 +731,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        Task<Result<bool>> sending = sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
+        Task<Result<bool>> sending = sut.SendAsync(new UserId(1), new NewsletterId(1), _slotUtc);
         time.Advance(NewsletterDigestLoggingDecorator.MaxPreparationTime - TimeSpan.FromSeconds(1));
         Assert.False(sending.IsCompleted);
         time.Advance(TimeSpan.FromSeconds(1));
@@ -757,7 +761,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     public async Task SendAsync_Should_ReclaimPendingAndSend_WhenPreviousAttemptCrashed()
     {
         // Arrange
-        var stalePendingLog = NotificationLog.Create(new UserId(3), DeliveryChannel.Email, DateTime.UtcNow.AddMinutes(-2), new NewsletterId(33), DateTime.UtcNow);
+        var stalePendingLog = NotificationLog.Create(new UserId(3), DeliveryChannel.Email, _slotUtc.AddMinutes(-2), new NewsletterId(33), _slotUtc);
         Mock<INotificationLogRepository> logs = new();
         logs.Setup(s => s.TryReserveSlotAsync(
                 It.IsAny<NotificationLog>(),
@@ -781,7 +785,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(3), new NewsletterId(33), DateTime.UtcNow);
+        var result = await sut.SendAsync(new UserId(3), new NewsletterId(33), _slotUtc);
 
         // Assert
         Assert.True(result.IsSuccess);

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
@@ -91,6 +92,58 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
+    /// Tests that the access token of a deleted account causes no errors. It stays valid for up to 15 minutes, but there is
+    /// nothing left to find or change.
+    /// </summary>
+    [Fact]
+    public async Task TokenOfDeletedAccount_Should_NotCauseErrors()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string token = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        object password = new { currentPassword = AuthIntegrationFlows.DEFAULT_PASSWORD };
+        object newsletter = new { id = 1, sendOnWeekdays = new[] { "Monday" }, sendAtTimes = new[] { "09:00:00" }, isEnabled = false };
+        Dictionary<string, object> bodies = new()
+        {
+            ["PUT /api/v1/users/{id:int}"] = new { id = userId, name = "Erika", email },
+            ["POST /api/v1/users/{id:int}/deletions"] = password,
+            ["POST /api/v1/users/{id:int}/email-verifications/confirmations"] = new { userId, code = 123456 },
+            ["POST /api/v1/users/{userId:int}/newsletter-subscriptions"] = newsletter,
+            ["PUT /api/v1/users/{userId:int}/newsletter-subscriptions/{newsId:int}"] = newsletter,
+            ["PATCH /api/v1/users/{userId:int}/newsletter-subscriptions/{newsId:int}"] = new { isEnabled = false },
+            ["POST /api/v1/news/preview"] = new { keywords = "Klima" },
+            ["POST /api/v1/auth/logout"] = new { },
+        };
+        Dictionary<string, HttpStatusCode> exceptions = new()
+        {
+            // Signing out always works.
+            ["POST /api/v1/auth/logout"] = HttpStatusCode.NoContent,
+            // No newsletters were deleted, because there are none.
+            ["DELETE /api/v1/users/{userId:int}/newsletter-subscriptions"] = HttpStatusCode.OK,
+            // Searching needs no data of the user. However, this API has no key for the news API.
+            ["POST /api/v1/news/preview"] = HttpStatusCode.ServiceUnavailable,
+        };
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, "POST", $"/api/v1/users/{userId}/deletions", token, password));
+
+        // Act
+        Dictionary<string, HttpStatusCode> results = [];
+        foreach ((string method, string path, _, _) in GetEndpoints().Where(endpoint => !endpoint.IsPublic))
+        {
+            string endpoint = $"{method} {path}";
+            string url = Regex.Replace(path, @"\{(id|userId)(:\w+)?\}", userId.ToString()).Replace("{newsId:int}", "1");
+            string query = path == "/api/v1/users" ? $"?email={Uri.EscapeDataString(email)}" : "";
+            results[endpoint] = await SendAsync(client, method, url + query, token, bodies.GetValueOrDefault(endpoint));
+        }
+
+        // Assert
+        Assert.Empty(bodies.Keys.Concat(exceptions.Keys).Except(results.Keys));
+        Assert.All(
+            results,
+            result => Assert.Equal(exceptions.GetValueOrDefault(result.Key, HttpStatusCode.NotFound), result.Value));
+    }
+
+    /// <summary>
     /// Tests that other websites cannot use the API by default, not even the address of the Hermes website. It forwards its
     /// requests and does not need this (F6).
     /// </summary>
@@ -110,9 +163,11 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
-    private static async Task<HttpStatusCode> SendAsync(HttpClient client, string method, string url, string? token)
+    private static async Task<HttpStatusCode> SendAsync(
+        HttpClient client, string method, string url, string? token, object? body = null)
     {
         using HttpRequestMessage request = new(new HttpMethod(method), url);
+        request.Content = body is null ? null : JsonContent.Create(body);
         if (token is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using HttpResponseMessage response = await client.SendAsync(request);

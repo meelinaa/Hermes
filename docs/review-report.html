@@ -511,7 +511,7 @@
 <table>
   <thead><tr><th>Bug</th><th>Grund</th></tr></thead>
   <tbody>
-    <tr><td class="id">K1–K3</td><td>Slot-Reservierung nur im InMemory-Zweig getestet. <code>NewsletterExecutionIntegrationTests</code> mockt Job-Client, Schedule-Service, Renderer und Mail-Provider und umgeht damit die Reservierung. Das Integrationsprojekt referenziert den Worker nicht. <span class="done">✓ inzwischen auf MySQL und mit dem echten Worker getestet</span></td></tr>
+    <tr><td class="id">K1–K3</td><td>Slot-Reservierung nur im InMemory-Zweig getestet. <code>NewsletterExecutionIntegrationTests</code> mockte Job-Client, Schedule-Service, Renderer und Mail-Provider und umging damit die Reservierung. Das Integrationsprojekt referenzierte den Worker nicht. <span class="done">✓ inzwischen auf MySQL und mit dem echten Worker getestet</span></td></tr>
     <tr><td class="id">K4</td><td>Integrationstests decken nur den Pfad <code>NextDigestSlotUtc IS NULL</code> ab.</td></tr>
     <tr><td class="id">H1</td><td>Alle 6 Kalender-Tests nutzen gewöhnliche Tage, obwohl die Doku DST-Abdeckung behauptet.</td></tr>
     <tr><td class="id">H4</td><td>Rate-Limiting war in allen Integrationstests abgeschaltet, kein 429-Pfad wurde getestet. <span class="done">✓ inzwischen alle Grenzen</span></td></tr>
@@ -530,8 +530,8 @@
       <li class="is-done"><code>NewsletterSubscriptionRepository</code> (fast komplett) <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li class="is-done">MySQL-Zweig von <code>NotificationLogRepository</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li class="is-done"><code>MySqlDbUpdateExceptionMapper</code>, Fehlermapping in <code>SaveChangesAsync</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
-      <li><code>UserExistenceValidator</code> (<code>BCryptPasswordHasher</code> <span class="done">✓ erledigt</span>)</li>
-      <li><code>CorrelationIdClientFilter</code>, <code>VerificationMailJobWrapper</code></li>
+      <li class="is-done"><code>BCryptPasswordHasher</code>, <code>UserExistenceValidator</code> (auch für gelöschte Konten) <span class="done">✓ erledigt</span></li>
+      <li class="is-done"><code>CorrelationIdClientFilter</code>, <code>VerificationMailJobWrapper</code> (auch mit der echten API) <span class="done">✓ erledigt</span></li>
     </ul>
   </div>
   <div>
@@ -549,9 +549,9 @@
     <h4>Frontend</h4>
     <ul class="tight">
       <li class="is-done">Anmeldung der App <span class="done">✓ erledigt, seit F5 in <code>UserSession</code> und <code>SessionMessageHandler</code></span></li>
-      <li>alle API-Clients, <code>JwtPayloadExtensions</code> (<code>ApiResponseReader</code> <span class="done">✓ erledigt</span>)</li>
-      <li>die meisten Seiten (<code>Pages/*</code>), beide Layouts (<code>Routes.razor</code> <span class="done">✓ erledigt</span>)</li>
-      <li>Editor, Filterleiste, Modals (<code>RedirectToLogin</code>, <code>RootRedirect</code> und <code>SessionMonitor</code> <span class="done">✓ erledigt</span>)</li>
+      <li class="is-done">alle API-Clients, <code>ApiResponseReader</code> (<code>JwtPayloadExtensions</code> gibt es seit F5 nicht mehr) <span class="done">✓ erledigt</span></li>
+      <li class="is-done">alle Seiten, beide Layouts, <code>Routes.razor</code> <span class="done">✓ erledigt</span> (mit bUnit und in Edge)</li>
+      <li class="is-done">Editor, Filter, alle Dialoge, <code>RedirectToLogin</code>, <code>RootRedirect</code> und <code>SessionMonitor</code> <span class="done">✓ erledigt</span> (mit bUnit und in Edge)</li>
     </ul>
   </div>
 </div>
@@ -610,8 +610,8 @@
   <li class="is-done"><code>EnsureSessionAsync_Should_Clear_When_IdleTimeoutExceeded</code> <span class="done">✓ erledigt</span></li>
   <li class="is-done">Änderungen in anderen Tabs <span class="done">✓ erledigt (F4)</span></li>
   <li class="is-done"><code>RedirectToLogin_Should_RejectExternalReturnUrl</code> <span class="done">✓ erledigt (<code>LoginAsync_Should_OnlyOpenPagesOfThisWebsite</code>)</span></li>
-  <li><code>EmailVerificationModal_Should_DisableSubmit_When_CodeNotSixDigits</code></li>
-  <li>bUnit-Tests für alle Seiten (Smoke: rendert, Lade-/Leer-/Fehlerzustand)</li>
+  <li class="is-done"><code>EmailVerificationModal_Should_DisableSubmit_When_CodeNotSixDigits</code> <span class="done">✓ erledigt</span> (anders gelöst: Der Dialog zeigt eine Meldung)</li>
+  <li class="is-done">Tests für alle Seiten, auch leer und nach Fehlern mit „Erneut versuchen“ <span class="done">✓ erledigt</span> (in Edge statt mit bUnit)</li>
 </ul></div></details>
 
 <h3>API-Endpunkte mit Integrationslücken</h3>
@@ -631,10 +631,10 @@
 <h3>Qualität der bestehenden Tests</h3>
 <ul class="tight">
   <li class="is-done"><b>Test ohne Aussage:</b> <code>OutboxMessageProcessor_Should_ReturnZero_WhenNoPendingMessages</code> prüfte nur <code>processed &gt;= 0</code>. <span class="done">✓ Outbox-Tests neu geschrieben</span></li>
-  <li><b>Tests gegen den Mock statt das System:</b> NewsAPI-Timeout-Test, SMTP-Tests mit eigener Pipeline, „Integrationstests“ mit fast ausschließlich Mocks.</li>
-  <li><b>Echte Uhr</b> in Dutzenden Tests, obwohl <code>Microsoft.Extensions.TimeProvider.Testing</code> referenziert ist; ein Test hängt vom aktuellen Sommer-/Winterzeit-Zustand ab.</li>
-  <li><b>Echte Wartezeiten</b> (<code>Task.Delay(2100)</code>) → langsam und flaky.</li>
-  <li><b>Geteilter Zustand:</b> statisches Dictionary im Controller, eine MySQL-Instanz ohne Reset (Respawn fehlt).</li>
+  <li class="is-done"><b>Tests gegen den Mock statt das System:</b> NewsAPI-Timeout, SMTP mit eigener Pipeline, „Integrationstests“ mit fast nur Mocks. <span class="done">✓ erledigt</span> (ersetzt oder entfernt)</li>
+  <li class="is-done"><b>Echte Uhr:</b> Kein bekannter Unit-Test hängt mehr von der Uhrzeit oder der Sommerzeit ab. <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><b>Echte Wartezeiten</b> gibt es nur noch, wo Zeit vergehen muss, z. B. für Redis, und als kurze Pausen beim Warten auf ein Ergebnis. <span class="done">✓ erledigt</span></li>
+  <li class="is-done"><b>Geteilter Zustand:</b> statisches Dictionary im Controller <span class="done">✓ erledigt</span> (mit M22). Die gemeinsame MySQL-Instanz bleibt, weil jeder Test eigene Nutzer anlegt.</li>
   <li><b>Keine Test-Data-Builder</b>, uneinheitliche Testnamen (snake_case, <code>Renders_…</code>, <code>Method_Should_X_When_Y</code>).</li>
   <li><b>Positiv:</b> keine übersprungenen oder auskommentierten Tests.</li>
 </ul>

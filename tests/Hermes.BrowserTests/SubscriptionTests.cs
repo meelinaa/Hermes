@@ -104,6 +104,24 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     }
 
     /// <summary>
+    /// Tests that the list and the form show why they could not be loaded, and that users can try again.
+    /// </summary>
+    [Fact]
+    public async Task Newsletters_can_be_loaded_again_after_an_error()
+    {
+        // Arrange
+        ILocator title = await CreateNewsletterAsync();
+
+        // Act & Assert: list
+        await OpenAfterErrorAsync("/news-settings");
+        await Expect(title).ToBeVisibleAsync();
+
+        // Act & Assert: form
+        await OpenAfterErrorAsync((await EditLink.GetAttributeAsync("href"))!);
+        await Expect(Keywords).ToHaveValueAsync("Klima, Energie");
+    }
+
+    /// <summary>
     /// Tests that newsletters are only deleted after the user has confirmed this (F12).
     /// </summary>
     [Fact]

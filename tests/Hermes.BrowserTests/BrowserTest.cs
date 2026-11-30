@@ -90,6 +90,19 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
         await Expect(Page.GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
     }
 
+    /// <summary>
+    /// Opens a page while the API cannot be reached, which must show an error. Then loads its data again.
+    /// </summary>
+    protected async Task OpenAfterErrorAsync(string path)
+    {
+        const string API = "**/api/**";
+        await Page.RouteAsync(API, route => route.AbortAsync());
+        await Page.GotoAsync(path);
+        await Expect(Page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Hermes ist gerade nicht erreichbar.");
+        await Page.UnrouteAsync(API);
+        await Button("Erneut versuchen").ClickAsync();
+    }
+
     protected ILocator Button(string name) => Button(Page, name);
 
     protected static ILocator Button(IPage page, string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });

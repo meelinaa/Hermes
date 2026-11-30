@@ -8,8 +8,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 /// <summary>
 /// Infrastructure adapter implementation for enqueuing verification email background jobs into Hangfire.
 /// </summary>
-public sealed class VerificationMailJobWrapper(JobStorage jobStorage)
-    : IVerificationMailJobService
+public sealed class VerificationMailJobWrapper(IBackgroundJobClient backgroundJobClient) : IVerificationMailJobService
 {
     /// <inheritdoc />
     public string? EnqueueSendVerificationMail(UserId userId)
@@ -17,9 +16,7 @@ public sealed class VerificationMailJobWrapper(JobStorage jobStorage)
         if (userId.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(userId), "User id must be positive.");
 
-        BackgroundJobClient client = new(jobStorage);
-        string? jobId = client.Enqueue<NotificationJobService>(notificationJobs =>
+        return backgroundJobClient.Enqueue<NotificationJobService>(notificationJobs =>
             notificationJobs.SendVerificationMailAsync(userId, CancellationToken.None));
-        return jobId;
     }
 }
