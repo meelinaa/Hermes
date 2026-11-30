@@ -89,6 +89,7 @@ Hermes/
 ├── .config/                      Tools (Stryker.NET, ReportGenerator)
 ├── .github/workflows/            CI/CD pipeline and mutation tests
 ├── Directory.Build.props         Settings of all projects (target framework, nullable, analyzers, code coverage)
+├── Directory.Build.targets       Keeps local development settings out of published apps
 ├── Directory.Packages.props      Versions of all NuGet packages
 ├── global.json                   Version of the .NET SDK
 ├── Hermes.sln / Hermes.slnx      Solution files with the same projects (SolutionFileTests check this)

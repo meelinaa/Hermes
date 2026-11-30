@@ -1,0 +1,11 @@
+<Project>
+
+  <!--
+    Local settings for development often contain keys, so they must not get onto servers. Those in wwwroot would even be
+    public. This is a separate file, because it must come after the files that the SDK adds.
+  -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json;wwwroot/appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+</Project>
