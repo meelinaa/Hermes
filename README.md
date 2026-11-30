@@ -429,10 +429,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,372 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 893 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,390 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 902 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 219 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 252 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 261 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

@@ -6,6 +6,8 @@ using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Mappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 using Hermes.Application.Ports.Outbound.Messaging;
 
@@ -15,7 +17,10 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 /// EF Core database context for Hermes (MySQL via Pomelo): mappings and coordinated save semantics only.
 /// </summary>
 /// <remarks>Type-specific persistence lives in <see cref="Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories.UserStore"/>, <see cref="Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories.NewsStore"/>, and sibling types.</remarks>
-public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainEventDispatcher? dispatcher = null) : DbContext(options)
+public class HermesDbContext(
+    DbContextOptions<HermesDbContext> options,
+    IDomainEventDispatcher? dispatcher = null,
+    ILogger<HermesDbContext>? logger = null) : DbContext(options)
 {
     /// <inheritdoc />
     public DbSet<User> Users { get; set; } = null!;
@@ -219,137 +224,112 @@ public class HermesDbContext(DbContextOptions<HermesDbContext> options, IDomainE
     }
 
     /// <summary>
-    /// Persists all pending entity changes to the database and atomically records domain events in the outbox table.
-    /// Uses an atomic database transaction when running against a relational provider to prevent inconsistent state if failure occurs between entity persistence and outbox persistence.
-    /// Slices auto-increment identity keys into outbox messages and dispatches events if an immediate dispatcher is configured.
+    /// Saves all changes. New domain events are stored as outbox messages in the same transaction, so they cannot get lost.
+    /// Afterwards, they are handled right away if possible. Otherwise, the worker handles them.
     /// </summary>
-    /// <param name="acceptAllChangesOnSuccess">Indicates whether all changes should be accepted if the operation succeeds.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the save operation to complete.</param>
-    /// <returns>The number of state entries written to the database.</returns>
+    /// <param name="acceptAllChangesOnSuccess">Whether the change tracker accepts all changes after they have been saved.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The number of saved entities, without the outbox messages.</returns>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        var entriesWithEvents = ChangeTracker.Entries<AggregateRoot>()
-            .Where(e => e.Entity.DomainEvents.Any())
-            .Select(e => new { Entry = e, e.Entity, Events = e.Entity.DomainEvents.ToList() })
-            .ToList();
+        AggregateRoot[] aggregates =
+        [
+            .. ChangeTracker.Entries<AggregateRoot>()
+                .Select(entry => entry.Entity)
+                .Where(aggregate => aggregate.DomainEvents.Count > 0),
+        ];
+        if (aggregates.Length == 0)
+            return await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
 
-        // Clear events on entities immediately to prevent duplicated serialization
-        foreach (var item in entriesWithEvents)
+        bool hasOuterTransaction = Database.CurrentTransaction is not null;
+        await using IDbContextTransaction? transaction = hasOuterTransaction || !Database.IsRelational()
+            ? null
+            : await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        // New users only get their ID when they are saved, so the messages are saved afterwards.
+        int result = await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+        (IDomainEvent Event, OutboxMessage Message)[] events =
+        [
+            .. aggregates.SelectMany(aggregate => aggregate.DomainEvents.Select(domainEvent => CreateMessage(domainEvent, aggregate))),
+        ];
+        OutboxMessages.AddRange(events.Select(item => item.Message));
+        await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+        if (transaction is not null)
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        // Not earlier, because the events are still needed if saving fails and is repeated.
+        foreach (AggregateRoot aggregate in aggregates)
+            aggregate.ClearDomainEvents();
+
+        // While the caller's transaction is open, the changes could still be undone. The worker handles these events later.
+        if (dispatcher is not null && !hasOuterTransaction)
+            await HandleEventsAsync(dispatcher, events).ConfigureAwait(false);
+
+        return result;
+    }
+
+    private async Task<int> SaveEntitiesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+    {
+        try
         {
-            item.Entity.ClearDomainEvents();
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
         }
-
-        bool shouldManageTransaction = entriesWithEvents.Count > 0 && Database.IsRelational() && Database.CurrentTransaction is null;
-        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
-
-        if (shouldManageTransaction)
+        catch (DbUpdateException ex)
         {
-            transaction = await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            var error = MySqlDbUpdateExceptionMapper.MapToError(ex);
+            if (error != null)
+            {
+                if (error.Message.Contains("unique constraint"))
+                    throw new Hermes.Domain.Exceptions.EmailAlreadyExistsException(error.Message);
+                if (error.Message.Contains("foreign key constraint"))
+                    throw new Hermes.Domain.Exceptions.UserNotFoundException(error.Message);
+
+                throw new Hermes.Domain.Exceptions.DomainValidationException(error.Message);
+            }
+            throw;
+        }
+    }
+
+    private static (IDomainEvent Event, OutboxMessage Message) CreateMessage(IDomainEvent domainEvent, AggregateRoot aggregate)
+    {
+        IDomainEvent savedEvent = (domainEvent, aggregate) switch
+        {
+            (UserRegisteredEvent registered, User user) => registered with { UserId = user.Id },
+            (UserEmailChangedEvent changed, User user) => changed with { UserId = user.Id },
+            _ => domainEvent,
+        };
+        (string typeName, string content) = JsonDomainEventSerializer.Serialize(savedEvent);
+        return (savedEvent, OutboxMessage.Create(typeName, content, DateTime.UtcNow));
+    }
+
+    /// <summary>
+    /// Handles events whose changes have already been saved. So problems here must not look as if saving had failed, not
+    /// even if the request has been canceled. The worker tries again.
+    /// </summary>
+    private async Task HandleEventsAsync(IDomainEventDispatcher eventDispatcher, (IDomainEvent Event, OutboxMessage Message)[] events)
+    {
+        foreach ((IDomainEvent domainEvent, OutboxMessage message) in events)
+        {
+            try
+            {
+                await eventDispatcher.DispatchAsync(domainEvent, CancellationToken.None).ConfigureAwait(false);
+                message.MarkProcessed(DateTime.UtcNow);
+            }
+            catch (Exception exception)
+            {
+                logger?.LogWarning(exception, "The event {EventType} could not be handled right away. The worker will try again.", message.Type);
+                message.MarkFailed(exception.Message);
+            }
         }
 
         try
         {
-            int result;
-            try
-            {
-                result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
-            }
-            catch (DbUpdateException ex)
-            {
-                var error = MySqlDbUpdateExceptionMapper.MapToError(ex);
-                if (error != null)
-                {
-                    if (error.Message.Contains("unique constraint"))
-                        throw new Hermes.Domain.Exceptions.EmailAlreadyExistsException(error.Message);
-                    if (error.Message.Contains("foreign key constraint"))
-                        throw new Hermes.Domain.Exceptions.UserNotFoundException(error.Message);
-                    
-                    throw new Hermes.Domain.Exceptions.DomainValidationException(error.Message);
-                }
-                throw;
-            }
-
-            // Convert and persist domain events as OutboxMessages atomically
-            if (entriesWithEvents.Count > 0)
-            {
-                DateTime nowUtc = DateTime.UtcNow;
-                List<OutboxMessage> outboxList = [];
-                List<IDomainEvent> eventsToDispatch = [];
-
-                foreach (var item in entriesWithEvents)
-                {
-                    foreach (var domainEvent in item.Events)
-                    {
-                        IDomainEvent eventToStore = domainEvent switch
-                        {
-                            UserRegisteredEvent ure when ure.UserId.Value <= 0 && item.Entity is User u
-                                => ure with { UserId = u.Id },
-                            UserEmailChangedEvent uec when uec.UserId.Value <= 0 && item.Entity is User u
-                                => uec with { UserId = u.Id },
-                            _ => domainEvent
-                        };
-
-                        (string typeName, string contentJson) = JsonDomainEventSerializer.Serialize(eventToStore);
-
-                        outboxList.Add(OutboxMessage.Create(typeName, contentJson, nowUtc));
-                        eventsToDispatch.Add(eventToStore);
-                    }
-                }
-
-                if (outboxList.Count > 0)
-                {
-                    await OutboxMessages.AddRangeAsync(outboxList, cancellationToken).ConfigureAwait(false);
-                    await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
-                }
-
-                if (transaction is not null)
-                {
-                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                    await transaction.DisposeAsync().ConfigureAwait(false);
-                    transaction = null;
-                }
-
-                if (dispatcher is not null)
-                {
-                    for (int i = 0; i < eventsToDispatch.Count; i++)
-                    {
-                        try
-                        {
-                            await dispatcher.DispatchAsync(eventsToDispatch[i], cancellationToken).ConfigureAwait(false);
-                            if (i < outboxList.Count)
-                            {
-                                outboxList[i].MarkProcessed(DateTime.UtcNow);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            if (i < outboxList.Count)
-                            {
-                                outboxList[i].MarkFailed(ex.Message);
-                            }
-                        }
-                    }
-
-                    await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
-                }
-            }
-            else if (transaction is not null)
-            {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                await transaction.DisposeAsync().ConfigureAwait(false);
-                transaction = null;
-            }
-
-            return result;
+            // Without the first parameter, the base class would call the override above again.
+            await base.SaveChangesAsync(acceptAllChangesOnSuccess: true, CancellationToken.None).ConfigureAwait(false);
         }
-        catch
+        catch (Exception exception)
         {
-            if (transaction is not null)
-            {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                await transaction.DisposeAsync().ConfigureAwait(false);
-            }
-            throw;
+            logger?.LogWarning(exception, "The result of handling events could not be saved. The worker will handle them again.");
         }
     }
 

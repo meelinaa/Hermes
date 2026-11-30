@@ -1,51 +1,40 @@
 using System.Text.Json;
-using Hermes.Domain.Events;
 using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Domain.Events;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 
 /// <summary>
-/// System.Text.Json based adapter for <see cref="IDomainEventSerializer"/>.
-/// Also provides the matching write-side <see cref="Serialize"/> used when domain events are stored in the outbox.
+/// Stores domain events as JSON in the outbox and restores them.
 /// </summary>
 public sealed class JsonDomainEventSerializer : IDomainEventSerializer
 {
+    // Type names come from the database, so only these types can be created. Pending messages contain their names, so the
+    // names must not change.
+    private static readonly Dictionary<string, Type> _eventTypes = typeof(IDomainEvent).Assembly.GetTypes()
+        .Where(type => type.IsClass && type.IsAssignableTo(typeof(IDomainEvent)))
+        .ToDictionary(type => type.Name);
+
     /// <summary>
-    /// Serializes a domain event into its persisted type name and JSON payload.
+    /// Converts an event for the outbox.
     /// </summary>
-    /// <param name="domainEvent">The event to serialize.</param>
-    /// <returns>The assembly-qualified type name and JSON content.</returns>
+    /// <param name="domainEvent">The event.</param>
+    /// <returns>The name of the event and its content as JSON.</returns>
     public static (string TypeName, string Content) Serialize(IDomainEvent domainEvent)
     {
-        ArgumentNullException.ThrowIfNull(domainEvent);
         Type type = domainEvent.GetType();
-        string typeName = type.AssemblyQualifiedName ?? type.FullName ?? type.Name;
-        return (typeName, JsonSerializer.Serialize(domainEvent, type));
+        return (type.Name, JsonSerializer.Serialize(domainEvent, type));
     }
 
     /// <inheritdoc />
-    public Type? ResolveEventType(string typeName)
+    public IDomainEvent Deserialize(string typeName, string content)
     {
-        Type? type = Type.GetType(typeName);
-        if (type != null)
-            return type;
+        // Older versions stored the full name, e.g. "Hermes.Domain.Events.UserRegisteredEvent, Hermes.Domain, Version=1.0.0.0".
+        string name = typeName.Split(',')[0].Split('.')[^1];
+        if (!_eventTypes.TryGetValue(name, out Type? type))
+            throw new InvalidOperationException($"The event '{typeName}' is unknown.");
 
-        // Fallback search across AppDomain assemblies (e.g. Hermes.Domain)
-        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            type = assembly.GetType(typeName);
-            if (type != null)
-                return type;
-
-            type = assembly.GetTypes().FirstOrDefault(t => t.Name == typeName || t.FullName == typeName);
-            if (type != null)
-                return type;
-        }
-
-        return null;
+        return (IDomainEvent?)JsonSerializer.Deserialize(content, type)
+            ?? throw new InvalidOperationException($"The event '{typeName}' has no content.");
     }
-
-    /// <inheritdoc />
-    public IDomainEvent? Deserialize(string content, Type eventType) =>
-        JsonSerializer.Deserialize(content, eventType) as IDomainEvent;
 }

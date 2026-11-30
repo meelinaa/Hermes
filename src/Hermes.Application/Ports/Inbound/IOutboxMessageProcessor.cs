@@ -1,17 +1,22 @@
 namespace Hermes.Application.Ports.Inbound;
 
 /// <summary>
-/// Defines operations for polling, deserializing, and dispatching pending domain events saved in the transactional outbox table.
+/// Inbound port for the transactional outbox.
 /// </summary>
 public interface IOutboxMessageProcessor
 {
     /// <summary>
-    /// Fetches unhandled outbox messages in creation order, publishes them to their respective domain event handlers,
-    /// and updates their status to processed or records failure state.
-    /// This method is invoked by scheduled workers or immediately after state persistence.
+    /// Handles the events of pending messages that could not be handled right after they were saved.
     /// </summary>
-    /// <param name="batchSize">The maximum number of outbox messages to process in a single batch.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>The total number of successfully processed messages in this batch.</returns>
+    /// <param name="batchSize">How many messages are processed at most.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The number of successfully handled events.</returns>
     Task<int> ProcessPendingMessagesAsync(int batchSize = 20, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes old messages that have been processed or have failed too often.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The number of deleted messages.</returns>
+    Task<int> DeleteFinishedMessagesAsync(CancellationToken cancellationToken = default);
 }

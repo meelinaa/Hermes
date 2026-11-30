@@ -26,7 +26,8 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 1. **Recurring jobs**  
    On startup, `Program.cs` calls `AddHermesRecurringJobs`, which registers recurring Hangfire jobs against **Application inbound ports**:
    - `INewsletterSchedulerRunner.RunAsync` every minute (`newsletter-scheduler`), using the newsletter time zone.
-   - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute.
+   - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute: handles events that the API could not handle right after saving them, e.g. because it stopped. It skips messages from the last 30 seconds, so the API and the worker do not handle the same event. If several workers run at the same time, each message is locked by one of them.
+   - `IOutboxMessageProcessor.DeleteFinishedMessagesAsync` every hour: deletes messages older than 7 days if they have been processed or have failed five times. Messages only contain IDs, no personal data.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
    - `IVerificationMailCleanup.RunAsync` every hour: deletes the records of verification e-mails older than 24 hours.
 

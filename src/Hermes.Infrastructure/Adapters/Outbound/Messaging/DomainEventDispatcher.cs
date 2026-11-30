@@ -1,7 +1,8 @@
+using System.Reflection;
 using Hermes.Application.Ports.Inbound;
+using Hermes.Application.Ports.Outbound.Messaging;
 using Hermes.Domain.Events;
 using Microsoft.Extensions.DependencyInjection;
-using Hermes.Application.Ports.Outbound.Messaging;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Messaging;
 
@@ -21,24 +22,14 @@ public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : ID
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
 
-        Type eventType = domainEvent.GetType();
-        Type handlerType = typeof(IDomainEventHandler<>).MakeGenericType(eventType);
-
-        IEnumerable<object?> handlers = serviceProvider.GetServices(handlerType);
-        foreach (object? handler in handlers)
+        Type handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
+        MethodInfo handleAsync = handlerType.GetMethod(nameof(IDomainEventHandler<IDomainEvent>.HandleAsync))!;
+        foreach (object? handler in serviceProvider.GetServices(handlerType))
         {
-            if (handler is not null)
-            {
-                var method = handlerType.GetMethod(nameof(IDomainEventHandler<IDomainEvent>.HandleAsync));
-                if (method is not null)
-                {
-                    var task = (Task?)method.Invoke(handler, [domainEvent, cancellationToken]);
-                    if (task is not null)
-                    {
-                        await task.ConfigureAwait(false);
-                    }
-                }
-            }
+            // Without the flag, errors would be wrapped, and the outbox would only contain the text of the wrapper.
+            object? handling = handleAsync.Invoke(
+                handler, BindingFlags.DoNotWrapExceptions, binder: null, [domainEvent, cancellationToken], culture: null);
+            await ((Task)handling!).ConfigureAwait(false);
         }
     }
 }

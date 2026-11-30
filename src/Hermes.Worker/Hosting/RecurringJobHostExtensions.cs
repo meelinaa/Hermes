@@ -43,6 +43,11 @@ public static class RecurringJobHostExtensions
             processor => processor.ProcessPendingMessagesAsync(50, CancellationToken.None),
             Cron.Minutely());
 
+        recurringJobs.AddOrUpdate<IOutboxMessageProcessor>(
+            "outbox-cleanup",
+            processor => processor.DeleteFinishedMessagesAsync(CancellationToken.None),
+            Cron.Hourly());
+
         recurringJobs.AddOrUpdate<IStaleNotificationReaper>(
             "stale-notification-reaper",
             reaper => reaper.RunAsync(CancellationToken.None),

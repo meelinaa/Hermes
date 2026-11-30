@@ -29,7 +29,7 @@ public sealed class DomainEventDispatcherTests
         services.AddSingleton(handler.Object);
         ServiceProvider serviceProvider = services.BuildServiceProvider();
 
-        UserRegisteredEvent domainEvent = new(new UserId(1), "test@example.org");
+        UserRegisteredEvent domainEvent = new(new UserId(1));
         using CancellationTokenSource cts = new();
 
         DomainEventDispatcher sut = new(serviceProvider);
@@ -39,6 +39,24 @@ public sealed class DomainEventDispatcherTests
 
         // Assert
         handler.Verify(h => h.HandleAsync(domainEvent, cts.Token), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that errors of handlers are not wrapped. Otherwise, the outbox would only contain "Exception has been thrown by
+    /// the target of an invocation" instead of the reason.
+    /// </summary>
+    [Fact]
+    public async Task DispatchAsync_Should_NotWrapErrorsOfHandlers()
+    {
+        Mock<IDomainEventHandler<UserRegisteredEvent>> handler = new();
+        handler.Setup(h => h.HandleAsync(It.IsAny<UserRegisteredEvent>(), It.IsAny<CancellationToken>()))
+            .Throws(new InvalidOperationException("The queue is not available."));
+        await using ServiceProvider services = new ServiceCollection().AddSingleton(handler.Object).BuildServiceProvider();
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new DomainEventDispatcher(services).DispatchAsync(new UserRegisteredEvent(new UserId(1))));
+
+        Assert.Equal("The queue is not available.", exception.Message);
     }
 
     /// <summary>

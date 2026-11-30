@@ -38,9 +38,7 @@ public sealed class UserTests
         Assert.Empty(user.NotificationLogs);
         Assert.Empty(user.RefreshTokens);
 
-        var registeredEvent = Assert.Single(user.DomainEvents);
-        var typedEvent = Assert.IsType<UserRegisteredEvent>(registeredEvent);
-        Assert.Equal(email.Value, typedEvent.Email);
+        Assert.IsType<UserRegisteredEvent>(Assert.Single(user.DomainEvents));
     }
 
     /// <summary>
@@ -122,7 +120,7 @@ public sealed class UserTests
     public void ChangePrimaryEmail_Should_UpdateEmailAndResetVerification_WhenEmailIsDifferent()
     {
         // Arrange
-        User sut = new() { Email = Email.Parse("old@example.com"), IsEmailVerified = true };
+        User sut = new() { Id = new UserId(7), Email = Email.Parse("old@example.com"), IsEmailVerified = true };
         Email newEmail = Email.Parse("new@example.com");
 
         // Act
@@ -131,10 +129,7 @@ public sealed class UserTests
         // Assert
         Assert.Equal("new@example.com", sut.Email);
         Assert.False(sut.IsEmailVerified);
-        var emailChangedEvent = Assert.Single(sut.DomainEvents);
-        var typedEvent = Assert.IsType<UserEmailChangedEvent>(emailChangedEvent);
-        Assert.Equal("old@example.com", typedEvent.OldEmail);
-        Assert.Equal("new@example.com", typedEvent.NewEmail);
+        Assert.Equal(new UserEmailChangedEvent(new UserId(7)), Assert.Single(sut.DomainEvents));
     }
 
     /// <summary>

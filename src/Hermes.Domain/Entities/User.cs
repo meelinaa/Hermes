@@ -22,7 +22,7 @@ public class User : AggregateRoot
         PasswordHash = passwordHash;
         IsEmailVerified = false;
         
-        AddDomainEvent(new UserRegisteredEvent(Id, email.Value));
+        AddDomainEvent(new UserRegisteredEvent(Id));
     }
 
     public static User Create(string name, Email email, string passwordHash)
@@ -94,8 +94,7 @@ public class User : AggregateRoot
         IsEmailVerified = false;
         // A code proves access to the address it was sent to, so it must never confirm a different one.
         DisableTwoFactor();
-        // The event uses the string values
-        AddDomainEvent(new UserEmailChangedEvent(Id, previous.Value, nextEmail.Value));
+        AddDomainEvent(new UserEmailChangedEvent(Id));
         return true;
     }
 
