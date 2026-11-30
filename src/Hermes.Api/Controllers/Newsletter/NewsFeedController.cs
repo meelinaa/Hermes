@@ -30,6 +30,8 @@ public class NewsFeedController(IArticleFetchingService articleFetchingService) 
     /// </returns>
     [HttpPost("preview")]
     [EnableRateLimiting("NewsPreviewPolicy")]
+    [ProducesResponseType<IReadOnlyList<NewsArticle>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable, Description = "The news API does not work, or its key is missing.")]
     public async Task<ActionResult<IReadOnlyList<NewsArticle>>> GetNewsPreview(
         [FromBody] NewsPreviewRequestDto request,
         CancellationToken cancellationToken = default)

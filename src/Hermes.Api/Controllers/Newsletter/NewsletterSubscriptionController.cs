@@ -35,6 +35,8 @@ public class NewsletterSubscriptionController(
     /// </summary>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [HttpGet("{userId:int}/newsletter-subscriptions")]
+    [ProducesResponseType<PagedNewsletterSubscriptionListResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
     public async Task<ActionResult<PagedNewsletterSubscriptionListResponseDto>> GetNewsList(
         int userId,
         [FromQuery] int page = 1,
@@ -134,6 +136,8 @@ public class NewsletterSubscriptionController(
     /// </summary>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [HttpGet("{userId:int}/newsletter-subscriptions/{newsId:int}")]
+    [ProducesResponseType<NewsletterSubscriptionResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]
     public async Task<ActionResult<NewsletterSubscriptionResponseDto>> GetNewsById(int userId, int newsId, CancellationToken cancellationToken)
     {
         Result<NewsletterSubscription> newsResult = await newsService.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken);
@@ -156,6 +160,10 @@ public class NewsletterSubscriptionController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpPost("{userId:int}/newsletter-subscriptions")]
+    [ProducesResponseType<CreateNewsletterSubscriptionResponseDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
+    [ProducesResponseType(StatusCodes.Status409Conflict, Description = "The user already has the maximum number of subscriptions.")]
     public async Task<ActionResult<CreateNewsletterSubscriptionResponseDto>> SetNews(
         int userId,
         [FromBody] CreateNewsletterSubscriptionRequestDto request,
@@ -186,6 +194,9 @@ public class NewsletterSubscriptionController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpPut("{userId:int}/newsletter-subscriptions/{newsId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]
     public Task<ActionResult> UpdateNews(
         int userId,
         int newsId,
@@ -204,6 +215,9 @@ public class NewsletterSubscriptionController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpPatch("{userId:int}/newsletter-subscriptions/{newsId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]
     public Task<ActionResult> PatchNews(
         int userId,
         int newsId,
@@ -221,6 +235,7 @@ public class NewsletterSubscriptionController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpDelete("{userId:int}/newsletter-subscriptions")]
+    [ProducesResponseType<DeleteAllNewsletterSubscriptionResponseDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<DeleteAllNewsletterSubscriptionResponseDto>> DeleteAllNews(int userId, CancellationToken cancellationToken)
     {
         Result<int> deleteResult = await newsService.DeleteAllNewsByUserAsync(new UserId(userId), cancellationToken);
@@ -239,6 +254,8 @@ public class NewsletterSubscriptionController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
     [EnableRateLimiting("SensitiveWritePolicy")]
     [HttpDelete("{userId:int}/newsletter-subscriptions/{newsId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]
     public async Task<ActionResult> DeleteNews(int userId, int newsId, CancellationToken cancellationToken)
     {
         Result result = await newsService

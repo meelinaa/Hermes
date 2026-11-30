@@ -10,6 +10,11 @@ internal static class RepositoryFiles
     public static string Read(params string[] path) =>
         File.ReadAllText(Path.Combine([FindMainFolder(), .. path])).ReplaceLineEndings("\n");
 
+    /// <param name="text">The new text of the file.</param>
+    /// <param name="path">The folders and the file name.</param>
+    public static void Write(string text, params string[] path) =>
+        File.WriteAllText(Path.Combine([FindMainFolder(), .. path]), text);
+
     /// <summary>
     /// Reads all source files of a project whose name ends like this, e.g. ".razor", without build output or libraries.
     /// </summary>

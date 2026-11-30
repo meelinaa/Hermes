@@ -82,7 +82,7 @@ Hermes/
 │   └── docker/                   Dockerfiles, docker-compose (full stack + infra only), .env.example
 ├── docs/
 │   ├── adr/                      Architecture Decision Records
-│   ├── api/postman-examples/     Example API requests/responses
+│   ├── api/                      API description (openapi.json) and example requests
 │   ├── assets/                   Screenshots and sample artifacts used by the READMEs
 │   └── guides/                   Longer-form guides (e.g. interview guide)
 ├── scripts/                      Developer tooling (dev.ps1 / dev.cmd all-in-one runner)
@@ -327,6 +327,7 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 - `POST /api/v1/users/{userId}/notification-logs` no longer exists.
 - If an email address is already in use, the response (**409**) has the type `email-already-exists`. Addresses can have up to 254 characters.
 - Requesting a verification code for a verified address returns **409** (`email-already-verified`).
+- The API description (OpenAPI) now matches the API. Create clients again that were generated from the old one. For example, it contained wrong status codes, and numbers instead of names such as `"Monday"`.
 - Requests can have at most 64 KB (**413** otherwise). `category`, `languages`, `countries`, and `sendOnWeekdays` can have at most as many values as there are (**400** otherwise), and duplicates are removed.
 
 **Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
@@ -375,7 +376,7 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 |---|---|---|
 | **Website** | `https://localhost:7016` (Option A) or `http://localhost:7016` (Option B) | Blazor WASM app. It also forwards requests to `/api/…` to the API |
 | **Backend REST API** | `http://localhost:5165` | Direct access for tools like Postman, only from this computer in Option B |
-| **API description (OpenAPI)** | `http://localhost:5165/openapi/v1.json` | For import into tools like Postman. Only in development (Option A), otherwise see `OpenApi__MapInProduction` |
+| **API description (OpenAPI)** | `http://localhost:5165/openapi/v1.json` | For import into tools like Postman. Only in development (Option A), otherwise see `OpenApi__MapInProduction`. [`docs/api/openapi.json`](docs/api/openapi.json) contains the same description. |
 | **MailHog Inbox** | `http://localhost:8025` | Local SMTP Email Viewer |
 | **MySQL Database** | `localhost:3308` | Database: `hermes` |
 | **Redis Cache** | `localhost:6379` (Option A only) | Shared rate limits of the workers |
@@ -454,10 +455,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,865 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 997 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,878 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 998 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 472 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 337 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 349 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 

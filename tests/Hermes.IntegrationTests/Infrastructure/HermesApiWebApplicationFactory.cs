@@ -17,6 +17,9 @@ public sealed class HermesApiWebApplicationFactory(string connectionString) : We
     /// </summary>
     public const int WORK_FACTOR = 4;
 
+    /// <summary>What runs around all requests of the API, e.g. additional checks.</summary>
+    public IList<IStartupFilter> StartupFilters { get; } = [];
+
     private readonly string _connectionString = connectionString ?? throw new ArgumentNullException(nameof(connectionString));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -35,6 +38,11 @@ public sealed class HermesApiWebApplicationFactory(string connectionString) : We
         builder.UseSetting("RateLimiting:Enabled", "false");
         builder.UseSetting("OpenTelemetry:Enabled", "false");
 
-        builder.ConfigureTestServices(services => services.AddSingleton<IPasswordHasher>(new BCryptPasswordHasher(WORK_FACTOR)));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IPasswordHasher>(new BCryptPasswordHasher(WORK_FACTOR));
+            foreach (IStartupFilter filter in StartupFilters)
+                services.AddSingleton(filter);
+        });
     }
 }

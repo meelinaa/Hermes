@@ -24,6 +24,7 @@ public sealed class MySqlApiFixture : IAsyncLifetime
         await HermesDatabaseMigrationService.MigrateAsync(_container.GetConnectionString()).ConfigureAwait(false);
 
         Factory = new HermesApiWebApplicationFactory(_container.GetConnectionString());
+        Factory.StartupFilters.Add(new ApiDescriptionCheck());
     }
 
     /// <summary>

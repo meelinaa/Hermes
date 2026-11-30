@@ -25,6 +25,8 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     [AllowAnonymous]
     [HttpPost("login")]
     [EnableRateLimiting("AuthLoginPolicy")]
+    [ProducesResponseType<LoginResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The email address or password is wrong.")]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequestDto request,
         [FromServices] IAuthTokenService authTokens,
@@ -59,6 +61,8 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     [AllowAnonymous]
     [HttpPost("refresh")]
     [EnableRateLimiting("AuthRefreshPolicy")]
+    [ProducesResponseType<RefreshResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The refresh token is not valid.")]
     public async Task<IActionResult> Refresh(
         [FromBody] RefreshRequestDto request,
         [FromServices] IAuthTokenService authTokens,
@@ -87,6 +91,8 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     /// </summary>
     [Authorize]
     [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The access token is missing, or one of the tokens is not valid.")]
     public async Task<IActionResult> Logout(
         [FromBody] LogoutRequestDto? body,
         [FromServices] IAuthTokenService authTokens,

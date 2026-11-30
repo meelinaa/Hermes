@@ -1,8 +1,12 @@
+using System.Net.Http.Json;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using FluentValidation;
 using FluentValidation.Results;
+using Hermes.Api;
 using Hermes.Api.Constants;
 using Hermes.UnitTests.Api.Integration;
 using Hermes.UnitTests.TestHelpers;
@@ -10,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +36,14 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
 
     private static readonly string _readme = RepositoryFiles.Read("src", "Hermes.Api", "README.md");
 
+    /// <summary>Set this variable to "true" and run the test to update the file after intended changes.</summary>
+    private const string UPDATE_DESCRIPTION = "HERMES_UPDATE_API_DESCRIPTION";
+
+    private static readonly JsonSerializerOptions _readable = new()
+    {
+        WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private static readonly string[] _examples = [.. RepositoryFiles.Find("*.json", EXAMPLES).Except([INDEX])];
 
     public static TheoryData<string> Examples => [.. _examples];
@@ -46,6 +59,37 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
         Assert.Equal(
             GetEndpoints().Select(endpoint => $"{endpoint.Path} {endpoint.Method}"),
             rows.Select(row => $"{row.Groups[2].Value} {row.Groups[1].Value}").Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Tests that docs/api/openapi.json is the description that the API offers. So changes that affect clients are visible
+    /// in the commit. The integration tests compare all responses with this file.
+    /// </summary>
+    [Fact]
+    public async Task Description_Should_BeUpToDate()
+    {
+        // Arrange
+        using WebApplicationFactory<ApiWebApplicationMarker> api = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("OpenApi:MapInProduction", "true");
+            builder.UseSetting("OpenApi:DocumentationApiKey", "key");
+            builder.UseSetting("Jwt:Issuer", "Hermes");
+            builder.UseSetting("Jwt:Audience", "Hermes.Api");
+        });
+        using HttpClient client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Hermes-Documentation-Key", "key");
+
+        // Act: the address of the server is not part of the file
+        JsonObject description = (await client.GetFromJsonAsync<JsonObject>("/openapi/v1.json"))!;
+        description.Remove("servers");
+        string json = description.ToJsonString(_readable) + "\n";
+        if (Environment.GetEnvironmentVariable(UPDATE_DESCRIPTION) == "true")
+            RepositoryFiles.Write(json, "docs", "api", "openapi.json");
+
+        // Assert
+        Assert.True(
+            json == RepositoryFiles.Read("docs", "api", "openapi.json"),
+            $"docs/api/openapi.json is outdated. If this is intended, set {UPDATE_DESCRIPTION} to \"true\" and run this test again.");
     }
 
     /// <summary>
@@ -79,8 +123,8 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
     }
 
     /// <summary>
-    /// Tests that the API would accept the example: its address, its parameters, and its body. Unknown names are not allowed
-    /// either, although the API would ignore them.
+    /// Tests that the API would accept the example: its address, its parameters, and its body, which must also match the
+    /// description. Unknown names are not allowed either, although the API would ignore them.
     /// </summary>
     [Theory]
     [MemberData(nameof(Examples))]
@@ -104,6 +148,7 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
         if (body is null)
             return;
 
+        Assert.Empty(new ApiDescription().CompareRequest(example.Method, example.Url.AbsolutePath, example.Body!.Value.GetRawText()));
         JsonSerializerOptions options = new(factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions)
         {
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow

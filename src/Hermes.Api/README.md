@@ -332,6 +332,21 @@ After that, new searches return **429**, and `Retry-After` contains the number o
 
 In the **Development** environment, OpenAPI is mapped for discovery tooling. Everywhere else, it is **off by default**. If you turn it on (`OpenApi:MapInProduction`), you must also set `OpenApi:DocumentationApiKey`, or the API does not start. Clients must then send this key in the `X-Hermes-Documentation-Key` header, otherwise they get **404**. Run the API with `ASPNETCORE_ENVIRONMENT=Development` and open **`/openapi/v1.json`** in a browser or import it into an HTTP client.
 
+[`docs/api/openapi.json`](../../docs/api/openapi.json) contains the same description, so you do not have to start the API. Tests keep both correct:
+
+- `ApiDocumentationTests` compares the file with the description that the API offers. The example requests must match it, too.
+- All integration tests compare **each response** with the file: its status code, format, and content. If something differs, the request of the test fails (`ApiDescriptionCheck`).
+
+If you change the API on purpose, update the file and check the differences before you commit it:
+
+```powershell
+$env:HERMES_UPDATE_API_DESCRIPTION = "true"
+dotnet test tests/Hermes.UnitTests --filter FullyQualifiedName~Description_Should_BeUpToDate
+Remove-Item Env:HERMES_UPDATE_API_DESCRIPTION
+```
+
+Each action declares its successful responses and its own errors with `ProducesResponseType`. `HermesOpenApiServiceExtensions` adds common errors such as **401** and **429**.
+
 The XML comments of the [controllers](Controllers) describe each endpoint.
 
 ---

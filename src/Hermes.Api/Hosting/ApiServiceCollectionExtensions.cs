@@ -90,6 +90,9 @@ public static class ApiServiceCollectionExtensions
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
+
+        // The API description only uses these settings. Without this, it would contain numbers instead of names, e.g. for weekdays.
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
         services.AddHermesJwtAuthentication();
         services.AddHermesOpenApiDocument(configuration);

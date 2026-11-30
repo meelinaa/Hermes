@@ -37,6 +37,8 @@ public class UsersController(
     [AllowAnonymous]
     [HttpPost]
     [EnableRateLimiting("AuthRegisterPolicy")]
+    [ProducesResponseType<UserResponseDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict, Description = "Another user already has this email address.")]
     public async Task<ActionResult<UserResponseDto>> SetNewUser([FromBody] RegisterUserRequestDto request, CancellationToken cancellationToken)
     {
         Result<UserScopeDto> registerResult = await authService.RegisterUserAsync(request, cancellationToken);
@@ -59,6 +61,9 @@ public class UsersController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
     [EnableRateLimiting("PasswordCheckPolicy")]
     [HttpPut("{id:int}")]
+    [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
+    [ProducesResponseType(StatusCodes.Status409Conflict, Description = "Another user already has this email address.")]
     public async Task<ActionResult<UserResponseDto>> UpdateUser(int id, [FromBody] UserProfileUpdateRequestDto request, CancellationToken cancellationToken)
     {
         if (id != request.Id)
@@ -87,6 +92,8 @@ public class UsersController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
     [EnableRateLimiting("PasswordCheckPolicy")]
     [HttpPost("{id:int}/deletions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
     public async Task<ActionResult> DeleteUser(int id, [FromBody] DeleteUserRequestDto request, CancellationToken cancellationToken)
     {
         Result result = await authService.DeleteUserAsync(id, request.CurrentPassword, cancellationToken);
@@ -102,6 +109,8 @@ public class UsersController(
     /// <returns>The user profile response DTO.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
     [HttpGet("{id:int}")]
+    [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
     public async Task<ActionResult<UserResponseDto>> GetUserById(int id, CancellationToken cancellationToken)
     {
         Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
@@ -116,6 +125,8 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The matching user profile response.</returns>
     [HttpGet]
+    [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The address does not belong to the signed-in user.")]
     public async Task<ActionResult<UserResponseDto>> GetUserByEmail([FromQuery] string email, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -146,6 +157,9 @@ public class UsersController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
     [EnableRateLimiting("VerifyMailPolicy")]
     [HttpPost("{id:int}/email-verifications")]
+    [ProducesResponseType<SendVerificationMailResponseDto>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
+    [ProducesResponseType(StatusCodes.Status409Conflict, Description = "The address is already verified.")]
     public async Task<ActionResult<SendVerificationMailResponseDto>> SendVerificationMail(int id, CancellationToken cancellationToken)
     {
         Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
@@ -170,6 +184,8 @@ public class UsersController(
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
     [EnableRateLimiting("VerifyCodePolicy")]
     [HttpPost("{id:int}/email-verifications/confirmations")]
+    [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
     public async Task<ActionResult<UserResponseDto>> CheckVerificationCode(int id, [FromBody] UserVerificationCodeRequestDto request, CancellationToken cancellationToken)
     {
         if (request.UserId != id)

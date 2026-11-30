@@ -4,11 +4,12 @@ using System.Text.Json.Nodes;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
+using Hermes.Api.Constants;
 using Hermes.Api.Options;
 using Hermes.Application.DTOs.Login;
 using Hermes.Application.Options.Auth;
@@ -100,7 +101,6 @@ public static class HermesOpenApiServiceExtensions
         OpenApiComponents components = document.Components ??= new OpenApiComponents();
         components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
         components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
-        components.Responses ??= new Dictionary<string, IOpenApiResponse>();
 
         components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
         {
@@ -110,29 +110,23 @@ public static class HermesOpenApiServiceExtensions
             Description = $"HS256 JWT issued by this API. Issuer: `{issuer}`, Audience: `{audience}`."
         };
 
-        OpenApiSchema problemDetails = await context.GetOrCreateSchemaAsync(typeof(ProblemDetails), null, cancellationToken);
-        OpenApiSchema validationProblem = await context.GetOrCreateSchemaAsync(typeof(ValidationProblemDetails), null, cancellationToken);
-
-        components.Schemas["ProblemDetails"] = problemDetails;
-        components.Schemas["ValidationProblemDetails"] = validationProblem;
-
-        components.Responses["ProblemDetails"] = ProblemResponse(document, "ProblemDetails", "RFC 7807 problem details.");
-        components.Responses["ValidationProblemDetails"] = ProblemResponse(document, "ValidationProblemDetails", "Validation failure (RFC 7807 + `errors` map).");
+        foreach (Type problem in new[] { typeof(ProblemDetails), typeof(ValidationProblemDetails) })
+        {
+            OpenApiSchema schema = await context.GetOrCreateSchemaAsync(problem, null, cancellationToken);
+            schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
+            schema.Properties["traceId"] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                Description = "Also part of all log entries of this request."
+            };
+            components.Schemas[problem.Name] = schema;
+        }
     }
 
-    private static OpenApiResponse ProblemResponse(OpenApiDocument document, string schemaName, string description) =>
-        new()
-        {
-            Description = description,
-            Content = new Dictionary<string, OpenApiMediaType>
-            {
-                ["application/problem+json"] = new OpenApiMediaType
-                {
-                    Schema = new OpenApiSchemaReference(schemaName, document, null)
-                }
-            }
-        };
-
+    /// <summary>
+    /// Adds the errors that do not depend on what an endpoint does. The actions declare all others. All errors have the same
+    /// format, and all other bodies are JSON.
+    /// </summary>
     private static Task ApplyOperationAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
@@ -141,61 +135,54 @@ public static class HermesOpenApiServiceExtensions
         if (context.Document is not { } document)
             return Task.CompletedTask;
 
-        operation.Responses ??= new OpenApiResponses();
-
-        operation.Responses.TryAdd("400", new OpenApiResponse
+        IList<object> metadata = context.Description.ActionDescriptor.EndpointMetadata;
+        List<IAuthorizeData> rules = [.. metadata.OfType<IAuthorizeData>()];
+        Dictionary<string, IOpenApiResponse> responses = new(operation.Responses ?? []);
+        AddError("400", "The values are invalid, or something else prevents the request (see `type`).");
+        AddError("default", "Any other error, e.g. because the request is too large (413).");
+        if (rules.Count > 0 && !metadata.OfType<IAllowAnonymous>().Any())
         {
-            Description = "Bad request or validation failure.",
-            Content = new Dictionary<string, OpenApiMediaType>
-            {
-                ["application/problem+json"] = new OpenApiMediaType
-                {
-                    Schema = new OpenApiSchemaReference(
-                        HttpMethodRequiresRequestBody(context.Description) ? "ValidationProblemDetails" : "ProblemDetails",
-                        document,
-                        null)
-                }
-            }
-        });
-
-        if (EndpointRequiresAuthenticatedUser(context.Description))
-        {
-            var schemeRef = new OpenApiSecuritySchemeReference("Bearer", document, null);
             operation.Security ??= [];
-            operation.Security.Add(new OpenApiSecurityRequirement { [schemeRef] = [] });
-
-            operation.Responses.TryAdd("401", new OpenApiResponse
-            {
-                Description = "Missing or invalid Bearer token (RFC 7807).",
-                Content = new Dictionary<string, OpenApiMediaType>
-                {
-                    ["application/problem+json"] = new OpenApiMediaType
-                    {
-                        Schema = new OpenApiSchemaReference("ProblemDetails", document, null)
-                    }
-                }
-            });
+            operation.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document, null)] = [] });
+            AddError("401", "The access token is missing or not valid.");
         }
 
+        if (rules.Any(rule => rule.Policy is HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID
+                or HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID))
+            AddError("403", "The data belongs to another user.");
+
+        if (metadata.OfType<EnableRateLimitingAttribute>().Any())
+            AddError("429", "Too many requests. `Retry-After` contains the number of seconds to wait.");
+
+        operation.Responses = [];
+        foreach ((string status, IOpenApiResponse response) in responses.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        {
+            if (status is "default" || status[0] is '4' or '5')
+            {
+                string schema = status == "400" ? nameof(ValidationProblemDetails) : nameof(ProblemDetails);
+                ((OpenApiResponse)response).Content = new Dictionary<string, OpenApiMediaType>
+                {
+                    ["application/problem+json"] = new() { Schema = new OpenApiSchemaReference(schema, document, null) }
+                };
+            }
+
+            operation.Responses[status] = response;
+            KeepOnlyJson(response.Content);
+        }
+
+        KeepOnlyJson(operation.RequestBody?.Content);
         return Task.CompletedTask;
+
+        void AddError(string status, string description) => responses.TryAdd(status, new OpenApiResponse { Description = description });
     }
 
-    private static bool HttpMethodRequiresRequestBody(ApiDescription description)
+    /// <summary>
+    /// Removes formats that nobody needs. ASP.NET Core also adds e.g. "text/plain", which the API does not use for objects.
+    /// </summary>
+    private static void KeepOnlyJson(IDictionary<string, OpenApiMediaType>? formats)
     {
-        string m = description.HttpMethod?.ToUpperInvariant() ?? "";
-        return m is "POST" or "PUT" or "PATCH";
-    }
-
-    private static bool EndpointRequiresAuthenticatedUser(ApiDescription api)
-    {
-        IList<object>? meta = api.ActionDescriptor?.EndpointMetadata;
-        if (meta is null || meta.Count == 0)
-            return false;
-
-        if (meta.Any(static m => m is IAllowAnonymous))
-            return false;
-
-        return meta.OfType<IAuthorizeData>().Any();
+        foreach (string format in formats?.Keys.Except(["application/json", "application/problem+json"]).ToList() ?? [])
+            formats!.Remove(format);
     }
 
     private static Task ApplySchemaExamplesAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken _)
