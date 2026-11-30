@@ -8,6 +8,7 @@ using Hermes.Application.DTOs.Email;
 using Hermes.Application.Logging;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
@@ -23,13 +24,12 @@ public sealed class VerificationDigestService(
     IVerificationHtmlService verificationRenderer,
     IOptions<HermesSiteUrlsOptions> siteUrlsOptions,
     IOptions<SecurityOptions> securityOptions,
+    IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider,
     ILogger<VerificationDigestService> logger) : IVerificationDigestService
 {
     public const int VERIFICATION_CODE_VALIDITY_MINUTES = 15;
 
-    private const string DefaultPublicBaseUrl = "https://hermes.de";
-    private const string DefaultSupportEmail = "support@hermes.de";
     private const string SettingsEndpointPath = "/user-settings";
     private const string VerificationEmailSubject = "Hermes — Konto-Verifizierung";
     private const int MaxOtpValueExclusive = 1_000_000;
@@ -70,7 +70,7 @@ public sealed class VerificationDigestService(
 
         try
         {
-            await SendMailAsync(user, code, cancellationToken).ConfigureAwait(false);
+            await SendMailAsync(user, code, nowUtc, cancellationToken).ConfigureAwait(false);
         }
         catch
         {
@@ -82,18 +82,16 @@ public sealed class VerificationDigestService(
         return Result.Ok(true);
     }
 
-    private async Task SendMailAsync(User user, string code, CancellationToken cancellationToken)
+    private async Task SendMailAsync(User user, string code, DateTime nowUtc, CancellationToken cancellationToken)
     {
         HermesSiteUrlsOptions site = _siteUrlsOptions.Value;
-        string? baseUrl = (site.PublicBaseUrl ?? DefaultPublicBaseUrl).TrimEnd('/');
-        string? supportEmail = (site.SupportEmail ?? DefaultSupportEmail).Trim();
-
         VerificationRenderRequest renderRequest = new(
             UserDisplayName: user.Name,
+            LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, newsletterOptions.Value.GetTimeZone()),
             RecipientEmail: user.Email!.Value.Trim(),
             VerificationCode: code,
-            SupportEmail: supportEmail,
-            SettingsUrl: $"{baseUrl}{SettingsEndpointPath}");
+            SupportEmail: site.SupportEmail.Trim(),
+            SettingsUrl: $"{site.PublicBaseUrl.TrimEnd('/')}{SettingsEndpointPath}");
 
         string emailBody = await _verificationRenderer
             .RenderVerificationAsync(renderRequest, cancellationToken)

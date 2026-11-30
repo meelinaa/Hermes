@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using Hermes.Api.Constants;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.Entities;
@@ -305,9 +306,10 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
         VerificationDigestService service = new(
             scope.ServiceProvider.GetRequiredService<IUserRepository>(),
             smtpClient ?? _mailHog.CreateSmtpClient(),
-            new VerificationHtmlService(TimeProvider.System),
+            new VerificationHtmlService(),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
             scope.ServiceProvider.GetRequiredService<IOptions<SecurityOptions>>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<NewsletterOptions>>(),
             TimeProvider.System,
             NullLogger<VerificationDigestService>.Instance);
         return (await service.SendAsync(userId)).Value;

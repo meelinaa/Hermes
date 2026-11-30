@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
+using Hermes.UnitTests.TestHelpers;
 using Xunit;
 
 namespace Hermes.UnitTests.Application.Configuration;
@@ -50,6 +52,28 @@ public sealed class UnsubscribeConfigurationTests
         };
 
         Assert.Equal(isValid, IsValid(options));
+    }
+
+    /// <summary>
+    /// Tests that the links and addresses in mails do not belong to other people by default (L34). They used to lead to
+    /// hermes.de, and replies went to test.com. example.com is reserved for examples (RFC 2606).
+    /// </summary>
+    [Theory]
+    [InlineData("Hermes.Api")]
+    [InlineData("Hermes.Worker")]
+    public void LinksAndAddresses_Should_NotBelongToOthers_ByDefault(string project)
+    {
+        JsonElement settings = JsonDocument.Parse(RepositoryFiles.Read("src", project, "appsettings.json")).RootElement;
+        JsonElement site = settings.GetProperty("HermesSite");
+
+        Assert.Equal("localhost", new Uri(site.GetProperty("PublicBaseUrl").GetString()!).Host);
+        Assert.Equal("localhost", new Uri(site.GetProperty("ApiBaseUrl").GetString()!).Host);
+        Assert.EndsWith("@example.com", site.GetProperty("SupportEmail").GetString());
+        if (settings.TryGetProperty("Email", out JsonElement email))
+        {
+            Assert.EndsWith("@example.com", email.GetProperty("DefaultFromAddress").GetString());
+            Assert.EndsWith("@example.com", email.GetProperty("DefaultReplyToAddress").GetString());
+        }
     }
 
     private static bool IsValid(object options) =>

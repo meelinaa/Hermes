@@ -368,7 +368,8 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Jwt__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing access tokens. Only the API needs it. Anyone who knows it can log in as any user. |
 | `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public address for the unsubscribe link: either the website, because it forwards API requests, or the API itself. Must be `https`, except on localhost (RFC 8058). |
-| `HermesSite__PublicBaseUrl` | URL | `"https://hermes.de"` | **[Required in production]** | Public URL of the web frontend, used in the settings link. |
+| `HermesSite__PublicBaseUrl` | URL | `"https://localhost:7016"` | **[Required in production]** | Public address of the website, used for the links to the settings. |
+| `HermesSite__SupportEmail` | Email | `"support@example.com"` | **[Required in production]** | Contact address in verification mails and on the unsubscribe page. Set **the same value for the API and the worker**. |
 | `NewsApi__Key` | String | `""` | **[Required]**, except in demo mode | API key from NewsAPI.org. Without it, the worker does not start, and live searches show an error message. |
 | `NewsApi__DemoMode` | Boolean | `false` | Optional | Uses made-up articles instead of real news (see [Demo mode](#demo-mode-no-api-key-needed)). Use **the same value for the API and the worker**. |
 | `NewsApi__MaxDailyRequests` | Integer | `100` | Optional | Maximum number of requests to the news API per day (UTC). Newsletters and live searches share this limit, so use **the same value for the API and the worker**. |
@@ -376,9 +377,11 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `NewsApi__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
 | `NewsApi__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
 | `HttpResilience__TotalRequestTimeoutSeconds` | Integer | API: `20`, worker: `30` | Optional | Longest wait for the news API in seconds, including retries. Use **at most 25 for the API**, which cancels its own requests after 30 seconds. Otherwise, live searches return a general timeout error (504) instead of their own message. |
-| `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for the send times and for the date and greeting in newsletters. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
+| `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for the send times and for the date and greeting in mails. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
 | `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
 | `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
+| `Email__DefaultFromAddress` | Email | `"hermes@example.com"` | **[Required in production]** | Sender of all mails. Your mail server must be allowed to send mails for this domain. |
+| `Email__DefaultReplyToAddress` | Email | `"noreply@example.com"` | **[Required in production]** | Where replies to mails go. |
 | `OpenApi__MapInProduction` | Boolean | `false` | Optional | Also offers the API description outside of development. This requires `OpenApi__DocumentationApiKey`, otherwise the API does not start. |
 | `OpenApi__DocumentationApiKey` | String | `""` | Required with `OpenApi__MapInProduction` | Secret key for the API description. Clients must send it in the `X-Hermes-Documentation-Key` header. |
 | `ApiBaseUrl` | URL | `"http://localhost:5165"` | **Website only** | Where the website reaches the API. Browsers do not need this address. The website does not start if it is invalid. |
@@ -417,8 +420,8 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,324 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 871 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,326 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 873 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 219 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 226 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.

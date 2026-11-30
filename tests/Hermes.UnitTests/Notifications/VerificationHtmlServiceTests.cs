@@ -1,6 +1,5 @@
 using Hermes.Application.DTOs.Email;
 using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
-using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace Hermes.UnitTests.Notifications;
@@ -11,6 +10,8 @@ namespace Hermes.UnitTests.Notifications;
 /// </summary>
 public sealed class VerificationHtmlServiceTests
 {
+    private static readonly DateTime _localTime = new(2026, 8, 16, 0, 30, 0);
+
     /// <summary>
     /// Tests that <see cref="VerificationHtmlService.RenderVerificationAsync"/> throws <see cref="ArgumentNullException"/>
     /// when the request argument is null.
@@ -19,7 +20,7 @@ public sealed class VerificationHtmlServiceTests
     public async Task RenderVerificationAsync_Should_ThrowArgumentNullException_WhenRequestIsNull()
     {
         // Arrange
-        VerificationHtmlService sut = new(TimeProvider.System);
+        VerificationHtmlService sut = new();
 
         // Act & Assert
         await Assert.ThrowsAsync<ArgumentNullException>(() => sut.RenderVerificationAsync(null!));
@@ -32,12 +33,11 @@ public sealed class VerificationHtmlServiceTests
     public async Task RenderVerificationAsync_Should_RenderTemplateWithPersonalizedGreetingAndCode()
     {
         // Arrange
-        DateTime fixedDate = new(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        FakeTimeProvider timeProvider = new(fixedDate);
-        VerificationHtmlService sut = new(timeProvider);
+        VerificationHtmlService sut = new();
 
         VerificationRenderRequest request = new(
             UserDisplayName: "  Max Mustermann ",
+            LocalTime: _localTime,
             RecipientEmail: "max@example.org",
             VerificationCode: "481516",
             SupportEmail: "support@hermes.de",
@@ -71,10 +71,11 @@ public sealed class VerificationHtmlServiceTests
     public async Task RenderVerificationAsync_Should_RenderGenericGreeting_WhenNameIsBlank(string? blankName)
     {
         // Arrange
-        VerificationHtmlService sut = new(TimeProvider.System);
+        VerificationHtmlService sut = new();
 
         VerificationRenderRequest request = new(
             UserDisplayName: blankName,
+            LocalTime: _localTime,
             RecipientEmail: "anon@example.org",
             VerificationCode: "123456",
             SupportEmail: "support@hermes.de",
@@ -94,9 +95,10 @@ public sealed class VerificationHtmlServiceTests
     public async Task RenderVerificationAsync_Should_NotFillPlaceholdersInContents()
     {
         // Arrange
-        VerificationHtmlService sut = new(TimeProvider.System);
+        VerificationHtmlService sut = new();
         VerificationRenderRequest request = new(
             UserDisplayName: "{{VERIFICATION_CODE}}",
+            LocalTime: _localTime,
             RecipientEmail: "max@example.org",
             VerificationCode: "481516",
             SupportEmail: "support@hermes.de",
@@ -117,10 +119,11 @@ public sealed class VerificationHtmlServiceTests
     public async Task RenderVerificationAsync_Should_HtmlEncodeUserValues()
     {
         // Arrange
-        VerificationHtmlService sut = new(TimeProvider.System);
+        VerificationHtmlService sut = new();
 
         VerificationRenderRequest request = new(
             UserDisplayName: "<script>alert(1)</script>",
+            LocalTime: _localTime,
             RecipientEmail: "user&test@example.org",
             VerificationCode: "999999",
             SupportEmail: "support@hermes.de",

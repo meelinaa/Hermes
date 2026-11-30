@@ -56,7 +56,7 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
         Assert.StartsWith("http://localhost:5165/api/v1/newsletter-subscriptions/unsubscribe?token=", unsubscribeUrl);
         Assert.Equal("List-Unsubscribe=One-Click", mail.Headers[HeaderId.ListUnsubscribePost]);
         Assert.Equal(unsubscribeUrl, ReadFooterLink(mail, "Abmelden"));
-        Assert.Equal("https://hermes.de/news-settings", ReadFooterLink(mail, "Einstellungen ändern"));
+        Assert.Equal("https://localhost:7016/news-settings", ReadFooterLink(mail, "Einstellungen ändern"));
 
         // Act 2: open the link (like a mail scanner); the newsletter is still delivered
         string pathAndQuery = new Uri(unsubscribeUrl).PathAndQuery;

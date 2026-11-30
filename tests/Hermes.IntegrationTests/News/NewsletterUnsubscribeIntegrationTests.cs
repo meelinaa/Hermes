@@ -117,7 +117,7 @@ public sealed class NewsletterUnsubscribeIntegrationTests(MySqlApiFixture fixtur
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
             Assert.Contains("Dieser Abmelde-Link ist ungültig", WebUtility.HtmlDecode(html));
-            Assert.Contains("mailto:support@hermes.de", html);
+            Assert.Contains("mailto:support@example.com", html);
             Assert.DoesNotContain("<script", html);
         }
     }

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
+using Hermes.UnitTests.TestHelpers;
 using Xunit;
 
 namespace Hermes.UnitTests.Architecture;
@@ -175,17 +176,5 @@ public sealed class DockerComposeTests
         [.. Regex.Matches(compose, @"^  (hermes-[a-z]+):\n((?:(?:    .*)?\n)+)", RegexOptions.Multiline)
             .Select(match => (match.Groups[1].Value, "\n" + match.Groups[2].Value))];
 
-    private static string ReadComposeFile(string fileName) =>
-        File.ReadAllText(Path.Combine(FindRepositoryRoot(), "deploy", "docker", fileName)).ReplaceLineEndings("\n");
-
-    private static string FindRepositoryRoot()
-    {
-        for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Hermes.sln")))
-                return directory.FullName;
-        }
-
-        throw new DirectoryNotFoundException($"No folder with Hermes.sln above {AppContext.BaseDirectory}.");
-    }
+    private static string ReadComposeFile(string fileName) => RepositoryFiles.Read("deploy", "docker", fileName);
 }

@@ -3,6 +3,7 @@ using FluentResults;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.Entities;
@@ -69,6 +70,7 @@ public sealed class VerificationDigestServiceTests
             verificationRenderer,
             site,
             security,
+            Options.Create(new NewsletterOptions()),
             timeProvider ?? TimeProvider.System,
             NullLogger<VerificationDigestService>.Instance);
     }
@@ -85,15 +87,16 @@ public sealed class VerificationDigestServiceTests
         var dummyHtml = Mock.Of<IVerificationHtmlService>();
         var dummySite = Options.Create(new HermesSiteUrlsOptions());
         var dummySec = Options.Create(new SecurityOptions());
+        var dummyNewsletter = Options.Create(new NewsletterOptions());
         var dummyTime = TimeProvider.System;
         var dummyLogger = NullLogger<VerificationDigestService>.Instance;
 
         // Act & Assert
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyMail, dummyHtml, dummySite, dummySec, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, null!, dummyHtml, dummySite, dummySec, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, null!, dummySite, dummySec, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, null!, dummySec, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, dummySite, null!, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyMail, dummyHtml, dummySite, dummySec, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, null!, dummyHtml, dummySite, dummySec, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, null!, dummySite, dummySec, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, null!, dummySec, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, dummySite, null!, dummyNewsletter, dummyTime, dummyLogger));
     }
 
     /// <summary>
@@ -303,11 +306,10 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that <see cref="VerificationDigestService.SendAsync"/> falls back to default URLs and support email
-    /// when options specify null or whitespace values, and sets null display name when user name is empty.
+    /// Tests that the mail has the date in German time (L33), not in UTC. There is no display name if the user name is empty.
     /// </summary>
     [Fact]
-    public async Task SendAsync_Should_UseFallbackUrls_WhenSiteUrlsAreNull()
+    public async Task SendAsync_Should_UseLocalDate_AndNoEmptyDisplayName()
     {
         // Arrange
         User user = new() { Id = new UserId(15), Name = "", Email = Email.Parse("no-name@test.dev") };
@@ -325,13 +327,8 @@ public sealed class VerificationDigestServiceTests
             .Callback<EmailMessageDto, CancellationToken>((m, _) => capturedEmail = m)
             .Returns(Task.CompletedTask);
 
-        var siteUrls = new HermesSiteUrlsOptions
-        {
-            PublicBaseUrl = null!,
-            SupportEmail = null!
-        };
-
-        var sut = CreateSut(db.Object, mail.Object, renderer.Object, siteUrls);
+        FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 11, 29, 23, 30, 0, TimeSpan.Zero));
+        var sut = CreateSut(db.Object, mail.Object, renderer.Object, timeProvider: timeProvider);
 
         // Act
         var result = await sut.SendAsync(new UserId(15));
@@ -340,8 +337,7 @@ public sealed class VerificationDigestServiceTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value);
         Assert.NotNull(capturedRequest);
-        Assert.Equal("https://hermes.de/user-settings", capturedRequest!.SettingsUrl);
-        Assert.Equal("support@hermes.de", capturedRequest.SupportEmail);
+        Assert.Equal(new DateTime(2026, 11, 30, 0, 30, 0), capturedRequest!.LocalTime);
         Assert.NotNull(capturedEmail);
         Assert.Null(capturedEmail!.To.DisplayName);
     }

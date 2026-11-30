@@ -11,7 +11,7 @@ namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 /// to the internal <see cref="VerificationHtmlHelper"/> templates.
 /// Keeps HTML templating concerns inside the Notifications boundary.
 /// </summary>
-public sealed class VerificationHtmlService(TimeProvider timeProvider) : IVerificationHtmlService
+public sealed class VerificationHtmlService : IVerificationHtmlService
 {
     private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("de-DE");
 
@@ -28,7 +28,7 @@ public sealed class VerificationHtmlService(TimeProvider timeProvider) : IVerifi
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        string dateDisplay = timeProvider.GetUtcNow().UtcDateTime.ToString("dd. MMMM yyyy", _culture);
+        string dateDisplay = request.LocalTime.ToString("dd. MMMM yyyy", _culture);
 
         string intro = string.IsNullOrWhiteSpace(request.UserDisplayName)
             ? "Hallo,"
