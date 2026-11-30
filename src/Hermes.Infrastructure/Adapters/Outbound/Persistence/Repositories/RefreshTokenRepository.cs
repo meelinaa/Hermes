@@ -27,51 +27,26 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
     /// <inheritdoc />
     public async ValueTask<bool> CompleteRefreshRotationAsync(RefreshToken trackedOld, RefreshToken newToken, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(trackedOld);
-        ArgumentNullException.ThrowIfNull(newToken);
-
         DateTime utc = timeProvider.GetUtcNow().UtcDateTime;
         int oldId = trackedOld.Id;
-        string expectedHash = trackedOld.TokenHash;
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        if (db.Database.IsRelational())
-        {
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                await db.RefreshTokens.AddAsync(newToken, cancellationToken).ConfigureAwait(false);
-                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-                int rows = await db.RefreshTokens
-                    .Where(
-                        t => t.Id == oldId
-                            && t.TokenHash == expectedHash
-                            && t.RevokedAt == null
-                            && t.ExpiresAt > utc)
-                    .ExecuteUpdateAsync(
-                        s => s.SetProperty(t => t.RevokedAt, utc).SetProperty(t => t.ReplacedByTokenId, newToken.Id),
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                if (rows != 1)
-                {
-                    await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                    return false;
-                }
-
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                return true;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                throw;
-            }
-        }
+        // Claims the old token first. A parallel request waits here until this transaction has ended, and then changes
+        // nothing. Both would otherwise try to store the same successor.
+        int claimed = await db.RefreshTokens
+            .Where(token => token.Id == oldId && token.RevokedAt == null && token.ExpiresAt > utc)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, utc), cancellationToken)
+            .ConfigureAwait(false);
+        if (claimed != 1)
+            return false;
 
         await db.RefreshTokens.AddAsync(newToken, cancellationToken).ConfigureAwait(false);
-        trackedOld.Revoke(utc, newToken.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.RefreshTokens
+            .Where(token => token.Id == oldId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.ReplacedByTokenId, newToken.Id), cancellationToken)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 

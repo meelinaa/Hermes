@@ -15,7 +15,8 @@ REST API for user management, JWT-based authentication, personalized news config
 - **Anonymous** endpoints: user registration, login, token refresh, and the unsubscribe link in newsletters.
 - **Protected** endpoints: send a JWT in the header: `Authorization: Bearer <accessToken>`.
 - Access tokens are short-lived; use **refresh** to obtain a new pair without re-entering credentials.
-- Refresh tokens are opaque strings returned once by login/refresh; only a hash is stored server-side.
+- Refresh tokens are opaque strings; only a hash is stored server-side. Each refresh replaces the token with a new one.
+- For **30 seconds** after that, the old token returns the same new token again. So several tabs can refresh at the same time, and a client can try again if a response gets lost. If the old token is used later, or after the new one has been used, somebody may have stolen it. The whole session then ends (**401**).
 
 Configuration for signing and validation lives under the `Jwt` section (see `appsettings*.json`). Production secrets should be supplied via environment variables (e.g. `Jwt__SigningKey`), not committed to source control. Except in development, the API does not start with a signing key that was ever published in this repository.
 
@@ -378,8 +379,9 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Health**            | `HealthProbeIntegrationTests`: `/health/live`, `/health/ready`, DB probe behaviour                                                                                                                                                                                    |
 |                       | `ReadinessProbeFailureIntegrationTests`: readiness when MySQL stops                                                                                                                                                                                                   |
-| **Auth**              | `AuthIntegrationTests`: login, refresh + replay, **logout** (single session, revoke all, unknown targeted refresh → **401**), credential validation, JWT bearer rejection (`UsersController` as probe), malformed/expired/forged tokens                                       |
+| **Auth**              | `AuthIntegrationTests`: login, refresh, **logout** (single session, revoke all, unknown targeted refresh → **401**), credential validation, JWT bearer rejection (`UsersController` as probe), malformed/expired/forged tokens                                       |
 |                       | `LogoutIntegrationTests`: signing out on one or all devices, with replaced tokens, and during a rotation |
+|                       | `AuthRefreshConcurrencyIntegrationTests`: the same refresh token at the same time, again shortly afterwards, and again later or after signing out |
 |                       | `EndpointSecurityIntegrationTests`: checks every endpoint of the API, so new ones are included: which ones are public, **401** without a token, **403** for other users, and rate limits for all changes |
 |                       | `AuthRateLimitingIntegrationTests`: the limit of each policy, **429**, and `Retry-After` |
 |                       | `ApiDescriptionIntegrationTests`: who can read the API description in production and staging |

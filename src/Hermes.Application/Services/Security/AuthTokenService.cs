@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using FluentResults;
 using Hermes.Application.DTOs.Security;
 using Hermes.Application.Errors;
@@ -24,6 +25,13 @@ public sealed class AuthTokenService(
     TimeProvider timeProvider,
     ILogger<AuthTokenService> logger) : IAuthTokenService
 {
+    /// <summary>
+    /// How long a replaced refresh token still works. It then returns the same successor again instead of ending the
+    /// session, because several tabs may renew the session at the same time, or a response may get lost, e.g. when the page
+    /// is reloaded.
+    /// </summary>
+    public static readonly TimeSpan ReuseInterval = TimeSpan.FromSeconds(30);
+
     private readonly JwtOptions _o = options.Value;
 
     /// <summary>
@@ -37,13 +45,7 @@ public sealed class AuthTokenService(
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         JwtAccessTokenResultDto access = jwt.Issue(userId, email, name);
         string? plain = CreateRefreshPlain();
-        DateTime absoluteExpiresAt = nowUtc.AddDays(_o.MaxSessionDays);
-        RefreshToken row = RefreshToken.Create(
-            userId,
-            RefreshTokenHashUtility.Hash(plain),
-            nowUtc.AddDays(_o.RefreshTokenDays),
-            nowUtc,
-            absoluteExpiresAt);
+        RefreshToken row = CreateRefreshToken(userId, plain, nowUtc, nowUtc.AddDays(_o.MaxSessionDays));
         await db.AddRefreshTokenAsync(row, cancellationToken).ConfigureAwait(false);
         return Result.Ok(new AuthTokensResultDto(
             access.Token,
@@ -53,59 +55,85 @@ public sealed class AuthTokenService(
     }
 
     /// <summary>
-    /// Rotates an existing active refresh token, issuing a new access/refresh pair and marking the previous token as rotated.
-    /// If an already revoked token is presented, detects a potential replay attack, invalidates the entire successor token family, and fails.
-    /// Enforces the original session's absolute expiration ceiling across sliding rotations.
+    /// Replaces a refresh token with a new one and issues a new access token. If the token has just been replaced, the same
+    /// new refresh token is returned again (see <see cref="ReuseInterval"/>). If it was replaced earlier, or the new one has
+    /// already been used, somebody may have stolen it. The whole session then ends.
     /// </summary>
-    /// <param name="refreshTokenPlain">The plain-text refresh token to rotate.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A result containing new authentication tokens on success, or an error detailing the validation/security failure.</returns>
+    /// <param name="refreshTokenPlain">The refresh token.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The new tokens, or an error if the session has ended.</returns>
     public async ValueTask<Result<AuthTokensResultDto>> RotateAsync(string refreshTokenPlain, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(refreshTokenPlain))
             return Result.Fail(new InvalidCredentialsError());
 
-        string? hash = RefreshTokenHashUtility.Hash(refreshTokenPlain.Trim());
+        string plain = refreshTokenPlain.Trim();
+        string hash = RefreshTokenHashUtility.Hash(plain);
         RefreshToken? old = await db.GetRefreshTokenByHashAsync(hash, cancellationToken).ConfigureAwait(false);
-        if (old is null || old.User is null)
+        if (old?.User is null)
             return Result.Fail(new InvalidCredentialsError());
 
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
+        string successorPlain = CreateSuccessorPlain(plain);
 
-        if (old.ExpiresAt <= nowUtc || (old.AbsoluteExpiresAt != null && old.AbsoluteExpiresAt.Value <= nowUtc))
-            return Result.Fail(new InvalidCredentialsError());
-
-        if (old.RevokedAt != null)
+        // Checked before the expiry: a replaced token may also have been stolen if it has expired in the meantime.
+        if (old.RevokedAt is { } revokedAt)
         {
+            if (nowUtc - revokedAt < ReuseInterval
+                && await FindActiveSuccessorAsync(successorPlain, cancellationToken).ConfigureAwait(false) is { } successor)
+                return CreateResult(old.User, successorPlain, successor);
+
             string shortHash = hash.Length > 8 ? hash[..8] + "..." : hash;
             logger.LogReplayDetected(old.UserId.Value, shortHash);
             await RevokeTokenFamilyAsync(old, cancellationToken).ConfigureAwait(false);
             return Result.Fail(new TokenCompromisedError("Invalid token state. Token family revoked."));
         }
 
-        string? newPlain = CreateRefreshPlain();
-        DateTime? absoluteExpiresAt = old.AbsoluteExpiresAt ?? nowUtc.AddDays(_o.MaxSessionDays);
-        DateTime slidingExpiresAt = nowUtc.AddDays(_o.RefreshTokenDays);
-        DateTime effectiveExpiresAt = absoluteExpiresAt.HasValue && slidingExpiresAt > absoluteExpiresAt.Value
-            ? absoluteExpiresAt.Value
-            : slidingExpiresAt;
+        if (old.IsExpired(timeProvider))
+            return Result.Fail(new InvalidCredentialsError());
 
-        RefreshToken newRow = RefreshToken.Create(
-            old.UserId,
-            RefreshTokenHashUtility.Hash(newPlain),
-            effectiveExpiresAt,
+        RefreshToken newRow = CreateRefreshToken(
+            old.UserId, successorPlain, nowUtc, old.AbsoluteExpiresAt ?? nowUtc.AddDays(_o.MaxSessionDays));
+        if (await db.CompleteRefreshRotationAsync(old, newRow, cancellationToken).ConfigureAwait(false))
+            return CreateResult(old.User, successorPlain, newRow);
+
+        // At the same time, another request has replaced the token, or the user has signed out.
+        return await FindActiveSuccessorAsync(successorPlain, cancellationToken).ConfigureAwait(false) is { } parallelSuccessor
+            ? CreateResult(old.User, successorPlain, parallelSuccessor)
+            : Result.Fail(new TokenCompromisedError("Token rotation conflict."));
+    }
+
+    /// <returns>The successor, or <see langword="null"/> if there is none or it is not active any more.</returns>
+    private async Task<RefreshToken?> FindActiveSuccessorAsync(string successorPlain, CancellationToken cancellationToken)
+    {
+        RefreshToken? successor = await db
+            .GetRefreshTokenByHashAsync(RefreshTokenHashUtility.Hash(successorPlain), cancellationToken)
+            .ConfigureAwait(false);
+        return successor?.IsActive(timeProvider) == true ? successor : null;
+    }
+
+    /// <summary>
+    /// Creates a refresh token that is never valid longer than the session.
+    /// </summary>
+    private RefreshToken CreateRefreshToken(UserId userId, string plain, DateTime nowUtc, DateTime sessionExpiresAt)
+    {
+        DateTime expiresAt = nowUtc.AddDays(_o.RefreshTokenDays);
+        return RefreshToken.Create(
+            userId,
+            RefreshTokenHashUtility.Hash(plain),
+            expiresAt < sessionExpiresAt ? expiresAt : sessionExpiresAt,
             nowUtc,
-            absoluteExpiresAt);
-        bool rotated = await db.CompleteRefreshRotationAsync(old, newRow, cancellationToken).ConfigureAwait(false);
-        if (!rotated)
-            return Result.Fail(new TokenCompromisedError("Token rotation conflict."));
+            sessionExpiresAt);
+    }
 
-        JwtAccessTokenResultDto access = jwt.Issue(old.User.Id, old.User.Email.Value, old.User.Name);
+    private Result<AuthTokensResultDto> CreateResult(User user, string refreshTokenPlain, RefreshToken refreshToken)
+    {
+        JwtAccessTokenResultDto access = jwt.Issue(user.Id, user.Email.Value, user.Name);
         return Result.Ok(new AuthTokensResultDto(
             access.Token,
             access.ExpiresAtUtc,
-            newPlain,
-            new DateTimeOffset(newRow.ExpiresAt, TimeSpan.Zero)));
+            refreshTokenPlain,
+            new DateTimeOffset(refreshToken.ExpiresAt, TimeSpan.Zero)));
     }
 
     /// <summary>
@@ -166,6 +194,18 @@ public sealed class AuthTokenService(
 
         if (changesMade)
             await db.UpdateTokensAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Calculates the successor from the current token and a secret key. So repeated requests get the same successor,
+    /// although only hashes are stored. Without the key, nobody can calculate it from a stolen token.
+    /// </summary>
+    private string CreateSuccessorPlain(string refreshTokenPlain)
+    {
+        // Derived, so this key has nothing in common with the one that signs access tokens.
+        byte[] key = HKDF.DeriveKey(
+            HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(_o.SigningKey), outputLength: 64, info: "refresh token successor"u8.ToArray());
+        return Convert.ToBase64String(HMACSHA512.HashData(key, Encoding.UTF8.GetBytes(refreshTokenPlain)));
     }
 
     /// <summary>64 bytes cryptographically random, Base64 — opaque high-entropy refresh material.</summary>

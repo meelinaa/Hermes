@@ -81,40 +81,6 @@ public sealed class HermesDbContextTests
     }
 
     [Fact]
-    public async Task CompleteRefreshRotationAsync_SetsRevokedAndReplacementLink()
-    {
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        var tokens = new RefreshTokenRepository(ctx, TimeProvider.System);
-        User user = await SeedUserAsync(ctx);
-
-        RefreshToken oldToken = RefreshToken.Create(
-            user.Id,
-            "hash-old-test",
-            DateTime.UtcNow.AddDays(7),
-            DateTime.UtcNow);
-        ctx.RefreshTokens.Add(oldToken);
-        await ctx.SaveChangesAsync();
-
-        RefreshToken newToken = RefreshToken.Create(
-            user.Id,
-            "hash-new-test",
-            DateTime.UtcNow.AddDays(14),
-            DateTime.UtcNow);
-
-        bool ok = await tokens.CompleteRefreshRotationAsync(oldToken, newToken, CancellationToken.None);
-
-        Assert.True(ok);
-        Assert.True(oldToken.RevokedAt.HasValue);
-        Assert.Equal(newToken.Id, oldToken.ReplacedByTokenId);
-
-        RefreshToken persistedOld = await ctx.RefreshTokens.AsNoTracking().FirstAsync(refreshToken => refreshToken.Id == oldToken.Id);
-        RefreshToken persistedNew = await ctx.RefreshTokens.AsNoTracking().FirstAsync(refreshToken => refreshToken.Id == newToken.Id);
-
-        Assert.True(persistedOld.RevokedAt.HasValue);
-        Assert.Equal(persistedNew.Id, persistedOld.ReplacedByTokenId);
-    }
-
-    [Fact]
     public async Task UpdateUserAsync_Should_ClearIsEmailVerified_WhenEmailChanges()
     {
         await using HermesDbContext ctx = CreateInMemoryContext();

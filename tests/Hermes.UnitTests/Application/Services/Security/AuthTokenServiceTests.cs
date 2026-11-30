@@ -33,6 +33,7 @@ public sealed class AuthTokenServiceTests
         TimeProvider? timeProvider = null)
     {
         JwtOptions jwtOptions = options ?? new JwtOptions { RefreshTokenDays = 14 };
+        jwtOptions.SigningKey ??= "unit-test-signing-key-with-more-than-32-characters";
         return new AuthTokenService(
             db.Object,
             jwt.Object,
@@ -216,6 +217,117 @@ public sealed class AuthTokenServiceTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    /// <summary>
+    /// Tests that even the first refresh token never remains valid longer than the session (L20).
+    /// </summary>
+    [Theory]
+    [InlineData(30, 7, 7)]
+    [InlineData(7, 30, 7)]
+    public async Task IssueTokensAsync_Should_NotExceedSessionLifetime(int refreshTokenDays, int maxSessionDays, int expectedDays)
+    {
+        // Arrange
+        FakeTimeProvider time = new(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
+        RefreshToken? stored = null;
+        Mock<IRefreshTokenRepository> db = new();
+        db.Setup(store => store.AddRefreshTokenAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()))
+            .Callback((RefreshToken token, CancellationToken _) => stored = token)
+            .Returns(ValueTask.CompletedTask);
+        Mock<IJwtTokenProvider> jwt = new();
+        jwt.Setup(issuer => issuer.Issue(new UserId(7), "u@example.org", "Uwe"))
+            .Returns(new JwtAccessTokenResultDto("access", time.GetUtcNow().AddMinutes(15)));
+        JwtOptions options = new() { RefreshTokenDays = refreshTokenDays, MaxSessionDays = maxSessionDays };
+
+        // Act
+        Result<AuthTokensResultDto> result = await CreateSut(db, jwt, options: options, timeProvider: time)
+            .IssueTokensAsync(new UserId(7), "u@example.org", "Uwe");
+
+        // Assert
+        DateTimeOffset expected = time.GetUtcNow().AddDays(expectedDays);
+        Assert.Equal((expected.UtcDateTime, expected), (stored!.ExpiresAt, result.Value.RefreshTokenExpiresAtUtc));
+        Assert.Equal(time.GetUtcNow().AddDays(maxSessionDays).UtcDateTime, stored.AbsoluteExpiresAt);
+    }
+
+    /// <summary>
+    /// Tests that a replaced token returns the same successor again for less than 30 seconds (M6). After that, the whole
+    /// session ends.
+    /// </summary>
+    [Theory]
+    [InlineData(29, true)]
+    [InlineData(30, false)]
+    public async Task RotateAsync_Should_ReturnSameSuccessor_OnlyForShortTime(int seconds, bool isAllowed)
+    {
+        // Arrange: the first call returns the successor, which is then stored
+        FakeTimeProvider time = new(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
+        DateTime now = time.GetUtcNow().UtcDateTime;
+        RefreshToken old = CreateToken("old-token", now, id: 10);
+        RefreshToken? successor = null;
+        Mock<IRefreshTokenRepository> db = new();
+        db.Setup(store => store.GetRefreshTokenByHashAsync(old.TokenHash, It.IsAny<CancellationToken>())).ReturnsAsync(old);
+        db.Setup(store => store.CompleteRefreshRotationAsync(old, It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()))
+            .Callback((RefreshToken _, RefreshToken newToken, CancellationToken _) => successor = newToken)
+            .ReturnsAsync(true);
+        db.Setup(store => store.GetAllRefreshTokensForUserAsync(old.UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => [old, successor!]);
+        Mock<IJwtTokenProvider> jwt = new();
+        jwt.Setup(issuer => issuer.Issue(old.UserId, "u@example.org", "Uwe"))
+            .Returns(new JwtAccessTokenResultDto("access", DateTimeOffset.UtcNow.AddMinutes(15)));
+        AuthTokenService sut = CreateSut(db, jwt, timeProvider: time);
+        string successorPlain = (await sut.RotateAsync("old-token")).Value.RefreshToken;
+        SetId(successor!, 20);
+        old.Revoke(now, replacedByTokenId: 20);
+        db.Setup(store => store.GetRefreshTokenByHashAsync(successor!.TokenHash, It.IsAny<CancellationToken>())).ReturnsAsync(successor);
+
+        // Act
+        time.Advance(TimeSpan.FromSeconds(seconds));
+        Result<AuthTokensResultDto> result = await sut.RotateAsync("old-token");
+
+        // Assert
+        Assert.Equal(RefreshTokenHashUtility.Hash(successorPlain), successor!.TokenHash);
+        Assert.Equal((isAllowed, !isAllowed), (result.IsSuccess, successor.IsRevoked));
+        if (isAllowed)
+            Assert.Equal(successorPlain, result.Value.RefreshToken);
+    }
+
+    /// <summary>
+    /// Tests that the successor cannot be calculated without the secret key. Otherwise, anyone who steals a token could
+    /// also calculate all tokens that replace it.
+    /// </summary>
+    [Fact]
+    public async Task RotateAsync_Should_CalculateSuccessorWithSecretKey()
+    {
+        async Task<string> GetSuccessorAsync(string signingKey, string token)
+        {
+            RefreshToken old = CreateToken(token, DateTime.UtcNow, id: 10);
+            Mock<IRefreshTokenRepository> db = new();
+            db.Setup(store => store.GetRefreshTokenByHashAsync(old.TokenHash, It.IsAny<CancellationToken>())).ReturnsAsync(old);
+            db.Setup(store => store.CompleteRefreshRotationAsync(old, It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+            Mock<IJwtTokenProvider> jwt = new();
+            jwt.Setup(issuer => issuer.Issue(old.UserId, "u@example.org", "Uwe"))
+                .Returns(new JwtAccessTokenResultDto("access", DateTimeOffset.UtcNow.AddMinutes(15)));
+            return (await CreateSut(db, jwt, options: new JwtOptions { SigningKey = signingKey }).RotateAsync(token)).Value.RefreshToken;
+        }
+
+        string key = new('a', 32);
+        string successor = await GetSuccessorAsync(key, "token");
+
+        Assert.Equal(successor, await GetSuccessorAsync(key, "token"));
+        Assert.NotEqual(successor, await GetSuccessorAsync(new string('b', 32), "token"));
+        Assert.NotEqual(successor, await GetSuccessorAsync(key, "other-token"));
+        Assert.Equal(64, Convert.FromBase64String(successor).Length);
+    }
+
+    private static RefreshToken CreateToken(string plain, DateTime now, int id)
+    {
+        RefreshToken token = RefreshToken.Create(new UserId(7), RefreshTokenHashUtility.Hash(plain), now.AddDays(7), now);
+        SetId(token, id);
+        typeof(RefreshToken).GetProperty(nameof(RefreshToken.User))!
+            .SetValue(token, new User { Id = new UserId(7), Email = Email.Parse("u@example.org"), Name = "Uwe" });
+        return token;
+    }
+
+    private static void SetId(RefreshToken token, int id) =>
+        typeof(RefreshToken).GetProperty(nameof(RefreshToken.Id))!.SetValue(token, id);
 
     /// <summary>
     /// Tests that <see cref="AuthTokenService.RotateAsync"/> returns <see cref="TokenCompromisedError"/>

@@ -85,24 +85,6 @@ public sealed class AuthIntegrationTests(MySqlApiFixture fixture)
         Assert.NotEqual(refreshAfterRotation, refreshSecondRotation);
     }
 
-    /// <summary>Replay of a rotated refresh revokes the chain; later valid-looking rotation also fails.</summary>
-    [Fact]
-    public async Task Refresh_Twice_WithSameToken_RevokesFamily()
-    {
-        using HttpClient client = fixture.Factory.CreateClient();
-        (_, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
-
-        string tokenA = await AuthIntegrationFlows.LoginAndGetRefreshAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
-
-        string tokenB = await AuthIntegrationFlows.RefreshAndGetNewRefreshAsync(client, tokenA);
-
-        using HttpResponseMessage replayResponse = await AuthIntegrationFlows.RefreshResponseAsync(client, tokenA);
-        Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
-
-        using HttpResponseMessage subsequentRefreshResponse = await AuthIntegrationFlows.RefreshResponseAsync(client, tokenB);
-        Assert.Equal(HttpStatusCode.Unauthorized, subsequentRefreshResponse.StatusCode);
-    }
-
     [Fact]
     public async Task Refresh_with_unknown_refresh_token_returns_Unauthorized()
     {
