@@ -1,97 +1,66 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Hermes.WebFrontend.Client.ApiModels;
 
 namespace Hermes.WebFrontend.Client.Services.Api;
 
 /// <summary>
-/// Utility helper for parsing RFC 7807/9457 ProblemDetails and HTTP error responses.
+/// Explains in German why a request failed. The texts of the API are English and do not tell users what they can do.
 /// </summary>
-public static class ApiResponseReader
+public static partial class ApiResponseReader
 {
+    /// <summary>The inputs as the API names them, and their labels in the app.</summary>
+    private static readonly Dictionary<string, string> _labels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = "Name",
+        ["Email"] = "E-Mail-Adresse",
+        ["Password"] = "Passwort",
+        ["CurrentPassword"] = "Aktuelles Passwort",
+        ["NewPassword"] = "Neues Passwort",
+        ["Code"] = "Code",
+        ["Keywords"] = "Schlagworte",
+        ["Category"] = "Kategorien",
+        ["Categories"] = "Kategorien",
+        ["Languages"] = "Sprachen",
+        ["Countries"] = "Länder",
+        ["SendOnWeekdays"] = "Sende-Tage",
+        ["SendAtTimes"] = "Sende-Zeiten"
+    };
+
     /// <summary>
-    /// Reads and extracts problem details, error messages, and validation errors from an HTTP response.
+    /// Returns a message for the user and the type of the problem.
     /// </summary>
-    /// <param name="response">The HTTP response message to parse.</param>
+    /// <param name="response">The response of a failed request.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>A tuple containing error message, problem type, and validation errors.</returns>
-    public static async Task<(string ErrorMessage, string? ProblemType, Dictionary<string, string[]>? ValidationErrors)> ReadErrorAsync(
+    /// <returns>A German message, and the type of the problem if the API returned one.</returns>
+    public static async Task<(string Message, string? ProblemType)> ReadErrorAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken = default)
     {
-        // Neither an empty response nor the English text of the API helps the user here.
-        string? unavailable = response.StatusCode is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout
-            ? "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal."
-            : null;
-        string fallback = unavailable ?? $"Anfrage fehlgeschlagen ({(int)response.StatusCode}).";
-
+        Problem? problem = null;
         try
         {
-            using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            if (stream.Length == 0)
-                return (fallback, null, null);
-
-            using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            JsonElement root = doc.RootElement;
-
-            string? type = null;
-            string? title = null;
-            string? detail = null;
-            Dictionary<string, string[]>? validationErrors = null;
-
-            if (root.TryGetProperty("type", out JsonElement ty) && ty.ValueKind == JsonValueKind.String)
-                type = ty.GetString();
-
-            if (root.TryGetProperty("title", out JsonElement ti) && ti.ValueKind == JsonValueKind.String)
-                title = ti.GetString();
-
-            if (root.TryGetProperty("detail", out JsonElement d) && d.ValueKind == JsonValueKind.String)
-                detail = d.GetString();
-
-            if (root.TryGetProperty("errors", out JsonElement errs) && errs.ValueKind == JsonValueKind.Object)
-            {
-                validationErrors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-                foreach (JsonProperty prop in errs.EnumerateObject())
-                {
-                    if (prop.Value.ValueKind == JsonValueKind.Array)
-                    {
-                        var list = new List<string>();
-                        foreach (JsonElement item in prop.Value.EnumerateArray())
-                        {
-                            if (item.ValueKind == JsonValueKind.String && item.GetString() is { } str)
-                                list.Add(str);
-                        }
-                        validationErrors[prop.Name] = [.. list];
-                    }
-                }
-            }
-
-            string message = GetMessageForKnownProblem(type, response.Headers.RetryAfter?.Delta)
-                ?? unavailable
-                ?? (!string.IsNullOrWhiteSpace(detail)
-                    ? detail
-                    : !string.IsNullOrWhiteSpace(title)
-                        ? title
-                        : fallback);
-
-            return (message, type, validationErrors);
+            problem = await response.Content.ReadFromJsonAsync<Problem>(cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (JsonException)
         {
-            return (fallback, null, null);
+            // E.g. an empty response or a web page. The status code is enough for the message.
         }
+
+        string message = GetMessage(problem?.Type, response.Headers.RetryAfter?.Delta)
+            ?? GetMessage(problem?.Errors)
+            ?? GetMessage(response.StatusCode, response.Headers.RetryAfter?.Delta);
+        return (message, problem?.Type);
     }
 
-    /// <summary>
-    /// Returns a German message that tells the user what to do, or null if the API's own (English) text should be shown.
-    /// </summary>
-    /// <param name="problemType">The problem type returned by the API.</param>
-    /// <param name="retryAfter">The wait time returned by the API, if any.</param>
-    /// <returns>The message, or null for all other problem types.</returns>
-    private static string? GetMessageForKnownProblem(string? problemType, TimeSpan? retryAfter) => problemType switch
+    private static string? GetMessage(string? problemType, TimeSpan? retryAfter) => problemType switch
     {
         HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD =>
             "Das Passwort ist falsch.",
+        HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS =>
+            "Diese E-Mail-Adresse wird schon verwendet.",
         HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED =>
             "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
         HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>
@@ -110,6 +79,36 @@ public static class ApiResponseReader
     };
 
     /// <summary>
+    /// Names the inputs that the API rejected. Their names can also contain an index or a path, e.g. "Keywords[0]" or
+    /// "$.sendAtTimes".
+    /// </summary>
+    private static string? GetMessage(Dictionary<string, JsonElement>? errors)
+    {
+        IEnumerable<string> labels = (errors?.Keys ?? Enumerable.Empty<string>())
+            .Select(input => _labels.GetValueOrDefault(InputName().Match(input).Value))
+            .OfType<string>()
+            .Distinct();
+        string text = string.Join(", ", labels);
+        return text.Length > 0 ? $"Bitte prüfe diese Angaben: {text}." : null;
+    }
+
+    private static string GetMessage(HttpStatusCode status, TimeSpan? retryAfter) => status switch
+    {
+        HttpStatusCode.BadRequest =>
+            "Bitte prüfe deine Angaben.",
+        HttpStatusCode.Unauthorized =>
+            "Hermes konnte deine Anmeldung nicht prüfen. Versuche es noch einmal, oder melde dich neu an.",
+        HttpStatusCode.NotFound =>
+            "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht.",
+        HttpStatusCode.TooManyRequests =>
+            $"Das waren zu viele Versuche. Bitte versuche es {FormatWaitTime(retryAfter)} noch einmal.",
+        HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout =>
+            ConnectionProblem.MESSAGE,
+        _ =>
+            $"Das hat leider nicht geklappt (Fehler {(int)status}). Bitte versuche es später noch einmal."
+    };
+
+    /// <summary>
     /// Describes a wait time in German. Always rounds up, so a retry is never too early.
     /// </summary>
     /// <param name="waitTime">The wait time, if known.</param>
@@ -122,4 +121,10 @@ public static class ApiResponseReader
         { TotalHours: <= 2 } time => $"in etwa {Math.Ceiling(time.TotalMinutes)} Minuten",
         { } time => $"in etwa {Math.Ceiling(time.TotalHours)} Stunden"
     };
+
+    [GeneratedRegex("[A-Za-z]+")]
+    private static partial Regex InputName();
+
+    /// <summary>An error as the API describes it (RFC 9457). The errors contain the names of the rejected inputs.</summary>
+    private sealed record Problem(string? Type, Dictionary<string, JsonElement>? Errors);
 }

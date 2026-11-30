@@ -36,7 +36,6 @@ public sealed class GlobalExceptionHandlerTests
     /// as the title.
     /// </summary>
     [Theory]
-    [InlineData(typeof(EmailAlreadyExistsException), StatusCodes.Status409Conflict, "Email already exists.")]
     [InlineData(typeof(UserNotFoundException), StatusCodes.Status404NotFound, "User not found.")]
     [InlineData(typeof(EmailNotVerifiedException), StatusCodes.Status403Forbidden, "Email not verified.")]
     [InlineData(typeof(NewsletterSubscriptionNotFoundException), StatusCodes.Status404NotFound, "Newsletter subscription not found.")]
@@ -69,6 +68,19 @@ public sealed class GlobalExceptionHandlerTests
         Assert.Equal(
             (HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Invalid current password", exception.Message),
             (problem.Type, problem.Title, problem.Detail));
+    }
+
+    /// <summary>
+    /// Tests that an email address of another user has its own problem type, so the frontend can explain it (F16). This
+    /// handles changing the address, and two users who register it at the same time.
+    /// </summary>
+    [Fact]
+    public async Task TryHandleAsync_Should_ReturnProblemType_When_EmailAlreadyExists()
+    {
+        (HttpResponse response, ProblemDetails problem) = await HandleAsync(new EmailAlreadyExistsException());
+
+        Assert.Equal(StatusCodes.Status409Conflict, response.StatusCode);
+        Assert.Equal((HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS, "Email already exists"), (problem.Type, problem.Title));
     }
 
     /// <summary>

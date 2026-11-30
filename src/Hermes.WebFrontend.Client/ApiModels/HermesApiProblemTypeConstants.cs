@@ -3,8 +3,11 @@ namespace Hermes.WebFrontend.Client.ApiModels;
 /// <summary>RFC 7807 <c>ProblemDetails.Type</c> values mirrored from the API for client handling.</summary>
 public static class HermesApiProblemTypeConstants
 {
-    /// <summary>PUT user profile: <c>currentPassword</c> does not match the stored hash.</summary>
+    /// <summary>The current password, which confirms an important change, is wrong.</summary>
     public const string WRONG_CURRENT_PASSWORD = "https://hermes.dev/problems/wrong-current-password";
+
+    /// <summary>Another user already has this email address.</summary>
+    public const string EMAIL_ALREADY_EXISTS = "https://hermes.dev/problems/email-already-exists";
 
     /// <summary>Activating a newsletter subscription requires a verified email address.</summary>
     public const string EMAIL_NOT_VERIFIED = "https://hermes.dev/problems/email-not-verified";

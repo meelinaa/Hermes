@@ -1,6 +1,4 @@
-using Hermes.WebFrontend.Client.ApiModels;
-
-namespace Hermes.WebFrontend.Client.Services.NewsService;
+namespace Hermes.WebFrontend.Client.ApiModels;
 
 /// <summary>Matches the paged news list JSON from the API (camelCase properties).</summary>
 public sealed class NewsListPageDto

@@ -199,6 +199,17 @@ Registration is public in the API. Everything else that the app uses requires th
 
 ---
 
+## Error messages
+
+Users always see a German message that tells them what they can do. Details for developers are in the browser's console.
+
+- **`HermesApiClient`** sends all requests to the API. The other clients only describe their requests. There is one message for all requests without a usable answer: no connection, a timeout, or an answer that is not from Hermes, e.g. from the login page of a Wi-Fi network (`ConnectionProblem`).
+- **`ApiResponseReader`** explains errors of the API, whose own texts are English. It uses the problem type, the names of the rejected inputs, or the status code, in this order. **New problem types and inputs need a German text there.** A test checks this for inputs.
+- **`HermesErrorBoundary`** replaces the page after an unexpected error. Trying again or opening another page shows the content again.
+- **`#blazor-error-ui`** in `App.razor` appears if the app crashes, and Blazor makes its buttons work. **`#hermes-start`** is visible until the app has started. After 10 seconds, it also shows a button for reloading the page (`hermes-start.js`). It does not need Blazor, so it also helps if the app does not start at all.
+
+---
+
 ## UI / design
 
 - **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing).
@@ -218,8 +229,8 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 
 | Service | Purpose |
 |---------|---------|
-| `UserProfileRefreshNotifier` | Singleton: after saving profile, notify other views (e.g. reload home welcome line). |
-| `NewsSubscriptionListCache` | Builds paged `GET …/news` requests (query: page, pageSize, sort, filters); no response cache. |
+| `UserProfileRefreshStore` | Singleton: after saving the profile, it notifies other views (e.g. to reload the welcome line on the home page). |
+| `NewsSubscriptionApiClient` | Loads pages of the user's newsletters (`GET …/newsletter-subscriptions` with page, pageSize, sort, and filters), and creates, changes, turns on or off, and deletes newsletters. It does not cache anything. |
 
 ---
 

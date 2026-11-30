@@ -43,9 +43,9 @@
                                            class="hermes-toggle-switch__input"
                                            role="switch"
                                            aria-label="E-Mail-Versand umschalten"
-                                           checked="@n.IsEnabled"
                                            disabled="@(Model.DeletingId.HasValue || Model.TogglingId == n.Id)"
-                                           @onchange="e => OnToggleEnabled(n, e)" />
+                                           @bind:get="n.IsEnabled"
+                                           @bind:set="isEnabled => Model.ToggleEnabledAsync(n, isEnabled)" />
                                     <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
                                 </label>
                                 <button type="button" class="news-settings-icon news-settings-icon--danger" title="Löschen"
@@ -133,11 +133,5 @@
     {
         Model.StateChanged -= OnModelStateChanged;
         Model.CancelDeleting();
-    }
-
-    private async Task OnToggleEnabled(NewsSubscriptionDto n, ChangeEventArgs e)
-    {
-        if (e.Value is bool targetEnabled)
-            await Model.ToggleEnabledAsync(n, targetEnabled);
     }
 }

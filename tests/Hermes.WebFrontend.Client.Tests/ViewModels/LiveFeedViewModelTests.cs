@@ -16,12 +16,16 @@ public sealed class LiveFeedViewModelTests
 {
     private readonly Mock<INewsFeedApiClient> _newsFeedApiMock = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
-    private readonly HttpClient _httpClient = new();
+    private readonly FakeWebsite _api = new();
     private readonly LiveFeedViewModel _sut;
 
     public LiveFeedViewModelTests()
     {
-        _sut = new LiveFeedViewModel(_newsFeedApiMock.Object, _httpClient, new FakeWebsite().Session, _toastMock.Object);
+        _sut = new LiveFeedViewModel(
+            _newsFeedApiMock.Object,
+            new NewsSubscriptionApiClient(_api.Api),
+            new FakeWebsite(FakeWebsite.Erika).Session,
+            _toastMock.Object);
     }
 
     [Fact]
@@ -86,6 +90,64 @@ public sealed class LiveFeedViewModelTests
         _newsFeedApiMock.Verify(
             api => api.GetPreviewArticlesAsync(It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the user sees why a search failed. The next successful search removes the message.
+    /// </summary>
+    [Fact]
+    public async Task LoadArticlesAsync_Should_ShowError_UntilNextSearch()
+    {
+        // Arrange
+        _newsFeedApiMock
+            .SetupSequence(api => api.GetPreviewArticlesAsync(It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<IReadOnlyList<NewsArticleDto>>.Failure("Reason"))
+            .ReturnsAsync(ApiResult<IReadOnlyList<NewsArticleDto>>.Success([]));
+
+        // Act & Assert
+        await _sut.LoadArticlesAsync();
+        Assert.Equal(("Reason", false), (_sut.ErrorMessage, _sut.IsLoading));
+        await _sut.LoadArticlesAsync();
+        Assert.Null(_sut.ErrorMessage);
+    }
+
+    /// <summary>
+    /// Tests that the dialog is closed after the search has been saved as a newsletter.
+    /// </summary>
+    [Fact]
+    public async Task SaveAsSubscriptionAsync_Should_CloseDialog_When_Successful()
+    {
+        // Arrange
+        _api.Answer("""{ "userId": 42, "subscriptionId": 99 }""");
+        _sut.Keywords = "Klima";
+        _sut.OpenSaveModal();
+
+        // Act
+        await _sut.SaveAsSubscriptionAsync();
+
+        // Assert
+        Assert.Equal((false, false, null), (_sut.ShowSaveModal, _sut.IsSaving, _sut.SaveError));
+        Assert.StartsWith("""POST /api/v1/users/42/newsletter-subscriptions {"keywords":["Klima"],""", Assert.Single(_api.Requests));
+        _toastMock.Verify(t => t.ShowSuccess(It.IsAny<string>(), "Abonnement aktiv", 4000), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the dialog stays open and shows the error if saving fails (F16). It used to show raw texts. There is no
+    /// other message, because it would be behind the dialog.
+    /// </summary>
+    [Fact]
+    public async Task SaveAsSubscriptionAsync_Should_ShowErrorInDialog_When_Failing()
+    {
+        // Arrange
+        _api.Fail("offline");
+        _sut.OpenSaveModal();
+
+        // Act
+        await _sut.SaveAsSubscriptionAsync();
+
+        // Assert
+        Assert.Equal((true, false, ConnectionProblem.MESSAGE), (_sut.ShowSaveModal, _sut.IsSaving, _sut.SaveError));
+        _toastMock.VerifyNoOtherCalls();
     }
 
     [Fact]

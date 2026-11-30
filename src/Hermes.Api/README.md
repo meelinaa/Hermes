@@ -65,9 +65,10 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 **Typed problems (RFC 7807 `type`)**: clients can branch on `type` in the JSON body:
 
 
-| Situation                                                                | HTTP    | `type` (constant: `Hermes.Domain.HermesProblemTypes`) |
+| Situation                                                                | HTTP    | `type` (constants: `HermesProblemTypeConstants`)    |
 | ------------------------------------------------------------------------ | ------- | ----------------------------------------------------- |
 | Wrong `currentPassword` when changing the email address or password, or deleting the user | **400** | `https://hermes.dev/problems/wrong-current-password`  |
+| Registering or changing to an email address that another user already has | **409** | `https://hermes.dev/problems/email-already-exists` |
 | Saving an **active** subscription without a verified email address       | **403** | `https://hermes.dev/problems/email-not-verified`      |
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
@@ -78,7 +79,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
-For wrong-current-password responses, `**detail`** carries the user-facing message; `**title**` is a short summary.
+All texts are English and written for developers. The app shows its own German messages instead (`ApiResponseReader`), so **new types also need a message there**.
 
 ---
 

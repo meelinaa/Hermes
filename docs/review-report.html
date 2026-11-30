@@ -400,7 +400,7 @@
     <tr data-sev="l" class="is-done"><td class="id">L33</td><td><span class="sev l">Niedrig</span></td><td>Das Datum in der Bestätigungsmail war in <b>UTC</b>. Kurz nach Mitternacht stand dort noch der Vortag (bei F2 gefunden).</td><td class="path">VerificationDigestService.cs<br>VerificationHtmlService.cs</td><td><span class="proof emp">reproduziert</span></td><td>Zeitzone der Newsletter statt UTC. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="l" class="is-done"><td class="id">L34</td><td><span class="sev l">Niedrig</span></td><td>Mit den Standardwerten nutzten Mails <b>fremde Domains</b>: <code>hermes.de</code> für Links und Support, <code>test.com</code> für Absender und Antworten (bei L33 gefunden).</td><td class="path">appsettings.json</td><td><span class="proof emp">reproduziert</span></td><td><code>localhost</code> und das für Beispiele reservierte <code>example.com</code>. Die README nennt die Werte für den echten Betrieb. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="l" class="is-done"><td class="id">L35</td><td><span class="sev l">Niedrig</span></td><td>Die Message-ID jeder Mail verriet den <b>Namen des Rechners</b>, in Docker die Container-ID (bei M14 gefunden).</td><td class="path">SmtpEmailClient.cs</td><td><span class="proof emp">reproduziert</span></td><td>Die ID enthält jetzt die Domain des Absenders. <span class="done">✓ erledigt</span></td></tr>
-    <tr data-sev="l"><td class="id">F13–F19</td><td><span class="sev l">Niedrig</span></td><td>Nach dem Sitzungsende blieben Daten des Vornutzers im Speicher · jeder Request wartete auf eine Sperre <span class="done">✓ F13 und F14 erledigt</span> · doppelte Login-Guards ohne Return-URL <span class="done">✓ F15 erledigt, fremde Websites sind als Ziel ausgeschlossen</span> · Responses nicht disposed, rohe Exception-Texte, drei JSON-Optionen · Formulare ohne <code>maxlength</code>, uneinheitlicher Keyword-Split <span class="done">✓ erledigt</span> · Web-Push ist nur lokale Notification-API und ungenutzt · toter Code <span class="done">✓ Cookie-Auth und leeres <code>Invalidate()</code> entfernt</span></td><td class="path">AuthSessionService.cs · RedirectToLogin.razor · WebPushNotificationService.cs</td><td><span class="proof agent">Analyse</span></td><td>Aufräumen, gemeinsame API-Client-Basis.</td></tr>
+    <tr data-sev="l"><td class="id">F13–F19</td><td><span class="sev l">Niedrig</span></td><td>Nach dem Sitzungsende blieben Daten des Vornutzers im Speicher · jeder Request wartete auf eine Sperre <span class="done">✓ F13 und F14 erledigt</span> · doppelte Login-Guards ohne Return-URL <span class="done">✓ F15 erledigt, fremde Websites sind als Ziel ausgeschlossen</span> · Responses nicht disposed, rohe Exception-Texte, drei JSON-Optionen <span class="done">✓ F16 erledigt, mit deutschen Meldungen für alle Fehler</span> · Formulare ohne <code>maxlength</code>, uneinheitlicher Keyword-Split <span class="done">✓ erledigt</span> · Web-Push ist nur lokale Notification-API und ungenutzt · toter Code <span class="done">✓ Cookie-Auth und leeres <code>Invalidate()</code> entfernt</span></td><td class="path">AuthSessionService.cs · RedirectToLogin.razor · WebPushNotificationService.cs</td><td><span class="proof agent">Analyse</span></td><td>Aufräumen, gemeinsame API-Client-Basis <span class="done">✓ <code>HermesApiClient</code></span>.</td></tr>
   </tbody>
 </table>
 
@@ -636,7 +636,7 @@
   <tbody>
     <tr><td>Coverage</td><td>65 % Line-Gate für Unit + Integration; bUnit ohne Coverage; Migrationen zählen mit</td><td>Client ins Gate, Branch-Threshold, Migrationen ausschließen, ReportGenerator + PR-Kommentar</td></tr>
     <tr><td>Mutationstests</td><td>keine</td><td>Stryker.NET auf Domain/Application (Scheduling, Token-Services)</td></tr>
-    <tr class="is-done"><td>E2E-Browser</td><td>15 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
+    <tr class="is-done"><td>E2E-Browser</td><td>18 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
     <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
     <tr><td>Contract</td><td>handgeschriebene JSON-Checks</td><td>OpenAPI-Snapshot mit Verify</td></tr>
     <tr><td>Architektur</td><td>17 Tests</td><td>Regeln für WebFrontend, Hangfire nur in Infrastructure/Worker, Repositories <code>internal sealed</code></td></tr>
@@ -661,9 +661,9 @@
   <ul class="tight">
     <li><b>Home ist Marketingtext</b> ohne Daten – kein nächster Versand, kein Status.</li>
     <li>Kein <code>&lt;form&gt;</code> → Enter schickt Login nicht ab.</li>
-    <li>Leerer Bildschirm während des WASM-Downloads (kein Splash).</li>
+    <li>Leerer Bildschirm während des WASM-Downloads <span class="done">✓ F16 erledigt, einfacher Startbildschirm</span>.</li>
     <li>Löschen ohne Rückfrage <span class="done">✓ F12 erledigt</span> und ohne Undo; ungespeicherte Änderungen gehen verloren.</li>
-    <li>Rohe Exception-Texte und englische Server-Meldungen in deutscher UI.</li>
+    <li>Rohe Exception-Texte und englische Server-Meldungen in deutscher UI <span class="done">✓ F16 erledigt</span>.</li>
     <li>Kategorie-Tags im Feed als englische Enum-Namen.</li>
   </ul>
 </div>
@@ -853,7 +853,7 @@
   <li><b>Zustände gestalten:</b> Skeleton = echtes Layout, Leerzustände mit Aktion („Erstes Abo anlegen“), Fehler mit Wiederholen.</li>
   <li><b>Bewegung sparsam:</b> 120–200 ms, nur Zustandswechsel; alles mit <code>prefers-reduced-motion</code>.</li>
   <li><b>Fokus sichtbar</b> (2-px-Outline in Akzentfarbe), Kontrast ≥ 4,5:1 überall.</li>
-  <li><b>Lade-Splash</b> während des WASM-Downloads mit Logo und Fortschritt.</li>
+  <li><b>Lade-Splash</b> während des WASM-Downloads mit Logo und Fortschritt. <span class="done">✓ mit F16 schon als Text, mit Knopf zum Neuladen</span></li>
   <li><b>Mail = Web:</b> Digest-Mail und Web-Ansicht teilen sich das Gestaltungssystem.</li>
 </ul>
 </div>
@@ -1023,6 +1023,7 @@
       <tr><td>Geschützte Seite direkt öffnen (F20, behoben)</td><td>200 mit 0 Bytes</td></tr>
       <tr><td>Token erneuern mit 429, 503 oder ohne Verbindung (F22, behoben)</td><td>Nutzer wird abgemeldet</td></tr>
       <tr><td>E-Mail-Adresse mit falschem Passwort ändern (M27, behoben)</td><td>200, die alte Adresse funktioniert danach nicht mehr zum Anmelden</td></tr>
+      <tr><td>Newsletter ohne Verbindung umschalten (F16, behoben)</td><td>Die ganze Seite verschwindet, stattdessen „TypeError: Failed to fetch“</td></tr>
       <tr><td>Erste Sitzungsabfrage scheitert (F25, behoben)</td><td>200 Sprünge zwischen zwei Seiten in höchstens 5 s</td></tr>
       <tr><td><code>JSON_TABLE</code> in <code>EXISTS</code> oder eingepacktem <code>COUNT</code> (M12)</td><td>Falsche oder gar keine Treffer auf MySQL 8.0 und 8.4</td></tr>
       <tr><td>Kopie der vorhandenen Daten auf MySQL 8.4 umstellen (M23)</td><td>klappt in etwa 6 s, zurück nur mit Sicherung</td></tr>

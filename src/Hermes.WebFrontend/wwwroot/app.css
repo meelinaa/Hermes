@@ -52,6 +52,72 @@ h1:focus {
         content: "An error has occurred."
     }
 
+.hermes-reload {
+    padding: 0.4rem 1rem;
+    border: 2px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+}
+
+/* Also works if the app does not start. It does not appear right away, because the app usually starts quickly. */
+#hermes-start {
+    display: grid;
+    place-content: center;
+    min-height: 100dvh;
+    padding: 1.5rem;
+    color: var(--text-dark);
+    text-align: center;
+    visibility: hidden;
+    animation: hermes-appear 0s 0.5s forwards;
+}
+
+    /* The app adds its content before it. */
+    #hermes-start:not(:first-child) {
+        display: none;
+    }
+
+    .hermes-start__help {
+        visibility: hidden;
+        animation: hermes-appear 0s 10s forwards;
+    }
+
+@keyframes hermes-appear {
+    to {
+        visibility: visible;
+    }
+}
+
+/* Blazor shows this after an unexpected error and makes its buttons work. */
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10001;
+    padding: 1rem 3.5rem 1rem 1rem;
+    border-top: 4px solid #b32121;
+    background: var(--primary-white);
+    color: var(--text-dark);
+    text-align: center;
+}
+
+    #blazor-error-ui .reload {
+        margin-left: 0.5rem;
+    }
+
+    #blazor-error-ui .dismiss {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.75rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
 }

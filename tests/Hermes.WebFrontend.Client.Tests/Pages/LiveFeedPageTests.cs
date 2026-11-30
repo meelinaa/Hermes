@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text;
 using AngleSharp.Dom;
 using Bunit;
 using Hermes.WebFrontend.Client.Pages;
@@ -25,27 +23,14 @@ public sealed class LiveFeedPageTests : BunitContext
     private const string DEMO_ARTICLE =
         """{ "title": "Demo: Neues", "category": ["technology"], "link": null, "isDemo": true }""";
 
-    private int _requestCount;
-
-    /// <summary>Answers each search with the given articles.</summary>
-    private sealed class FakeApi(LiveFeedPageTests test, string articles) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            test._requestCount++;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent($"[{articles}]", Encoding.UTF8, "application/json")
-            });
-        }
-    }
+    private readonly FakeWebsite _api = new();
 
     private IRenderedComponent<LiveFeedPage> RenderPage(string articles)
     {
-        HttpClient httpClient = new(new FakeApi(this, articles)) { BaseAddress = new Uri("http://localhost:5165/") };
+        _api.Answer($"[{articles}]");
         Services.AddSingleton(new LiveFeedViewModel(
-            new NewsFeedApiClient(httpClient),
-            httpClient,
+            new NewsFeedApiClient(_api.Api),
+            new NewsSubscriptionApiClient(_api.Api),
             new FakeWebsite().Session,
             Mock.Of<IToastNotificationService>()));
         return Render<LiveFeedPage>();
@@ -117,6 +102,6 @@ public sealed class LiveFeedPageTests : BunitContext
         Assert.Empty(page.FindAll("article.live-feed-article-card"));
         Assert.Equal("Bereit für deine Suche", page.Find(".live-feed-empty-title").TextContent);
         Assert.Equal(string.Empty, page.Find("input[type=search]").GetAttribute("value") ?? string.Empty);
-        Assert.Equal(1, _requestCount);
+        Assert.Single(_api.Requests);
     }
 }

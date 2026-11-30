@@ -30,6 +30,32 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     }
 
     /// <summary>
+    /// Tests that the switch shows its real state if turning off a newsletter fails (F16). Otherwise, users would believe
+    /// that they get no more mails. The newsletters stay visible. While offline, an error used to replace the whole page.
+    /// </summary>
+    [Fact]
+    public async Task Newsletter_stays_on_if_turning_it_off_fails()
+    {
+        // Arrange
+        const string API = "**/api/**";
+        ILocator title = await CreateNewsletterAsync();
+        ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand umschalten" });
+        await Page.RouteAsync(API, route => route.AbortAsync());
+
+        // Act & Assert: offline
+        await state.ClickAsync(new() { Force = true });
+        await Expect(Page.GetByText("Hermes ist gerade nicht erreichbar.")).ToBeVisibleAsync();
+        await Expect(title).ToBeVisibleAsync();
+        await Expect(state).ToBeCheckedAsync();
+
+        // Act & Assert: online again
+        await Page.UnrouteAsync(API);
+        await state.ClickAsync(new() { Force = true });
+        await Expect(Page.GetByText("deaktiviert")).ToBeVisibleAsync();
+        await Expect(state).Not.ToBeCheckedAsync();
+    }
+
+    /// <summary>
     /// Tests that newsletters are only deleted after the user has confirmed this (F12).
     /// </summary>
     [Fact]

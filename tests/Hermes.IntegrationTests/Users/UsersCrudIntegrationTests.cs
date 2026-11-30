@@ -84,6 +84,36 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
+    /// Tests that the app can explain that another user already has the email address (F16), both when registering and
+    /// when changing the address. Two different parts of the API handle this.
+    /// </summary>
+    [Fact]
+    public async Task Email_of_another_user_has_its_own_problem_type()
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (_, string otherEmail) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string token = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // Act
+        using HttpResponseMessage registration = await AuthIntegrationFlows.RegisterResponseAsync(
+            client, otherEmail, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        using HttpResponseMessage change = await client.PutAsJsonAsync(
+            $"/api/v1/users/{userId}",
+            new { id = userId, name = "Erika", email = otherEmail, currentPassword = AuthIntegrationFlows.DEFAULT_PASSWORD });
+
+        // Assert
+        foreach (HttpResponseMessage response in new[] { registration, change })
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal(HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS, problem.RootElement.GetProperty("type").GetString());
+        }
+    }
+
+    /// <summary>
     /// Tests that registration attempts without a password return HTTP 400 Bad Request.
     /// </summary>
     [Fact]

@@ -17,7 +17,7 @@ public sealed class ApiProblemResultPatternMatchingTests
     private readonly TestController _controller = new();
 
     [Fact]
-    public void ToProblemResult_DuplicateEmailError_Returns_Conflict409()
+    public void ToProblemResult_DuplicateEmailError_Returns_Conflict409_With_CustomType()
     {
         var error = new DuplicateEmailError("test@hermes.dev");
         ActionResult result = _controller.ToProblemResult(error);
@@ -25,7 +25,7 @@ public sealed class ApiProblemResultPatternMatchingTests
         var objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status409Conflict, objectResult.StatusCode);
         var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
-        Assert.Equal("Conflict", problem.Title);
+        Assert.Equal(HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS, problem.Type);
         Assert.Contains("test@hermes.dev", problem.Detail);
     }
 

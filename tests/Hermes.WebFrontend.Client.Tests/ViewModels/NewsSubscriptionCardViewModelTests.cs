@@ -1,16 +1,12 @@
-using System.Net;
-using System.Text;
-using System.Text.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
+using Hermes.WebFrontend.Client.Services.Api;
+using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
 using Moq;
-using Moq.Protected;
 using Xunit;
-
-using Hermes.WebFrontend.Client.Services.Notifications;
 
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
@@ -21,12 +17,8 @@ public sealed class NewsSubscriptionCardViewModelTests
 {
     private readonly Mock<IToastNotificationService> _toastMock = new();
 
-    private NewsSubscriptionCardViewModel CreateSut(HttpMessageHandler? handler = null)
-    {
-        HttpClient client = handler != null ? new HttpClient(handler) : new HttpClient();
-        client.BaseAddress = new Uri("http://localhost/");
-        return new NewsSubscriptionCardViewModel(client, new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
-    }
+    private NewsSubscriptionCardViewModel CreateSut(FakeWebsite? api = null) =>
+        new(new NewsSubscriptionApiClient((api ?? new FakeWebsite()).Api), new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
 
     [Fact]
     public void ApplyInitialModel_Null_Should_ResetToDefaults()
@@ -147,21 +139,9 @@ public sealed class NewsSubscriptionCardViewModelTests
     public async Task SaveNewsConfigurationAsync_Should_Succeed_When_ValidNewSubscription()
     {
         // Arrange
-        Mock<HttpMessageHandler> handlerMock = new();
-        CreateNewsletterSubscriptionResponseDto responseDto = new() { SubscriptionId = 99, UserId = 42 };
-        HttpResponseMessage httpResponse = new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(JsonSerializer.Serialize(responseDto), Encoding.UTF8, "application/json")
-        };
-
-        handlerMock.Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(httpResponse);
-
-        NewsSubscriptionCardViewModel sut = CreateSut(handlerMock.Object);
+        FakeWebsite api = new();
+        api.Answer("""{ "userId": 42, "subscriptionId": 99 }""");
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
         sut.KeywordsRaw = "dotnet, csharp";
         sut.ToggleDay(Weekdays.Monday);
         sut.SetSharedTime(0, "08:00");
@@ -173,5 +153,50 @@ public sealed class NewsSubscriptionCardViewModelTests
         Assert.True(success);
         Assert.Equal(99, createdId);
         Assert.Contains("Newsletter-Abonnement #99", sut.NewsFeedback);
+        Assert.StartsWith("""POST /api/v1/users/42/newsletter-subscriptions {"keywords":["dotnet","csharp"],""", Assert.Single(api.Requests));
+    }
+
+    /// <summary>
+    /// Tests that changes are saved in the existing newsletter.
+    /// </summary>
+    [Fact]
+    public async Task SaveNewsConfigurationAsync_Should_UpdateNewsletter_When_Editing()
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+        sut.ApplyInitialModel(new NewsSubscriptionDto { Id = 99, SendOnWeekdays = [Weekdays.Monday], SendAtTimes = [new TimeOnly(8, 0)] });
+        sut.KeywordsRaw = "dotnet";
+
+        // Act
+        (bool success, int? id) = await sut.SaveNewsConfigurationAsync();
+
+        // Assert
+        Assert.Equal((true, 99, "Änderungen gespeichert."), (success, id, sut.NewsFeedback));
+        Assert.StartsWith("""PUT /api/v1/users/42/newsletter-subscriptions/99 {"id":99,"keywords":["dotnet"],""", Assert.Single(api.Requests));
+    }
+
+    /// <summary>
+    /// Tests that the user learns why saving failed and can try again. The form used to show raw texts (F16).
+    /// </summary>
+    [Theory]
+    [InlineData(false, "offline", ConnectionProblem.MESSAGE)]
+    [InlineData(true, "offline", ConnectionProblem.MESSAGE)]
+    [InlineData(true, "404", "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht.")]
+    public async Task SaveNewsConfigurationAsync_Should_ShowError_When_Failing(bool isEditing, string problem, string expectedError)
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+        sut.ApplyInitialModel(isEditing ? new NewsSubscriptionDto { Id = 99 } : null);
+        sut.ToggleDay(Weekdays.Monday);
+        api.Fail(problem);
+
+        // Act
+        (bool success, int? id) = await sut.SaveNewsConfigurationAsync();
+
+        // Assert
+        Assert.Equal((false, null, expectedError, false), (success, id, sut.NewsFeedback, sut.IsSaving));
+        _toastMock.VerifyNoOtherCalls();
     }
 }

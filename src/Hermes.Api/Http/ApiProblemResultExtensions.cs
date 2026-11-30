@@ -27,7 +27,7 @@ public static class ApiProblemResultExtensions
 
         return error switch
         {
-            DuplicateEmailError duplicate => controller.ConflictProblem(duplicate.Message),
+            DuplicateEmailError duplicate => controller.EmailAlreadyExistsProblem(duplicate.Message),
             InvalidCurrentPasswordError wrongPass => controller.WrongCurrentPasswordProblem(wrongPass.Message),
             UserNotFoundError notFound => controller.NotFoundProblem(notFound.Message),
             InvalidCredentialsError unauthorized => controller.UnauthorizedProblem(unauthorized.Message),
@@ -108,6 +108,19 @@ public static class ApiProblemResultExtensions
             statusCode: StatusCodes.Status400BadRequest,
             title: "Invalid current password",
             type: HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD);
+
+    /// <summary>
+    /// Generates an HTTP 409 Conflict ProblemDetails response when another user already has the email address.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description including the email address.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult EmailAlreadyExistsProblem(this ControllerBase controller, string detail) =>
+        controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Email already exists",
+            type: HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS);
 
     /// <summary>
     /// Generates an HTTP 403 Forbidden ProblemDetails response for actions that require a verified email address.
@@ -209,18 +222,4 @@ public static class ApiProblemResultExtensions
 
         return controller.Problem(detail: detail, statusCode: StatusCodes.Status429TooManyRequests, title: title, type: type);
     }
-
-    /// <summary>
-    /// Generates an HTTP 409 Conflict ProblemDetails response with specified detail message.
-    /// Used when a resource already exists or a uniqueness constraint is violated.
-    /// </summary>
-    /// <param name="controller">The controller instance.</param>
-    /// <param name="detail">Detailed description of the conflict.</param>
-    /// <returns>An <see cref="ActionResult"/> configured as HTTP 409 ProblemDetails.</returns>
-    public static ActionResult ConflictProblem(this ControllerBase controller, string detail) =>
-        controller.Problem(
-            title: "Conflict",
-            detail: detail,
-            statusCode: StatusCodes.Status409Conflict,
-            type: $"{RFC_7231}#section-6.5.8");
 }

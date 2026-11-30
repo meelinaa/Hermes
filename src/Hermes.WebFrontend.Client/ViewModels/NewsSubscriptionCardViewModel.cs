@@ -1,11 +1,9 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
@@ -14,7 +12,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// ViewModel managing individual newsletter subscription creation, modification, validation, and multi-select filtering.
 /// </summary>
 public sealed class NewsSubscriptionCardViewModel(
-    HttpClient http,
+    NewsSubscriptionApiClient newsletters,
     UserSession session,
     IToastNotificationService toastService)
 {
@@ -264,30 +262,17 @@ public sealed class NewsSubscriptionCardViewModel(
                     IsEnabled = IsEnabled,
                 };
 
-                using HttpResponseMessage response = await http.PostAsJsonAsync(
-                    $"api/v1/users/{userId.Value}/newsletter-subscriptions",
-                    createPayload,
-                    HermesNewsJsonMapper.Options,
-                    cancellationToken).ConfigureAwait(false);
-
-                if (!response.IsSuccessStatusCode)
+                ApiResult<CreateNewsletterSubscriptionResponseDto> result =
+                    await newsletters.CreateAsync(userId.Value, createPayload, cancellationToken).ConfigureAwait(false);
+                if (result.Value is not { } created)
                 {
-                    var (msg, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                    NewsFeedback = msg;
+                    NewsFeedback = result.ErrorMessage;
                     return (false, null);
                 }
 
-                CreateNewsletterSubscriptionResponseDto? created = await response.Content.ReadFromJsonAsync<CreateNewsletterSubscriptionResponseDto>(
-                    HermesNewsJsonMapper.Options,
-                    cancellationToken).ConfigureAwait(false);
-
-                NewsFeedback = created is not null
-                    ? $"Gespeichert (Newsletter-Abonnement #{created.SubscriptionId})."
-                    : "Gespeichert.";
-
-                toastService.ShowSuccess(created is not null ? $"Newsletter-Abonnement #{created.SubscriptionId} gespeichert." : "Newsletter-Abonnement gespeichert.", "News");
-
-                return (true, created?.SubscriptionId);
+                NewsFeedback = $"Gespeichert (Newsletter-Abonnement #{created.SubscriptionId}).";
+                toastService.ShowSuccess($"Newsletter-Abonnement #{created.SubscriptionId} gespeichert.", "News");
+                return (true, created.SubscriptionId);
             }
             else
             {
@@ -303,16 +288,10 @@ public sealed class NewsSubscriptionCardViewModel(
                     IsEnabled = IsEnabled,
                 };
 
-                using HttpResponseMessage response = await http.PutAsJsonAsync(
-                    $"api/v1/users/{userId.Value}/newsletter-subscriptions/{EditingId}",
-                    updatePayload,
-                    HermesNewsJsonMapper.Options,
-                    cancellationToken).ConfigureAwait(false);
-
-                if (!response.IsSuccessStatusCode)
+                ApiResult result = await newsletters.UpdateAsync(userId.Value, updatePayload, cancellationToken).ConfigureAwait(false);
+                if (!result.IsSuccess)
                 {
-                    var (msg, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                    NewsFeedback = msg;
+                    NewsFeedback = result.ErrorMessage;
                     return (false, null);
                 }
 
@@ -320,11 +299,6 @@ public sealed class NewsSubscriptionCardViewModel(
                 toastService.ShowSuccess("Änderungen am Newsletter-Abonnement gespeichert.", "News");
                 return (true, EditingId);
             }
-        }
-        catch (Exception ex)
-        {
-            NewsFeedback = $"Speichern fehlgeschlagen: {ex.Message}";
-            return (false, null);
         }
         finally
         {

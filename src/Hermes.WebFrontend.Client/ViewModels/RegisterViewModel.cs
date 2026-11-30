@@ -83,8 +83,8 @@ public sealed class RegisterViewModel(
 
             if (!loginResult.IsSuccess)
             {
-                RegisterError = loginResult.ErrorMessage
-                    ?? "Konto wurde angelegt; automatische Anmeldung ist fehlgeschlagen. Bitte auf der Anmeldeseite einloggen.";
+                // The reason alone would sound as if there was no account. Users would then register again.
+                RegisterError = "Dein Konto ist angelegt, aber die Anmeldung hat nicht geklappt. Bitte melde dich auf der Anmeldeseite an.";
                 return false;
             }
 

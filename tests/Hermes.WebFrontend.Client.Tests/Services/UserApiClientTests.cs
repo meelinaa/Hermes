@@ -20,7 +20,7 @@ public sealed class UserApiClientTests
     {
         // Arrange
         FakeWebsite website = new() { Respond = () => Task.FromResult(new HttpResponseMessage(status)) };
-        UserApiClient sut = new(new HttpClient(website) { BaseAddress = new Uri("http://localhost/") });
+        UserApiClient sut = new(website.Api);
 
         // Act
         ApiResult result = await sut.DeleteAccountAsync(42, "secret");

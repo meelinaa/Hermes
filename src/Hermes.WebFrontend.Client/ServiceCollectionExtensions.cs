@@ -1,6 +1,5 @@
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Services.Theme;
 using Hermes.WebFrontend.Client.Services.User;
@@ -15,8 +14,6 @@ namespace Hermes.WebFrontend.Client;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
-    private const string API_HTTP_CLIENT_NAME = "HermesApi";
-
     /// <summary>
     /// Registers all shared Hermes client services, view models, and HTTP clients in the dependency injection container.
     /// </summary>
@@ -52,8 +49,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<UserSession>();
         services.AddTransient<SessionMessageHandler>();
         services.AddHttpClient(UserSession.HTTP_CLIENT_NAME, Configure);
-        services.AddHttpClient(API_HTTP_CLIENT_NAME, Configure).AddHttpMessageHandler<SessionMessageHandler>();
-        services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient(API_HTTP_CLIENT_NAME));
+        services.AddHttpClient<HermesApiClient>(Configure).AddHttpMessageHandler<SessionMessageHandler>();
 
         return services;
 

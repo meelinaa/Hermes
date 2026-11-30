@@ -16,7 +16,7 @@ public sealed class FaultyChildComponent : ComponentBase
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         if (ShouldThrow)
-            throw new InvalidOperationException("Simulation: Unerwarteter Render-Fehler!");
+            throw new InvalidOperationException("Raw text");
 
         builder.AddMarkupContent(0, "<div id=\"child-ok\">Inhalt erfolgreich gerendert</div>");
     }
@@ -39,6 +39,9 @@ public sealed class HermesErrorBoundaryTests : BunitContext
         Assert.Empty(cut.FindAll("div.hermes-error-boundary-card"));
     }
 
+    /// <summary>
+    /// Tests that the user sees an explanation instead of the raw text (F16), which is in the browser's console.
+    /// </summary>
     [Fact]
     public void Renders_ErrorCard_When_ExceptionThrown()
     {
@@ -48,7 +51,26 @@ public sealed class HermesErrorBoundaryTests : BunitContext
 
         // Assert
         Assert.Contains("Ein unerwarteter Fehler ist aufgetreten", cut.Markup, StringComparison.Ordinal);
-        Assert.Contains("Simulation: Unerwarteter Render-Fehler!", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Raw text", cut.Markup, StringComparison.Ordinal);
         Assert.Single(cut.FindAll("div.hermes-error-boundary-card"));
+    }
+
+    /// <summary>
+    /// Tests that the error disappears when the user opens another page (F16). It used to stay on all pages until the user
+    /// clicked on one of its buttons, so the navigation did not seem to work.
+    /// </summary>
+    [Fact]
+    public void Renders_ChildContent_When_UserOpensAnotherPage()
+    {
+        // Arrange
+        var cut = Render<HermesErrorBoundary>(parameters => parameters
+            .AddChildContent<FaultyChildComponent>(child => child.Add(c => c.ShouldThrow, true)));
+
+        // Act
+        cut.Render(parameters => parameters.AddChildContent("<h1>Another page</h1>"));
+
+        // Assert
+        Assert.Equal("Another page", cut.Find("h1").TextContent);
+        Assert.Empty(cut.FindAll("div.hermes-error-boundary-card"));
     }
 }

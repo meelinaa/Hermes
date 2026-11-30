@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Hermes.WebFrontend.Client.Model;
+using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -18,6 +19,7 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
     {
         User = user;
         Session = new UserSession(this, new NoWaitTimeProvider(Delays), NullLogger<UserSession>.Instance);
+        Api = new HermesApiClient(CreateClient(), NullLogger<HermesApiClient>.Instance);
     }
 
     /// <summary>The user who signs in.</summary>
@@ -26,13 +28,16 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
     /// <summary>Gets the session of the app that uses this website.</summary>
     public UserSession Session { get; }
 
+    /// <summary>Gets a client for the API. The real website forwards these requests.</summary>
+    public HermesApiClient Api { get; }
+
     /// <summary>Gets or sets who is signed in.</summary>
     public SessionUserDto? User { get; set; }
 
     /// <summary>Gets or sets how the website responds instead, e.g. with an error.</summary>
     public Func<Task<HttpResponseMessage>>? Respond { get; set; }
 
-    /// <summary>Gets all requests in order with their body, e.g. "GET /session".</summary>
+    /// <summary>Gets all requests in order with their query and body, e.g. "GET /session".</summary>
     public List<string> Requests { get; } = [];
 
     /// <summary>Gets how long the session would have waited before trying again.</summary>
@@ -41,11 +46,16 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
     public HttpClient CreateClient(string name)
     {
         Assert.Equal(UserSession.HTTP_CLIENT_NAME, name);
-        return new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
+        return CreateClient();
     }
 
+    /// <summary>Lets all requests return this answer.</summary>
+    public void Answer(string json, HttpStatusCode status = HttpStatusCode.OK) =>
+        Respond = () => Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(json) });
+
     /// <summary>
-    /// Lets the next requests fail, or all of them by default: "offline", "html" (e.g. a Wi-Fi login page), or a status code.
+    /// Lets the next requests fail, or all of them by default: "offline", "timeout", "html" (e.g. a Wi-Fi login page), or a
+    /// status code.
     /// </summary>
     public void Fail(string problem, int times = int.MaxValue) => Respond = () =>
     {
@@ -55,6 +65,7 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
         return problem switch
         {
             "offline" => throw new HttpRequestException("Failed to fetch"),
+            "timeout" => throw new TaskCanceledException("HttpClient.Timeout elapsing", new TimeoutException()),
             "html" => Task.FromResult(new HttpResponseMessage { Content = new StringContent("<html></html>") }),
             _ => Task.FromResult(new HttpResponseMessage(Enum.Parse<HttpStatusCode>(problem))),
         };
@@ -62,7 +73,7 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        string endpoint = $"{request.Method} {request.RequestUri!.AbsolutePath}";
+        string endpoint = $"{request.Method} {request.RequestUri!.PathAndQuery}";
         Requests.Add(request.Content is null ? endpoint : $"{endpoint} {await request.Content.ReadAsStringAsync(cancellationToken)}");
         if (Respond is not null)
             return await Respond();
@@ -76,6 +87,8 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
             ? new HttpResponseMessage(HttpStatusCode.NoContent)
             : new HttpResponseMessage { Content = JsonContent.Create(User) };
     }
+
+    private HttpClient CreateClient() => new(this, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
 
     /// <summary>Does not really wait, so the tests are fast.</summary>
     private sealed class NoWaitTimeProvider(List<TimeSpan> delays) : TimeProvider

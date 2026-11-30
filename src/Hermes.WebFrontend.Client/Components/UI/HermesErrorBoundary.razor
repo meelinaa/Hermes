@@ -19,18 +19,11 @@ else
                 </div>
             </div>
 
-            @if (!string.IsNullOrWhiteSpace(CurrentException.Message))
-            {
-                <div class="hermes-error-boundary-details">
-                    <code>@CurrentException.Message</code>
-                </div>
-            }
-
             <div class="hermes-error-boundary-actions">
                 <button type="button" class="btn btn-sm btn-primary" @onclick="HandleRecover">
                     Erneut versuchen
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="NavigateHome">
+                <button type="button" class="btn btn-sm btn-outline-light" @onclick="NavigateHome">
                     Zur Startseite
                 </button>
             </div>
@@ -39,6 +32,12 @@ else
 }
 
 @code {
+    /// <summary>
+    /// Shows the content again when the user opens another page. The layout contains this component, so the error would
+    /// otherwise stay on every page.
+    /// </summary>
+    protected override void OnParametersSet() => Recover();
+
     /// <summary>
     /// Resets the error boundary state and attempts to re-render child content.
     /// </summary>

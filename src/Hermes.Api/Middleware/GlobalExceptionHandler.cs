@@ -19,7 +19,12 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         // More specific types must come before DomainException, which covers all other domain errors.
         ProblemDetails problem = exception switch
         {
-            EmailAlreadyExistsException => CreateProblem(StatusCodes.Status409Conflict, "Email already exists."),
+            EmailAlreadyExistsException => new ProblemDetails
+            {
+                Type = HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS,
+                Title = "Email already exists",
+                Status = StatusCodes.Status409Conflict
+            },
             UserNotFoundException => CreateProblem(StatusCodes.Status404NotFound, "User not found."),
             EmailNotVerifiedException => CreateProblem(StatusCodes.Status403Forbidden, "Email not verified."),
             NewsletterSubscriptionNotFoundException => CreateProblem(StatusCodes.Status404NotFound, "Newsletter subscription not found."),

@@ -11,6 +11,11 @@ public static class HermesProblemTypeConstants
     public const string WRONG_CURRENT_PASSWORD = "https://hermes.dev/problems/wrong-current-password";
 
     /// <summary>
+    /// Type URI for an email address that another user already has.
+    /// </summary>
+    public const string EMAIL_ALREADY_EXISTS = "https://hermes.dev/problems/email-already-exists";
+
+    /// <summary>
     /// Type URI for actions that require a verified email address, such as activating a newsletter subscription.
     /// </summary>
     public const string EMAIL_NOT_VERIFIED = "https://hermes.dev/problems/email-not-verified";

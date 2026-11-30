@@ -1,11 +1,9 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
@@ -15,7 +13,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// </summary>
 public sealed class LiveFeedViewModel(
     INewsFeedApiClient newsFeedApi,
-    HttpClient http,
+    NewsSubscriptionApiClient newsletters,
     UserSession session,
     IToastNotificationService toastService)
 {
@@ -113,18 +111,8 @@ public sealed class LiveFeedViewModel(
             };
 
             ApiResult<IReadOnlyList<NewsArticleDto>> result = await newsFeedApi.GetPreviewArticlesAsync(request).ConfigureAwait(false);
-            if (result.IsSuccess)
-            {
-                Articles = result.Value ?? [];
-            }
-            else
-            {
-                ErrorMessage = result.ErrorMessage ?? "Fehler beim Laden der News-Artikel.";
-            }
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = $"Fehler beim Laden der News: {ex.Message}";
+            Articles = result.Value ?? Articles;
+            ErrorMessage = result.ErrorMessage;
         }
         finally
         {
@@ -327,27 +315,14 @@ public sealed class LiveFeedViewModel(
                 IsEnabled = SubscriptionEnabled
             };
 
-            HttpResponseMessage response = await http.PostAsJsonAsync(
-                $"api/v1/users/{userId.Value}/newsletter-subscriptions",
-                payload,
-                HermesNewsJsonMapper.Options).ConfigureAwait(false);
-
-            if (response.IsSuccessStatusCode)
+            ApiResult<CreateNewsletterSubscriptionResponseDto> result =
+                await newsletters.CreateAsync(userId.Value, payload).ConfigureAwait(false);
+            SaveError = result.ErrorMessage;
+            if (result.IsSuccess)
             {
                 ShowSaveModal = false;
                 toastService.ShowSuccess("News-Abonnement erfolgreich erstellt! Du erhältst diese Updates nun per E-Mail.", "Abonnement aktiv");
             }
-            else
-            {
-                var (errorMessage, _, _) = await ApiResponseReader.ReadErrorAsync(response).ConfigureAwait(false);
-                SaveError = errorMessage;
-                toastService.ShowError(errorMessage, "Speichern fehlgeschlagen");
-            }
-        }
-        catch (Exception ex)
-        {
-            SaveError = $"Fehler beim Speichern: {ex.Message}";
-            toastService.ShowError(SaveError, "Fehler");
         }
         finally
         {

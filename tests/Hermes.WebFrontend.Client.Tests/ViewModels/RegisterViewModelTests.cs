@@ -96,6 +96,30 @@ public sealed class RegisterViewModelTests
         Assert.Empty(_website.Requests);
     }
 
+    /// <summary>
+    /// Tests that the user learns that the account exists if only signing in fails (F16). They used to see only the reason,
+    /// so they registered again, and the API rejected their email address.
+    /// </summary>
+    [Fact]
+    public async Task RegisterAsync_Should_SayThatAccountExists_When_SigningInFails()
+    {
+        // Arrange
+        RegisterViewModel sut = CreateSut();
+        sut.Username = "newuser";
+        sut.Email = "new@domain.com";
+        sut.Password = "StrongPassword123!";
+        _authApiMock.Setup(a => a.RegisterAsync(It.IsAny<RegisterRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto()));
+        _website.Fail("offline");
+
+        // Act
+        bool success = await sut.RegisterAsync();
+
+        // Assert
+        Assert.False(success);
+        Assert.Equal("Dein Konto ist angelegt, aber die Anmeldung hat nicht geklappt. Bitte melde dich auf der Anmeldeseite an.", sut.RegisterError);
+    }
+
     [Fact]
     public async Task RegisterAsync_Should_AutoLoginAndRedirect_When_RegistrationSucceeds()
     {

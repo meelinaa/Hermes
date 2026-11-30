@@ -1,11 +1,9 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.NewsService;
 using Hermes.WebFrontend.Client.Services.Notifications;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
@@ -14,8 +12,7 @@ namespace Hermes.WebFrontend.Client.ViewModels;
 /// ViewModel managing newsletter subscription list filtering, pagination, toggling, deletion, and editor navigation.
 /// </summary>
 public sealed class NewsSettingsViewModel(
-    NewsSubscriptionApiClient newsListCache,
-    HttpClient http,
+    NewsSubscriptionApiClient newsletters,
     UserSession session,
     IToastNotificationService toastService)
 {
@@ -113,46 +110,23 @@ public sealed class NewsSettingsViewModel(
         NotifyStateChanged();
 
         int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
-        if (userId is null)
-        {
-            LoadError = "Bitte erneut anmelden.";
-            Items = [];
-            TotalCount = null;
-            TotalPages = null;
-            HasNextPage = false;
-            Loading = false;
-            NotifyStateChanged();
-            return;
-        }
+        ApiResult<NewsListPageDto> result = userId is null
+            ? ApiResult<NewsListPageDto>.Failure("Bitte erneut anmelden.")
+            : await newsletters.GetPageAsync(
+                userId.Value,
+                CurrentPage,
+                PageSize,
+                SortDescending,
+                SearchInput,
+                CategoryFilter,
+                cancellationToken).ConfigureAwait(false);
 
-        string? q = string.IsNullOrWhiteSpace(SearchInput) ? null : SearchInput.Trim();
-        (NewsListPageDto? data, string? err) = await newsListCache.FetchAsync(
-            userId.Value,
-            http,
-            CurrentPage,
-            PageSize,
-            SortDescending,
-            q,
-            CategoryFilter,
-            afterId: null).ConfigureAwait(false);
-
-        if (err is not null)
-        {
-            Items = [];
-            TotalCount = null;
-            TotalPages = null;
-            HasNextPage = false;
-            LoadError = err;
-        }
-        else if (data is not null)
-        {
-            Items = data.Items ?? [];
-            TotalCount = data.TotalCount;
-            TotalPages = data.TotalPages;
-            HasNextPage = data.HasNextPage;
-            CurrentPage = data.Page;
-        }
-
+        LoadError = result.ErrorMessage;
+        Items = result.Value?.Items ?? [];
+        TotalCount = result.Value?.TotalCount;
+        TotalPages = result.Value?.TotalPages;
+        HasNextPage = result.Value?.HasNextPage ?? false;
+        CurrentPage = result.Value?.Page ?? CurrentPage;
         Loading = false;
         NotifyStateChanged();
     }
@@ -241,7 +215,10 @@ public sealed class NewsSettingsViewModel(
         }
     }
 
-    /// <summary>Toggles the enabled status of a newsletter subscription.</summary>
+    /// <summary>
+    /// Turns the mails of a newsletter on or off. The switch shows the new state right away. If this fails, e.g. because the
+    /// email address is not verified yet, it returns to the previous state, and the list stays visible.
+    /// </summary>
     public async Task ToggleEnabledAsync(NewsSubscriptionDto n, bool targetEnabled, CancellationToken cancellationToken = default)
     {
         if (n.IsEnabled == targetEnabled)
@@ -256,30 +233,20 @@ public sealed class NewsSettingsViewModel(
         }
 
         TogglingId = n.Id;
-        LoadError = null;
+        n.IsEnabled = targetEnabled;
         NotifyStateChanged();
 
         try
         {
-            // Only sends the state. The list may be outdated, and its other values would overwrite changes from another tab.
-            using HttpResponseMessage response = await http.PatchAsJsonAsync(
-                $"api/v1/users/{userId.Value}/newsletter-subscriptions/{n.Id}",
-                new PatchNewsletterSubscriptionPayloadDto(targetEnabled),
-                HermesNewsJsonMapper.Options,
-                cancellationToken).ConfigureAwait(false);
-
-            if (response.IsSuccessStatusCode)
+            ApiResult result = await newsletters.SetEnabledAsync(userId.Value, n.Id, targetEnabled, cancellationToken).ConfigureAwait(false);
+            if (result.IsSuccess)
             {
-                string statusText = targetEnabled ? "aktiviert" : "deaktiviert";
-                toastService.ShowInfo($"Abonnement #{n.Id} {statusText}.", "News-Abonnements");
-                await LoadListAsync(cancellationToken).ConfigureAwait(false);
+                toastService.ShowInfo($"Abonnement #{n.Id} {(targetEnabled ? "aktiviert" : "deaktiviert")}.", "News-Abonnements");
             }
             else
             {
-                // Expected for unverified users, so keep the list visible. Reloading it also resets the switch to the saved state.
-                var (msg, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                toastService.ShowError(msg, "News-Abonnements");
-                await LoadListAsync(cancellationToken).ConfigureAwait(false);
+                n.IsEnabled = !targetEnabled;
+                toastService.ShowError(result.ErrorMessage!, "News-Abonnements");
             }
         }
         finally
@@ -320,24 +287,14 @@ public sealed class NewsSettingsViewModel(
 
         try
         {
-            using HttpResponseMessage response = await http.DeleteAsync(
-                $"api/v1/users/{userId.Value}/newsletter-subscriptions/{DeletingId}",
-                cancellationToken).ConfigureAwait(false);
-
-            if (response.IsSuccessStatusCode)
+            ApiResult result = await newsletters.DeleteAsync(userId.Value, NewsletterToDelete.Id, cancellationToken).ConfigureAwait(false);
+            DeleteError = result.ErrorMessage;
+            if (result.IsSuccess)
             {
                 toastService.ShowSuccess($"„{TitleFor(NewsletterToDelete)}“ wurde gelöscht.", "Newsletter");
                 NewsletterToDelete = null;
                 await LoadListAsync(cancellationToken).ConfigureAwait(false);
             }
-            else
-            {
-                (DeleteError, _, _) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-            }
-        }
-        catch (HttpRequestException)
-        {
-            DeleteError = "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.";
         }
         finally
         {

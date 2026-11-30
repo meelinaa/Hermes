@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Api;
@@ -40,7 +39,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
             {
                 return await loading.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is HttpRequestException or JsonException)
+            catch (Exception exception) when (exception.IsConnectionProblem(cancellationToken))
             {
                 logger.LogWarning(exception, "The website did not say who is signed in. Trying again soon.");
 
@@ -69,7 +68,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
             if (_user == known)
                 SetUser(user);
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (Exception exception) when (exception.IsConnectionProblem())
         {
             // This does not mean that the session has ended.
             logger.LogWarning(exception, "The website did not say who is signed in.");
@@ -93,17 +92,17 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
                 return ApiResult.Failure("E-Mail-Adresse oder Passwort ist falsch.", statusCode: (int)response.StatusCode);
             if (!response.IsSuccessStatusCode)
             {
-                var (message, type, validation) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-                return ApiResult.Failure(message, type, (int)response.StatusCode, validation);
+                (string message, string? problemType) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
+                return ApiResult.Failure(message, problemType, (int)response.StatusCode);
             }
 
             SetUser(await response.Content.ReadFromJsonAsync<SessionUserDto>(cancellationToken).ConfigureAwait(false));
             return ApiResult.Success();
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (Exception exception) when (exception.IsConnectionProblem(cancellationToken))
         {
             logger.LogWarning(exception, "Signing in failed.");
-            return ApiResult.Failure("Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.");
+            return ApiResult.Failure(ConnectionProblem.MESSAGE);
         }
     }
 
@@ -124,7 +123,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
 
             return response.StatusCode == HttpStatusCode.OK;
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (exception.IsConnectionProblem(cancellationToken))
         {
             // This does not mean that the session has ended.
             logger.LogWarning(exception, "The session could not be renewed.");
@@ -164,7 +163,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
             SetUser(null);
             return true;
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (exception.IsConnectionProblem())
         {
             logger.LogWarning(exception, "Signing out failed.");
             return false;

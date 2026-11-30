@@ -18,7 +18,7 @@ public abstract class DomainError : Error
 
 /// <summary>
 /// Error representing a collision when an email address is already registered in the system.
-/// Maps to HTTP 409 Conflict.
+/// Maps to HTTP 409 Conflict with custom Problem Type (https://hermes.dev/problems/email-already-exists).
 /// </summary>
 public sealed class DuplicateEmailError : DomainError
 {
@@ -34,7 +34,7 @@ public sealed class DuplicateEmailError : DomainError
 
 /// <summary>
 /// Error representing an authentication failure when the provided current password does not match the stored hash.
-/// Maps to HTTP 400 Bad Request with custom Problem Type (https://hermes.dev/problems/wrong-current).
+/// Maps to HTTP 400 Bad Request with custom Problem Type (https://hermes.dev/problems/wrong-current-password).
 /// </summary>
 public sealed class InvalidCurrentPasswordError : DomainError
 {

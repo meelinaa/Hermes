@@ -50,6 +50,7 @@ public sealed class UserSessionTests
     /// </summary>
     [Theory(Timeout = 10_000)]
     [InlineData("offline")]
+    [InlineData("timeout")]
     [InlineData("html")]
     [InlineData("502")]
     public async Task GetUserAsync_Should_TryAgain_When_WebsiteFails(string problem)
@@ -133,12 +134,11 @@ public sealed class UserSessionTests
     /// </summary>
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "E-Mail-Adresse oder Passwort ist falsch.")]
-    [InlineData(HttpStatusCode.BadRequest, "Reason of the API")]
+    [InlineData(HttpStatusCode.TooManyRequests, "Das waren zu viele Versuche. Bitte versuche es etwas später noch einmal.")]
     public async Task SignInAsync_Should_ReturnReason_When_Rejected(HttpStatusCode status, string expectedMessage)
     {
         // Arrange
-        _website.Respond = () => Task.FromResult(
-            new HttpResponseMessage(status) { Content = JsonContent.Create(new { detail = "Reason of the API" }) });
+        _website.Answer("""{ "detail": "English text of the API" }""", status);
 
         // Act
         ApiResult result = await _website.Session.SignInAsync(_credentials);
@@ -153,6 +153,7 @@ public sealed class UserSessionTests
     /// </summary>
     [Theory]
     [InlineData("offline")]
+    [InlineData("timeout")]
     [InlineData("html")]
     [InlineData("502")]
     public async Task SignInAsync_Should_ReturnMessage_When_WebsiteFails(string problem)
@@ -177,6 +178,7 @@ public sealed class UserSessionTests
     [InlineData("NoContent", false, false)]
     [InlineData("ServiceUnavailable", false, true)]
     [InlineData("offline", false, true)]
+    [InlineData("timeout", false, true)]
     public async Task TryRenewAsync_Should_OnlySignOut_When_SessionHasEnded(string response, bool expectedSuccess, bool expectedSignedIn)
     {
         // Arrange
@@ -219,6 +221,7 @@ public sealed class UserSessionTests
     /// </summary>
     [Theory]
     [InlineData(false, "offline")]
+    [InlineData(false, "timeout")]
     [InlineData(false, "502")]
     [InlineData(true, "offline")]
     [InlineData(true, "503")]
@@ -266,6 +269,7 @@ public sealed class UserSessionTests
     /// </summary>
     [Theory]
     [InlineData("offline")]
+    [InlineData("timeout")]
     [InlineData("html")]
     [InlineData("502")]
     public async Task CheckAsync_Should_KeepUser_When_WebsiteFails(string problem)

@@ -1,4 +1,5 @@
 using System.Net;
+using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -41,7 +42,7 @@ public sealed class ServiceCollectionExtensionsTests
         await using AsyncServiceScope app = provider.CreateAsyncScope();
 
         // Act
-        using HttpResponseMessage response = await app.ServiceProvider.GetRequiredService<HttpClient>().GetAsync("api/v1/users/42");
+        await app.ServiceProvider.GetRequiredService<IUserApiClient>().GetUserProfileAsync(42);
         bool isSignedIn = await app.ServiceProvider.GetRequiredService<UserSession>().GetUserAsync() is not null;
 
         // Assert: the session already knows that nobody is signed in, so it does not ask again

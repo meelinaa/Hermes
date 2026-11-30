@@ -48,22 +48,6 @@
     line-height: 1.4;
 }
 
-.hermes-error-boundary-details {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    background: #131317;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    overflow-x: auto;
-}
-
-.hermes-error-boundary-details code {
-    font-size: 0.8rem;
-    color: #f87171;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
 .hermes-error-boundary-actions {
     margin-top: 1.25rem;
     display: flex;
