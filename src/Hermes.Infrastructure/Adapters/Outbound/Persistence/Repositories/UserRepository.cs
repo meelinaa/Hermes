@@ -14,7 +14,7 @@ using Hermes.Application.Ports.Outbound.Persistence;
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <inheritdoc />
-public sealed class UserRepository(HermesDbContext db) : IUserRepository
+internal sealed class UserRepository(HermesDbContext db) : IUserRepository
 {
     /// <inheritdoc />
     public async ValueTask SetUserAsync(User user, CancellationToken cancellationToken = default)

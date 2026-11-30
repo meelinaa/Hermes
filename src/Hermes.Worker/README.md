@@ -38,6 +38,8 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 3. **Background jobs**  
    For each due item, the use case calls the outbound port `INewsDigestJobService`; its Hangfire adapter (`NewsDigestJobWrapper`, Infrastructure) enqueues `NotificationJobService.SendNewsDigestAsync`, which delegates to `INewsletterDigestService.SendAsync`. That method applies **idempotency** (no duplicate send for the same user/news **minute slot** in UTC). If NewsAPI cannot answer the filters of an older subscription, the newsletter is skipped without a request, and a warning is logged (see [supported searches](../Hermes.Api/README.md#supported-searches)). If there is nothing to send, e.g. because there are no articles, the slot is stored as **`Skipped`** and is not tried again. If the subscription or its user has been deleted since the job was queued, the job does nothing. Hangfire repeats failed jobs up to three times, but not if a retry cannot help, e.g. when the daily limit of the news API is reached. In that case, the job is marked as failed right away (`PermanentJobFailureException`).
 
+   Hangfire stores the class, method, and parameters of a job. If you need to rename any of them, keep the old method until no such jobs are left, or queued e-mails are never sent. `QueuedJobTests` fails if you forget this.
+
    Newsletters have their own queue (`newsletters`) with 10 threads, also when they are repeated (`NewsletterQueueFilter`). All other jobs use the default queue with 5 threads. So many or slow newsletters do not hold up verification e-mails and recurring jobs.
 
 4. **Verification e-mails**

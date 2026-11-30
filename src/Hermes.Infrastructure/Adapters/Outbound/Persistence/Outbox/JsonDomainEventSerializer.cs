@@ -7,7 +7,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 /// <summary>
 /// Stores domain events as JSON in the outbox and restores them.
 /// </summary>
-public sealed class JsonDomainEventSerializer : IDomainEventSerializer
+internal sealed class JsonDomainEventSerializer : IDomainEventSerializer
 {
     // Type names come from the database, so only these types can be created. Pending messages contain their names, so the
     // names must not change.

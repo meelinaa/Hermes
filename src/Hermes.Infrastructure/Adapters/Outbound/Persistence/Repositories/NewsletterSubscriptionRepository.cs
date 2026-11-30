@@ -18,7 +18,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 /// <summary>
 /// Infrastructure store implementing data persistence for newsletter subscriptions.
 /// </summary>
-public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INewsletterSubscriptionRepository
+internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INewsletterSubscriptionRepository
 {
     /// <inheritdoc />
     public async ValueTask<bool> TrySetNewsAsync(

@@ -1,5 +1,7 @@
 using System.Reflection;
+using System.Xml.Linq;
 using Hermes.Domain.Entities;
+using Hermes.UnitTests.TestHelpers;
 using NetArchTest.Rules;
 using Xunit;
 
@@ -11,6 +13,7 @@ namespace Hermes.UnitTests.Architecture;
 /// </summary>
 public sealed class HexagonalArchitectureTests
 {
+    private const string DOMAIN = "Hermes.Domain";
     private const string APPLICATION = "Hermes.Application";
     private const string INFRASTRUCTURE = "Hermes.Infrastructure";
     private const string NOTIFICATIONS = "Hermes.Notifications";
@@ -292,6 +295,78 @@ public sealed class HexagonalArchitectureTests
 
         // Assert
         AssertSuccessful(result, "User aggregate root must inherit from AggregateRoot.");
+    }
+
+    /// <summary>
+    /// Tests that only the adapter for jobs, the filters of the worker, and the setup of both hosts use Hangfire. So
+    /// replacing it would not affect anything else.
+    /// </summary>
+    [Fact]
+    public void Hangfire_Should_Only_Be_Used_In_Its_Adapter_And_The_Hosts()
+    {
+        // Act
+        TestResult result = Types.InAssemblies(AdapterAssemblies)
+            .That().DoNotResideInNamespace("Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire")
+            .And().DoNotResideInNamespace("Hermes.Worker.Filters.Hangfire")
+            .And().DoNotResideInNamespace("Hermes.Worker.Hosting")
+            .And().DoNotResideInNamespace("Hermes.Api.Hosting")
+            .ShouldNot()
+            .HaveDependencyOn("Hangfire")
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Only the job adapter and the hosts may use Hangfire.");
+    }
+
+    /// <summary>
+    /// Tests that other projects cannot use the repositories directly, but only their ports.
+    /// </summary>
+    [Fact]
+    public void Repositories_Should_Be_Internal()
+    {
+        // Act
+        TestResult result = Types.InAssembly(InfrastructureAssembly)
+            .That().ResideInNamespace("Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories")
+            .Or().ResideInNamespace("Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox")
+            .ShouldNot()
+            .BePublic()
+            .GetResult();
+
+        // Assert
+        AssertSuccessful(result, "Other projects must use the ports instead of the repositories.");
+    }
+
+    /// <summary>
+    /// Tests that projects only reference what they may use. The website and the app only use the API over HTTP, so they
+    /// must not reference the backend.
+    /// </summary>
+    [Fact]
+    public void Projects_Should_Only_Have_Allowed_References()
+    {
+        // Act
+        IEnumerable<string> references =
+            from project in RepositoryFiles.Find("*.csproj", "src")
+            from reference in XDocument.Parse(RepositoryFiles.Read(project)).Descendants("ProjectReference")
+            let target = reference.Attribute("Include")!.Value.Replace('\\', '/')
+            select $"{Path.GetFileNameWithoutExtension(project)} -> {Path.GetFileNameWithoutExtension(target)}";
+
+        // Assert
+        Assert.Equal(
+            [
+                $"{API} -> {APPLICATION}",
+                $"{API} -> {DOMAIN}",
+                $"{API} -> {INFRASTRUCTURE}",
+                $"{APPLICATION} -> {DOMAIN}",
+                $"{INFRASTRUCTURE} -> {APPLICATION}",
+                $"{INFRASTRUCTURE} -> {DOMAIN}",
+                $"{NOTIFICATIONS} -> {APPLICATION}",
+                $"{WEB_FRONTEND} -> {WEB_FRONTEND}.Client",
+                $"{WORKER} -> {APPLICATION}",
+                $"{WORKER} -> {DOMAIN}",
+                $"{WORKER} -> {INFRASTRUCTURE}",
+                $"{WORKER} -> {NOTIFICATIONS}",
+            ],
+            references.Order(StringComparer.Ordinal));
     }
 
     private static bool IsInNamespace(Type type, string ns) =>

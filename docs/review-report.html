@@ -461,7 +461,7 @@
   <li class="is-done">Eigene Hangfire-Queue für Newsletter, getrennt von allen anderen Jobs. <span class="done">✓ erledigt (L28)</span></li>
   <li><code>[DisableConcurrentExecution]</code> auf dem Scheduler <span class="done">✓ die Outbox sperrt ihre Nachrichten selbst (L16)</span>.</li>
   <li>Hangfire-Dashboard gesichert (Admin-Rolle) einbinden – Gold wert für Demos.</li>
-  <li>Stabile Event-/Job-Namen statt Assembly-Qualified-Names.</li>
+  <li class="is-done">Eingereihte Jobs laufen auch nach einem Update: Ein Test mit echten gespeicherten Jobs bemerkt Umbenennungen, und die Outbox speichert nur den Klassennamen. <span class="done">✓ erledigt</span></li>
 </ul>
 </div>
 <div>
@@ -651,7 +651,7 @@
     <tr class="is-done"><td>E2E-Browser</td><td>40 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
     <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
     <tr><td>Contract</td><td>handgeschriebene JSON-Checks</td><td>OpenAPI-Snapshot mit Verify</td></tr>
-    <tr><td>Architektur</td><td>17 Tests</td><td>Regeln für WebFrontend, Hangfire nur in Infrastructure/Worker, Repositories <code>internal sealed</code></td></tr>
+    <tr class="is-done"><td>Architektur</td><td>20 Tests</td><td><span class="done">✓ erledigt</span> erlaubte Projektverweise, Hangfire nur an wenigen Stellen, Repositories <code>internal</code></td></tr>
   </tbody>
 </table>
 

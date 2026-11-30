@@ -12,7 +12,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 /// <summary>
 /// Infrastructure adapter for persisting, updating, and atomically reserving notification audit logs.
 /// </summary>
-public sealed class NotificationLogRepository(HermesDbContext db, TimeProvider timeProvider) : INotificationLogRepository
+internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider timeProvider) : INotificationLogRepository
 {
     /// <inheritdoc />
     public async ValueTask UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)

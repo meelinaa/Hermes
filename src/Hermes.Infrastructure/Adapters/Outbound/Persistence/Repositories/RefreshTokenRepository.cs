@@ -9,7 +9,7 @@ using Hermes.Application.Ports.Outbound.Persistence;
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <inheritdoc />
-public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider timeProvider) : IRefreshTokenRepository
+internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider timeProvider) : IRefreshTokenRepository
 {
     /// <inheritdoc />
     public async ValueTask<RefreshToken?> GetRefreshTokenByHashAsync(string tokenHash, CancellationToken cancellationToken = default)

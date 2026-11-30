@@ -11,7 +11,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 /// survive a restart.
 /// </summary>
 /// <param name="db">The database context.</param>
-public sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageStore
+internal sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageStore
 {
     /// <inheritdoc />
     public async ValueTask<bool> TryReserveRequestAsync(

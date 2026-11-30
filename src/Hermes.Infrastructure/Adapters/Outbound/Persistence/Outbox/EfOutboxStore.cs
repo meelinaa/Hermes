@@ -10,7 +10,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 /// <summary>
 /// EF Core adapter for <see cref="IOutboxStore"/> backed by <see cref="HermesDbContext.OutboxMessages"/>.
 /// </summary>
-public sealed class EfOutboxStore(HermesDbContext db) : IOutboxStore
+internal sealed class EfOutboxStore(HermesDbContext db) : IOutboxStore
 {
     /// <inheritdoc />
     public async Task ProcessPendingAsync(
