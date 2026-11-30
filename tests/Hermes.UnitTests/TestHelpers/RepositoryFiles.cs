@@ -23,6 +23,13 @@ internal static class RepositoryFiles
             .ToDictionary(file => Path.GetFileName(file), File.ReadAllText);
     }
 
+    /// <returns>All projects, e.g. "src/Hermes.Api/Hermes.Api.csproj", in alphabetical order.</returns>
+    public static IEnumerable<string> GetProjects() =>
+        new[] { "src", "tests" }
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(FindMainFolder(), folder), "*.csproj", SearchOption.AllDirectories))
+            .Select(project => Path.GetRelativePath(FindMainFolder(), project).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal);
+
     private static string FindMainFolder()
     {
         for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

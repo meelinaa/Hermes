@@ -17,12 +17,8 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj" />
-    <Project Path="tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj" Id="07764314-1905-4031-9d27-5da304083214">
-      <Build Solution="Debug|*" Project="false" />
-    </Project>
-    <Project Path="tests/Hermes.UnitTests/Hermes.UnitTests.csproj">
-      <Build Solution="Debug|*" Project="false" />
-    </Project>
+    <Project Path="tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj" Id="07764314-1905-4031-9d27-5da304083214" />
+    <Project Path="tests/Hermes.UnitTests/Hermes.UnitTests.csproj" />
     <Project Path="tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj" />
   </Folder>
 </Solution>
