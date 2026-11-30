@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Bunit;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.Components.News;
@@ -67,8 +68,7 @@ public sealed class TimeSlotPickerTests : BunitContext
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
         // Act
-        var addBtn = cut.Find("button.btn-outline-primary");
-        addBtn.Click();
+        Assert.Single(FindButtons(cut, "+ weitere Zeit")).Click();
 
         // Assert
         Assert.True(addInvoked);
@@ -87,7 +87,7 @@ public sealed class TimeSlotPickerTests : BunitContext
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
         // Assert
-        Assert.Equal(canAdd, cut.FindAll("button.btn-outline-primary").Count == 1);
+        Assert.Equal(canAdd, FindButtons(cut, "+ weitere Zeit").Count == 1);
         Assert.Equal(!canAdd, cut.Markup.Contains("Mehr als 24 Zeiten pro Abo sind nicht möglich."));
     }
 
@@ -104,11 +104,14 @@ public sealed class TimeSlotPickerTests : BunitContext
             .Add(p => p.OnRemoveTimeSlot, idx => removedIndex = idx));
 
         // Act
-        var removeButtons = cut.FindAll("button.btn-outline-secondary");
+        List<IElement> removeButtons = FindButtons(cut, "Entfernen");
         Assert.Equal(2, removeButtons.Count);
         removeButtons[1].Click();
 
         // Assert
         Assert.Equal(1, removedIndex);
     }
+
+    private static List<IElement> FindButtons(IRenderedComponent<TimeSlotPicker> component, string text) =>
+        [.. component.FindAll("button").Where(button => button.TextContent.Trim() == text)];
 }

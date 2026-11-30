@@ -18,7 +18,11 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* All texts need a contrast of at least 4.5:1, large ones 3:1. The browser tests check this in both designs. */
 :root {
+  /* For everything that the browser draws, e.g. the icons of time fields */
+  color-scheme: light;
+
   --primary-black: #000000;
   --primary-white: #ffffff;
   --swiss-red: #ff0000;
@@ -27,13 +31,12 @@
   --grid-gray: #e5e5e5;
   --text-dark: #1a1a1a;
   --text-medium: #666666;
+  --text-error: #b3261e;
+  --text-success: #1b5e20;
   --border-color: #000000;
 
   --font-primary: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
-  --heading-xl: 72px;
-  --heading-l: 48px;
-  --heading-m: 32px;
   --heading-s: 24px;
   --body-l: 18px;
   --body-m: 16px;
@@ -43,29 +46,31 @@
   --weight-semibold: 600;
   --weight-regular: 400;
 
-  --space-xs: 8px;
   --space-s: 16px;
   --space-m: 24px;
   --space-l: 48px;
   --space-xl: 72px;
-  --space-xxl: 96px;
 
-  --grid-gap: 24px;
   --top-nav-height: 80px;
-  --container-max: 1440px;
 
-  /* Auth poster (login/register right panel) */
+  /* Auth poster (login/register right panel). Only black texts are readable on all of its colors. */
   --auth-poster-sun: #f3a81e;
   --auth-poster-stone: #e1e4d8;
-  --auth-poster-ink: #333333;
+  --auth-poster-ink: #000000;
 
   /* Swiss poster palette (home + app chrome) */
   --poster-beige: #f2efe8;
   --poster-ink: #0d0d0d;
   --poster-accent: #e03616;
+
+  /* The accent color for normal texts and as a background of texts, which then need --on-accent */
+  --accent-strong: #bf2b0e;
+  --on-accent: #ffffff;
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --primary-black: #ffffff;
   --primary-white: #16161c;
   --swiss-red: #ff3b30;
@@ -74,17 +79,20 @@
   --grid-gray: #272730;
   --text-dark: #f4f4f5;
   --text-medium: #a1a1aa;
+  --text-error: #f87171;
+  --text-success: #6ee7a0;
   --border-color: #3f3f46;
 
   /* Auth poster in dark */
   --auth-poster-sun: #f59e0b;
   --auth-poster-stone: #27272a;
-  --auth-poster-ink: #f4f4f5;
 
   /* Swiss poster palette */
   --poster-beige: #0f0f14;
   --poster-ink: #f4f4f5;
   --poster-accent: #ff453a;
+  --accent-strong: #ff453a;
+  --on-accent: #0d0d0d;
 }
 
 *,
@@ -104,185 +112,8 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.heading-xl {
-  font-size: var(--heading-xl);
-  font-weight: var(--weight-bold);
-  line-height: 1.1;
-}
-.heading-l {
-  font-size: var(--heading-l);
-  font-weight: var(--weight-bold);
-  line-height: 1.2;
-}
-.heading-m {
-  font-size: var(--heading-m);
-  font-weight: var(--weight-bold);
-  line-height: 1.3;
-}
-.heading-s {
-  font-size: var(--heading-s);
-  font-weight: var(--weight-semibold);
-  line-height: 1.4;
-}
-.body-l {
-  font-size: var(--body-l);
-  font-weight: var(--weight-regular);
-}
-.body-m {
-  font-size: var(--body-m);
-  font-weight: var(--weight-regular);
-}
-.body-s {
-  font-size: var(--body-s);
-  font-weight: var(--weight-regular);
-}
-
-.swiss-grid-bg {
-  background-image:
-    linear-gradient(var(--grid-gray) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-gray) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: -1px -1px;
-}
-
-.swiss-input {
-  width: 100%;
-  padding: var(--space-s);
-  font-size: var(--body-m);
-  font-family: var(--font-primary);
-  border: 1px solid var(--border-color);
-  background: var(--primary-white);
-  transition: border-width 0.2s, border-color 0.2s;
-}
-
-.swiss-input:focus {
-  outline: none;
-  border-width: 2px;
-  border-color: var(--accent-orange);
-}
-
-.swiss-btn-primary {
-  width: 100%;
-  padding: 16px 32px;
-  font-size: var(--body-m);
-  font-weight: var(--weight-semibold);
-  font-family: var(--font-primary);
-  letter-spacing: 0.5px;
-  color: var(--primary-white);
-  background: var(--primary-black);
-  border: none;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.swiss-btn-primary:hover {
-  background: var(--swiss-red);
-}
-
-.swiss-btn-secondary {
-  padding: 14px 30px;
-  font-size: var(--body-m);
-  font-weight: var(--weight-semibold);
-  font-family: var(--font-primary);
-  color: var(--primary-black);
-  background: transparent;
-  border: 2px solid var(--primary-black);
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.swiss-btn-secondary:hover {
-  border-color: var(--swiss-red);
-  color: var(--swiss-red);
-}
-
-.swiss-card {
-  background: var(--primary-white);
-  border: 2px solid var(--primary-black);
-  padding: var(--space-l);
-  margin-bottom: var(--space-m);
-}
-
-.swiss-link {
-  color: var(--accent-orange);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s;
-}
-
-.swiss-link:hover {
-  border-bottom-color: var(--accent-orange);
-}
-
-/* Default links: no blue underline; use .swiss-link or .underline-link where needed */
+/* Default links: no blue underline */
 a {
   color: inherit;
   text-decoration: none;
-}
-
-.underline-link {
-  border-bottom: 1px solid currentColor;
-}
-
-.underline-link:hover {
-  border-bottom-width: 2px;
-}
-
-/* Swiss red panel (e.g. landing hero) */
-.swiss-bg-red {
-  background: var(--swiss-red);
-  color: var(--primary-white);
-}
-
-.swiss-bg-black {
-    background: var(--swiss-black);
-    color: var(--primary-white);
-}
-
-.swiss-bg-red h1,
-.swiss-bg-red h2,
-.swiss-bg-red h3,
-.swiss-bg-red p,
-.swiss-bg-red .heading-xl,
-.swiss-bg-red .heading-l,
-.swiss-bg-red .heading-m,
-.swiss-bg-red .heading-s,
-.swiss-bg-red .body-l,
-.swiss-bg-red .body-m,
-.swiss-bg-red .body-s {
-  color: var(--primary-white);
-}
-
-/* Light grid overlay on dark/red surfaces */
-.show-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-  background-size: 60px 60px;
-  background-position: -1px -1px;
-}
-
-.feature-block {
-  border: 2px solid var(--primary-white);
-  padding: var(--space-l);
-}
-
-.feature-label {
-  font-size: var(--heading-s);
-  font-weight: var(--weight-bold);
-  letter-spacing: 1px;
-  margin-bottom: var(--space-s);
-  text-transform: uppercase;
-}
-
-.feature-description {
-  font-size: var(--body-m);
-  font-weight: var(--weight-regular);
-  line-height: 1.6;
-  margin: 0;
-}
-
-.swiss-bg-red .feature-label,
-.swiss-bg-red .feature-description {
-  color: var(--primary-white);
 }

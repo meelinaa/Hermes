@@ -120,7 +120,7 @@
     font-size: clamp(0.95rem, 1.8vw, 1.1rem);
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: var(--poster-accent, #e03616);
+    color: var(--accent-strong);
 }
 
 .poster-home__title {

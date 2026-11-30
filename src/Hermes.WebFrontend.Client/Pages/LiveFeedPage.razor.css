@@ -25,7 +25,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--poster-accent, #e03616);
+    color: var(--accent-strong);
     margin-bottom: 0.35rem;
 }
 
@@ -55,15 +55,15 @@
 
 .live-feed-save-cta:hover {
     transform: translateY(-1px);
-    background: var(--poster-accent, #e03616);
-    border-color: var(--poster-accent, #e03616);
-    color: #ffffff !important;
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    color: var(--on-accent) !important;
 }
 
 [data-theme="dark"] .live-feed-save-cta {
-    background: var(--poster-accent, #ff453a);
-    border-color: var(--poster-accent, #ff453a);
-    color: #ffffff !important;
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    color: var(--on-accent) !important;
 }
 
 /* Filter Card */
@@ -121,8 +121,8 @@
 }
 
 .live-feed-btn-search:hover:not(:disabled) {
-    background: var(--poster-accent, #e03616);
-    border-color: var(--poster-accent, #e03616);
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
 }
 
 [data-theme="dark"] .live-feed-btn-search {
@@ -167,7 +167,7 @@
 }
 
 .live-feed-btn-clear:hover {
-    color: var(--poster-accent, #e03616);
+    color: var(--accent-strong);
 }
 
 /* Demo Mode: made-up articles */
@@ -260,7 +260,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--poster-accent, #e03616);
+    color: var(--accent-strong);
 }
 
 .live-feed-article-title {
@@ -282,7 +282,7 @@
 }
 
 .live-feed-article-title a:hover {
-    color: var(--poster-accent, #e03616);
+    color: var(--accent-strong);
 }
 
 .live-feed-article-desc {
@@ -315,7 +315,7 @@
 .live-feed-article-link {
     font-size: 0.825rem;
     font-weight: 700;
-    color: var(--poster-accent, #e03616);
+    color: var(--accent-strong);
     text-decoration: none;
     display: inline-flex;
     align-items: center;

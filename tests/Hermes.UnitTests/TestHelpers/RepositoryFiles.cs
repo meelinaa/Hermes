@@ -9,6 +9,20 @@ internal static class RepositoryFiles
     public static string Read(params string[] path) =>
         File.ReadAllText(Path.Combine([FindMainFolder(), .. path])).ReplaceLineEndings("\n");
 
+    /// <summary>
+    /// Reads all source files of a project whose name ends like this, e.g. ".razor", without build output or libraries.
+    /// </summary>
+    /// <param name="project">The name of a project in the folder "src".</param>
+    /// <param name="ending">The end of the file name.</param>
+    /// <returns>The file names and contents.</returns>
+    public static Dictionary<string, string> ReadAll(string project, string ending)
+    {
+        string folder = Path.Combine(FindMainFolder(), "src", project);
+        return Directory.EnumerateFiles(folder, "*" + ending, SearchOption.AllDirectories)
+            .Where(file => !Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar).Intersect(["bin", "obj", "lib"]).Any())
+            .ToDictionary(file => Path.GetFileName(file), File.ReadAllText);
+    }
+
     private static string FindMainFolder()
     {
         for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

@@ -188,18 +188,11 @@
 
         <div class="modal-schedule-card">
             <h3 class="modal-schedule-title">Zustellplan</h3>
-            <div class="news-sub-field">
-                <span class="news-sub-label">Zustellung an Wochentagen</span>
-                <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
-            </div>
-
-            <div class="news-sub-field">
-                <span class="news-sub-label">Uhrzeiten (täglicher Versand)</span>
-                <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
-                                OnSetTime="Model.SetSubscriptionTime"
-                                OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
-                                OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
-            </div>
+            <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
+            <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
+                            OnSetTime="Model.SetSubscriptionTime"
+                            OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
+                            OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
         </div>
 
         <div class="hermes-toggle-switch-row">

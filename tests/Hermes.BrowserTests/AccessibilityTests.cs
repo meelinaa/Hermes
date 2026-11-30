@@ -1,0 +1,122 @@
+using Deque.AxeCore.Commons;
+using Deque.AxeCore.Playwright;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Hermes.BrowserTests;
+
+/// <summary>
+/// Checks all pages and dialogs in both designs with axe (https://github.com/dequelabs/axe-core), which finds many problems
+/// for people with disabilities.
+/// </summary>
+public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fixture)
+{
+    private static readonly AxeRunOptions _rules = new()
+    {
+        RunOnly = new RunOnlyOptions { Type = "rule", Values = ["color-contrast"] }
+    };
+
+    /// <summary>Ignores the large vertical texts on the home page, because they are only decoration.</summary>
+    private static readonly AxeRunContext _context = new() { Exclude = [new AxeSelector(".poster-home__rail")] };
+
+    private readonly BrowserFixture _fixture = fixture;
+    private readonly List<string> _problems = [];
+
+    /// <summary>
+    /// Tests the pages for visitors, including the errors.
+    /// </summary>
+    [Theory]
+    [InlineData(ColorScheme.Light)]
+    [InlineData(ColorScheme.Dark)]
+    public async Task Pages_for_visitors_are_accessible(ColorScheme design)
+    {
+        await Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = design });
+
+        await Page.GotoAsync("/login");
+        await Button("Anmelden").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Bitte gib deine E-Mail-Adresse");
+        await CheckAsync("login");
+
+        await Page.GotoAsync("/register");
+        await Page.GetByLabel("E-Mail").FillAsync("wrong");
+        await Page.GetByLabel("Passwort", new() { Exact = true }).FillAsync("Abc");
+        await Expect(Page.GetByText("Bitte eine gültige E-Mail-Adresse eingeben.")).ToBeVisibleAsync();
+        await CheckAsync("registration");
+
+        Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
+    }
+
+    /// <summary>
+    /// Tests the pages for users, including their dialogs, filters, and errors.
+    /// </summary>
+    [Theory]
+    [InlineData(ColorScheme.Light)]
+    [InlineData(ColorScheme.Dark)]
+    public async Task Pages_for_users_are_accessible(ColorScheme design)
+    {
+        await Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = design });
+        string email = await RegisterAsync();
+        await CheckAsync("home");
+
+        await OpenAsync("/user-settings", "Profil & Sicherheit");
+        await Expect(Page.GetByLabel("E-Mail", new() { Exact = true })).ToHaveValueAsync(email);
+        await CheckAsync("profile");
+        await Button("Benutzer löschen").ClickAsync();
+        await CheckAsync("dialog for deleting the account");
+        await Page.Keyboard.PressAsync("Escape");
+
+        await OpenAsync("/news-settings", "News");
+        await Expect(Page.GetByText("Noch keine News-Konfiguration.")).ToBeVisibleAsync();
+        await CheckAsync("no newsletters");
+
+        await _fixture.VerifyEmailAsync(email);
+        await Button("Neue News-Einstellung").ClickAsync();
+        await Button("News-Konfiguration speichern").ClickAsync();
+        await Expect(Page.GetByText("Bitte mindestens einen Sendetag wählen.")).ToBeVisibleAsync();
+        await CheckAsync("newsletter form");
+        await Page.GetByLabel("Schlagworte").FillAsync("Klima");
+        await Button("Mo").ClickAsync();
+        await Button("News-Konfiguration speichern").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Klima" })).ToBeVisibleAsync();
+        await Button("Filter anzeigen").ClickAsync();
+        await CheckAsync("newsletters");
+        await Button("Löschen").ClickAsync();
+        await CheckAsync("dialog for deleting a newsletter");
+        await Page.Keyboard.PressAsync("Escape");
+
+        await OpenAsync("/feed", "Live News Feed");
+        await CheckAsync("feed");
+        await Page.GetByText("Alle Kategorien").ClickAsync();
+        await CheckAsync("feed with open filter");
+        await Page.Keyboard.PressAsync("Escape");
+        await Button("Als E-Mail-Abonnement speichern").ClickAsync();
+        await CheckAsync("dialog for saving a search");
+        await Page.Keyboard.PressAsync("Escape");
+
+        await OpenAsync("/unknown", "Seite nicht gefunden");
+        await CheckAsync("unknown address");
+
+        Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
+    }
+
+    private async Task OpenAsync(string path, string heading)
+    {
+        await Page.GotoAsync(path);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = heading })).ToBeVisibleAsync();
+    }
+
+    /// <summary>
+    /// Collects the problems of all pages, so one test run shows them all. Messages disappear after some seconds, and their
+    /// animation would change the contrast, so this skips all animations first.
+    /// </summary>
+    private async Task CheckAsync(string page)
+    {
+        await Page.EvaluateAsync("document.getAnimations().forEach(animation => { try { animation.finish(); } catch { animation.cancel(); } })");
+        AxeResult result = await Page.RunAxe(_context, _rules);
+        foreach (AxeResultItem violation in result.Violations)
+        {
+            foreach (AxeResultNode node in violation.Nodes)
+                _problems.Add($"{page}: {violation.Id} {node.Target} {string.Join(' ', node.Any.Select(check => check.Message))}");
+        }
+    }
+}

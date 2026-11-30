@@ -74,17 +74,17 @@
             @if (Model.TotalPages is int tp && Model.TotalCount is int tc)
             {
                 <div class="news-settings-pagination" role="navigation" aria-label="Seiten">
-                    <button type="button" class="news-settings-btn" disabled="@(Model.CurrentPage <= 1 || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.PrevPageAsync()">Zurück</button>
+                    <button type="button" class="hermes-button" disabled="@(Model.CurrentPage <= 1 || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.PrevPageAsync()">Zurück</button>
                     <span class="news-settings-pageinfo">Seite @Model.CurrentPage von @tp (@tc Einträge)</span>
-                    <button type="button" class="news-settings-btn" disabled="@(!Model.HasNextPage || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.NextPageAsync()">Weiter</button>
+                    <button type="button" class="hermes-button" disabled="@(!Model.HasNextPage || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.NextPageAsync()">Weiter</button>
                 </div>
             }
             else if (Model.HasNextPage || Model.CurrentPage > 1)
             {
                 <div class="news-settings-pagination" role="navigation" aria-label="Seiten">
-                    <button type="button" class="news-settings-btn" disabled="@(Model.CurrentPage <= 1 || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.PrevPageAsync()">Zurück</button>
+                    <button type="button" class="hermes-button" disabled="@(Model.CurrentPage <= 1 || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.PrevPageAsync()">Zurück</button>
                     <span class="news-settings-pageinfo">@(Model.TotalCount is int t ? $"{t} Einträge · " : "")Seite @Model.CurrentPage</span>
-                    <button type="button" class="news-settings-btn" disabled="@(!Model.HasNextPage || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.NextPageAsync()">Weiter</button>
+                    <button type="button" class="hermes-button" disabled="@(!Model.HasNextPage || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.NextPageAsync()">Weiter</button>
                 </div>
             }
         }

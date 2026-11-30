@@ -79,12 +79,6 @@ public sealed class NewsSettingsViewModel(
     /// <summary>Gets the selected category value formatted for HTML select elements.</summary>
     public string CategorySelectValue => CategoryFilter is NewsCategory c ? ((int)c).ToString(CultureInfo.InvariantCulture) : string.Empty;
 
-    /// <summary>Gets the CSS class list for the filter toggle button.</summary>
-    public string FilterToggleClass =>
-        "news-settings-filter-toggle"
-        + (ShowFilters ? " news-settings-filter-toggle--open" : string.Empty)
-        + (HasActiveFilters ? " news-settings-filter-toggle--active" : string.Empty);
-
     /// <summary>
     /// Initializes the list and optionally navigates directly to the creation form.
     /// </summary>

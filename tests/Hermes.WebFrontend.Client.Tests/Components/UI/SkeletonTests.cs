@@ -37,7 +37,7 @@ public sealed class SkeletonTests : BunitContext
             .Add(p => p.Count, 4));
 
         // Assert
-        var cards = cut.FindAll("li.news-settings-card--skeleton");
+        var cards = cut.FindAll("li.news-settings-card");
         Assert.Equal(4, cards.Count);
     }
 }

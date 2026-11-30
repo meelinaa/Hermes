@@ -212,7 +212,8 @@ Users always see a German message that tells them what they can do. Details for 
 
 ## UI / design
 
-- **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing).
+- **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing). **Use these colors instead of fixed ones**, because they are readable in both designs (at least 4.5:1, or 3:1 for large texts). Use `--accent-strong` instead of `--poster-accent` for normal texts and behind texts, which then need `--on-accent`. `AccessibilityTests` checks the contrast with axe.
+- **Component styles:** `Name.razor.css` only applies to the elements in `Name.razor`, not to those of other components that it uses. Styles for several components belong in the global files. `StylesheetTests` finds styles that a component needs but that only exist for another one, and unused styles.
 - **Global styles:** `app.css`, `swiss-hermes.css`, `hermes-app-pages.css`.
 - **Navigation:** it stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 820 px), the links have their own row, and the navigation scrolls with the page.
 - **Home:** extra “rail” with vertical type and the same accent color animation.

@@ -1,40 +1,34 @@
 @using Hermes.WebFrontend.Client.Components.UI
 
 <ul class="news-settings-list" aria-label="Lade Newsletter-Abonnements…" aria-busy="true">
-    @for (int i = 0; i < Count; i++)
+    @for (int card = 0; card < Count; card++)
     {
-        <li class="news-settings-card news-settings-card--skeleton">
+        <li class="news-settings-card">
             <div class="news-settings-card-head">
-                <Skeleton Width="45%" Height="1.4rem" BorderRadius="6px" />
+                <Skeleton Width="45%" Height="1.4rem" BorderRadius="0" />
                 <div class="news-settings-card-actions">
-                    <Skeleton Width="36px" Height="20px" BorderRadius="12px" />
-                    <Skeleton Width="28px" Height="28px" BorderRadius="6px" />
-                    <Skeleton Width="28px" Height="28px" BorderRadius="6px" />
+                    <Skeleton Width="2.75rem" Height="1.5rem" BorderRadius="999px" />
+                    <Skeleton Width="36px" Height="36px" BorderRadius="0" />
+                    <Skeleton Width="36px" Height="36px" BorderRadius="0" />
                 </div>
             </div>
             <dl class="news-settings-dl">
-                <div class="news-settings-row">
-                    <dt><Skeleton Width="90px" Height="0.85rem" /></dt>
-                    <dd><Skeleton Width="60%" Height="0.85rem" /></dd>
-                </div>
-                <div class="news-settings-row">
-                    <dt><Skeleton Width="110px" Height="0.85rem" /></dt>
-                    <dd><Skeleton Width="45%" Height="0.85rem" /></dd>
-                </div>
-                <div class="news-settings-row">
-                    <dt><Skeleton Width="80px" Height="0.85rem" /></dt>
-                    <dd><Skeleton Width="75%" Height="0.85rem" /></dd>
-                </div>
-                <div class="news-settings-row">
-                    <dt><Skeleton Width="95px" Height="0.85rem" /></dt>
-                    <dd><Skeleton Width="35%" Height="0.85rem" /></dd>
-                </div>
+                @foreach (string width in _widths)
+                {
+                    <div>
+                        <dt><Skeleton Width="6rem" Height="1.3rem" /></dt>
+                        <dd><Skeleton Width="@width" Height="1.3rem" /></dd>
+                    </div>
+                }
             </dl>
         </li>
     }
 </ul>
 
 @code {
+    /// <summary>The widths of the values, so the cards look like real ones.</summary>
+    private static readonly string[] _widths = ["60%", "45%", "30%", "35%", "25%", "20%"];
+
     /// <summary>Gets or sets the number of skeleton cards to render.</summary>
     [Parameter] public int Count { get; set; } = 3;
 }

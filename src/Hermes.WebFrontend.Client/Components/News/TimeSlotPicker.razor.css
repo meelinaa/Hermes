@@ -1,13 +1,3 @@
-.news-sub-field {
-    margin-bottom: 0;
-}
-
-.news-sub-hint {
-    font-size: 0.8rem;
-    color: var(--text-medium, #666666);
-    margin: 0 0 0.5rem;
-}
-
 .news-time-row {
     display: flex;
     align-items: center;

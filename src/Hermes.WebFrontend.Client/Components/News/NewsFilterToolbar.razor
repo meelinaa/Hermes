@@ -8,7 +8,7 @@
         <span aria-hidden="true">+</span>
     </button>
     <button type="button"
-            class="@Model.FilterToggleClass"
+            class="news-settings-filter-toggle @(Model.ShowFilters ? "news-settings-filter-toggle--open" : null) @(Model.HasActiveFilters ? "news-settings-filter-toggle--active" : null)"
             @onclick="Model.ToggleFilters"
             aria-expanded="@Model.ShowFilters"
             aria-controls="news-settings-filters"
@@ -48,9 +48,7 @@
             <option value="50">50</option>
         </select>
     </label>
-    <div class="news-settings-filters-actions">
-        <button type="button" class="news-settings-btn news-settings-btn--primary" @onclick="() => Model.ApplyFiltersAsync()">Suchen</button>
-    </div>
+    <button type="button" class="hermes-button hermes-button--accent" @onclick="() => Model.ApplyFiltersAsync()">Suchen</button>
 </div>
 
 @code {

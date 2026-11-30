@@ -30,13 +30,13 @@
         <p>Hermes wird geladen …</p>
         <div class="hermes-start__help">
             <p>Das dauert länger als sonst.</p>
-            <button type="button" class="hermes-reload">Seite neu laden</button>
+            <button type="button" class="hermes-button">Seite neu laden</button>
         </div>
     </div>
     <SessionMonitor @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
     <div id="blazor-error-ui" role="alert">
         In Hermes ist ein Fehler aufgetreten. Lade die Seite bitte neu.
-        <button type="button" class="reload hermes-reload">Neu laden</button>
+        <button type="button" class="reload hermes-button">Neu laden</button>
         <button type="button" class="dismiss" aria-label="Meldung schließen">×</button>
     </div>
     <script src="@Assets["hermes-dialog.js"]"></script>
