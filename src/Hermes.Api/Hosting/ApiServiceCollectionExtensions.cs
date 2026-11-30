@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Net.Http.Headers;
@@ -48,12 +47,8 @@ public static class ApiServiceCollectionExtensions
             ?? configuration["CONNECTION_STRING"]
             ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection or CONNECTION_STRING.");
 
-        ServerVersion? pinnedServerVersion = string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase)
-            ? HermesMySqlServerVersionConstants.PinnedMysql84
-            : null;
-
         // Outbound adapters (driven side)
-        services.AddHermesPersistence(connectionString, pinnedServerVersion);
+        services.AddHermesPersistence(connectionString);
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
         services.AddHermesNewsApiClient();

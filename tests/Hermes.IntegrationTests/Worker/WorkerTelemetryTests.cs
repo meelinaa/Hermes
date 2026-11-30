@@ -38,7 +38,7 @@ public sealed class WorkerTelemetryTests(MySqlApiFixture fixture)
         ActivityCollector collector = new();
         builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(collector));
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddHermesPersistence(fixture.ConnectionString, HermesMySqlServerVersionConstants.PinnedMysql84);
+        builder.Services.AddHermesPersistence(fixture.ConnectionString);
         using IHost host = builder.Build();
         await host.StartAsync();
 

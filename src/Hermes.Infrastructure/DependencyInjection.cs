@@ -35,16 +35,12 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">The MySQL connection string.</param>
-    /// <param name="serverVersion">
-    /// A pinned server version. When <see langword="null"/>, the version is auto-detected (opens a connection at registration time).
-    /// </param>
     /// <returns>The same service collection for chaining.</returns>
-    public static IServiceCollection AddHermesPersistence(this IServiceCollection services, string connectionString, ServerVersion? serverVersion = null)
+    public static IServiceCollection AddHermesPersistence(this IServiceCollection services, string connectionString)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        ServerVersion version = serverVersion ?? ServerVersion.AutoDetect(connectionString);
-
-        services.AddDbContext<HermesDbContext>(options => options.UseMySql(connectionString, version));
+        services.AddDbContext<HermesDbContext>(
+            options => options.UseMySql(connectionString, HermesMySqlServerVersionConstants.PinnedMysql84));
 
         services.TryAddSingleton<ISqlConnectionFactory>(new MySqlConnectionFactory(connectionString));
         services.TryAddScoped<IUserReadQueries, UserDapperQueries>();

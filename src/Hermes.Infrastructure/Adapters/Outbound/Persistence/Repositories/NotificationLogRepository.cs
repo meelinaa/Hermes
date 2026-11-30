@@ -48,7 +48,8 @@ public sealed class NotificationLogRepository(HermesDbContext db, TimeProvider t
             await db.SaveChangesAsync(cancellationToken);
             return SlotReservationResult.NewReservation(log);
         }
-        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        catch (DbUpdateException exception) when (
+            exception.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
         {
             // Detach failed entity to keep DbContext clean
             db.Entry(log).State = EntityState.Detached;
@@ -141,21 +142,4 @@ public sealed class NotificationLogRepository(HermesDbContext db, TimeProvider t
         await db.NotificationLogs
             .Where(log => log.CreatedAtUtc <= cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
-
-    /// <summary>
-    /// Evaluates if an exception represents a database unique constraint / duplicate key violation.
-    /// </summary>
-    /// <param name="ex">The DbUpdateException to test.</param>
-    /// <returns>True if the error is a duplicate entry violation; otherwise false.</returns>
-    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
-    {
-        if (ex.InnerException is MySqlException mySqlEx && mySqlEx.Number == 1062)
-            return true;
-
-        string msg = ex.ToString();
-        return msg.Contains("1062")
-               || msg.Contains("Duplicate entry", StringComparison.OrdinalIgnoreCase)
-               || msg.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase)
-               || msg.Contains("UX_notification_logs_slot_reservation", StringComparison.OrdinalIgnoreCase);
-    }
 }

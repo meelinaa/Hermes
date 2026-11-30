@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Hermes.IntegrationTests.Infrastructure;
 
-/// <summary>Full API in memory; <see cref="IWebHostBuilder.UseSetting"/> runs before DI so tests override connection/JWT; Testing pins the server version (no TCP probe at options build).</summary>
+/// <summary>Full API in memory; <see cref="IWebHostBuilder.UseSetting"/> runs before DI so tests override connection/JWT.</summary>
 public sealed class HermesApiWebApplicationFactory(string connectionString) : WebApplicationFactory<ApiWebApplicationMarker>
 {
     /// <summary>

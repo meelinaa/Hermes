@@ -3,7 +3,6 @@ using Hermes.Application;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Notifications;
 using Hermes.Notifications.Adapters.Outbound.Email;
 using Microsoft.AspNetCore.Http;
@@ -37,7 +36,7 @@ public sealed class CompositionRootTests
         ServiceCollection services = CreateHostBaseline();
         services.AddSingleton(Mock.Of<IHttpContextAccessor>());
 
-        services.AddHermesPersistence(DUMMY_CONNECTION, HermesMySqlServerVersionConstants.PinnedMysql84);
+        services.AddHermesPersistence(DUMMY_CONNECTION);
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
         services.AddHermesNewsApiClient();
@@ -65,7 +64,7 @@ public sealed class CompositionRootTests
         ServiceCollection services = CreateHostBaseline();
         services.AddResiliencePipeline(SmtpEmailClient.PIPELINE_NAME, _ => { });
 
-        services.AddHermesPersistence(DUMMY_CONNECTION, HermesMySqlServerVersionConstants.PinnedMysql84);
+        services.AddHermesPersistence(DUMMY_CONNECTION);
         services.AddHermesSecurityAdapters();
         services.AddHermesHangfireJobAdapters();
         services.AddHermesNotifications();

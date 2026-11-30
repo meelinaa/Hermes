@@ -35,7 +35,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IDomainEventDispatcher>(_dispatcher);
-        services.AddHermesPersistence(fixture.ConnectionString, HermesMySqlServerVersionConstants.PinnedMysql84);
+        services.AddHermesPersistence(fixture.ConnectionString);
         services.AddScoped<IOutboxMessageProcessor, OutboxMessageProcessor>();
         _services = services.BuildServiceProvider();
     }

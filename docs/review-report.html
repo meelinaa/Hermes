@@ -446,7 +446,7 @@
 <ul class="tight">
   <li class="is-done">CI-Schritt <code>dotnet ef migrations has-pending-model-changes</code> – hätte K1/K2 sofort gefunden. <span class="done">✓ erledigt (als Integrationstest)</span></li>
   <li class="is-done">EF-<b>Migration-Bundle</b> statt SDK-Container mit <code>dotnet ef</code> zur Laufzeit. <span class="done">✓ erledigt</span></li>
-  <li><code>EnableRetryOnFailure</code>; <code>ServerVersion</code> konfigurieren statt <code>AutoDetect</code> bei der Registrierung.</li>
+  <li class="is-done">Überall MySQL 8.4 statt <code>AutoDetect</code> beim Start. <span class="done">✓ erledigt</span> <code>EnableRetryOnFailure</code> bewusst nicht: Es passt nicht zu den eigenen Transaktionen (43 von 52 Tests schlugen damit fehl).</li>
   <li>JSON-Listen als <b>Primitive Collections</b> oder eigene Tabellen (einfachere Abfragen; M12 ist ohne Umbau behoben).</li>
   <li class="is-done">Aufräum-Jobs: Tokens beendeter Sitzungen, Versandprotokoll nach 90 Tagen, Outbox nach 7 Tagen. <span class="done">✓ erledigt (Outbox mit L16)</span></li>
   <li>Ungenutzte Dapper-Queries: nutzen oder entfernen (der Interview-Leitfaden beschreibt sie) <span class="done">✓ weiterer toter Code entfernt</span></li>
@@ -477,7 +477,7 @@
 <ul class="tight">
   <li class="is-done">Preview-Ergebnisse 10 Minuten zwischenspeichern. <span class="done">✓ erledigt (im Speicher der API)</span></li>
   <li>Mail-Templates einmal laden; SMTP-Verbindung pro Batch wiederverwenden; Text-Alternative zu HTML-Mails.</li>
-  <li>Abo-Update braucht ~6 Queries – auf 2 reduzierbar.</li>
+  <li class="is-done">Newsletter-Änderungen brauchen drei statt rund sechs Abfragen, beim Ausschalten nur zwei. <span class="done">✓ erledigt (nachgemessen)</span></li>
   <li>Bootstrap entfernen, eigenes Token-CSS (kleineres Bundle, keine Stilkonflikte).</li>
 </ul>
 
