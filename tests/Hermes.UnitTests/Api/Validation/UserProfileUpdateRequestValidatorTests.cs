@@ -79,6 +79,19 @@ public sealed class UserProfileUpdateRequestValidatorTests
             .WithErrorMessage("Name is required.");
     }
 
+    /// <summary>
+    /// Tests that the API and the domain allow the same length (L19).
+    /// </summary>
+    [Theory]
+    [InlineData(254, true)]
+    [InlineData(255, false)]
+    public void Should_HaveError_When_EmailIsTooLong(int length, bool isValid)
+    {
+        UserProfileUpdateRequestDto request = new() { Id = 1, Name = "ValidName", Email = new string('a', length - 9) + "@test.com" };
+
+        Assert.Equal(isValid, _sut.Validate(request).IsValid);
+    }
+
     // [B]OUNDARY: Null, empty, or whitespace Email produces validation error
     [Theory]
     [InlineData(null)]

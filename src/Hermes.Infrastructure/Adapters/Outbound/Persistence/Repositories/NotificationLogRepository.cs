@@ -15,20 +15,6 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 public sealed class NotificationLogRepository(HermesDbContext db) : INotificationLogRepository
 {
     /// <inheritdoc />
-    public async ValueTask SetNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(log);
-        if (log.Id != 0)
-            throw new ArgumentException("New notification logs must have id 0 before insert.", nameof(log));
-
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, log.UserId, cancellationToken).ConfigureAwait(false);
-        if (existsResult.IsFailed)
-            throw new UserNotFoundException(existsResult.Errors[0].Message);
-        await db.NotificationLogs.AddAsync(log, cancellationToken).ConfigureAwait(false);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
     public async ValueTask UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(log);
@@ -215,18 +201,6 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                 .SetProperty(n => n.ErrorMessage, "Worker lease expired before completion")
                 .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
                 cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<NotificationLog?> GetNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(log);
-        if (log.Id <= 0)
-            return null;
-
-        return await db.NotificationLogs.AsNoTracking()
-            .FirstOrDefaultAsync(notificationLog => notificationLog.Id == log.Id, cancellationToken)
             .ConfigureAwait(false);
     }
 

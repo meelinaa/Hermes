@@ -8,13 +8,6 @@ namespace Hermes.Application.Ports.Outbound.Persistence;
 public interface INotificationLogRepository
 {
     /// <summary>
-    /// Persists a new notification log entity.
-    /// </summary>
-    /// <param name="log">The log entity to insert.</param>
-    /// <param name="cancellationToken">A cancellation token.</param>
-    ValueTask SetNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Updates an existing notification log entity (e.g. status transitions).
     /// </summary>
     /// <param name="log">The log entity with updated values.</param>
@@ -37,12 +30,4 @@ public interface INotificationLogRepository
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The number of reaped log entries.</returns>
     ValueTask<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Retrieves a notification log by its ID.
-    /// </summary>
-    /// <param name="log">The log containing the search ID.</param>
-    /// <param name="cancellationToken">A cancellation token.</param>
-    /// <returns>The notification log or null if not found.</returns>
-    ValueTask<NotificationLog?> GetNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default);
 }

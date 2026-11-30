@@ -8,6 +8,9 @@ namespace Hermes.Domain.ValueObjects;
 /// </summary>
 public readonly record struct Email
 {
+    /// <summary>The maximum number of characters. Longer addresses cannot receive mails (RFC 5321).</summary>
+    public const int MAX_LENGTH = 254;
+
     private readonly string? _value;
 
     /// <summary>
@@ -32,7 +35,7 @@ public readonly record struct Email
     /// <param name="input">The raw email string to parse.</param>
     /// <returns>A validated <see cref="Email"/> instance in lowercase.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="input"/> is null.</exception>
-    /// <exception cref="InvalidEmailException">Thrown when <paramref name="input"/> is empty, exceeds 254 chars, or is malformed.</exception>
+    /// <exception cref="InvalidEmailException">Thrown when <paramref name="input"/> is empty, exceeds <see cref="MAX_LENGTH"/>, or is malformed.</exception>
     public static Email Parse(string? input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -41,7 +44,7 @@ public readonly record struct Email
             throw new InvalidEmailException("E-mail cannot be empty.");
 
         string v = trimmed.ToLowerInvariant();
-        if (v.Length > 254)
+        if (v.Length > MAX_LENGTH)
             throw new InvalidEmailException("E-mail is too long.");
 
         int at = v.IndexOf('@');

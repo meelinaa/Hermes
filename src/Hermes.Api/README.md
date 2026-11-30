@@ -1,6 +1,6 @@
 # Hermes API
 
-REST API for user management, JWT-based authentication, personalized news configuration, and notification logs. JSON property names use **camelCase**. All HTTP routes are prefixed with **`/api/v1/`** (see [API versioning](#api-versioning)). In **Development**, OpenAPI metadata is exposed (see [OpenAPI](#openapi-and-documentation)).
+REST API for user management, JWT-based authentication, newsletter subscriptions, and live searches. JSON property names use **camelCase**. All HTTP routes are prefixed with **`/api/v1/`** (see [API versioning](#api-versioning)). In **Development**, OpenAPI metadata is exposed (see [OpenAPI](#openapi-and-documentation)).
 
 ## API versioning
 
@@ -44,7 +44,6 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `PATCH`  | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Turn a subscription on or off |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Delete one subscription                                                                          |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Delete all subscriptions of the user                                                                  |
-| `POST`   | `/api/v1/users/{userId}/notification-logs`           | Yes  | Append a notification log entry                                                                       |
 | `POST`   | `/api/v1/news/preview`                               | Yes  | Live search with a daily limit (`keywords`, `categories`, `languages`, `countries`), see notes below |
 | `GET`    | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | HTML confirmation page for the unsubscribe link (`token`); changes nothing                            |
 | `POST`   | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | Unsubscribes (`token`), also as one-click request from mail clients (RFC 8058)                        |
@@ -61,6 +60,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 - Domain-specific failures are mapped to **404**, **403**, **409**, **400**, etc. via the global exception handler (see `Hosting/ApiApplicationPipelineExtensions.cs`).
 - Unexpected errors return **500** with a generic problem body (no exception message in production-oriented responses).
 - Requests that take longer than 30 seconds are canceled and return **504** with a problem body.
+- **`X-Correlation-Id`:** every response contains this ID, and all log entries and jobs of the request use it. Clients can send their own one (or `X-Request-Id`), with 1 to 64 letters, digits, `-`, `_`, or `.`. Anything else is replaced.
 
 **Typed problems (RFC 7807 `type`)**: clients can branch on `type` in the JSON body:
 
@@ -168,6 +168,8 @@ Success: **204 No Content**. Access tokens that were already issued stay valid u
   "password": "plain-password-here"
 }
 ```
+
+**Email addresses** can have up to 254 characters, because longer ones cannot receive mails.
 
 **Rules for new passwords** (when registering and changing them): at least 8 characters, not only spaces, and at most **72 bytes** in UTF-8. An umlaut has two bytes, most emojis have four. BCrypt would ignore everything after that, so any ending would be accepted when signing in. Passwords are always used exactly as entered, including spaces at the start and end. Existing passwords keep working.
 
@@ -321,30 +323,6 @@ After that, new searches return **429**, and `Retry-After` contains the number o
 
 ---
 
-### Notification logs
-
-Entity: `[NotificationLog](../Hermes.Domain/Entities/NotificationLog.cs)`. Status/channel enums: `[NotificationStatus](../Hermes.Domain/Enums/NotificationStatus.cs)`, `[DeliveryChannel](../Hermes.Domain/Enums/DeliveryChannel.cs)`.
-
-**Create** (`POST /api/v1/users/{userId}/notification-logs`): body omits `userId` (route + bearer scope the row):
-
-```json
-{
-  "newsId": null,
-  "sentAt": "2026-03-29T13:00:00Z",
-  "status": "Pending",
-  "channel": "Email",
-  "errorMessage": null,
-  "retryCount": 0,
-  "nextRetryAt": null
-}
-```
-
-Success body: [`NotificationLogResponse`](../Hermes.Application/DTOs/NotificationLogs/NotificationLogResponse.cs).
-
-*More inline notes:* `[Controllers/NotificationLogsController.cs](Controllers/NotificationLogsController.cs)`.
-
----
-
 ## OpenAPI and documentation
 
 In the **Development** environment, OpenAPI is mapped for discovery tooling. Everywhere else, it is **off by default**. If you turn it on (`OpenApi:MapInProduction`), you must also set `OpenApi:DocumentationApiKey`, or the API does not start. Clients must then send this key in the `X-Hermes-Documentation-Key` header, otherwise they get **404**. Run the API with `ASPNETCORE_ENVIRONMENT=Development` and open `**GET /openapi/v1.json*`* (default document) in a browser or import it into an HTTP client.
@@ -394,7 +372,7 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 | **Auth**              | `AuthIntegrationTests`: login, refresh, **logout** (single session, revoke all, unknown targeted refresh → **401**), credential validation, JWT bearer rejection (`UsersController` as probe), malformed/expired/forged tokens                                       |
 |                       | `LogoutIntegrationTests`: signing out on one or all devices, with replaced tokens, and during a rotation |
 |                       | `AuthRefreshConcurrencyIntegrationTests`: the same refresh token at the same time, again shortly afterwards, and again later or after signing out |
-|                       | `EndpointSecurityIntegrationTests`: checks every endpoint of the API, so new ones are included: which ones are public, **401** without a token, **403** for other users, and rate limits for all changes |
+|                       | `EndpointSecurityIntegrationTests`: checks every endpoint of the API, so new ones are included: which ones are public, **401** without a token, **403** for other users, rate limits for all changes, and no changes to the log of deliveries |
 |                       | `AuthRateLimitingIntegrationTests`: the limit of each policy, **429**, and `Retry-After` |
 |                       | `ApiDescriptionIntegrationTests`: who can read the API description in production and staging |
 |                       | `PasswordIntegrationTests`: spaces in passwords and the maximum length |
@@ -409,7 +387,6 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `NewsPreviewResultIntegrationTests`: live searches when the news API fails, does not answer, or finds nothing, and demo mode |
 |                       | `NewsFilterIntegrationTests`: supported and unsupported filters for live searches, subscriptions, and newsletters |
 | **Errors**            | `RequestTimeoutIntegrationTests`: 504 response when a request exceeds the time limit |
-| **Notification logs** | `NotificationLogsIntegrationTests`: `POST …/notification-logs` happy path, extraneous body `userId` ignored, cross-user **403**, **401**/ malformed bearer                                                                                                              |
 
 
 From the **repository root**:

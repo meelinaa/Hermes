@@ -1,6 +1,7 @@
 using FluentValidation.TestHelper;
 using Hermes.Api.Validators.Auth;
 using Hermes.Application.DTOs.User;
+using Hermes.Domain.ValueObjects;
 using Xunit;
 
 namespace Hermes.UnitTests.Api.Validation;
@@ -39,6 +40,23 @@ public sealed class RegisterUserRequestValidatorTests
         // Assert
         result.ShouldHaveValidationErrorFor(x => x.Name)
             .WithErrorMessage("Name is required.");
+    }
+
+    /// <summary>
+    /// Tests that the API and the domain allow the same length (L19). With 255 characters, only the domain rejected the
+    /// address, so the response did not say which input was wrong.
+    /// </summary>
+    [Theory]
+    [InlineData(254, true)]
+    [InlineData(255, false)]
+    public void Should_HaveError_When_EmailIsTooLong(int length, bool isValid)
+    {
+        // Arrange
+        RegisterUserRequestDto request = new() { Name = "ValidName", Email = new string('a', length - 9) + "@test.com", Password = "ValidPassword" };
+
+        // Act & Assert
+        Assert.Equal(isValid, _sut.Validate(request).IsValid);
+        Assert.Equal(isValid, Record.Exception(() => Email.Parse(request.Email)) is null);
     }
 
     // [B]OUNDARY: Null, empty, or whitespace Password produces validation error

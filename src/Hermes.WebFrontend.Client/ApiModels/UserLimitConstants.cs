@@ -10,5 +10,5 @@ public static class UserLimitConstants
     public const int MAX_NAME_LENGTH = 100;
 
     /// <summary>Maximum number of characters of the email address.</summary>
-    public const int MAX_EMAIL_LENGTH = 255;
+    public const int MAX_EMAIL_LENGTH = 254;
 }

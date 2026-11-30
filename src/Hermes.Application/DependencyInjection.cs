@@ -33,7 +33,6 @@ public static class DependencyInjection
         services.TryAddScoped<IAuthTokenService, AuthTokenService>();
         services.TryAddScoped<INewsletterSubscriptionService, NewsletterSubscriptionService>();
         services.TryAddScoped<INewsletterUnsubscribeService, NewsletterUnsubscribeService>();
-        services.TryAddScoped<INotificationLogService, NotificationLogService>();
         services.TryAddScoped<IArticleFetchingService, ArticleFetchingService>();
 
         return services;

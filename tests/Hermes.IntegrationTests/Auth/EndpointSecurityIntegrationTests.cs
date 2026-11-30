@@ -48,6 +48,16 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
                 .Order(StringComparer.Ordinal));
 
     /// <summary>
+    /// Tests that users cannot change the log of their deliveries (L4), because only the worker knows what was sent. They used
+    /// to be able to add any entries, e.g. for newsletters that were never sent.
+    /// </summary>
+    [Fact]
+    public void DeliveryLog_Should_BeReadOnly() =>
+        Assert.DoesNotContain(
+            GetEndpoints(),
+            endpoint => endpoint.Method != "GET" && endpoint.Path.Contains("notification", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Tests that all other endpoints reject requests without a token (401). Endpoints with a user in their path also reject
     /// tokens of other users (403).
     /// </summary>

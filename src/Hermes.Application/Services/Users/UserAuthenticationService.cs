@@ -45,7 +45,7 @@ public sealed class UserAuthenticationService(
         {
             email = Email.Parse(request.Email);
         }
-        catch (DomainValidationException ex)
+        catch (InvalidEmailException ex)
         {
             return Result.Fail(new ValidationError(ex.Message));
         }
@@ -139,7 +139,7 @@ public sealed class UserAuthenticationService(
             existing.Rename(name);
             emailChanged = existing.ChangePrimaryEmail(Email.Parse(email));
         }
-        catch (DomainValidationException ex)
+        catch (InvalidEmailException ex)
         {
             return Result.Fail(new ValidationError(ex.Message));
         }
