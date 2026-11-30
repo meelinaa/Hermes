@@ -21,17 +21,17 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
         await Page.GotoAsync("/user-settings");
         await Expect(Page.GetByText("Nicht verifiziert", new() { Exact = true })).ToBeVisibleAsync();
         await Button("E-Mail verifizieren").ClickAsync();
-        ILocator dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "E-Mail-Verifizierung" });
-        ILocator code = dialog.GetByLabel("Verifizierungscode eingeben");
+        ILocator dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "E-Mail-Adresse verifizieren" });
+        ILocator code = dialog.GetByLabel("Code");
 
         // Act & Assert: wrong code
         await code.FillAsync("654321");
-        await Button("Code bestätigen").ClickAsync();
+        await Button("Bestätigen").ClickAsync();
         await Expect(dialog.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
 
         // Act & Assert: correct code
-        await code.FillAsync("123456");
-        await Button("Code bestätigen").ClickAsync();
+        await code.FillAsync("123 456");
+        await Button("Bestätigen").ClickAsync();
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(Page.GetByText("Verifiziert", new() { Exact = true })).ToBeVisibleAsync();
     }
@@ -66,7 +66,7 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
         // Act & Assert: correct password
         await password.FillAsync(PASSWORD);
         await Button("Profil aktualisieren").ClickAsync();
-        await Expect(Page.GetByText("Profil gespeichert.")).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Profil erfolgreich gespeichert.")).ToBeVisibleAsync();
         await SignOutAsync(Page);
         await SignInAsync(newEmail, PASSWORD);
         await Expect(Page).ToHaveURLAsync("/home");
@@ -101,7 +101,7 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
 
     /// <summary>
     /// Tests that dialogs can be used with the keyboard (A11Y-4): the focus stays inside, Escape closes them, and the focus
-    /// then returns to where it was. All dialogs use the same component.
+    /// then returns to where it was. Afterwards, they can be opened again. All dialogs use the same component.
     /// </summary>
     [Fact]
     public async Task Dialogs_can_be_used_with_the_keyboard()
@@ -127,5 +127,10 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
         await Page.Keyboard.PressAsync("Escape");
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(open).ToBeFocusedAsync();
+
+        // Act & Assert: open it again, as soon as the app knows that it was closed
+        await Expect(Page.GetByText("Benutzerkonto löschen")).ToHaveCountAsync(0);
+        await Page.Keyboard.PressAsync("Enter");
+        await Expect(dialog.GetByLabel("Passwort", new() { Exact = true })).ToBeFocusedAsync();
     }
 }

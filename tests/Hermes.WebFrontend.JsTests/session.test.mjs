@@ -10,14 +10,16 @@ const readFile = (path) => readFileSync(new URL(`../../src/${path}`, import.meta
 /** Runs hermes-session.js with fake browser APIs. */
 function runScript(getStorage = () => ({ removeItem: () => {} })) {
   const listeners = {};
+  const navigations = [];
   const addEventListener = (type, listener) => { listeners[type] = listener; };
   const browser = {
     window: { addEventListener },
     document: { visibilityState: 'visible', addEventListener },
+    location: { replace: (address) => navigations.push(address), reload: () => navigations.push('reload') },
     get localStorage() { return getStorage(); },
   };
   vm.runInNewContext(readFile('Hermes.WebFrontend.Client/wwwroot/hermes-session.js'), browser);
-  return { ...browser.window, document: browser.document, listeners };
+  return { ...browser.window, document: browser.document, listeners, navigations };
 }
 
 test('the app checks who is signed in when the user returns, but not when they leave', () => {
@@ -36,6 +38,22 @@ test('the app checks who is signed in when the user returns, but not when they l
   // Windows next to each other are always visible.
   listeners.focus();
   assert.deepEqual(calls, ['CheckAsync', 'CheckAsync']);
+});
+
+test('only a restart of the app ignores unsaved changes, with the given page or the current one', () => {
+  for (const [address, expected] of [['/login', '/login'], [null, 'reload']]) {
+    const { hermesSession, listeners, navigations } = runScript();
+    let stopped = 0;
+    const leave = () => listeners.beforeunload({ stopImmediatePropagation: () => { stopped++; } });
+
+    leave();
+    assert.equal(stopped, 0);
+
+    hermesSession.restart(address);
+    leave();
+    assert.equal(stopped, 1);
+    assert.deepEqual(navigations, [expected]);
+  }
 });
 
 test('the method that the script calls exists', () => {

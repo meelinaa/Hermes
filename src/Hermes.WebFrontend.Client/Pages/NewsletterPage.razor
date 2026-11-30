@@ -1,0 +1,18 @@
+@page "/news-settings/new"
+@page "/news-settings/{Id:int}"
+@layout AppHomeLayout
+@attribute [Authorize]
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+<PageTitle>News-Einstellungen — Hermes</PageTitle>
+
+<div class="home-content">
+    <h2 class="home-welcome">News</h2>
+    <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" />
+</div>
+
+@code {
+    /// <summary>The newsletter to change, or <see langword="null"/> for a new one.</summary>
+    [Parameter]
+    public int? Id { get; set; }
+}

@@ -20,9 +20,6 @@ public sealed class LoginViewModel(
     /// <summary>Gets or sets the entered plain-text password.</summary>
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets whether the password characters are revealed in plain text.</summary>
-    public bool ShowLoginPassword { get; set; }
-
     /// <summary>Gets or sets error feedback displayed to the user.</summary>
     public string? LoginError { get; set; }
 
@@ -40,11 +37,6 @@ public sealed class LoginViewModel(
         if (await session.GetUserAsync(cancellationToken).ConfigureAwait(false) is not null)
             OpenNextPage();
     }
-
-    /// <summary>
-    /// Toggles the plain-text password visibility flag.
-    /// </summary>
-    public void TogglePasswordVisibility() => ShowLoginPassword = !ShowLoginPassword;
 
     /// <summary>
     /// Validates login inputs and submits authentication credentials to the API.

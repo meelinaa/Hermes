@@ -21,14 +21,14 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
         AllowAutoRedirect = false
     };
 
-    /// <summary>All pages of the app, found by their route, so new pages are included automatically.</summary>
+    /// <summary>All pages of the app, found by their route, so new pages are included automatically. All IDs are 1.</summary>
     public static TheoryData<string> AllPages => [.. GetRoutes(onlyProtected: false)];
 
     internal static IEnumerable<string> GetRoutes(bool onlyProtected) =>
         typeof(_Imports).Assembly.GetTypes()
             .Where(page => !onlyProtected || page.IsDefined(typeof(AuthorizeAttribute)))
             .SelectMany(page => page.GetCustomAttributes<RouteAttribute>())
-            .Select(route => route.Template);
+            .Select(route => Regex.Replace(route.Template, "{[^}]+}", "1"));
 
     /// <summary>
     /// Tests that every page loads the app. Protected pages used to return an empty response (F20), because the server

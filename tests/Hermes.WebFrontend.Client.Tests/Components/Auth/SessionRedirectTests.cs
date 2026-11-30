@@ -19,8 +19,13 @@ namespace Hermes.WebFrontend.Client.Tests.Components.Auth;
 public sealed class SessionRedirectTests : BunitContext
 {
     private const string START_SCRIPT = "hermesSession.checkOnReturn";
+    private const string RESTART = "hermesSession.restart";
 
-    public SessionRedirectTests() => JSInterop.SetupVoid(START_SCRIPT, _ => true).SetVoidResult();
+    public SessionRedirectTests()
+    {
+        JSInterop.SetupVoid(START_SCRIPT, _ => true).SetVoidResult();
+        JSInterop.SetupVoid(RESTART, _ => true).SetVoidResult();
+    }
 
     private BunitNavigationManager Navigation => (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
 
@@ -41,13 +46,16 @@ public sealed class SessionRedirectTests : BunitContext
         return website;
     }
 
-    /// <summary>Checks the last navigation and whether it restarted the app.</summary>
-    private void AssertLastNavigation(string path, bool isRestart)
+    /// <summary>Checks which page was opened last, without restarting the app.</summary>
+    private void AssertLastNavigation(string path)
     {
         NavigationHistory last = Navigation.History.First();
         Assert.Equal(new Uri(new Uri(Navigation.BaseUri), path), new Uri(new Uri(Navigation.BaseUri), last.Uri));
-        Assert.Equal(isRestart, last.Options.ForceLoad);
+        Assert.False(last.Options.ForceLoad);
     }
+
+    /// <summary>Checks that the script restarts the app with this page, or with the current one if there is none.</summary>
+    private void AssertRestart(string? page) => Assert.Equal([page], JSInterop.VerifyInvoke(RESTART).Arguments);
 
     /// <summary>
     /// Tests that the start page leads to the login page only if nobody is signed in.
@@ -64,7 +72,7 @@ public sealed class SessionRedirectTests : BunitContext
         IRenderedComponent<RootRedirect> component = Render<RootRedirect>();
 
         // Assert
-        component.WaitForAssertion(() => AssertLastNavigation(expectedPath, isRestart: false));
+        component.WaitForAssertion(() => AssertLastNavigation(expectedPath));
     }
 
     /// <summary>
@@ -83,7 +91,7 @@ public sealed class SessionRedirectTests : BunitContext
         Render<RedirectToLogin>();
 
         // Assert
-        AssertLastNavigation(expectedPath, isRestart: false);
+        AssertLastNavigation(expectedPath);
         Assert.True(Navigation.History.First().Options.ReplaceHistoryEntry);
     }
 
@@ -100,7 +108,7 @@ public sealed class SessionRedirectTests : BunitContext
         await website.Session.TrySignOutAsync();
 
         // Assert
-        AssertLastNavigation("/login", isRestart: true);
+        AssertRestart("/login");
     }
 
     /// <summary>
@@ -117,7 +125,7 @@ public sealed class SessionRedirectTests : BunitContext
         await website.Session.CheckAsync();
 
         // Assert
-        AssertLastNavigation("/user-settings", isRestart: true);
+        AssertRestart(null);
     }
 
     /// <summary>
@@ -133,7 +141,7 @@ public sealed class SessionRedirectTests : BunitContext
         await website.Session.SignInAsync(new());
 
         // Assert
-        AssertLastNavigation("/login", isRestart: false);
+        JSInterop.VerifyNotInvoke(RESTART);
     }
 
     /// <summary>

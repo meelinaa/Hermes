@@ -164,7 +164,7 @@ reference each other.
 
 ### 4. Personalized News Settings (`/news-settings`)
 - Overview of all active and inactive subscription profiles with pagination (10/20/50 items per page), keyword search, category sorting, and dark mode styling.
-- Form editor for configuring delivery schedules (weekdays and daily timeslots).
+- Form on its own page for choosing the topics and delivery schedules (weekdays and daily timeslots). It asks before unsaved changes are lost.
 
 ![Empty /news-settings state before the first profile exists.](docs/assets/screenshots/EmptyNewsSettings.png)
 
@@ -438,12 +438,12 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,652 Tests Total):**
+**Test Suite Coverage (1,699 Tests Total):**
 - **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 904 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 421 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 464 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 287 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
-- **Browser Tests (`Hermes.BrowserTests`):** 27 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, deleting the account, using dialogs with the keyboard, small screens, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks the contrast of the texts on all pages in both designs, including most dialogs. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
-- **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 13 tests for the service worker, its registration, the offline page, and the check for changes in other tabs.
+- **Browser Tests (`Hermes.BrowserTests`):** 30 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using dialogs with the keyboard, small screens, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks the contrast of the texts on all pages in both designs, including most dialogs. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
+- **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.
 

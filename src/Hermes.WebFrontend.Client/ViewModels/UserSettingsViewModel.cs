@@ -15,20 +15,35 @@ public sealed class UserSettingsViewModel(
     IUserApiClient userApi,
     UserSession session,
     UserProfileRefreshStore profileRefresh,
-    IToastNotificationService toastService)
+    IToastNotificationService toastService,
+    TimeProvider timeProvider)
 {
-    private const int RESEND_COOLDOWN_TOTAL_SECONDS = 180;
-    private const string WRONG_OR_EXPIRED_CODE_MESSAGE =
-        "Der eingegebene Code ist nicht richtig oder nicht mehr gültig. Bitte prüfen Sie den Code und versuchen Sie es erneut. " +
-        "Wenn der Code abgelaufen ist oder weiterhin nicht funktioniert, können Sie nach Ablauf der Wartezeit unten eine neue Verifizierungs-E-Mail anfordern.";
+    private const string WRONG_OR_EXPIRED_CODE_MESSAGE = "Der Code ist falsch oder nicht mehr gültig. Prüfe ihn, oder fordere einen neuen an.";
 
-    private Timer? _resendCooldownTimer;
+    /// <summary>How long users have to wait for another code, like in the API.</summary>
+    private static readonly TimeSpan _codeCooldown = TimeSpan.FromMinutes(1);
+
+    /// <summary>For longer wait times, a message is easier to understand than a countdown.</summary>
+    private static readonly TimeSpan _maxCountdown = TimeSpan.FromHours(1);
+
+    private DateTimeOffset _nextCodeAt;
+    private ITimer? _countdown;
 
     /// <summary>Notifies bound views when internal state or timers change.</summary>
     public event Action? StateChanged;
 
     /// <summary>Gets the numeric user ID.</summary>
     public int? ProfileUserId { get; private set; }
+
+    /// <summary>Gets whether the profile has been loaded. Before this, nobody knows e.g. whether the address is verified.</summary>
+    public bool IsLoaded { get; private set; }
+
+    /// <summary>Gets why the profile could not be loaded.</summary>
+    public string? LoadError { get; private set; }
+
+    /// <summary>Gets whether the user has changed something and not saved it yet.</summary>
+    public bool HasChanges =>
+        IsLoaded && (ProfileName.Trim() != _savedName || ProfileEmail.Trim() != SavedEmail || IsAttemptingPasswordChange);
 
     /// <summary>Gets or sets the user's display name.</summary>
     public string ProfileName
@@ -47,7 +62,10 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets or sets whether the user's email address has been verified.</summary>
     public bool ProfileEmailVerified { get; set; }
 
-    private string _savedEmail = string.Empty;
+    private string _savedName = string.Empty;
+
+    /// <summary>Gets the email address without unsaved changes. Codes are sent to this address.</summary>
+    public string SavedEmail { get; private set; } = string.Empty;
 
     /// <summary>Gets or sets the current password, which is needed for a new email address or password.</summary>
     public string CurrentPassword
@@ -76,8 +94,8 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets or sets whether profile saving is currently in flight.</summary>
     public bool ProfileBusy { get; set; }
 
-    /// <summary>Gets or sets general profile operation feedback displayed to the user.</summary>
-    public string? ProfileFeedback { get; set; }
+    /// <summary>Gets why the profile could not be saved, unless the current password is the reason.</summary>
+    public string? SaveError { get; private set; }
 
     /// <summary>Gets whether the user has entered characters in the new password field.</summary>
     public bool IsAttemptingPasswordChange => NewPassword.Length > 0;
@@ -87,7 +105,7 @@ public sealed class UserSettingsViewModel(
     /// letters in the same email address.
     /// </summary>
     public bool NeedsCurrentPassword =>
-        IsAttemptingPasswordChange || !string.Equals(ProfileEmail.Trim(), _savedEmail, StringComparison.OrdinalIgnoreCase);
+        IsAttemptingPasswordChange || !string.Equals(ProfileEmail.Trim(), SavedEmail, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Gets whether the form passes all requirements to submit profile updates.</summary>
     public bool CanSaveProfile =>
@@ -129,11 +147,8 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets the error message shown if signing out on all devices failed.</summary>
     public string? SignOutEverywhereError { get; private set; }
 
-    /// <summary>Gets or sets whether the verification modal is opening and initial OTP dispatch is pending.</summary>
-    public bool ModalOpenBusy { get; set; }
-
-    /// <summary>Gets or sets whether a verification OTP resend is in flight.</summary>
-    public bool ModalSendBusy { get; set; }
+    /// <summary>Gets whether a verification code is being sent.</summary>
+    public bool IsSendingCode { get; private set; }
 
     /// <summary>Gets or sets whether OTP code verification is in flight.</summary>
     public bool ConfirmCodeBusy { get; set; }
@@ -147,42 +162,28 @@ public sealed class UserSettingsViewModel(
     /// <summary>Gets or sets verification email dispatch errors.</summary>
     public string? VerificationSendError { get; set; }
 
-    /// <summary>Gets or sets the seconds remaining before resending verification email is permitted.</summary>
-    public int ResendCooldownSecondsRemaining { get; set; }
+    /// <summary>Gets how many seconds the user has to wait before they can request another code.</summary>
+    public int SecondsUntilNextCode => Math.Max(0, (int)Math.Ceiling((_nextCodeAt - timeProvider.GetUtcNow()).TotalSeconds));
 
     /// <summary>
     /// Loads the details of the user who is signed in.
     /// </summary>
-    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
-        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
-        if (userId is null)
-        {
-            ProfileFeedback = "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.";
-            NotifyStateChanged();
-            return;
-        }
+        IsLoaded = false;
+        LoadError = null;
+        NotifyStateChanged();
 
-        ProfileUserId = userId.Value;
-        await LoadProfileAsync(cancellationToken).ConfigureAwait(false);
-    }
+        ProfileUserId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
+        ApiResult<UserScopeDto> result = ProfileUserId is null
+            ? ApiResult<UserScopeDto>.Failure("Bitte erneut anmelden.")
+            : await userApi.GetUserProfileAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Fetches profile information from the API and populates bound fields.
-    /// </summary>
-    public async Task LoadProfileAsync(CancellationToken cancellationToken = default)
-    {
-        if (ProfileUserId is null)
-            return;
-
-        ApiResult<UserScopeDto> result = await userApi.GetUserProfileAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
-        if (result.IsSuccess && result.Value is not null)
+        LoadError = result.ErrorMessage;
+        if (result.Value is not null)
         {
             ShowProfile(result.Value);
-        }
-        else
-        {
-            ProfileFeedback = result.ErrorMessage;
+            IsLoaded = true;
         }
 
         NotifyStateChanged();
@@ -193,19 +194,19 @@ public sealed class UserSettingsViewModel(
     /// </summary>
     public async Task<bool> UpdateProfileAsync(CancellationToken cancellationToken = default)
     {
-        ProfileFeedback = null;
+        SaveError = null;
         CurrentPasswordError = null;
 
         if (ProfileUserId is null)
         {
-            ProfileFeedback = "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.";
+            SaveError = "Bitte erneut anmelden.";
             NotifyStateChanged();
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(ProfileName) || string.IsNullOrWhiteSpace(ProfileEmail))
         {
-            ProfileFeedback = "Name und E-Mail dürfen nicht leer sein.";
+            SaveError = "Name und E-Mail dürfen nicht leer sein.";
             NotifyStateChanged();
             return false;
         }
@@ -221,7 +222,7 @@ public sealed class UserSettingsViewModel(
 
         if (newPw is not null && !PasswordRules.AreMet(newPw))
         {
-            ProfileFeedback = $"Das neue Passwort erfüllt nicht alle Anforderungen: {PasswordRules.DESCRIPTION}.";
+            SaveError = $"Das neue Passwort erfüllt nicht alle Anforderungen: {PasswordRules.DESCRIPTION}.";
             NotifyStateChanged();
             return false;
         }
@@ -246,14 +247,13 @@ public sealed class UserSettingsViewModel(
                 if (string.Equals(result.ProblemType, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, StringComparison.Ordinal))
                     CurrentPasswordError = result.ErrorMessage;
                 else
-                    ProfileFeedback = result.ErrorMessage;
+                    SaveError = result.ErrorMessage;
 
                 return false;
             }
 
             CurrentPassword = string.Empty;
             NewPassword = string.Empty;
-            ProfileFeedback = "Profil gespeichert.";
             toastService.ShowSuccess("Profil erfolgreich gespeichert.", "Profil");
 
             if (result.Value is not null)
@@ -269,127 +269,76 @@ public sealed class UserSettingsViewModel(
         }
     }
 
-    /// <summary>Opens the email verification dialog and sends an initial verification code.</summary>
-    public async Task OpenEmailVerificationModalAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Opens the dialog for verifying the address and sends a code, unless one has been sent within the last minute.
+    /// </summary>
+    public Task OpenEmailVerificationModalAsync(CancellationToken cancellationToken = default)
     {
-        ProfileFeedback = null;
+        VerificationCodeInput = string.Empty;
         VerificationCodeError = null;
         VerificationSendError = null;
-        VerificationCodeInput = string.Empty;
-
-        if (ProfileUserId is null)
-        {
-            ProfileFeedback = "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.";
-            NotifyStateChanged();
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(ProfileEmail))
-        {
-            ProfileFeedback = "Bitte zuerst eine E-Mail-Adresse eintragen.";
-            NotifyStateChanged();
-            return;
-        }
-
-        ModalOpenBusy = true;
         ShowVerificationModal = true;
-        StopResendCooldownTimer();
-        ResendCooldownSecondsRemaining = 0;
+        StartCountdown();
         NotifyStateChanged();
-
-        try
-        {
-            bool ok = await SendVerificationEmailAsync(cancellationToken).ConfigureAwait(false);
-            if (ok)
-            {
-                ResendCooldownSecondsRemaining = RESEND_COOLDOWN_TOTAL_SECONDS;
-                ArmResendCooldownTimer();
-            }
-        }
-        finally
-        {
-            ModalOpenBusy = false;
-            NotifyStateChanged();
-        }
+        return SendVerificationCodeAsync(cancellationToken);
     }
 
-    /// <summary>Closes the email verification dialog and resets timer.</summary>
+    /// <summary>Closes the email verification dialog. Opening it again does not shorten the wait time.</summary>
     public void CloseEmailVerificationModal()
     {
-        StopResendCooldownTimer();
-        ResendCooldownSecondsRemaining = 0;
+        StopCountdown();
         ShowVerificationModal = false;
         VerificationCodeInput = string.Empty;
-        VerificationCodeError = null;
-        VerificationSendError = null;
         NotifyStateChanged();
     }
 
-    /// <summary>Resends a fresh verification OTP email when cooldown has expired.</summary>
-    public async Task OnResendVerificationEmailAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Sends a verification code. Does nothing while another one is being sent, or while the user has to wait.
+    /// </summary>
+    public async Task SendVerificationCodeAsync(CancellationToken cancellationToken = default)
     {
-        if (ResendCooldownSecondsRemaining > 0 || ModalSendBusy || !ShowVerificationModal)
+        if (ProfileUserId is null || IsSendingCode || SecondsUntilNextCode > 0)
             return;
 
+        IsSendingCode = true;
         VerificationSendError = null;
-        VerificationCodeError = null;
-        ModalSendBusy = true;
         NotifyStateChanged();
 
         try
         {
-            bool ok = await SendVerificationEmailAsync(cancellationToken).ConfigureAwait(false);
-            if (ok)
-            {
-                ResendCooldownSecondsRemaining = RESEND_COOLDOWN_TOTAL_SECONDS;
-                ArmResendCooldownTimer();
-            }
+            ApiResult result = await userApi.SendEmailVerificationCodeAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
+            TimeSpan? waitTime = result.IsSuccess ? _codeCooldown : result.RetryAfter;
+            if (waitTime is not null)
+                _nextCodeAt = timeProvider.GetUtcNow() + waitTime.Value;
+
+            // Not an error, because a code has just been sent, e.g. after registering. So the user only sees the countdown.
+            bool wasJustSent = result.ProblemType == HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED && waitTime < _maxCountdown;
+            VerificationSendError = wasJustSent ? null : result.ErrorMessage;
         }
         finally
         {
-            ModalSendBusy = false;
+            IsSendingCode = false;
+            StartCountdown();
             NotifyStateChanged();
         }
     }
 
-    /// <summary>Dispatches OTP verification email request to the backend API.</summary>
-    public async Task<bool> SendVerificationEmailAsync(CancellationToken cancellationToken = default)
+    /// <summary>Returns the text of the button that sends another code.</summary>
+    public string GetSendCodeText() => (IsSendingCode, SecondsUntilNextCode) switch
     {
-        if (ProfileUserId is null)
-        {
-            VerificationSendError = "Benutzer konnte nicht ermittelt werden.";
-            NotifyStateChanged();
-            return false;
-        }
-
-        ApiResult<SendVerificationMailResponseDto> result = await userApi.SendEmailVerificationCodeAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
-        if (!result.IsSuccess)
-        {
-            VerificationSendError = result.ErrorMessage;
-            NotifyStateChanged();
-            return false;
-        }
-
-        VerificationSendError = null;
-        NotifyStateChanged();
-        return true;
-    }
+        (true, _) => "Wird gesendet…",
+        (_, int seconds) when seconds > 0 && seconds < _maxCountdown.TotalSeconds => $"Neuer Code in {FormatMmSs(seconds)}",
+        _ => "Neuen Code senden"
+    };
 
     /// <summary>Submits the entered verification OTP code to confirm email ownership.</summary>
     public async Task<bool> ConfirmVerificationCodeAsync(CancellationToken cancellationToken = default)
     {
         VerificationCodeError = null;
-        if (ProfileUserId is null)
+        string code = string.Concat(VerificationCodeInput.Where(character => !char.IsWhiteSpace(character)));
+        if (ProfileUserId is null || code.Length == 0)
         {
-            VerificationCodeError = "Benutzer konnte nicht ermittelt werden.";
-            NotifyStateChanged();
-            return false;
-        }
-
-        string code = VerificationCodeInput.Trim();
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            VerificationCodeError = "Bitte den Code eingeben.";
+            VerificationCodeError = ProfileUserId is null ? "Bitte erneut anmelden." : "Gib den Code aus der E-Mail ein.";
             NotifyStateChanged();
             return false;
         }
@@ -408,12 +357,7 @@ public sealed class UserSettingsViewModel(
                 return false;
             }
 
-            VerificationCodeError = null;
-            StopResendCooldownTimer();
-            ResendCooldownSecondsRemaining = 0;
-            ShowVerificationModal = false;
-            VerificationCodeInput = string.Empty;
-            ProfileFeedback = "E-Mail-Adresse wurde verifiziert.";
+            CloseEmailVerificationModal();
             toastService.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail");
 
             if (result.Value is not null)
@@ -456,9 +400,7 @@ public sealed class UserSettingsViewModel(
 
         if (ProfileUserId is null || DeleteAccountPassword.Length == 0)
         {
-            DeleteAccountError = ProfileUserId is null
-                ? "Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden."
-                : "Gib dein Passwort ein.";
+            DeleteAccountError = ProfileUserId is null ? "Bitte erneut anmelden." : "Gib dein Passwort ein.";
             NotifyStateChanged();
             return false;
         }
@@ -525,7 +467,8 @@ public sealed class UserSettingsViewModel(
         ProfileName = user.Name ?? ProfileName;
         ProfileEmail = user.Email ?? ProfileEmail;
         ProfileEmailVerified = user.IsEmailVerified;
-        _savedEmail = ProfileEmail;
+        _savedName = ProfileName;
+        SavedEmail = ProfileEmail;
     }
 
     /// <summary>Formats remaining seconds into mm:ss display string.</summary>
@@ -536,24 +479,18 @@ public sealed class UserSettingsViewModel(
         return string.Create(CultureInfo.InvariantCulture, $"{m}:{s:D2}");
     }
 
-    private void ArmResendCooldownTimer()
+    // This only updates the display. The wait time does not depend on it, because browsers pause timers of pages in the
+    // background, e.g. while the user opens the mail on a phone.
+    private void StartCountdown()
     {
-        StopResendCooldownTimer();
-        _resendCooldownTimer = new Timer(
+        if (!ShowVerificationModal || SecondsUntilNextCode == 0)
+            return;
+
+        _countdown ??= timeProvider.CreateTimer(
             _ =>
             {
-                if (!ShowVerificationModal)
-                {
-                    StopResendCooldownTimer();
-                    return;
-                }
-
-                if (ResendCooldownSecondsRemaining > 0)
-                    ResendCooldownSecondsRemaining--;
-
-                if (ResendCooldownSecondsRemaining <= 0)
-                    StopResendCooldownTimer();
-
+                if (SecondsUntilNextCode == 0)
+                    StopCountdown();
                 NotifyStateChanged();
             },
             null,
@@ -561,21 +498,24 @@ public sealed class UserSettingsViewModel(
             TimeSpan.FromSeconds(1));
     }
 
-    private void StopResendCooldownTimer()
+    private void StopCountdown()
     {
-        _resendCooldownTimer?.Dispose();
-        _resendCooldownTimer = null;
+        _countdown?.Dispose();
+        _countdown = null;
     }
 
     private void NotifyStateChanged() => StateChanged?.Invoke();
 
     /// <summary>
-    /// Closes all dialogs and forgets all passwords when the page is closed. Otherwise, they would still be there when
-    /// somebody opens it again.
+    /// Closes all dialogs and forgets all passwords and changes when the page is closed. Otherwise, they would still be
+    /// there when somebody opens it again.
     /// </summary>
     public void Close()
     {
-        StopResendCooldownTimer();
+        IsLoaded = false;
+        SaveError = null;
+        CurrentPasswordError = null;
+        StopCountdown();
         ShowVerificationModal = false;
         ShowDeleteAccountModal = false;
         DeleteAccountPassword = string.Empty;

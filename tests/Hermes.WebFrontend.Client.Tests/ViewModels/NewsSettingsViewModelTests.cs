@@ -61,24 +61,6 @@ public sealed class NewsSettingsViewModelTests
         Assert.True(sut.ShowFilters);
     }
 
-    [Fact]
-    public void StartCreate_And_StartEdit_Should_ConfigureEditorState()
-    {
-        // Arrange
-        NewsSettingsViewModel sut = CreateSut();
-        NewsSubscriptionDto dto = new() { Id = 42 };
-
-        // Act 1: Create
-        sut.StartCreate();
-        Assert.True(sut.ShowForm);
-        Assert.Null(sut.EditModel);
-
-        // Act 2: Edit
-        sut.StartEdit(dto);
-        Assert.True(sut.ShowForm);
-        Assert.Equal(42, sut.EditModel?.Id);
-    }
-
     /// <summary>
     /// Tests that the list shows the answer of the API, and only a message if there is none (F16).
     /// </summary>
@@ -103,6 +85,61 @@ public sealed class NewsSettingsViewModelTests
             (3, null, null, false, ConnectionProblem.MESSAGE),
             (sut.CurrentPage, sut.TotalCount, sut.TotalPages, sut.HasNextPage, sut.LoadError));
         Assert.False(sut.Loading);
+    }
+
+    /// <summary>
+    /// Tests that the list fits the filters (F17). An older answer may arrive later, because the filters can be changed
+    /// while the list is loading. It used to replace the newer one.
+    /// </summary>
+    [Fact]
+    public async Task LoadListAsync_Should_IgnoreOlderAnswers()
+    {
+        // Arrange: the user is known, so the requests are sent in this order
+        FakeWebsite website = new(FakeWebsite.Erika);
+        await website.Session.GetUserAsync();
+        FakeWebsite api = new();
+        NewsSettingsViewModel sut = new(new NewsSubscriptionApiClient(api.Api), website.Session, _toastMock.Object);
+        TaskCompletionSource<HttpResponseMessage> olderAnswer = new();
+        TaskCompletionSource<HttpResponseMessage> newerAnswer = new();
+        api.Respond = () => api.Requests.Count == 1 ? olderAnswer.Task : newerAnswer.Task;
+
+        // Act
+        Task older = sut.SetSortDescendingAsync(true);
+        Task newer = sut.SetSortDescendingAsync(false);
+        newerAnswer.SetResult(new HttpResponseMessage { Content = new StringContent("""{ "items": [{ "id": 1 }], "page": 1 }""") });
+        await newer;
+        olderAnswer.SetResult(new HttpResponseMessage { Content = new StringContent("""{ "items": [{ "id": 99 }], "page": 1 }""") });
+        await older;
+
+        // Assert
+        Assert.Equal((1, false), (Assert.Single(sut.Items).Id, sut.Loading));
+    }
+
+    /// <summary>
+    /// Tests that the last page opens if the current one is gone, e.g. after deleting its only newsletter (F17). The list
+    /// used to say that there were no newsletters. If there really are none, the API returns 0 pages.
+    /// </summary>
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(0, 1)]
+    public async Task LoadListAsync_Should_OpenLastPage_When_PageIsGone(int totalPages, int expectedPage)
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSettingsViewModel sut = CreateSut(api);
+        sut.CurrentPage = 3;
+        api.Respond = () => Task.FromResult(new HttpResponseMessage
+        {
+            Content = new StringContent(
+                $$"""{ "items": [{ "id": {{api.Requests.Count}} }], "page": {{(api.Requests.Count == 1 ? 3 : expectedPage)}}, "totalPages": {{totalPages}} }""")
+        });
+
+        // Act
+        await sut.LoadListAsync();
+
+        // Assert
+        Assert.Equal((expectedPage, 2, false), (sut.CurrentPage, Assert.Single(sut.Items).Id, sut.Loading));
+        Assert.Equal(["page=3", $"page={expectedPage}"], api.Requests.Select(request => request.Split('?')[1].Split('&')[0]));
     }
 
     /// <summary>

@@ -70,20 +70,6 @@ public sealed class LoginViewModelTests
         Assert.Equal((expectedAddress, true), (_navManager.LastNavigatedUri, _navManager.LastReplace));
     }
 
-    [Fact]
-    public void TogglePasswordVisibility_Should_InvertVisibility()
-    {
-        // Arrange
-        LoginViewModel sut = CreateSut();
-        Assert.False(sut.ShowLoginPassword);
-
-        // Act & Assert
-        sut.TogglePasswordVisibility();
-        Assert.True(sut.ShowLoginPassword);
-        sut.TogglePasswordVisibility();
-        Assert.False(sut.ShowLoginPassword);
-    }
-
     [Theory]
     [InlineData("", "Secret123!")]
     [InlineData("user@example.com", "")]

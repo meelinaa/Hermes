@@ -39,6 +39,10 @@ public sealed class NewsSubscriptionApiClient(HermesApiClient api)
         return api.SendAsync<NewsListPageDto>(HttpMethod.Get, GetPath(userId) + query, cancellationToken: cancellationToken);
     }
 
+    /// <summary>Returns one newsletter.</summary>
+    public Task<ApiResult<NewsSubscriptionDto>> GetAsync(int userId, int newsletterId, CancellationToken cancellationToken = default) =>
+        api.SendAsync<NewsSubscriptionDto>(HttpMethod.Get, GetPath(userId, newsletterId), cancellationToken: cancellationToken);
+
     /// <summary>Creates a newsletter.</summary>
     public Task<ApiResult<CreateNewsletterSubscriptionResponseDto>> CreateAsync(
         int userId,

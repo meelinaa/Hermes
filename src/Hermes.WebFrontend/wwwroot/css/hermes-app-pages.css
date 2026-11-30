@@ -149,39 +149,6 @@
     outline: none;
 }
 
-.user-profile-input-reveal {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    flex-shrink: 0;
-    border: none;
-    padding: 0;
-    margin: 0;
-    background: var(--grid-gray, #e5e5e5);
-    color: var(--poster-ink, #0d0d0d);
-    cursor: pointer;
-}
-
-.user-profile-input-reveal:hover {
-    background: var(--poster-ink);
-    color: var(--poster-beige);
-}
-
-.user-profile-input-reveal:focus {
-    outline: none;
-}
-
-.user-profile-input-reveal:focus-visible {
-    box-shadow: inset 0 0 0 2px rgba(90, 104, 120, 0.45);
-}
-
-.user-profile-feedback {
-    font-size: 0.85rem;
-    color: var(--text-medium);
-    margin: 1rem 0 0;
-}
-
 .user-profile-field-hint {
     font-size: 0.82rem;
     color: var(--text-medium, #666);
@@ -436,111 +403,6 @@ body:has(.hermes-dialog[open]) {
     cursor: not-allowed;
 }
 
-.verify-email-dialog__label {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--poster-ink, #0d0d0d);
-    margin-bottom: 0.45rem;
-}
-
-.verify-email-dialog__confirm {
-    width: 100%;
-    margin-top: 1rem;
-    padding: 0.72rem 1rem;
-    border: none;
-    border-radius: 0;
-    background: #16a34a;
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-    font-family: var(--font-primary, inherit);
-    transition: background 0.15s ease, opacity 0.15s ease;
-}
-
-.verify-email-dialog__confirm:hover:not(:disabled) {
-    background: #15803d;
-}
-
-.verify-email-dialog__confirm:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.verify-email-dialog__code-feedback {
-    margin: 0.65rem 0 0;
-    font-size: 0.82rem;
-    color: var(--text-error);
-    line-height: 1.45;
-}
-
-.verify-email-dialog__info {
-    margin-top: 1.15rem;
-    padding: 0.85rem 0.9rem;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    color: #1e3a5f;
-    font-size: 0.82rem;
-    line-height: 1.45;
-}
-
-.verify-email-dialog__info a,
-.verify-email-dialog__resend-link {
-    color: #1d4ed8;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-}
-
-.verify-email-dialog__resend-link:disabled {
-    color: #64748b;
-    text-decoration: none;
-    cursor: default;
-}
-
-.verify-email-dialog__send-secondary {
-    width: 100%;
-    margin-top: 0.65rem;
-    padding: 0.6rem 1rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 0;
-    background: #f1f5f9;
-    color: #475569;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: not-allowed;
-    font-family: var(--font-primary, inherit);
-}
-
-.verify-email-dialog__send-secondary:not(:disabled) {
-    background: #e2e8f0;
-    color: #334155;
-    cursor: pointer;
-}
-
-.verify-email-dialog__send-secondary:not(:disabled):hover {
-    background: #cbd5e1;
-}
-
-.verify-email-dialog__wait {
-    margin: 0.5rem 0 0;
-    font-size: 0.78rem;
-    color: #64748b;
-    text-align: right;
-}
-
 /* Newsletter list (NewsSettingsPanel.razor). The view while it is loading looks the same (NewsCardSkeleton.razor). */
 .news-settings-list {
     list-style: none;
@@ -728,22 +590,6 @@ body:has(.hermes-dialog[open]) {
 [data-theme="dark"] .user-profile-panel {
     background: var(--primary-white, #16161c);
     border-color: var(--border-color, #3f3f46);
-}
-
-[data-theme="dark"] .verify-email-dialog__info {
-    background: #1e293b;
-    border-color: #334155;
-    color: #93c5fd;
-}
-
-[data-theme="dark"] .verify-email-dialog__send-secondary {
-    background: #272730;
-    color: #e4e4e7;
-    border-color: #3f3f46;
-}
-
-[data-theme="dark"] .verify-email-dialog__send-secondary:hover:not(:disabled) {
-    background: #3f3f46;
 }
 
 [data-theme="dark"] .hermes-toggle-switch__track {

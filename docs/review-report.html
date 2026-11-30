@@ -402,7 +402,7 @@
     <tr data-sev="l" class="is-done"><td class="id">L33</td><td><span class="sev l">Niedrig</span></td><td>Das Datum in der Bestätigungsmail war in <b>UTC</b>. Kurz nach Mitternacht stand dort noch der Vortag (bei F2 gefunden).</td><td class="path">VerificationDigestService.cs<br>VerificationHtmlService.cs</td><td><span class="proof emp">reproduziert</span></td><td>Zeitzone der Newsletter statt UTC. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="l" class="is-done"><td class="id">L34</td><td><span class="sev l">Niedrig</span></td><td>Mit den Standardwerten nutzten Mails <b>fremde Domains</b>: <code>hermes.de</code> für Links und Support, <code>test.com</code> für Absender und Antworten (bei L33 gefunden).</td><td class="path">appsettings.json</td><td><span class="proof emp">reproduziert</span></td><td><code>localhost</code> und das für Beispiele reservierte <code>example.com</code>. Die README nennt die Werte für den echten Betrieb. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="l" class="is-done"><td class="id">L35</td><td><span class="sev l">Niedrig</span></td><td>Die Message-ID jeder Mail verriet den <b>Namen des Rechners</b>, in Docker die Container-ID (bei M14 gefunden).</td><td class="path">SmtpEmailClient.cs</td><td><span class="proof emp">reproduziert</span></td><td>Die ID enthält jetzt die Domain des Absenders. <span class="done">✓ erledigt</span></td></tr>
-    <tr data-sev="l"><td class="id">F13–F19</td><td><span class="sev l">Niedrig</span></td><td>Nach dem Sitzungsende blieben Daten des Vornutzers im Speicher · jeder Request wartete auf eine Sperre <span class="done">✓ F13 und F14 erledigt</span> · doppelte Login-Guards ohne Return-URL <span class="done">✓ F15 erledigt, fremde Websites sind als Ziel ausgeschlossen</span> · Responses nicht disposed, rohe Exception-Texte, drei JSON-Optionen <span class="done">✓ F16 erledigt, mit deutschen Meldungen für alle Fehler</span> · Formulare ohne <code>maxlength</code>, uneinheitlicher Keyword-Split <span class="done">✓ erledigt</span> · Web-Push ist nur lokale Notification-API und ungenutzt · toter Code <span class="done">✓ Cookie-Auth, leeres <code>Invalidate()</code>, Glocke und ungenutzte Styles entfernt</span></td><td class="path">AuthSessionService.cs · RedirectToLogin.razor · WebPushNotificationService.cs</td><td><span class="proof agent">Analyse</span></td><td>Aufräumen, gemeinsame API-Client-Basis <span class="done">✓ <code>HermesApiClient</code></span>.</td></tr>
+    <tr data-sev="l"><td class="id">F13–F19</td><td><span class="sev l">Niedrig</span></td><td>Nach dem Sitzungsende blieben Daten des Vornutzers im Speicher · jeder Request wartete auf eine Sperre <span class="done">✓ F13 und F14 erledigt</span> · doppelte Login-Guards ohne Return-URL <span class="done">✓ F15 erledigt, fremde Websites sind als Ziel ausgeschlossen</span> · Responses nicht disposed, rohe Exception-Texte, drei JSON-Optionen <span class="done">✓ F16 erledigt, mit deutschen Meldungen für alle Fehler</span> · Formulare ohne Grenzen und ohne Rückfrage bei ungespeicherten Änderungen, uneinheitlicher Keyword-Split <span class="done">✓ F17 erledigt, das Newsletter-Formular hat jetzt eigene Adressen</span> · Web-Push ist nur lokale Notification-API und ungenutzt · toter Code <span class="done">✓ Cookie-Auth, leeres <code>Invalidate()</code>, Glocke und ungenutzte Styles entfernt</span></td><td class="path">AuthSessionService.cs · RedirectToLogin.razor · WebPushNotificationService.cs</td><td><span class="proof agent">Analyse</span></td><td>Aufräumen, gemeinsame API-Client-Basis <span class="done">✓ <code>HermesApiClient</code></span>.</td></tr>
   </tbody>
 </table>
 
@@ -638,7 +638,7 @@
   <tbody>
     <tr><td>Coverage</td><td>65 % Line-Gate für Unit + Integration; bUnit ohne Coverage; Migrationen zählen mit</td><td>Client ins Gate, Branch-Threshold, Migrationen ausschließen, ReportGenerator + PR-Kommentar</td></tr>
     <tr><td>Mutationstests</td><td>keine</td><td>Stryker.NET auf Domain/Application (Scheduling, Token-Services)</td></tr>
-    <tr class="is-done"><td>E2E-Browser</td><td>27 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
+    <tr class="is-done"><td>E2E-Browser</td><td>30 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
     <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
     <tr><td>Contract</td><td>handgeschriebene JSON-Checks</td><td>OpenAPI-Snapshot mit Verify</td></tr>
     <tr><td>Architektur</td><td>17 Tests</td><td>Regeln für WebFrontend, Hangfire nur in Infrastructure/Worker, Repositories <code>internal sealed</code></td></tr>
@@ -664,7 +664,7 @@
     <li><b>Home ist Marketingtext</b> ohne Daten – kein nächster Versand, kein Status.</li>
     <li>Kein <code>&lt;form&gt;</code> → Enter schickt Login nicht ab.</li>
     <li>Leerer Bildschirm während des WASM-Downloads <span class="done">✓ F16 erledigt, einfacher Startbildschirm</span>.</li>
-    <li>Löschen ohne Rückfrage <span class="done">✓ F12 erledigt</span> und ohne Undo; ungespeicherte Änderungen gehen verloren.</li>
+    <li>Löschen ohne Rückfrage <span class="done">✓ F12 erledigt</span> und ohne Undo; ungespeicherte Änderungen gingen verloren <span class="done">✓ F17 erledigt</span>.</li>
     <li>Rohe Exception-Texte und englische Server-Meldungen in deutscher UI <span class="done">✓ F16 erledigt</span>.</li>
     <li>Kategorie-Tags im Feed als englische Enum-Namen.</li>
   </ul>
@@ -680,7 +680,7 @@
     <tr class="is-done"><td>Modals ohne Fokusfalle, Initialfokus, Escape (A11Y-4)</td><td><span class="done">✓ erledigt</span> Alle Dialoge nutzen das HTML-Element <code>&lt;dialog&gt;</code> und lassen sich mit der Tastatur bedienen.</td></tr>
     <tr><td>Zeit-Inputs ohne Label, Icon-Buttons nur mit <code>title</code></td><td>Keine verständlichen Namen.</td></tr>
     <tr><td>Toasts <code>role="alert"</code> in <code>aria-live="polite"</code>, nicht pausierbar</td><td>Doppelte Ansage, verschwinden zu schnell.</td></tr>
-    <tr class="is-done"><td>Zu geringe Kontraste, auch im Dark Mode (A11Y-7): 93 Textstellen am Rechner, viele auf mehreren Seiten</td><td><span class="done">✓ erledigt</span> Zentrale Farben sind in beiden Designs gut lesbar. Browsertests prüfen das mit axe. Der Verifizierungsdialog folgt mit F17.</td></tr>
+    <tr class="is-done"><td>Zu geringe Kontraste, auch im Dark Mode (A11Y-7): 93 Textstellen am Rechner, viele auf mehreren Seiten</td><td><span class="done">✓ erledigt</span> Zentrale Farben sind in beiden Designs gut lesbar. Browsertests prüfen das mit axe.</td></tr>
     <tr class="is-done"><td>Kaum lesbare Texte im Dark Mode auf der News-Seite, z. B. Werte der Abo-Karten mit 1,43:1 (A11Y-10, bei Aufgabe 9 gefunden)</td><td><span class="done">✓ erledigt</span> Farbvariablen statt fester Grautöne.</td></tr>
   </tbody>
 </table>
@@ -866,7 +866,7 @@
   <tbody>
     <tr><td><b>Übersicht</b></td><td>Nächste Zustellungen, letzte Ausgabe, Verifizierungsstatus, Kontingent, Schnellaktionen</td><td><code>/home</code> (Marketingtext)</td></tr>
     <tr><td><b>Entdecken</b></td><td>Live-Feed mit Paging, Quelle, Datum, „Als Abo speichern“, gespeicherte Suchen</td><td><code>/feed</code></td></tr>
-    <tr><td><b>Abos</b></td><td>Liste mit nächstem/letztem Versand, Detailseite mit Deep-Link, Digest-Vorschau, Pausieren</td><td><code>/news-settings</code></td></tr>
+    <tr><td><b>Abos</b></td><td>Liste mit nächstem/letztem Versand, Detailseite (das Formular hat seit F17 eine eigene Adresse), Digest-Vorschau, Pausieren</td><td><code>/news-settings</code></td></tr>
     <tr><td><b>Zustellungen</b></td><td>Historie mit Status, Fehlergrund, Artikelanzahl, Web-Ansicht jeder Ausgabe</td><td>neu</td></tr>
     <tr><td><b>Konto</b></td><td>Profil, Sicherheit (Passwort, 2FA, Passkeys, Geräte), Benachrichtigungskanäle, Daten &amp; Löschung</td><td><code>/user-settings</code></td></tr>
   </tbody>

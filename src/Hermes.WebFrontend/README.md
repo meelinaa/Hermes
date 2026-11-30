@@ -42,13 +42,13 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ![Modal prompting for the six-digit verification code.](../../docs/assets/screenshots/VerificationPopup.png)
 
-*Triggered from **`/user-settings`**; submits the code with `POST /api/v1/users/{id}/email-verifications/confirmations`. Resend and cooldown semantics follow the API behavior described under **Routing**.*
+*Triggered from **`/user-settings`**; submits the code with `POST /api/v1/users/{id}/email-verifications/confirmations`. The button for another code shows how long users have to wait (see **Routing**).*
 
 ![MailHog web UI displaying the Hermes verification message.](../../docs/assets/screenshots/MailHogVerificationCode.png)
 
 *This is **not** a Blazor screenshot—it shows **MailHog** (local SMTP sink): the outbound **verification email** composed by `Hermes.Notifications` during local debugging without a real mailbox.*
 
-### News digest profiles (`/news-settings`, `/news-settings/new`)
+### News digest profiles (`/news-settings`, `/news-settings/new`, `/news-settings/{id}`)
 
 The overview calls the paginated **`GET …/news`** API with **`page`** and **`pageSize`**. Defaults are **`pageSize = 20`** and **`page = 1`** ([`NewsSettingsPanel.razor`](Hermes.WebFrontend.Client/Components/NewsSettingsPanel.razor)). When there are **more profiles than fit one page** (for example **21+ rows** while **Pro Seite** is **20**), **Previous / Next** pagination appears under the cards. Users can switch **items per page** to **10**, **20**, or **50** using **Pro Seite** in the **same filter toolbar** as category filter, text filter (**Textfilter**), sort (**Sortierung**), and **Suchen**.
 
@@ -58,15 +58,15 @@ _**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-acti
 
 ![Digest profile cards listed without filters.](../../docs/assets/screenshots/NewsCardOverview.png)
 
-*Paginated **`NewsSubscriptionCard`** tiles (default **20** per page); **Previous / Next** appears whenever another page exists for the current filters.*
+*The newsletters in **`NewsSettingsPanel`** (default **20** per page); **Previous / Next** appears whenever another page exists for the current filters.*
 
 ![Overview with active filters, search, or sort.](../../docs/assets/screenshots/NewsCardOverviewWithFilters.png)
 
-*Same screen with filters—the client forwards **`NewsSubscriptionListCache`** query parameters (**page**, **pageSize**, sort, filters). Set **Pro Seite** before **Suchen** to change page size.*
+*Same screen with filters. **`NewsSubscriptionApiClient`** sends them to the API (**page**, **pageSize**, sort, filters). Set **Pro Seite** before **Suchen** to change page size.*
 
 ![New or empty digest profile card form.](../../docs/assets/screenshots/NewsForm.png)
 
-*Creating or editing a profile: keywords, languages/countries, categories, plus **weekdays & send times** for delivery.*
+*Creating or editing a profile with **`NewsSubscriptionCard`**: keywords, languages/countries, categories, plus **weekdays & send times** for delivery.*
 
 ![Filled digest profile before save.](../../docs/assets/screenshots/NewsFormFilledOut.png)
 
@@ -149,8 +149,9 @@ dotnet run
 | `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). After signing in, it opens the page in `returnUrl` or `/home`. |
 | `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
 | `/home` | Home | **AppHomeLayout** (top nav + main area); Swiss poster content. |
-| `/news-settings`, `/news-settings/new` | News configuration | AppHomeLayout; list/edit via **`NewsSettingsPanel`** / **`NewsSubscriptionCard`**. List is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. Deleting a newsletter needs a confirmation. |
-| `/user-settings` | Profile | AppHomeLayout; name, e-mail, and password (`PUT api/v1/users/{id}`). A new e-mail address or password needs the **current password**. **Deleting the account** (`POST api/v1/users/{id}/deletions`) needs it, too. When the page is closed, all entered passwords are forgotten. **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, modal to enter **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`) and resend with cooldown (`POST api/v1/users/{id}/email-verifications`; if too many were sent, the wait time from `Retry-After` is shown). **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Aktuelles Passwort** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
+| `/news-settings` | Newsletters | AppHomeLayout; list in **`NewsSettingsPanel`**. It is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. Deleting a newsletter needs a confirmation. |
+| `/news-settings/new`, `/news-settings/{id}` | Newsletter form | AppHomeLayout; **`NewsSubscriptionCard`** creates or changes a newsletter and loads an existing one first. It asks before unsaved changes are lost. After saving, it opens the list. |
+| `/user-settings` | Profile | AppHomeLayout; name, e-mail, and password (`PUT api/v1/users/{id}`). A new e-mail address or password needs the **current password**. **Deleting the account** (`POST api/v1/users/{id}/deletions`) needs it, too. The page asks before unsaved changes are lost. When it is closed, all entered passwords are forgotten. **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, dialog to enter the **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`). It sends a code when it opens (`POST api/v1/users/{id}/email-verifications`) and shows how long users have to wait for another one (60 seconds, or the time from `Retry-After`). If a code has just been sent, e.g. automatically after registering, it only shows this wait time instead of an error. **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Aktuelles Passwort** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
 
 For unknown addresses, the website responds with **404** but still sends the app, which shows its page `/not-found` with a link to the start page.
 
@@ -182,8 +183,8 @@ The website keeps the tokens in cookies, and the app never gets them (*Backend f
 - **`UserSession`**: signs in and out and knows who is signed in. If the website cannot be reached, it asks again every 2 seconds. Until then, users do **not** count as signed out, because Blazor would remember this. After 3 seconds, a hint appears (`Routes.razor`).
 - **`SessionMessageHandler`**: if the API responds with **401**, the session is renewed and the request is sent once more. If the API rejects it again, the session ends.
 - **`RedirectToLogin`**: replaces pages with `[Authorize]` if nobody is signed in. It opens `/login?returnUrl=…`, so users get to the requested page after signing in, e.g. from a link in a mail. **Other websites are not allowed** in `returnUrl` (`LoginViewModel`). Otherwise, a link to the real login page could lead to a copy of Hermes. It is important to open the checked, complete address, because browsers read some texts differently than .NET. For example, they treat `/\` like `//`.
-- **`SessionMonitor`**: if the session ends or another user signs in, the app restarts, so no data of the previous user remains.
-- **`hermes-session.js`**: checks who is signed in when the user returns to the tab, because all tabs share the session. It also deletes tokens that older versions stored in the browser.
+- **`SessionMonitor`**: if the session ends or another user signs in, the app restarts, so no data of the previous user remains. This also discards unsaved changes without asking.
+- **`hermes-session.js`**: checks who is signed in when the user returns to the tab, because all tabs share the session. It also restarts the app. **It must be loaded before Blazor**, because browsers call the listeners of `beforeunload` in the order in which they were added. Otherwise, Blazor would ask about unsaved changes first. It also deletes tokens that older versions stored in the browser.
 - **Pages**: the website sends every page to everyone (`AllowAnonymous` in `Program.cs`), because the pages contain no user data. The app and the API check who is signed in.
 
 Registration is public in the API. Everything else that the app uses requires the access token.
@@ -224,6 +225,9 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 
 - **`HermesDialog`**: use it for all dialogs. It is a native `<dialog>`, so the browser keeps the focus inside, closes it with Escape, and returns the focus afterwards. Only scripts can open it like this (`hermes-dialog.js`). Mark the element that should get the focus first with `autofocus`. Close dialogs together with their page, because most view models live as long as the app.
 - **`PasswordField`**: a password with a button to show it, a hint, and an error. Use `PreventAutofill` for passwords that confirm something, so the browser does not fill in a saved password on its own.
+- **`PasswordToggle`**: the button that shows or hides a password. `app.css` hides the browser's own one.
+- **`UnsavedChanges`**: asks before unsaved changes are lost. Before the page is closed or reloaded, only the browser can ask. `HasChanges` must be a function, because a value from the last rendering could be outdated after saving. Render the page after each change, so the browser knows whether to ask.
+- **`LoadError`**: tells users why something could not be loaded, and lets them try again.
 
 ---
 
@@ -232,7 +236,7 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 | Service | Purpose |
 |---------|---------|
 | `UserProfileRefreshStore` | Singleton: after saving the profile, it notifies other views (e.g. to reload the welcome line on the home page). |
-| `NewsSubscriptionApiClient` | Loads pages of the user's newsletters (`GET …/newsletter-subscriptions` with page, pageSize, sort, and filters), and creates, changes, turns on or off, and deletes newsletters. It does not cache anything. |
+| `NewsSubscriptionApiClient` | Loads pages of the user's newsletters (`GET …/newsletter-subscriptions` with page, pageSize, sort, and filters), loads one, and creates, changes, turns on or off, and deletes newsletters. It does not cache anything. |
 
 ---
 
@@ -255,7 +259,7 @@ src/
 └── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
     ├── Components/           auth, news, navigation, …
     ├── Layout/               AuthLayout, AppHomeLayout
-    ├── Pages/                Login, Register, Home, LiveFeed, UserSettings, NewsSettings, NotFound, RootRedirect
+    ├── Pages/                Login, Register, Home, LiveFeed, UserSettings, NewsSettings, Newsletter, NotFound, RootRedirect
     ├── Services/             auth, news, user, …
     ├── wwwroot/appsettings*.json
     └── Program.cs

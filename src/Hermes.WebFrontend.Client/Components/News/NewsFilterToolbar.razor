@@ -4,9 +4,9 @@
 @using Hermes.WebFrontend.Client.ViewModels
 
 <div class="news-settings-toolbar">
-    <button type="button" class="news-settings-add" @onclick="Model.StartCreate" aria-label="Neue News-Einstellung" title="Neue News-Einstellung">
+    <a class="news-settings-add" href="/news-settings/new" aria-label="Neue News-Einstellung" title="Neue News-Einstellung">
         <span aria-hidden="true">+</span>
-    </button>
+    </a>
     <button type="button"
             class="news-settings-filter-toggle @(Model.ShowFilters ? "news-settings-filter-toggle--open" : null) @(Model.HasActiveFilters ? "news-settings-filter-toggle--active" : null)"
             @onclick="Model.ToggleFilters"

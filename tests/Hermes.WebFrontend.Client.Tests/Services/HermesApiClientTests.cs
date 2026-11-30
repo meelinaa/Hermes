@@ -92,13 +92,16 @@ public sealed class HermesApiClientTests
     {
         // Arrange
         const string TYPE = HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS;
-        _website.Answer($$"""{ "type": "{{TYPE}}" }""", HttpStatusCode.Conflict);
+        TimeSpan retryAfter = TimeSpan.FromSeconds(42);
+        _website.Answer($$"""{ "type": "{{TYPE}}" }""", HttpStatusCode.Conflict, retryAfter);
 
         // Act
         ApiResult result = await _website.Api.SendAsync(HttpMethod.Post, "test");
 
         // Assert
-        Assert.Equal(ApiResult.Failure("Diese E-Mail-Adresse wird schon verwendet.", TYPE, 409), result);
+        Assert.Equal(
+            ApiResult.Failure("Diese E-Mail-Adresse wird schon verwendet.", TYPE, 409) with { RetryAfter = retryAfter },
+            result);
     }
 
     /// <summary>

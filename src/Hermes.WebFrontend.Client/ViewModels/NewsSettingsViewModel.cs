@@ -9,24 +9,20 @@ using Hermes.WebFrontend.Client.Services.Notifications;
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
-/// ViewModel managing newsletter subscription list filtering, pagination, toggling, deletion, and editor navigation.
+/// ViewModel managing newsletter subscription list filtering, pagination, toggling, and deletion.
 /// </summary>
 public sealed class NewsSettingsViewModel(
     NewsSubscriptionApiClient newsletters,
     UserSession session,
     IToastNotificationService toastService)
 {
+    private int _latestRequest;
+
     /// <summary>Event raised whenever ViewModel state changes to trigger UI updates.</summary>
     public event Action? StateChanged;
 
     /// <summary>Gets the list of active subscription items for the current page.</summary>
     public List<NewsSubscriptionDto> Items { get; private set; } = [];
-
-    /// <summary>Gets or sets whether the create/edit editor form is currently visible.</summary>
-    public bool ShowForm { get; set; }
-
-    /// <summary>Gets or sets the subscription model currently being edited.</summary>
-    public NewsSubscriptionDto? EditModel { get; set; }
 
     /// <summary>Gets or sets whether subscriptions are currently being fetched.</summary>
     public bool Loading { get; set; } = true;
@@ -79,16 +75,6 @@ public sealed class NewsSettingsViewModel(
     /// <summary>Gets the selected category value formatted for HTML select elements.</summary>
     public string CategorySelectValue => CategoryFilter is NewsCategory c ? ((int)c).ToString(CultureInfo.InvariantCulture) : string.Empty;
 
-    /// <summary>
-    /// Initializes the list and optionally navigates directly to the creation form.
-    /// </summary>
-    public async Task InitializeAsync(bool startInCreateMode = false, CancellationToken cancellationToken = default)
-    {
-        await LoadListAsync(cancellationToken).ConfigureAwait(false);
-        if (startInCreateMode)
-            StartCreate();
-    }
-
     /// <summary>Toggles the filter bar visibility.</summary>
     public void ToggleFilters()
     {
@@ -96,9 +82,13 @@ public sealed class NewsSettingsViewModel(
         NotifyStateChanged();
     }
 
-    /// <summary>Fetches the list of newsletter subscriptions from the API using current filters and pagination.</summary>
+    /// <summary>
+    /// Fetches the list of newsletter subscriptions from the API using current filters and pagination. The filters can be
+    /// changed meanwhile, so an older answer may arrive after a newer one. Only the answer to the latest request counts.
+    /// </summary>
     public async Task LoadListAsync(CancellationToken cancellationToken = default)
     {
+        int request = ++_latestRequest;
         Loading = true;
         LoadError = null;
         NotifyStateChanged();
@@ -114,6 +104,17 @@ public sealed class NewsSettingsViewModel(
                 SearchInput,
                 CategoryFilter,
                 cancellationToken).ConfigureAwait(false);
+        if (request != _latestRequest)
+            return;
+
+        // The page does not exist anymore, e.g. after deleting its last newsletter. The list would look empty.
+        int lastPage = Math.Max(1, result.Value?.TotalPages ?? CurrentPage);
+        if (CurrentPage > lastPage)
+        {
+            CurrentPage = lastPage;
+            await LoadListAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
 
         LoadError = result.ErrorMessage;
         Items = result.Value?.Items ?? [];
@@ -175,38 +176,6 @@ public sealed class NewsSettingsViewModel(
             return;
         CurrentPage++;
         await LoadListAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Opens the subscription editor in create mode.</summary>
-    public void StartCreate()
-    {
-        EditModel = null;
-        ShowForm = true;
-        NotifyStateChanged();
-    }
-
-    /// <summary>Opens the subscription editor for the selected subscription.</summary>
-    public void StartEdit(NewsSubscriptionDto n)
-    {
-        EditModel = n;
-        ShowForm = true;
-        NotifyStateChanged();
-    }
-
-    /// <summary>Handles returning from the editor back to the subscription list.</summary>
-    public async Task HandleReturnFromFormAsync(bool listChanged, CancellationToken cancellationToken = default)
-    {
-        ShowForm = false;
-        EditModel = null;
-        if (listChanged)
-        {
-            CurrentPage = 1;
-            await LoadListAsync(cancellationToken).ConfigureAwait(false);
-        }
-        else
-        {
-            NotifyStateChanged();
-        }
     }
 
     /// <summary>
@@ -298,8 +267,11 @@ public sealed class NewsSettingsViewModel(
     }
 
     /// <summary>Generates display title for a subscription card.</summary>
-    public static string TitleFor(NewsSubscriptionDto n) =>
-        n.Keywords is { Count: > 0 } ? string.Join(", ", n.Keywords) : "Ohne Schlagworte";
+    public static string TitleFor(NewsSubscriptionDto n) => TitleFor(n.Keywords);
+
+    /// <summary>Generates the title of a newsletter with these keywords.</summary>
+    public static string TitleFor(List<string>? keywords) =>
+        keywords is { Count: > 0 } ? string.Join(", ", keywords) : "Ohne Schlagworte";
 
     /// <summary>Formats keywords list for display.</summary>
     public static string FormatKeywords(NewsSubscriptionDto n) =>

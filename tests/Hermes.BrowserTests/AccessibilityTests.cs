@@ -61,6 +61,13 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await OpenAsync("/user-settings", "Profil & Sicherheit");
         await Expect(Page.GetByLabel("E-Mail", new() { Exact = true })).ToHaveValueAsync(email);
         await CheckAsync("profile");
+        await Button("E-Mail verifizieren").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Dialog)).ToContainTextAsync("Neuer Code in");
+        await Page.GetByLabel("Code").FillAsync("000000");
+        await Button("Bestätigen").ClickAsync();
+        await Expect(Page.GetByText("Der Code ist falsch")).ToBeVisibleAsync();
+        await CheckAsync("dialog for verifying the address");
+        await Page.Keyboard.PressAsync("Escape");
         await Button("Benutzer löschen").ClickAsync();
         await CheckAsync("dialog for deleting the account");
         await Page.Keyboard.PressAsync("Escape");
@@ -70,11 +77,14 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await CheckAsync("no newsletters");
 
         await _fixture.VerifyEmailAsync(email);
-        await Button("Neue News-Einstellung").ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Neue News-Einstellung" }).ClickAsync();
         await Button("News-Konfiguration speichern").ClickAsync();
-        await Expect(Page.GetByText("Bitte mindestens einen Sendetag wählen.")).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Wähle mindestens einen Sende-Tag aus.")).ToBeVisibleAsync();
         await CheckAsync("newsletter form");
         await Page.GetByLabel("Schlagworte").FillAsync("Klima");
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Zurück zur Übersicht" }).ClickAsync();
+        await CheckAsync("dialog for unsaved changes");
+        await Page.Keyboard.PressAsync("Escape");
         await Button("Mo").ClickAsync();
         await Button("News-Konfiguration speichern").ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Klima" })).ToBeVisibleAsync();

@@ -132,6 +132,24 @@ public sealed class LiveFeedViewModelTests
     }
 
     /// <summary>
+    /// Tests that the dialog checks the inputs like the newsletter form does (F17).
+    /// </summary>
+    [Fact]
+    public async Task SaveAsSubscriptionAsync_Should_ShowError_When_InputsAreNotValid()
+    {
+        // Arrange
+        _sut.OpenSaveModal();
+        _sut.SetSubscriptionTime(0, "");
+
+        // Act
+        await _sut.SaveAsSubscriptionAsync();
+
+        // Assert
+        Assert.Equal((true, false, "Gib mindestens eine Uhrzeit an."), (_sut.ShowSaveModal, _sut.IsSaving, _sut.SaveError));
+        Assert.Empty(_api.Requests);
+    }
+
+    /// <summary>
     /// Tests that the dialog stays open and shows the error if saving fails (F16). It used to show raw texts. There is no
     /// other message, because it would be behind the dialog.
     /// </summary>

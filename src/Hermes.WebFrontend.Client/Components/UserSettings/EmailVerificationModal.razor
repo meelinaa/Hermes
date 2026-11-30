@@ -1,58 +1,41 @@
 @using Hermes.WebFrontend.Client.Components.UI
 @using Hermes.WebFrontend.Client.ViewModels
 
-<HermesDialog Title="E-Mail-Verifizierung" IsOpen="Model.ShowVerificationModal" OnClose="Model.CloseEmailVerificationModal">
+<HermesDialog Title="E-Mail-Adresse verifizieren" IsOpen="Model.ShowVerificationModal" OnClose="Model.CloseEmailVerificationModal">
     <form @onsubmit="() => Model.ConfirmVerificationCodeAsync()">
-        <label class="verify-email-dialog__label" for="verify-code-input">Verifizierungscode eingeben</label>
+        <p class="hermes-dialog__text">
+            Gib den Code aus der E-Mail an <strong>@Model.SavedEmail</strong> ein.
+            Ist sie nach ein paar Minuten noch nicht da, sieh auch im Spam-Ordner nach, oder fordere einen neuen Code an.
+        </p>
+
+        <label class="user-profile-label" for="verify-code-input">Code</label>
         <div class="user-profile-input-wrap">
-            <span class="user-profile-input-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-            </span>
             <input id="verify-code-input" class="user-profile-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"
-                   autofocus placeholder="Code aus E-Mail einfügen…" @bind="Model.VerificationCodeInput" @bind:event="oninput" />
+                   autofocus @bind="Model.VerificationCodeInput" @bind:event="oninput" />
         </div>
 
-        <button type="submit" class="verify-email-dialog__confirm" disabled="@Model.ConfirmCodeBusy">
-            @(Model.ConfirmCodeBusy ? "Wird geprüft…" : "Code bestätigen")
-        </button>
+        @if (Model.VerificationCodeError is not null)
+        {
+            <p class="hermes-dialog__error" role="alert">@Model.VerificationCodeError</p>
+        }
+
+        @if (Model.VerificationSendError is not null)
+        {
+            <p class="hermes-dialog__error" role="alert">@Model.VerificationSendError</p>
+        }
+
+        <div class="hermes-dialog__actions">
+            <button type="button"
+                    class="hermes-dialog__button"
+                    disabled="@(Model.IsSendingCode || Model.SecondsUntilNextCode > 0)"
+                    @onclick="() => Model.SendVerificationCodeAsync()">
+                @Model.GetSendCodeText()
+            </button>
+            <button type="submit" class="hermes-dialog__button hermes-dialog__button--primary" disabled="@Model.ConfirmCodeBusy">
+                @(Model.ConfirmCodeBusy ? "Wird geprüft…" : "Bestätigen")
+            </button>
+        </div>
     </form>
-
-    @if (!string.IsNullOrEmpty(Model.VerificationCodeError))
-    {
-        <p class="verify-email-dialog__code-feedback" role="alert">@Model.VerificationCodeError</p>
-    }
-
-    <div class="verify-email-dialog__info">
-        <div>
-            <strong>E-Mail noch nicht angekommen?</strong>
-            Falls die E-Mail nicht nach einigen Minuten angekommen ist, können Sie eine neue anfordern.
-        </div>
-        <div style="margin-top:0.65rem;">
-            @if (Model.ResendCooldownSecondsRemaining > 0)
-            {
-                <span class="verify-email-dialog__resend-link" aria-disabled="true">Neue E-Mail anfordern (verfügbar in @UserSettingsViewModel.FormatMmSs(Model.ResendCooldownSecondsRemaining))</span>
-            }
-            else
-            {
-                <button type="button" class="verify-email-dialog__resend-link" @onclick="() => Model.OnResendVerificationEmailAsync()">Neue E-Mail anfordern</button>
-            }
-        </div>
-    </div>
-
-    <button type="button" class="verify-email-dialog__send-secondary"
-            disabled="@(Model.ResendCooldownSecondsRemaining > 0 || Model.ModalSendBusy)"
-            @onclick="() => Model.OnResendVerificationEmailAsync()">
-        @(Model.ModalSendBusy ? "Wird gesendet…" : "E-Mail senden")
-    </button>
-    @if (Model.ResendCooldownSecondsRemaining > 0)
-    {
-        <p class="verify-email-dialog__wait">Bitte warten… @UserSettingsViewModel.FormatMmSs(Model.ResendCooldownSecondsRemaining)</p>
-    }
-
-    @if (!string.IsNullOrEmpty(Model.VerificationSendError))
-    {
-        <p class="hermes-dialog__error" role="alert">@Model.VerificationSendError</p>
-    }
 </HermesDialog>
 
 @code {

@@ -17,6 +17,9 @@ public record ApiResult
     /// <summary>Gets the HTTP status code if the request failed and there was an answer.</summary>
     public int? StatusCode { get; init; }
 
+    /// <summary>Gets how long to wait before trying again, if the API returned this.</summary>
+    public TimeSpan? RetryAfter { get; init; }
+
     /// <summary>Creates a successful result.</summary>
     public static ApiResult Success() => new() { IsSuccess = true };
 

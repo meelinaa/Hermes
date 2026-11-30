@@ -1,7 +1,9 @@
 @page "/register"
 @layout AuthLayout
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@using Hermes.WebFrontend.Client.ApiModels
 @using Hermes.WebFrontend.Client.Components.Auth
+@using Hermes.WebFrontend.Client.Components.UI
 @using Hermes.WebFrontend.Client.ViewModels
 @inject RegisterViewModel Model
 
@@ -20,11 +22,13 @@
                 <div class="hermes-auth-field">
                     <label class="hermes-auth-label" for="reg-username">Name</label>
                     <input id="reg-username" class="hermes-auth-input" type="text" autocomplete="name"
+                           maxlength="@UserLimitConstants.MAX_NAME_LENGTH"
                            placeholder="Name" @bind="Model.Username" @bind:event="oninput" />
                 </div>
                 <div class="hermes-auth-field">
                     <label class="hermes-auth-label" for="reg-email">E-Mail</label>
                     <input id="reg-email" class="hermes-auth-input" type="email" autocomplete="email"
+                           maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
                            placeholder="name@beispiel.de" @bind="Model.Email" @bind:event="oninput" />
                     @if (Model.ShowEmailFormatError)
                     {
@@ -33,8 +37,13 @@
                 </div>
                 <div class="hermes-auth-field">
                     <label class="hermes-auth-label" for="reg-password">Passwort</label>
-                    <input id="reg-password" class="hermes-auth-input" type="password" autocomplete="new-password"
-                           placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                    <div class="hermes-auth-input-wrap">
+                        <input id="reg-password" class="hermes-auth-input hermes-auth-input--in-wrap"
+                               type="@(_isPasswordVisible ? "text" : "password")"
+                               autocomplete="new-password"
+                               placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                        <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+                    </div>
                     <PasswordRuleList Password="@Model.Password" />
                 </div>
             </div>
@@ -55,6 +64,8 @@
 </div>
 
 @code {
+    private bool _isPasswordVisible;
+
     protected override async Task OnInitializedAsync()
     {
         await Model.InitializeAsync();

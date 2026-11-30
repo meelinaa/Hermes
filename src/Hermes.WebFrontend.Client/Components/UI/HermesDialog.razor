@@ -49,12 +49,15 @@
         await JS.InvokeVoidAsync(IsOpen ? "hermesDialog.open" : "hermesDialog.close", _element);
     }
 
-    // Also occurs after hermesDialog.close. If the browser closed a busy dialog, the next rendering opens it again.
+    // Also occurs after hermesDialog.close. Browsers send this event later, so the dialog may be open again. If the browser
+    // closed a busy dialog, the next rendering opens it again.
     private async Task OnClosedAsync()
     {
-        bool wasClosedByBrowser = _isShown;
+        if (!_isShown || await JS.InvokeAsync<bool>("hermesDialog.isOpen", _element))
+            return;
+
         _isShown = false;
-        if (wasClosedByBrowser && !IsBusy)
+        if (!IsBusy)
             await OnClose.InvokeAsync();
     }
 }

@@ -68,7 +68,13 @@ public sealed class HermesApiClient(HttpClient http, ILogger<HermesApiClient> lo
                 return await readAsync(response).ConfigureAwait(false);
 
             (string message, string? problemType) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-            return new TResult { ErrorMessage = message, ProblemType = problemType, StatusCode = (int)response.StatusCode };
+            return new TResult
+            {
+                ErrorMessage = message,
+                ProblemType = problemType,
+                StatusCode = (int)response.StatusCode,
+                RetryAfter = response.Headers.RetryAfter?.Delta
+            };
         }
         catch (Exception exception) when (exception.IsConnectionProblem(cancellationToken))
         {

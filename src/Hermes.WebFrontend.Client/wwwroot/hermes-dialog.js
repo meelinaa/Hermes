@@ -10,4 +10,8 @@ window.hermesDialog = {
   close(dialog) {
     dialog.close();
   },
+
+  isOpen(dialog) {
+    return dialog.open;
+  },
 };

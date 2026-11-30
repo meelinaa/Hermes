@@ -1,3 +1,4 @@
+using System.Net;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
@@ -101,7 +102,7 @@ public sealed class NewsSubscriptionCardViewModelTests
     }
 
     [Fact]
-    public void TimeSlotManagement_Should_AddRemoveAndNormalize()
+    public void TimeSlotManagement_Should_AddChangeAndRemove()
     {
         // Arrange
         NewsSubscriptionCardViewModel sut = CreateSut();
@@ -112,7 +113,7 @@ public sealed class NewsSubscriptionCardViewModelTests
         Assert.Equal(2, sut.SharedTimes.Count);
 
         // Act 2: Edit
-        sut.SetSharedTime(1, "14:30:00");
+        sut.SetSharedTime(1, "14:30");
         Assert.Equal("14:30", sut.SharedTimes[1]);
 
         // Act 3: Remove
@@ -120,47 +121,208 @@ public sealed class NewsSubscriptionCardViewModelTests
         Assert.Single(sut.SharedTimes);
     }
 
+    /// <summary>
+    /// Tests that a cleared time field is empty (F17). The previous time used to stay, although the user could not see it.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void SetSharedTime_Should_ClearTime(string? value)
+    {
+        NewsSubscriptionCardViewModel sut = CreateSut();
+
+        sut.SetSharedTime(0, value);
+
+        Assert.Equal([""], sut.SharedTimes);
+    }
+
+    /// <summary>
+    /// Tests that the form shows the newsletter as it is saved now, not as it was in the list. Until then, the form is not
+    /// shown, because the inputs would be lost.
+    /// </summary>
     [Fact]
-    public async Task SaveNewsConfigurationAsync_Should_FailValidation_When_NoWeekdaysSelected()
+    public async Task LoadAsync_Should_LoadNewsletter()
+    {
+        // Arrange
+        FakeWebsite api = new();
+        TaskCompletionSource<HttpResponseMessage> response = new();
+        api.Respond = () => response.Task;
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+
+        // Act & Assert: loading
+        Task load = sut.LoadAsync(99);
+        Assert.True(sut.IsLoading);
+
+        // Act & Assert: loaded
+        response.SetResult(new HttpResponseMessage
+        {
+            Content = new StringContent(
+                """{ "id": 99, "keywords": ["Klima"], "sendOnWeekdays": ["Monday"], "sendAtTimes": ["08:30:00"], "isEnabled": false }""")
+        });
+        await load;
+        Assert.Equal(["GET /api/v1/users/42/newsletter-subscriptions/99"], api.Requests);
+        Assert.Equal((99, "Klima", false, "08:30"), (sut.EditingId, sut.KeywordsRaw, sut.IsEnabled, Assert.Single(sut.SharedTimes)));
+        Assert.Equal((false, null, false), (sut.IsLoading, sut.LoadError, sut.HasChanges));
+    }
+
+    /// <summary>
+    /// Tests that a new newsletter starts with an empty form.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_Should_ShowEmptyForm_When_ThereIsNoId()
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+        sut.KeywordsRaw = "Klima";
+
+        // Act
+        await sut.LoadAsync(null);
+
+        // Assert
+        Assert.Equal(("", false, false), (sut.KeywordsRaw, sut.IsEditing, sut.HasChanges));
+        Assert.Empty(api.Requests);
+    }
+
+    /// <summary>
+    /// Tests that the user sees why a newsletter cannot be loaded, until trying again is successful.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_Should_ShowError_UntilLoadingIsSuccessful()
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+        api.Fail("404");
+
+        // Act & Assert
+        await sut.LoadAsync(99);
+        Assert.Equal((false, "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht."), (sut.IsLoading, sut.LoadError));
+
+        api.Answer("""{ "id": 99 }""");
+        await sut.LoadAsync(99);
+        Assert.Null(sut.LoadError);
+    }
+
+    /// <summary>
+    /// Tests that the form knows whether there are unsaved changes (F17), for every input. Undoing a change counts as well,
+    /// and the order of the selected items does not matter.
+    /// </summary>
+    [Fact]
+    public void HasChanges_Should_NoticeAllInputs()
     {
         // Arrange
         NewsSubscriptionCardViewModel sut = CreateSut();
-        // by default all weekdays are false
+        Assert.False(sut.HasChanges);
+        sut.ApplyInitialModel(new NewsSubscriptionDto
+        {
+            Id = 99,
+            Keywords = ["Klima"],
+            Category = [NewsCategory.Business, NewsCategory.Health],
+            SendAtTimes = [new TimeOnly(8, 0)]
+        });
+        Assert.False(sut.HasChanges);
 
-        // Act
-        var (success, _) = await sut.SaveNewsConfigurationAsync();
+        // Act & Assert
+        AssertChange(() => sut.KeywordsRaw = "Wetter", () => sut.KeywordsRaw = " Klima ");
+        AssertChange(() => sut.ToggleCategory(NewsCategory.Sports, true), () => sut.ToggleCategory(NewsCategory.Sports, false));
+        AssertChange(() => sut.ToggleLanguage(Language.German, true), () => sut.ToggleLanguage(Language.German, false));
+        AssertChange(() => sut.ToggleCountry(Country.Austria, true), () => sut.ToggleCountry(Country.Austria, false));
+        AssertChange(() => sut.ToggleDay(Weekdays.Monday), () => sut.ToggleDay(Weekdays.Monday));
+        AssertChange(() => sut.SetSharedTime(0, "09:00"), () => sut.SetSharedTime(0, "08:00"));
+        AssertChange(sut.AddSharedTimeSlot, () => sut.RemoveSharedTimeSlot(1));
+        AssertChange(() => sut.IsEnabled = !sut.IsEnabled, () => sut.IsEnabled = !sut.IsEnabled);
 
-        // Assert
-        Assert.False(success);
-        Assert.Equal("Bitte mindestens einen Sendetag wählen.", sut.NewsFeedback);
+        // Act & Assert: the set now contains both in the opposite order
+        AssertChange(
+            () => sut.ToggleCategory(NewsCategory.Business, false),
+            () =>
+            {
+                sut.ToggleCategory(NewsCategory.Health, false);
+                sut.ToggleCategory(NewsCategory.Business, true);
+                sut.ToggleCategory(NewsCategory.Health, true);
+            });
+        Assert.Equal([NewsCategory.Health, NewsCategory.Business], sut.SelectedCategories);
+
+        void AssertChange(Action change, Action undo)
+        {
+            change();
+            Assert.True(sut.HasChanges);
+            undo();
+            Assert.False(sut.HasChanges);
+        }
     }
 
     [Fact]
-    public async Task SaveNewsConfigurationAsync_Should_Succeed_When_ValidNewSubscription()
+    public async Task SaveAsync_Should_ShowError_When_InputsAreNotValid()
+    {
+        // Arrange: no weekday is selected by default
+        FakeWebsite api = new();
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+
+        // Act
+        bool success = await sut.SaveAsync();
+
+        // Assert
+        Assert.Equal((false, "Wähle mindestens einen Sende-Tag aus.", false), (success, sut.SaveError, sut.IsSaving));
+        Assert.Empty(api.Requests);
+    }
+
+    /// <summary>
+    /// Tests that a new newsletter is created, and that its inputs no longer count as unsaved.
+    /// </summary>
+    [Fact]
+    public async Task SaveAsync_Should_CreateNewsletter_When_ItIsNew()
     {
         // Arrange
         FakeWebsite api = new();
         api.Answer("""{ "userId": 42, "subscriptionId": 99 }""");
         NewsSubscriptionCardViewModel sut = CreateSut(api);
+        sut.ApplyInitialModel(null);
         sut.KeywordsRaw = "dotnet, csharp";
         sut.ToggleDay(Weekdays.Monday);
         sut.SetSharedTime(0, "08:00");
+        Assert.True(sut.HasChanges);
 
         // Act
-        var (success, createdId) = await sut.SaveNewsConfigurationAsync();
+        bool success = await sut.SaveAsync();
 
         // Assert
-        Assert.True(success);
-        Assert.Equal(99, createdId);
-        Assert.Contains("Newsletter-Abonnement #99", sut.NewsFeedback);
+        Assert.Equal((true, null, false, false), (success, sut.SaveError, sut.IsSaving, sut.HasChanges));
         Assert.StartsWith("""POST /api/v1/users/42/newsletter-subscriptions {"keywords":["dotnet","csharp"],""", Assert.Single(api.Requests));
+        _toastMock.Verify(t => t.ShowSuccess("„dotnet, csharp“ wurde gespeichert.", "Newsletter", 4000), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the newsletter is only saved once, e.g. after clicking twice. The test also ends if this does not work.
+    /// </summary>
+    [Fact]
+    public async Task SaveAsync_Should_IgnoreSecondCall_While_Running()
+    {
+        // Arrange
+        FakeWebsite api = new();
+        NewsSubscriptionCardViewModel sut = CreateSut(api);
+        sut.ToggleDay(Weekdays.Monday);
+        TaskCompletionSource<HttpResponseMessage> response = new();
+        api.Respond = () => response.Task;
+
+        // Act
+        Task<bool> save = sut.SaveAsync();
+        Task<bool> saveAgain = sut.SaveAsync();
+        response.SetResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
+        await Task.WhenAll(save, saveAgain);
+
+        // Assert
+        Assert.Single(api.Requests);
     }
 
     /// <summary>
     /// Tests that changes are saved in the existing newsletter.
+    /// <summary>
+    /// Tests that changes are saved in the existing newsletter.
     /// </summary>
     [Fact]
-    public async Task SaveNewsConfigurationAsync_Should_UpdateNewsletter_When_Editing()
+    public async Task SaveAsync_Should_UpdateNewsletter_When_Editing()
     {
         // Arrange
         FakeWebsite api = new();
@@ -169,10 +331,10 @@ public sealed class NewsSubscriptionCardViewModelTests
         sut.KeywordsRaw = "dotnet";
 
         // Act
-        (bool success, int? id) = await sut.SaveNewsConfigurationAsync();
+        bool success = await sut.SaveAsync();
 
         // Assert
-        Assert.Equal((true, 99, "Änderungen gespeichert."), (success, id, sut.NewsFeedback));
+        Assert.Equal((true, null), (success, sut.SaveError));
         Assert.StartsWith("""PUT /api/v1/users/42/newsletter-subscriptions/99 {"id":99,"keywords":["dotnet"],""", Assert.Single(api.Requests));
     }
 
@@ -183,7 +345,7 @@ public sealed class NewsSubscriptionCardViewModelTests
     [InlineData(false, "offline", ConnectionProblem.MESSAGE)]
     [InlineData(true, "offline", ConnectionProblem.MESSAGE)]
     [InlineData(true, "404", "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht.")]
-    public async Task SaveNewsConfigurationAsync_Should_ShowError_When_Failing(bool isEditing, string problem, string expectedError)
+    public async Task SaveAsync_Should_ShowError_When_Failing(bool isEditing, string problem, string expectedError)
     {
         // Arrange
         FakeWebsite api = new();
@@ -193,10 +355,10 @@ public sealed class NewsSubscriptionCardViewModelTests
         api.Fail(problem);
 
         // Act
-        (bool success, int? id) = await sut.SaveNewsConfigurationAsync();
+        bool success = await sut.SaveAsync();
 
         // Assert
-        Assert.Equal((false, null, expectedError, false), (success, id, sut.NewsFeedback, sut.IsSaving));
+        Assert.Equal((false, expectedError, false, true), (success, sut.SaveError, sut.IsSaving, sut.HasChanges));
         _toastMock.VerifyNoOtherCalls();
     }
 }

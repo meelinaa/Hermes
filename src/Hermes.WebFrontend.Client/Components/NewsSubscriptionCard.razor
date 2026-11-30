@@ -1,123 +1,128 @@
 @using Hermes.WebFrontend.Client.ApiModels
 @using Hermes.WebFrontend.Client.ApiModels.Enums
 @using Hermes.WebFrontend.Client.Components.News
+@using Hermes.WebFrontend.Client.Components.UI
 @using Hermes.WebFrontend.Client.Enums
 @using Hermes.WebFrontend.Client.ViewModels
 @implements IDisposable
 @inject NewsSubscriptionCardViewModel Model
+@inject NavigationManager Navigation
 
 <section class="news-sub">
-    @if (ShowBackButton)
+    <div>
+        <a class="hermes-button" href="/news-settings">← Zurück zur Übersicht</a>
+    </div>
+    <h3 class="news-sub-title">@Model.EditingLabel</h3>
+
+    @if (Model.IsLoading)
     {
-        <div class="news-sub-back">
-            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="BackToList">← Zurück zur Übersicht</button>
+        <p class="news-sub-hint" role="status">Newsletter wird geladen …</p>
+    }
+    else if (Model.LoadError is not null)
+    {
+        <LoadError Message="@Model.LoadError" OnRetry="LoadAsync" />
+    }
+    else
+    {
+        <div>
+            <label class="news-sub-label" for="ns-keywords">Schlagworte</label>
+            <input id="ns-keywords" class="form-control news-sub-input" type="text"
+                   placeholder="Mit Komma getrennt, z. B. Klima, Deutsche Bahn" @bind="Model.KeywordsRaw" @bind:event="oninput" />
+            <p class="news-sub-hint">Mehrere Begriffe durch <strong>Komma</strong> trennen.</p>
+        </div>
+
+        <MultiSelectFilterDropdown TItem="NewsCategory"
+                                   Label="Nachrichten-Kategorien"
+                                   Placeholder="Kategorien durchsuchen…"
+                                   AllItems="AllNewsCategories"
+                                   SelectedItems="Model.SelectedCategories"
+                                   GetDisplayName="NewsEnumGermanDisplayConstants.CategoryDe"
+                                   OnToggle="Model.ToggleCategory"
+                                   SummaryText="@Model.CategorySummaryText" />
+
+        <MultiSelectFilterDropdown TItem="Language"
+                                   Label="Sprachen"
+                                   Placeholder="Sprachen durchsuchen…"
+                                   AllItems="AllLanguages"
+                                   SelectedItems="Model.SelectedLanguages"
+                                   GetDisplayName="NewsEnumGermanDisplayConstants.LanguageDe"
+                                   OnToggle="Model.ToggleLanguage"
+                                   SummaryText="@Model.LanguageSummaryText" />
+
+        <MultiSelectFilterDropdown TItem="Country"
+                                   Label="Länder"
+                                   Placeholder="Länder durchsuchen…"
+                                   AllItems="AllCountries"
+                                   SelectedItems="Model.SelectedCountries"
+                                   GetDisplayName="NewsEnumGermanDisplayConstants.CountryDe"
+                                   OnToggle="Model.ToggleCountry"
+                                   SummaryText="@Model.CountrySummaryText" />
+
+        <div>
+            <span class="news-sub-label">E-Mail-Versand</span>
+            <div class="hermes-toggle-switch-row">
+                <label class="hermes-toggle-switch @(Model.IsSaving ? "hermes-toggle-switch--disabled" : string.Empty)">
+                    <input class="hermes-toggle-switch__input"
+                           type="checkbox"
+                           role="switch"
+                           id="ns-enabled"
+                           aria-describedby="ns-enabled-caption"
+                           disabled="@Model.IsSaving"
+                           @bind="Model.IsEnabled" />
+                    <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
+                </label>
+                <span class="hermes-toggle-switch-caption" id="ns-enabled-caption">Newsletter für diese Konfiguration senden</span>
+            </div>
+            <p class="news-sub-hint">Ausgeschaltet bleibt die Konfiguration erhalten; es werden nur keine E-Mails mehr verschickt.</p>
+        </div>
+
+        <WeekdayPicker DayActive="Model.DayActive" OnToggleDay="Model.ToggleDay" />
+        <TimeSlotPicker SharedTimes="Model.SharedTimes"
+                        OnSetTime="Model.SetSharedTime"
+                        OnAddTimeSlot="Model.AddSharedTimeSlot"
+                        OnRemoveTimeSlot="Model.RemoveSharedTimeSlot" />
+
+        @if (Model.SaveError is not null)
+        {
+            <p class="hermes-error" role="alert">@Model.SaveError</p>
+        }
+
+        <div class="user-profile-actions">
+            <button type="button" class="user-profile-submit" disabled="@Model.IsSaving" @onclick="SaveAsync">
+                @(Model.IsSaving ? "Wird gespeichert…" : "News-Konfiguration speichern")
+            </button>
         </div>
     }
-    <div class="news-sub-head">
-        <h3 class="news-sub-title">@(Model.EditingLabel)</h3>
-    </div>
-
-    <div>
-        <label class="news-sub-label" for="ns-keywords">Schlagworte</label>
-        <input id="ns-keywords" class="form-control news-sub-input" type="text"
-               placeholder="Mit Komma getrennt, z. B. Klima, Deutsche Bahn" @bind="Model.KeywordsRaw" @bind:event="oninput" />
-        <p class="news-sub-hint">Mehrere Begriffe durch <strong>Komma</strong> trennen.</p>
-    </div>
-
-    <MultiSelectFilterDropdown TItem="NewsCategory"
-                               Label="Nachrichten-Kategorien"
-                               Placeholder="Kategorien durchsuchen…"
-                               AllItems="AllNewsCategories"
-                               SelectedItems="Model.SelectedCategories"
-                               GetDisplayName="NewsEnumGermanDisplayConstants.CategoryDe"
-                               OnToggle="Model.ToggleCategory"
-                               SummaryText="@Model.CategorySummaryText" />
-
-    <MultiSelectFilterDropdown TItem="Language"
-                               Label="Sprachen"
-                               Placeholder="Sprachen durchsuchen…"
-                               AllItems="AllLanguages"
-                               SelectedItems="Model.SelectedLanguages"
-                               GetDisplayName="NewsEnumGermanDisplayConstants.LanguageDe"
-                               OnToggle="Model.ToggleLanguage"
-                               SummaryText="@Model.LanguageSummaryText" />
-
-    <MultiSelectFilterDropdown TItem="Country"
-                               Label="Länder"
-                               Placeholder="Länder durchsuchen…"
-                               AllItems="AllCountries"
-                               SelectedItems="Model.SelectedCountries"
-                               GetDisplayName="NewsEnumGermanDisplayConstants.CountryDe"
-                               OnToggle="Model.ToggleCountry"
-                               SummaryText="@Model.CountrySummaryText" />
-
-    <div>
-        <span class="news-sub-label">E-Mail-Versand</span>
-        <div class="hermes-toggle-switch-row">
-            <label class="hermes-toggle-switch @(Model.IsSaving ? "hermes-toggle-switch--disabled" : string.Empty)">
-                <input class="hermes-toggle-switch__input"
-                       type="checkbox"
-                       role="switch"
-                       id="ns-enabled"
-                       aria-describedby="ns-enabled-caption"
-                       disabled="@Model.IsSaving"
-                       @bind="Model.IsEnabled" />
-                <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
-            </label>
-            <span class="hermes-toggle-switch-caption" id="ns-enabled-caption">Newsletter für diese Konfiguration senden</span>
-        </div>
-        <p class="news-sub-hint">Ausgeschaltet bleibt die Konfiguration erhalten; es werden nur keine E-Mails mehr verschickt.</p>
-    </div>
-
-    <WeekdayPicker DayActive="Model.DayActive" OnToggleDay="Model.ToggleDay" />
-    <TimeSlotPicker SharedTimes="Model.SharedTimes"
-                    OnSetTime="Model.SetSharedTime"
-                    OnAddTimeSlot="Model.AddSharedTimeSlot"
-                    OnRemoveTimeSlot="Model.RemoveSharedTimeSlot" />
-
-    @if (!string.IsNullOrEmpty(Model.NewsFeedback))
-    {
-        <p class="user-profile-feedback" role="status">@Model.NewsFeedback</p>
-    }
-
-    <div class="user-profile-actions">
-        <button type="button" class="user-profile-submit" disabled="@Model.IsSaving" @onclick="OnSave">News-Konfiguration speichern</button>
-    </div>
 </section>
+
+<UnsavedChanges HasChanges="() => Model.HasChanges" />
 
 @code {
     private static readonly NewsCategory[] AllNewsCategories = Enum.GetValues<NewsCategory>().ToArray();
     private static readonly Language[] AllLanguages = Enum.GetValues<Language>().ToArray();
     private static readonly Country[] AllCountries = Enum.GetValues<Country>().ToArray();
 
-    [Parameter] public NewsSubscriptionDto? InitialModel { get; set; }
-    [Parameter] public bool ShowBackButton { get; set; }
-    [Parameter] public EventCallback<bool> OnReturnToList { get; set; }
+    /// <summary>The newsletter to change, or <see langword="null"/> for a new one. Use a new component for another one.</summary>
+    [Parameter]
+    public int? Id { get; set; }
 
-    protected override void OnInitialized()
+    // Only once. Otherwise, the inputs would be lost whenever the page is rendered.
+    protected override async Task OnInitializedAsync()
     {
         Model.StateChanged += OnModelStateChanged;
-    }
-
-    protected override void OnParametersSet()
-    {
-        Model.ApplyInitialModel(InitialModel);
+        await LoadAsync();
     }
 
     private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
 
     public void Dispose() => Model.StateChanged -= OnModelStateChanged;
 
-    private async Task BackToList()
-    {
-        if (OnReturnToList.HasDelegate)
-            await OnReturnToList.InvokeAsync(false);
-    }
+    private Task LoadAsync() => Model.LoadAsync(Id);
 
-    private async Task OnSave()
+    // Going back skips the form, because it would be empty.
+    private async Task SaveAsync()
     {
-        var (success, _) = await Model.SaveNewsConfigurationAsync();
-        if (success && OnReturnToList.HasDelegate)
-            await OnReturnToList.InvokeAsync(true);
+        if (await Model.SaveAsync())
+            Navigation.NavigateTo("/news-settings", replace: true);
     }
 }

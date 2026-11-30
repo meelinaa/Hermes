@@ -35,7 +35,7 @@ public sealed class VerificationHtmlService : IVerificationHtmlService
             : $"Hallo {request.UserDisplayName.Trim()},";
 
         const string INTRO2 =
-            "Vielen Dank für Ihre Registrierung bei Hermes. Um Ihr Konto zu verifizieren, verwenden Sie bitte den folgenden Verifizierungscode:";
+            "gib diesen Code bei Hermes ein, um deine E-Mail-Adresse zu verifizieren:";
 
         string infoFooter = $"Diese E-Mail wurde an {request.RecipientEmail} gesendet";
 

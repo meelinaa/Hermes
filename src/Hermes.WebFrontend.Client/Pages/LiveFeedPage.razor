@@ -33,6 +33,7 @@
                        class="form-control"
                        placeholder="Suchbegriffe, mit Komma getrennt (z. B. KI, Deutsche Bahn)…"
                        aria-label="Suchbegriffe"
+                       maxlength="@NewsletterSubscriptionLimitConstants.MAX_SEARCH_LENGTH"
                        @bind="Model.Keywords"
                        @bind:event="oninput"
                        @onkeydown="HandleSearchKeyDownAsync" />
@@ -99,9 +100,7 @@
         }
         else if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
         {
-            <div class="user-profile-feedback" role="alert">
-                @Model.ErrorMessage
-            </div>
+            <p class="hermes-error" role="alert">@Model.ErrorMessage</p>
         }
         else if (!Model.HasSearched)
         {
@@ -205,7 +204,7 @@
 
         @if (!string.IsNullOrWhiteSpace(Model.SaveError))
         {
-            <p class="user-profile-feedback" role="alert">@Model.SaveError</p>
+            <p class="hermes-error" role="alert">@Model.SaveError</p>
         }
     </div>
 

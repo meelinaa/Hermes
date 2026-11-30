@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Hermes.WebFrontend.Client.Model;
 using Hermes.WebFrontend.Client.Services.Api;
@@ -49,9 +50,14 @@ public sealed class FakeWebsite : HttpMessageHandler, IHttpClientFactory
         return CreateClient();
     }
 
-    /// <summary>Lets all requests return this answer.</summary>
-    public void Answer(string json, HttpStatusCode status = HttpStatusCode.OK) =>
-        Respond = () => Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(json) });
+    /// <summary>Lets all requests return this answer, and optionally how long to wait before the next request.</summary>
+    public void Answer(string json, HttpStatusCode status = HttpStatusCode.OK, TimeSpan? retryAfter = null) =>
+        Respond = () =>
+        {
+            HttpResponseMessage response = new(status) { Content = new StringContent(json) };
+            response.Headers.RetryAfter = retryAfter is null ? null : new RetryConditionHeaderValue(retryAfter.Value);
+            return Task.FromResult(response);
+        };
 
     /// <summary>
     /// Lets the next requests fail, or all of them by default: "offline", "timeout", "html" (e.g. a Wi-Fi login page), or a

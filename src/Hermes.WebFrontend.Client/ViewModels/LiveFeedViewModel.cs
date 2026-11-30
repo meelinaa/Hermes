@@ -1,4 +1,3 @@
-using System.Globalization;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
 using Hermes.WebFrontend.Client.Enums;
@@ -235,13 +234,13 @@ public sealed class LiveFeedViewModel(
     }
 
     /// <summary>
-    /// Updates the time string (HH:mm) at the specified time slot index.
+    /// Updates the time string (HH:mm) at the specified time slot index. It is empty if the user clears the field.
     /// </summary>
-    public void SetSubscriptionTime(int index, string value)
+    public void SetSubscriptionTime(int index, string? value)
     {
         if (index >= 0 && index < SubscriptionTimes.Count)
         {
-            SubscriptionTimes[index] = value;
+            SubscriptionTimes[index] = value ?? string.Empty;
             NotifyStateChanged();
         }
     }
@@ -251,46 +250,13 @@ public sealed class LiveFeedViewModel(
     /// </summary>
     public async Task SaveAsSubscriptionAsync()
     {
-        SaveError = null;
+        (NewsletterInput? input, SaveError) = NewsletterInput.Check(Keywords, SubscriptionDays, SubscriptionTimes);
         int? userId = (await session.GetUserAsync().ConfigureAwait(false))?.UserId;
-        if (userId is null)
-        {
+        if (input is not null && userId is null)
             SaveError = "Sitzung abgelaufen. Bitte erneut anmelden.";
-            NotifyStateChanged();
-            return;
-        }
 
-        List<Weekdays> weekdays = SubscriptionDays.Where(p => p.Value).Select(p => p.Key).OrderBy(d => (int)d).ToList();
-        if (weekdays.Count == 0)
+        if (input is null || userId is null)
         {
-            SaveError = "Bitte mindestens einen Wochentag auswählen.";
-            NotifyStateChanged();
-            return;
-        }
-
-        List<TimeOnly> times = [];
-        foreach (string raw in SubscriptionTimes)
-        {
-            if (string.IsNullOrWhiteSpace(raw))
-                continue;
-            string s = raw.Trim();
-            string normalized = s.Length >= 5 ? s[..5] : s;
-            if (TimeOnly.TryParseExact(normalized, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly parsed))
-            {
-                if (!times.Contains(parsed))
-                    times.Add(parsed);
-            }
-            else
-            {
-                SaveError = $"Ungültiges Zeitformat '{raw}'. Bitte HH:mm verwenden.";
-                NotifyStateChanged();
-                return;
-            }
-        }
-
-        if (times.Count == 0)
-        {
-            SaveError = "Bitte mindestens eine gültige Uhrzeit angeben.";
             NotifyStateChanged();
             return;
         }
@@ -300,18 +266,14 @@ public sealed class LiveFeedViewModel(
 
         try
         {
-            List<string>? keywords = !string.IsNullOrWhiteSpace(Keywords)
-                ? Keywords.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
-                : null;
-
             CreateNewsletterSubscriptionPayloadDto payload = new()
             {
-                Keywords = keywords is { Count: > 0 } ? keywords : null,
+                Keywords = input.Keywords,
                 Category = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
                 Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : null,
                 Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null,
-                SendOnWeekdays = weekdays,
-                SendAtTimes = times,
+                SendOnWeekdays = input.Weekdays,
+                SendAtTimes = input.Times,
                 IsEnabled = SubscriptionEnabled
             };
 

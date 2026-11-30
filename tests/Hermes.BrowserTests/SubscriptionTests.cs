@@ -94,12 +94,93 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
         await Expect(Page.GetByText("Noch keine News-Konfiguration.")).ToBeVisibleAsync();
     }
 
+    /// <summary>
+    /// Tests that reloading and going back work in the form (F17). It used to be part of the list's page. So reloading
+    /// closed it, and going back left both. After saving a new newsletter, reloading opened another empty form.
+    /// </summary>
+    [Fact]
+    public async Task Form_has_its_own_page()
+    {
+        // Act & Assert: the list opens after saving
+        ILocator title = await CreateNewsletterAsync();
+        await Expect(Page).ToHaveURLAsync("/news-settings");
+
+        // Act & Assert: reload the form
+        await EditLink.ClickAsync();
+        await Expect(Keywords).ToHaveValueAsync("Klima, Energie");
+        await Page.ReloadAsync();
+        await Expect(Keywords).ToHaveValueAsync("Klima, Energie");
+
+        // Act & Assert: go back
+        await Page.EvaluateAsync("history.back()");
+        await Expect(title).ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync("/news-settings");
+    }
+
+    /// <summary>
+    /// Tests that unsaved changes are only lost if the user wants this (F17), also when going back or reloading the page.
+    /// They used to be lost without a question.
+    /// </summary>
+    [Fact]
+    public async Task Unsaved_changes_are_only_lost_after_confirming()
+    {
+        // Arrange
+        ILocator title = await CreateNewsletterAsync();
+        await EditLink.ClickAsync();
+        await Expect(Keywords).ToHaveValueAsync("Klima, Energie");
+        await Keywords.FillAsync("Wetter");
+        ILocator dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Änderungen verwerfen?" });
+
+        // Act & Assert: go back, but stay
+        await Page.EvaluateAsync("history.back()");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Weiter bearbeiten" }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(Keywords).ToHaveValueAsync("Wetter");
+
+        // Act & Assert: the browser asks before reloading the page
+        TaskCompletionSource<string> question = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Page.Dialog += async (_, browserDialog) =>
+        {
+            question.TrySetResult(browserDialog.Type);
+            await browserDialog.DismissAsync();
+        };
+        await Page.EvaluateAsync("setTimeout(() => location.reload())");
+        Assert.Equal("beforeunload", await question.Task.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Expect(Keywords).ToHaveValueAsync("Wetter");
+
+        // Act & Assert: discard the changes
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Zurück zur Übersicht" }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Verwerfen" }).ClickAsync();
+        await Expect(title).ToBeVisibleAsync();
+    }
+
+    /// <summary>
+    /// Tests that signing out never asks about unsaved changes (F17). Otherwise, the user could stay on the page, and the
+    /// next one could see their data.
+    /// </summary>
+    [Fact]
+    public async Task Signing_out_discards_unsaved_changes()
+    {
+        // Arrange
+        await RegisterAsync();
+        await Page.GotoAsync("/news-settings/new");
+        await Keywords.FillAsync("Klima");
+        Page.Dialog += async (_, browserDialog) => await browserDialog.DismissAsync();
+
+        // Act & Assert
+        await SignOutAsync(Page);
+    }
+
+    private ILocator Keywords => Page.GetByLabel("Schlagworte");
+
+    private ILocator EditLink => Page.GetByRole(AriaRole.Link, new() { Name = "Bearbeiten" });
+
     /// <returns>The title in the list.</returns>
     private async Task<ILocator> CreateNewsletterAsync()
     {
         await _fixture.VerifyEmailAsync(await RegisterAsync());
         await Page.GotoAsync("/news-settings");
-        await Button("Neue News-Einstellung").ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Neue News-Einstellung" }).ClickAsync();
         await Page.GetByLabel("Schlagworte").FillAsync("Klima, Energie");
         await Button("Mo").ClickAsync();
         await Button("News-Konfiguration speichern").ClickAsync();

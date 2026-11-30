@@ -12,6 +12,7 @@ public sealed class HermesDialogTests : BunitContext
 {
     private const string OPEN = "hermesDialog.open";
     private const string CLOSE = "hermesDialog.close";
+    private const string IS_OPEN = "hermesDialog.isOpen";
 
     private int _closeRequests;
 
@@ -19,9 +20,13 @@ public sealed class HermesDialogTests : BunitContext
     {
         JSInterop.SetupVoid(OPEN, _ => true).SetVoidResult();
         JSInterop.SetupVoid(CLOSE, _ => true).SetVoidResult();
+        SetIsOpenInBrowser(false);
     }
 
-    private IEnumerable<string> ScriptCalls => JSInterop.Invocations.Select(call => call.Identifier);
+    private IEnumerable<string> ScriptCalls => JSInterop.Invocations.Select(call => call.Identifier).Where(name => name != IS_OPEN);
+
+    /// <summary>Sets whether the native dialog is open when the event arrives.</summary>
+    private void SetIsOpenInBrowser(bool isOpen) => JSInterop.Setup<bool>(IS_OPEN, _ => true).SetResult(isOpen);
 
     private IRenderedComponent<HermesDialog> RenderDialog(bool isOpen, bool isBusy = false) =>
         Render<HermesDialog>(parameters => parameters
@@ -77,6 +82,28 @@ public sealed class HermesDialogTests : BunitContext
         // Act & Assert: Escape
         TriggerClosed(dialog);
         Assert.Equal(2, _closeRequests);
+    }
+
+    /// <summary>
+    /// Tests that the dialog keeps its content if it is open again when the event of the previous closing arrives (F17).
+    /// Browsers only send this event with the next frame, and there are none while the page is in the background. The
+    /// dialog used to become empty but stayed open, so it blocked the whole page.
+    /// </summary>
+    [Fact]
+    public void Dialog_Should_KeepContent_When_PreviousEventArrivesLate()
+    {
+        // Arrange
+        IRenderedComponent<HermesDialog> dialog = RenderDialog(isOpen: true);
+        dialog.Render(parameters => parameters.Add(d => d.IsOpen, false));
+        dialog.Render(parameters => parameters.Add(d => d.IsOpen, true));
+        SetIsOpenInBrowser(true);
+
+        // Act
+        TriggerClosed(dialog);
+
+        // Assert
+        Assert.Equal((0, "Content"), (_closeRequests, dialog.Find("p").TextContent));
+        Assert.Equal((2, 1), (ScriptCalls.Count(name => name == OPEN), ScriptCalls.Count(name => name == CLOSE)));
     }
 
     /// <summary>

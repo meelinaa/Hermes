@@ -1,8 +1,10 @@
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.Services.Api;
+using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Services.User;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 
@@ -11,67 +13,114 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 /// <summary>
 /// Unit tests verifying profile state manipulation, validation, and modal workflows in <see cref="UserSettingsViewModel"/>.
 /// </summary>
-using Hermes.WebFrontend.Client.Services.Notifications;
-
 public sealed class UserSettingsViewModelTests
 {
     private readonly Mock<IUserApiClient> _userApiMock = new();
     private readonly FakeWebsite _website = new(FakeWebsite.Erika);
     private readonly UserProfileRefreshStore _profileRefresh = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
+    private readonly FakeTimeProvider _time = new();
 
     private UserSettingsViewModel CreateSut() =>
-        new(_userApiMock.Object, _website.Session, _profileRefresh, _toastMock.Object);
+        new(_userApiMock.Object, _website.Session, _profileRefresh, _toastMock.Object, _time);
 
+    /// <summary>Loads Erika's profile.</summary>
+    private async Task<UserSettingsViewModel> CreateLoadedSutAsync()
+    {
+        _userApiMock.Setup(api => api.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de" }));
+        UserSettingsViewModel sut = CreateSut();
+        await sut.LoadAsync();
+        return sut;
+    }
+
+    /// <summary>
+    /// Tests that the profile only counts as loaded if it was (F17). While loading, it used to say that the address was not
+    /// verified, also to users with a verified one.
+    /// </summary>
     [Fact]
-    public async Task InitializeAsync_Should_LoadProfileOfSignedInUser()
+    public async Task LoadAsync_Should_LoadProfileOfSignedInUser()
     {
         // Arrange
         UserSettingsViewModel sut = CreateSut();
-        _userApiMock.Setup(u => u.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
+        TaskCompletionSource<ApiResult<UserScopeDto>> response = new();
+        _userApiMock.Setup(u => u.GetUserProfileAsync(42, It.IsAny<CancellationToken>())).Returns(response.Task);
+
+        // Act & Assert: loading
+        Task load = sut.LoadAsync();
+        Assert.Equal((false, null), (sut.IsLoaded, sut.LoadError));
+
+        // Act & Assert: loaded
+        response.SetResult(ApiResult<UserScopeDto>.Success(
+            new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de", IsEmailVerified = true }));
+        await load;
+        Assert.Equal((true, null, 42), (sut.IsLoaded, sut.LoadError, sut.ProfileUserId));
+        Assert.Equal(("Erika", "erika@test.de", true), (sut.ProfileName, sut.ProfileEmail, sut.ProfileEmailVerified));
+    }
+
+    /// <summary>
+    /// Tests that the user learns why the profile cannot be loaded, until trying again is successful.
+    /// </summary>
+    [Fact]
+    public async Task LoadAsync_Should_ShowError_UntilLoadingIsSuccessful()
+    {
+        // Arrange
+        UserSettingsViewModel sut = CreateSut();
+        _userApiMock.SetupSequence(u => u.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Failure("Reason"))
             .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika" }));
 
-        // Act
-        await sut.InitializeAsync();
-
-        // Assert
-        Assert.Equal((42, "Erika"), (sut.ProfileUserId, sut.ProfileName));
+        // Act & Assert
+        await sut.LoadAsync();
+        Assert.Equal((false, "Reason"), (sut.IsLoaded, sut.LoadError));
+        await sut.LoadAsync();
+        Assert.Equal((true, null), (sut.IsLoaded, sut.LoadError));
     }
 
     [Fact]
-    public async Task InitializeAsync_Should_AskToSignIn_When_NobodyIsSignedIn()
+    public async Task LoadAsync_Should_AskToSignIn_When_NobodyIsSignedIn()
     {
         // Arrange
         _website.User = null;
         UserSettingsViewModel sut = CreateSut();
 
         // Act
-        await sut.InitializeAsync();
+        await sut.LoadAsync();
 
         // Assert
-        Assert.Equal("Benutzer konnte nicht ermittelt werden. Bitte erneut anmelden.", sut.ProfileFeedback);
+        Assert.Equal((false, "Bitte erneut anmelden."), (sut.IsLoaded, sut.LoadError));
         _userApiMock.VerifyNoOtherCalls();
     }
 
+    /// <summary>
+    /// Tests that the page knows whether there are unsaved changes (F17). The current password is not one.
+    /// </summary>
     [Fact]
-    public async Task LoadProfileAsync_Should_PopulateProperties_When_ApiSucceeds()
+    public async Task HasChanges_Should_NoticeAllInputs()
     {
         // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
+        Assert.False(CreateSut().HasChanges);
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        sut.CurrentPassword = "secret";
+        Assert.False(sut.HasChanges);
 
-        UserScopeDto userDto = new() { UserId = 5, Email = "user@test.de", Name = "Test User", IsEmailVerified = true };
-        _userApiMock.Setup(u => u.GetUserProfileAsync(5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<UserScopeDto>.Success(userDto));
+        // Act & Assert
+        AssertChange(() => sut.ProfileName = "Max", () => sut.ProfileName = " Erika ");
+        AssertChange(() => sut.ProfileEmail = "new@test.de", () => sut.ProfileEmail = " erika@test.de ");
+        AssertChange(() => sut.NewPassword = "a", () => sut.NewPassword = "");
 
-        // Act
-        await sut.LoadProfileAsync();
+        // Act & Assert: closing the page discards them
+        sut.ProfileName = "Max";
+        sut.Close();
+        Assert.False(sut.HasChanges);
 
-        // Assert
-        Assert.Equal("Test User", sut.ProfileName);
-        Assert.Equal("user@test.de", sut.ProfileEmail);
-        Assert.True(sut.ProfileEmailVerified);
-        Assert.Null(sut.ProfileFeedback);
+        void AssertChange(Action change, Action undo)
+        {
+            change();
+            Assert.True(sut.HasChanges);
+            undo();
+            Assert.False(sut.HasChanges);
+        }
     }
 
     [Fact]
@@ -90,7 +139,7 @@ public sealed class UserSettingsViewModelTests
 
         // Assert
         Assert.False(success);
-        Assert.Contains("erfüllt nicht alle Anforderungen", sut.ProfileFeedback);
+        Assert.Contains("erfüllt nicht alle Anforderungen", sut.SaveError);
         _userApiMock.Verify(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -116,7 +165,7 @@ public sealed class UserSettingsViewModelTests
         // Assert
         Assert.False(success);
         Assert.False(sut.CanSaveProfile);
-        Assert.Contains("erfüllt nicht alle Anforderungen", sut.ProfileFeedback);
+        Assert.Contains("erfüllt nicht alle Anforderungen", sut.SaveError);
         _userApiMock.Verify(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -168,7 +217,7 @@ public sealed class UserSettingsViewModelTests
         // Assert
         Assert.False(success);
         Assert.Equal("Das aktuelle Passwort ist falsch.", sut.CurrentPasswordError);
-        Assert.Null(sut.ProfileFeedback);
+        Assert.Null(sut.SaveError);
 
         // The error disappears as soon as the user changes the password.
         sut.CurrentPassword = "Another_Password_1!";
@@ -187,15 +236,12 @@ public sealed class UserSettingsViewModelTests
     public async Task UpdateProfileAsync_Should_NeedPassword_When_EmailChanges(string email, string password, bool isAllowed)
     {
         // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        _userApiMock.Setup(api => api.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de" }));
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
         string? sentPassword = "nothing sent";
         _userApiMock.Setup(api => api.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()))
             .Callback((UserProfileUpdateRequestDto request, CancellationToken _) => sentPassword = request.CurrentPassword)
             .ReturnsAsync((UserProfileUpdateRequestDto request, CancellationToken _) =>
                 ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = request.Email }));
-        await sut.InitializeAsync();
         sut.ProfileEmail = email;
         sut.CurrentPassword = password;
 
@@ -229,12 +275,182 @@ public sealed class UserSettingsViewModelTests
         bool success = await sut.UpdateProfileAsync();
 
         // Assert
-        Assert.True(success);
-        Assert.Equal("Profil gespeichert.", sut.ProfileFeedback);
+        Assert.Equal((true, null), (success, sut.SaveError));
+        _toastMock.Verify(t => t.ShowSuccess("Profil erfolgreich gespeichert.", "Profil", 4000), Times.Once);
         Assert.Equal(string.Empty, sut.CurrentPassword);
         Assert.Equal(string.Empty, sut.NewPassword);
     }
 
+    /// <summary>
+    /// Tests that opening the dialog sends a code, but that users have to wait for another one, also after closing the
+    /// dialog. The countdown follows the clock instead of counting (F17). It used to stop when the browser paused the page,
+    /// e.g. while the user opened the mail on a phone. It also took three times as long as the API requires.
+    /// </summary>
+    [Fact]
+    public async Task OpenEmailVerificationModalAsync_Should_SendOneCodePerMinute()
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
+
+        // Act & Assert: the first code
+        await sut.OpenEmailVerificationModalAsync();
+        Assert.Equal((true, 60, "Neuer Code in 1:00"), (sut.ShowVerificationModal, sut.SecondsUntilNextCode, sut.GetSendCodeText()));
+
+        // Act & Assert: no second code yet
+        sut.CloseEmailVerificationModal();
+        _time.Advance(TimeSpan.FromSeconds(59.5));
+        await sut.OpenEmailVerificationModalAsync();
+        Assert.Equal((null, "Neuer Code in 0:01"), (sut.VerificationSendError, sut.GetSendCodeText()));
+        VerifyCodes(1);
+
+        // Act & Assert: the second code
+        _time.Advance(TimeSpan.FromSeconds(0.5));
+        Assert.Equal((0, "Neuen Code senden"), (sut.SecondsUntilNextCode, sut.GetSendCodeText()));
+        await sut.SendVerificationCodeAsync();
+        VerifyCodes(2);
+
+        void VerifyCodes(int count) =>
+            _userApiMock.Verify(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()), Times.Exactly(count));
+    }
+
+    /// <summary>
+    /// Tests that the countdown is shown every second, but only while the dialog is open. It continues when the dialog opens
+    /// again.
+    /// </summary>
+    [Fact]
+    public async Task Countdown_Should_OnlyUpdatePage_While_DialogIsOpen()
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
+        await sut.OpenEmailVerificationModalAsync();
+        int updates = 0;
+        sut.StateChanged += () => updates++;
+
+        // Act & Assert: open
+        _time.Advance(TimeSpan.FromSeconds(3));
+        Assert.Equal(3, updates);
+
+        // Act & Assert: the last update shows that the countdown has ended
+        _time.Advance(TimeSpan.FromSeconds(57));
+        Assert.Equal((4, 0), (updates, sut.SecondsUntilNextCode));
+        _time.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(4, updates);
+
+        // Act & Assert: closed
+        await sut.SendVerificationCodeAsync();
+        sut.CloseEmailVerificationModal();
+        updates = 0;
+        _time.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(0, updates);
+
+        // Act & Assert: open again
+        await sut.OpenEmailVerificationModalAsync();
+        updates = 0;
+        _time.Advance(TimeSpan.FromSeconds(3));
+        Assert.Equal((3, 47), (updates, sut.SecondsUntilNextCode));
+    }
+
+    /// <summary>
+    /// Tests that nothing of the last visit is left when the page is opened again (F17). The countdown does not update a page
+    /// that is closed.
+    /// </summary>
+    [Fact]
+    public async Task Close_Should_ResetErrorsAndDialog()
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
+        sut.ProfileName = "";
+        await sut.UpdateProfileAsync();
+        Assert.NotNull(sut.SaveError);
+        sut.CurrentPasswordError = "Reason";
+        await sut.OpenEmailVerificationModalAsync();
+        int updates = 0;
+        sut.StateChanged += () => updates++;
+
+        // Act
+        sut.Close();
+        _time.Advance(TimeSpan.FromSeconds(10));
+
+        // Assert
+        Assert.Equal((null, null, false, 0), (sut.SaveError, sut.CurrentPasswordError, sut.ShowVerificationModal, updates));
+    }
+
+    /// <summary>
+    /// Tests that it is not an error if a code has just been sent (F17), e.g. automatically after registering. Users only see
+    /// the countdown. If they have to wait for hours, a message is easier to understand.
+    /// </summary>
+    [Theory]
+    [InlineData(45, null, "Neuer Code in 0:45")]
+    [InlineData(7_200, "Reason", "Neuen Code senden")]
+    public async Task SendVerificationCodeAsync_Should_OnlyShowCountdown_When_CodeWasJustSent(
+        int retryAfterSeconds, string? expectedError, string expectedText)
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        SetupFailure(HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, TimeSpan.FromSeconds(retryAfterSeconds));
+
+        // Act
+        await sut.OpenEmailVerificationModalAsync();
+
+        // Assert
+        Assert.Equal(
+            (expectedError, expectedText, retryAfterSeconds, false),
+            (sut.VerificationSendError, sut.GetSendCodeText(), sut.SecondsUntilNextCode, sut.IsSendingCode));
+    }
+
+    /// <summary>
+    /// Tests that other errors are shown, and that the user can try again right away.
+    /// </summary>
+    [Fact]
+    public async Task SendVerificationCodeAsync_Should_ShowOtherErrors()
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        SetupFailure(problemType: null, retryAfter: null);
+
+        // Act
+        await sut.OpenEmailVerificationModalAsync();
+
+        // Assert
+        Assert.Equal(("Reason", 0, "Neuen Code senden"), (sut.VerificationSendError, sut.SecondsUntilNextCode, sut.GetSendCodeText()));
+    }
+
+    /// <summary>
+    /// Tests that only one code is sent at a time, e.g. after clicking twice. The test also ends if this does not work.
+    /// </summary>
+    [Fact]
+    public async Task SendVerificationCodeAsync_Should_IgnoreSecondCall_While_Running()
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        TaskCompletionSource<ApiResult<SendVerificationMailResponseDto>> response = new();
+        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>())).Returns(response.Task);
+
+        // Act
+        Task send = sut.SendVerificationCodeAsync();
+        string text = sut.GetSendCodeText();
+        Task sendAgain = sut.SendVerificationCodeAsync();
+        response.SetResult(ApiResult<SendVerificationMailResponseDto>.Failure("Reason"));
+        await Task.WhenAll(send, sendAgain);
+
+        // Assert
+        Assert.Equal("Wird gesendet…", text);
+        _userApiMock.Verify(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private void SetupFailure(string? problemType, TimeSpan? retryAfter) =>
+        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Failure("Reason", problemType) with { RetryAfter = retryAfter });
+
+    /// <summary>
+    /// Tests that the code can contain spaces, e.g. after copying it from the mail.
+    /// </summary>
     [Fact]
     public async Task ConfirmVerificationCodeAsync_Should_VerifyEmail_AndCloseModal()
     {
@@ -242,7 +458,7 @@ public sealed class UserSettingsViewModelTests
         UserSettingsViewModel sut = CreateSut();
         typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
         sut.ShowVerificationModal = true;
-        sut.VerificationCodeInput = "123456";
+        sut.VerificationCodeInput = " 123 456 ";
 
         UserScopeDto verifiedScope = new() { UserId = 5, Email = "verified@test.de", Name = "Name", IsEmailVerified = true };
         _userApiMock.Setup(u => u.ConfirmEmailVerificationCodeAsync(5, "123456", It.IsAny<CancellationToken>()))
@@ -255,7 +471,31 @@ public sealed class UserSettingsViewModelTests
         Assert.True(success);
         Assert.False(sut.ShowVerificationModal);
         Assert.True(sut.ProfileEmailVerified);
-        Assert.Equal("E-Mail-Adresse wurde verifiziert.", sut.ProfileFeedback);
+        _toastMock.Verify(t => t.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail", 4000), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that the user learns what to do if the code is missing or wrong, and can try again.
+    /// </summary>
+    [Theory]
+    [InlineData(" ", "Gib den Code aus der E-Mail ein.")]
+    [InlineData("654321", "Der Code ist falsch oder nicht mehr gültig. Prüfe ihn, oder fordere einen neuen an.")]
+    public async Task ConfirmVerificationCodeAsync_Should_ShowError_When_CodeIsMissingOrWrong(string code, string expectedError)
+    {
+        // Arrange
+        UserSettingsViewModel sut = await CreateLoadedSutAsync();
+        _userApiMock.Setup(api => api.ConfirmEmailVerificationCodeAsync(42, "654321", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Failure("Other text", statusCode: 400));
+        sut.ShowVerificationModal = true;
+        sut.VerificationCodeInput = code;
+
+        // Act
+        bool success = await sut.ConfirmVerificationCodeAsync();
+
+        // Assert
+        Assert.Equal(
+            (false, true, false, expectedError),
+            (success, sut.ShowVerificationModal, sut.ConfirmCodeBusy, sut.VerificationCodeError));
     }
 
     [Fact]
