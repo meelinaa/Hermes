@@ -32,6 +32,11 @@ public sealed class WorkerContainersFixture : IAsyncLifetime
 
     public string RedisConnectionString => _redis.GetConnectionString();
 
+    /// <summary>
+    /// An empty database, for tests that do not use it.
+    /// </summary>
+    public string EmptyDatabaseConnectionString => _mySql.GetConnectionString();
+
     public Task InitializeAsync() => Task.WhenAll(_mySql.StartAsync(), _redis.StartAsync(), MailHog.StartAsync());
 
     public async Task DisposeAsync()

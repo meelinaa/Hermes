@@ -1,146 +1,171 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using DotNet.Testcontainers.Builders;
-using Testcontainers.Redis;
-using Xunit;
-using StackExchange.Redis;
+using System.Diagnostics;
+using System.Threading.RateLimiting;
 using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
+using Hermes.UnitTests.TestHelpers;
+using Microsoft.Extensions.Logging;
+using StackExchange.Redis;
+using Testcontainers.Redis;
 
 namespace Hermes.IntegrationTests.RateLimiting;
 
 /// <summary>
-/// Contains integration tests for <see cref="RedisRateLimiter"/> using a Testcontainers Redis instance,
-/// verifying distributed rate limiting, quota exhaustion, key isolation, and window expiration.
+/// Contains integration tests for <see cref="RedisRateLimiter"/> with a real Redis server.
 /// </summary>
 [Trait("Integration", "Docker")]
 public sealed class RedisRateLimiterIntegrationTests : IAsyncLifetime
 {
-    private RedisContainer? _redisContainer;
-    private IConnectionMultiplexer? _redisConnection;
+    private static readonly TimeSpan _longWindow = RedisRateLimiter.MaxWait * 2;
 
-    /// <summary>
-    /// Starts the Redis Testcontainers instance and establishes a connection multiplexer.
-    /// </summary>
+    private readonly RedisContainer _redisContainer = new RedisBuilder("redis:7-alpine").WithCleanUp(true).Build();
+    private readonly CapturingLogger<RedisRateLimiter> _logger = new();
+    private IConnectionMultiplexer _redis = null!;
+
     public async Task InitializeAsync()
     {
-        _redisContainer = new RedisBuilder("redis:7-alpine")
-            .Build();
-
         await _redisContainer.StartAsync();
-        _redisConnection = await ConnectionMultiplexer.ConnectAsync(_redisContainer.GetConnectionString());
+        _redis = await ConnectAsync();
     }
 
-    /// <summary>
-    /// Disposes the connection multiplexer and stops the Redis container.
-    /// </summary>
     public async Task DisposeAsync()
     {
-        if (_redisConnection is not null)
-            await _redisConnection.DisposeAsync();
-
-        if (_redisContainer is not null)
-            await _redisContainer.DisposeAsync();
+        await _redis.DisposeAsync();
+        await _redisContainer.DisposeAsync();
     }
 
     /// <summary>
-    /// Tests that the rate limiter permits requests up to the configured limit,
-    /// blocks subsequent requests within the window, and allows requests again after the window expires.
+    /// Tests that calls above the limit wait for the next period instead of being rejected (M2). A period starts with its
+    /// first call. If further calls started it again, it would never end while there are many calls.
     /// </summary>
     [Fact]
-    public async Task RedisRateLimiter_Should_AllowRequests_UpToLimit_And_BlockAfter()
+    public async Task Call_Should_WaitForNextPeriod_When_LimitIsReached()
+    {
+        using RedisRateLimiter limiter = CreateLimiter(limit: 2, TimeSpan.FromSeconds(3));
+        Stopwatch time = Stopwatch.StartNew();
+
+        Assert.True(await IsAcquiredAsync(limiter));
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        Assert.True(await IsAcquiredAsync(limiter));
+        Assert.True(await IsAcquiredAsync(limiter));
+
+        Assert.InRange(time.Elapsed.TotalSeconds, 2.9, 4.5);
+    }
+
+    /// <summary>
+    /// Tests that a call is rejected right away if it would have to wait too long. The result says when to try again (L15).
+    /// </summary>
+    [Fact]
+    public async Task Call_Should_BeRejected_When_WaitWouldBeTooLong()
     {
         // Arrange
-        int limit = 5;
-        TimeSpan window = TimeSpan.FromSeconds(2);
+        using RedisRateLimiter limiter = CreateLimiter(limit: 1, _longWindow);
+        Assert.True(await IsAcquiredAsync(limiter));
+
+        // Act
+        Stopwatch time = Stopwatch.StartNew();
+        using RateLimitLease lease = await limiter.AcquireAsync();
+
+        // Assert
+        Assert.False(lease.IsAcquired);
+        Assert.InRange(time.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Assert.True(lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter));
+        Assert.InRange(retryAfter, _longWindow - TimeSpan.FromSeconds(5), _longWindow);
+    }
+
+    /// <summary>
+    /// Tests that several permits at once also count as several (L15). Asking for none only checks whether there are any
+    /// left. More permits than the limit are never possible, and blocking calls are not supported.
+    /// </summary>
+    [Fact]
+    public async Task Permits_Should_BeCountedCorrectly()
+    {
+        using RedisRateLimiter limiter = CreateLimiter(limit: 5, _longWindow);
+
+        Assert.True(await IsAcquiredAsync(limiter, 3));
+        Assert.False(await IsAcquiredAsync(limiter, 3));
+        Assert.True(await IsAcquiredAsync(limiter, 0));
+        Assert.True(await IsAcquiredAsync(limiter, 2));
+        Assert.False(await IsAcquiredAsync(limiter, 0));
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => IsAcquiredAsync(limiter, 6));
+        Assert.Throws<NotSupportedException>(() => limiter.AttemptAcquire());
+    }
+
+    /// <summary>
+    /// Tests that two workers together never exceed the limit, even with many calls at once. Other keys are independent.
+    /// </summary>
+    [Fact]
+    public async Task Workers_Should_ShareLimitPerKey()
+    {
+        // Arrange
+        await using IConnectionMultiplexer otherConnection = await ConnectAsync();
         string key = Guid.NewGuid().ToString("N");
-        var limiter = new RedisRateLimiter(_redisConnection!, key, limit, window);
+        using RedisRateLimiter firstWorker = CreateLimiter(limit: 5, _longWindow, key);
+        using RedisRateLimiter secondWorker = CreateLimiter(limit: 5, _longWindow, key, otherConnection);
+        using RedisRateLimiter otherKey = CreateLimiter(limit: 5, _longWindow);
 
-        // Act & Assert
-        // First 5 should succeed
-        for (int i = 0; i < limit; i++)
-        {
-            var lease = await limiter.AcquireAsync();
-            Assert.True(lease.IsAcquired, $"Request {i + 1} should be acquired.");
-            lease.Dispose();
-        }
+        // Act
+        bool[] results = await Task.WhenAll(
+            Enumerable.Range(0, 40).Select(i => Task.Run(() => IsAcquiredAsync(i % 2 == 0 ? firstWorker : secondWorker))));
 
-        // 6th should fail
-        var blockedLease = await limiter.AcquireAsync();
-        Assert.False(blockedLease.IsAcquired, "Request 6 should be blocked.");
-        blockedLease.Dispose();
-
-        // Wait for the window to pass
-        await Task.Delay(2100);
-
-        // Next request should succeed again
-        var nextWindowLease = await limiter.AcquireAsync();
-        Assert.True(nextWindowLease.IsAcquired, "Request in new window should be acquired.");
-        nextWindowLease.Dispose();
+        // Assert
+        Assert.Equal(5, results.Count(isAcquired => isAcquired));
+        Assert.True(await IsAcquiredAsync(otherKey));
     }
 
     /// <summary>
-    /// Tests that rate limits are tracked independently per key, ensuring one user's quota exhaustion
-    /// does not impact other users.
+    /// Tests that a waiting call can be canceled, e.g. when the worker stops.
     /// </summary>
     [Fact]
-    public async Task RedisRateLimiter_Should_Isolate_Different_Keys()
+    public async Task WaitingCall_Should_BeCancelable()
     {
-        // Arrange
-        int limit = 2;
-        TimeSpan window = TimeSpan.FromSeconds(5);
-        string keyA = $"user-a-{Guid.NewGuid():N}";
-        string keyB = $"user-b-{Guid.NewGuid():N}";
+        using RedisRateLimiter limiter = CreateLimiter(limit: 1, RedisRateLimiter.MaxWait - TimeSpan.FromSeconds(5));
+        Assert.True(await IsAcquiredAsync(limiter));
+        using CancellationTokenSource cancellation = new(TimeSpan.FromMilliseconds(200));
 
-        var limiterA = new RedisRateLimiter(_redisConnection!, keyA, limit, window);
-        var limiterB = new RedisRateLimiter(_redisConnection!, keyB, limit, window);
+        Stopwatch time = Stopwatch.StartNew();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await limiter.AcquireAsync(1, cancellation.Token));
 
-        // Act: Exhaust user A quota
-        var leaseA1 = await limiterA.AcquireAsync();
-        var leaseA2 = await limiterA.AcquireAsync();
-        var leaseABlocked = await limiterA.AcquireAsync();
-
-        // Assert: User A is blocked
-        Assert.True(leaseA1.IsAcquired);
-        Assert.True(leaseA2.IsAcquired);
-        Assert.False(leaseABlocked.IsAcquired);
-
-        // Act & Assert: User B can still acquire leases freely
-        var leaseB1 = await limiterB.AcquireAsync();
-        var leaseB2 = await limiterB.AcquireAsync();
-        Assert.True(leaseB1.IsAcquired);
-        Assert.True(leaseB2.IsAcquired);
-
-        leaseA1.Dispose();
-        leaseA2.Dispose();
-        leaseABlocked.Dispose();
-        leaseB1.Dispose();
-        leaseB2.Dispose();
+        Assert.InRange(time.Elapsed.TotalSeconds, 0, 5);
     }
 
     /// <summary>
-    /// Tests that the synchronous fallback AttemptAcquire permits requests up to the limit.
+    /// Tests that the limiter counts on its own while Redis does not respond (M3), and uses Redis again afterwards. It
+    /// logs each change only once, not for each call.
     /// </summary>
     [Fact]
-    public void RedisRateLimiter_AttemptAcquire_SynchronousFallback_Works()
+    public async Task Limiter_Should_CountOnItsOwn_While_RedisDoesNotRespond()
     {
         // Arrange
-        int limit = 2;
-        TimeSpan window = TimeSpan.FromSeconds(5);
-        string key = $"sync-{Guid.NewGuid():N}";
-        var limiter = new RedisRateLimiter(_redisConnection!, key, limit, window);
+        await using IConnectionMultiplexer redis = await ConnectAsync(asyncTimeout: 500);
+        using RedisRateLimiter limiter = CreateLimiter(limit: 2, TimeSpan.FromSeconds(3), redis: redis);
+        Assert.True(await IsAcquiredAsync(limiter));
+        Assert.Empty(_logger.Entries);
 
-        // Act & Assert
-        var lease1 = limiter.AttemptAcquire(1);
-        var lease2 = limiter.AttemptAcquire(1);
-        var leaseBlocked = limiter.AttemptAcquire(1);
+        // Act and assert 1: two calls at once are allowed, and the third has to wait
+        await _redisContainer.PauseAsync();
+        Stopwatch time = Stopwatch.StartNew();
+        Assert.All(await Task.WhenAll(IsAcquiredAsync(limiter), IsAcquiredAsync(limiter)), isAcquired => Assert.True(isAcquired));
+        Assert.True(await IsAcquiredAsync(limiter));
+        Assert.InRange(time.Elapsed.TotalSeconds, 2.9, 15);
+        Assert.Equal(
+            (LogLevel.Warning, true),
+            (Assert.Single(_logger.Entries).Level, _logger.Entries[0].Message.StartsWith("Redis is not available")));
 
-        Assert.True(lease1.IsAcquired);
-        Assert.True(lease2.IsAcquired);
-        Assert.False(leaseBlocked.IsAcquired);
+        // Act and assert 2
+        await _redisContainer.UnpauseAsync();
+        Assert.True(await IsAcquiredAsync(limiter));
+        Assert.Equal((2, LogLevel.Information), (_logger.Entries.Count, _logger.Entries[1].Level));
+    }
 
-        lease1.Dispose();
-        lease2.Dispose();
-        leaseBlocked.Dispose();
+    private async Task<IConnectionMultiplexer> ConnectAsync(int asyncTimeout = 5000) =>
+        await ConnectionMultiplexer.ConnectAsync($"{_redisContainer.GetConnectionString()},asyncTimeout={asyncTimeout}");
+
+    private RedisRateLimiter CreateLimiter(int limit, TimeSpan window, string? key = null, IConnectionMultiplexer? redis = null) =>
+        new(redis ?? _redis, key ?? Guid.NewGuid().ToString("N"), limit, window, _logger);
+
+    private static async Task<bool> IsAcquiredAsync(RedisRateLimiter limiter, int permits = 1)
+    {
+        using RateLimitLease lease = await limiter.AcquireAsync(permits);
+        return lease.IsAcquired;
     }
 }

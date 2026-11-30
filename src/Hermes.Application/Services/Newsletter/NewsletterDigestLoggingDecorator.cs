@@ -1,4 +1,5 @@
 using FluentResults;
+using Hermes.Application.Options.Email;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
@@ -18,11 +19,17 @@ namespace Hermes.Application.Services.Newsletter;
 public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
 {
     /// <summary>
-    /// How long an in-flight delivery is protected from being reclaimed by a duplicate job.
-    /// Must exceed the worst-case delivery time (news API total timeout 30 s + SMTP retries) because the scheduler
-    /// re-queues overdue slots every minute until they are advanced; must stay below the 5 min stale-notification reaper.
+    /// How long a delivery is protected from other jobs for the same slot. The scheduler queues overdue slots every minute
+    /// until they are completed, so a delivery must always end earlier (see <see cref="MaxPreparationTime"/>). It must also
+    /// be shorter than the 5 minutes after which <c>StaleNotificationReaperService</c> gives up a delivery.
     /// </summary>
-    internal static readonly TimeSpan ActiveLeaseGracePeriod = TimeSpan.FromMinutes(4);
+    public static readonly TimeSpan ActiveLeaseGracePeriod = TimeSpan.FromMinutes(4);
+
+    /// <summary>
+    /// How long a delivery may take until its mail is transferred. The transfer itself cannot be canceled and takes up to
+    /// <see cref="EmailOptions.MaxTransferTime"/>.
+    /// </summary>
+    public static readonly TimeSpan MaxPreparationTime = TimeSpan.FromSeconds(90);
 
     private readonly INewsletterDigestService _inner;
     private readonly INotificationLogRepository _notificationLogs;
@@ -97,29 +104,10 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
 
         NotificationLog activeLog = reservation.Log;
 
+        Result<bool> result;
         try
         {
-            var result = await _inner.SendAsync(userId, newsId, digestSlotStartUtc, cancellationToken).ConfigureAwait(false);
-
-            if (result.IsSuccess && result.Value)
-            {
-                activeLog.MarkAsSent(_timeProvider.GetUtcNow().UtcDateTime);
-                await _notificationLogs.UpdateNotificationLogAsync(activeLog, cancellationToken).ConfigureAwait(false);
-            }
-            else if (result.IsFailed)
-            {
-                string error = result.Errors.FirstOrDefault()?.Message ?? "Unknown error";
-                _logger.LogError("Newsletter digest failed for user {UserId} and news {NewsId}: {Error}", userId.Value, newsId.Value, error);
-                activeLog.MarkAsFailed(error, null);
-                await _notificationLogs.UpdateNotificationLogAsync(activeLog, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                activeLog.MarkAsSkipped();
-                await _notificationLogs.UpdateNotificationLogAsync(activeLog, cancellationToken).ConfigureAwait(false);
-            }
-
-            return result;
+            result = await SendWithTimeLimitAsync(userId, newsId, digestSlotStartUtc, cancellationToken).ConfigureAwait(false);
         }
         catch (DailyQuotaExceededException ex)
         {
@@ -130,27 +118,75 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
                 userId.Value,
                 newsId.Value);
 
-            activeLog.MarkAsFailed(ex.Message, null);
-            await _notificationLogs.UpdateNotificationLogAsync(activeLog, CancellationToken.None).ConfigureAwait(false);
+            await SaveFailureAsync(ex.Message).ConfigureAwait(false);
             return Result.Fail(ex.Message);
         }
         catch (OperationCanceledException)
         {
             _logger.LogWarning("Newsletter digest operation was canceled for user {UserId} and news {NewsId}.", userId.Value, newsId.Value);
-            activeLog.MarkAsFailed("Operation canceled", null);
-            await _notificationLogs.UpdateNotificationLogAsync(activeLog, CancellationToken.None).ConfigureAwait(false);
+            await SaveFailureAsync("Operation canceled").ConfigureAwait(false);
             throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Exception occurred during newsletter digest for user {UserId} and news {NewsId}.", userId.Value, newsId.Value);
-            activeLog.MarkAsFailed(ex.Message, null);
-            await _notificationLogs.UpdateNotificationLogAsync(activeLog, CancellationToken.None).ConfigureAwait(false);
+            await SaveFailureAsync(ex.Message).ConfigureAwait(false);
             throw;
         }
-        finally
+
+        if (result.IsFailed)
         {
-            await AdvanceNextDigestSlotAsync(newsId, userId, slot, cancellationToken).ConfigureAwait(false);
+            string error = result.Errors.FirstOrDefault()?.Message ?? "Unknown error";
+            _logger.LogError("Newsletter digest failed for user {UserId} and news {NewsId}: {Error}", userId.Value, newsId.Value, error);
+            await SaveFailureAsync(error).ConfigureAwait(false);
+            return result;
+        }
+
+        if (result.Value)
+            activeLog.MarkAsSent(_timeProvider.GetUtcNow().UtcDateTime);
+        else
+            activeLog.MarkAsSkipped();
+
+        await SaveAsync().ConfigureAwait(false);
+        return result;
+
+        Task SaveFailureAsync(string error)
+        {
+            activeLog.MarkAsFailed(error, null);
+            return SaveAsync();
+        }
+
+        // The mail may already have been sent. So the result is also saved when the worker stops, and a problem with saving
+        // must not mark the newsletter as failed. Otherwise, the next attempt would send it again.
+        async Task SaveAsync()
+        {
+            try
+            {
+                await _notificationLogs.UpdateNotificationLogAsync(activeLog, CancellationToken.None).ConfigureAwait(false);
+            }
+            finally
+            {
+                await AdvanceNextDigestSlotAsync(newsId, userId, slot, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Cancels the delivery if it takes too long, so it has ended before another job may start it again.
+    /// </summary>
+    /// <exception cref="TimeoutException">The mail could not be transferred in time.</exception>
+    private async Task<Result<bool>> SendWithTimeLimitAsync(
+        UserId userId, NewsletterId newsId, DateTime digestSlotStartUtc, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource timeLimit = new(MaxPreparationTime, _timeProvider);
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeLimit.Token);
+        try
+        {
+            return await _inner.SendAsync(userId, newsId, digestSlotStartUtc, stop.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested && timeLimit.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The newsletter could not be sent within {MaxPreparationTime.TotalSeconds} seconds.", exception);
         }
     }
 

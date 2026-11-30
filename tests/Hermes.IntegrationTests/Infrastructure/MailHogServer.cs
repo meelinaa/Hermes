@@ -5,6 +5,7 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Hermes.Application.Options.Email;
 using Hermes.Notifications.Adapters.Outbound.Email;
+using Microsoft.Extensions.Logging.Abstractions;
 using MimeKit;
 using Polly.Registry;
 
@@ -45,7 +46,7 @@ public sealed class MailHogServer : IAsyncDisposable
     /// <param name="port">A different port, e.g. a closed one to simulate an outage.</param>
     public SmtpEmailClient CreateSmtpClient(int? port = null)
     {
-        _pipelines.TryAddBuilder("smtp-retry", (_, _) => { });
+        _pipelines.TryAddBuilder(SmtpEmailClient.PIPELINE_NAME, (_, _) => { });
         return new SmtpEmailClient(
             new EmailOptions
             {
@@ -57,7 +58,8 @@ public sealed class MailHogServer : IAsyncDisposable
                 DefaultReplyToName = "Hermes",
                 XMailer = "Hermes/Tests",
             },
-            _pipelines);
+            _pipelines,
+            NullLogger<SmtpEmailClient>.Instance);
     }
 
     /// <summary>

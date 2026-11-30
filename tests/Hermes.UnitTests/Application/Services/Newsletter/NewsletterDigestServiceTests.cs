@@ -1,10 +1,12 @@
 using FluentResults;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
+using Hermes.Application.Options.Email;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Newsletter;
+using Hermes.Application.Services.NotificationLogs;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
@@ -355,6 +357,14 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         return mock.Object;
     }
 
+    private static Mock<INotificationLogRepository> CreateLogStore(NotificationLog log)
+    {
+        Mock<INotificationLogRepository> logs = new();
+        logs.Setup(store => store.TryReserveSlotAsync(It.IsAny<NotificationLog>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SlotReservationResult.NewReservation(log));
+        return logs;
+    }
+
     /// <summary>
     /// Tests that the decorator skips invocation and returns Ok(false) when a duplicate notification was already sent.
     /// </summary>
@@ -513,6 +523,92 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         Assert.Contains("Daily quota exceeded", result.Errors[0].Message);
         newsStore.Verify(s => s.AdvanceNextDigestSlotAsync(new NewsletterId(1), new UserId(1), It.IsAny<TimeZoneInfo>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
         logs.Verify(l => l.UpdateNotificationLogAsync(It.Is<NotificationLog>(n => n.Status == NotificationStatus.Failed), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that a sent newsletter is never marked as failed (M25), neither because the worker stops nor because the
+    /// database is not available. Otherwise, the next attempt would send it again.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_NeverMarkSentNewsletterAsFailed()
+    {
+        // Arrange
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        Mock<INotificationLogRepository> logs = CreateLogStore(log);
+        logs.Setup(store => store.UpdateNotificationLogAsync(log, It.IsAny<CancellationToken>()))
+            .Throws(new InvalidOperationException("No database"));
+        using CancellationTokenSource workerStops = new();
+        Mock<INewsletterDigestService> inner = new();
+        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback(workerStops.Cancel)
+            .ReturnsAsync(Result.Ok(true));
+        Mock<INewsletterSubscriptionRepository> newsletters = Mock.Get(CreateDefaultNewsStore());
+        NewsletterDigestLoggingDecorator sut = new(
+            inner.Object,
+            logs.Object,
+            newsletters.Object,
+            Options.Create(new NewsletterOptions()),
+            TimeProvider.System,
+            Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow, workerStops.Token));
+
+        // Assert
+        Assert.Equal(NotificationStatus.Sent, log.Status);
+        logs.Verify(store => store.UpdateNotificationLogAsync(log, CancellationToken.None), Times.Once);
+        newsletters.Verify(store => store.AdvanceNextDigestSlotAsync(
+            new NewsletterId(1), new UserId(1), It.IsAny<TimeZoneInfo>(), It.IsAny<DateTime>(), CancellationToken.None), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests that a delivery is canceled if it takes too long, so it ends before another job may start it again (M11).
+    /// Without the time limit, the test would never end.
+    /// </summary>
+    [Fact(Timeout = 10_000)]
+    public async Task SendAsync_Should_CancelDelivery_When_ItTakesTooLong()
+    {
+        // Arrange
+        NotificationLog log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, DateTime.UtcNow, new NewsletterId(1));
+        Mock<INewsletterDigestService> inner = new();
+        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Returns(async (UserId _, NewsletterId _, DateTime _, CancellationToken token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                return Result.Ok(true);
+            });
+        FakeTimeProvider time = new();
+        NewsletterDigestLoggingDecorator sut = new(
+            inner.Object,
+            CreateLogStore(log).Object,
+            CreateDefaultNewsStore(),
+            Options.Create(new NewsletterOptions()),
+            time,
+            Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
+
+        // Act
+        Task<Result<bool>> sending = sut.SendAsync(new UserId(1), new NewsletterId(1), DateTime.UtcNow);
+        time.Advance(NewsletterDigestLoggingDecorator.MaxPreparationTime - TimeSpan.FromSeconds(1));
+        Assert.False(sending.IsCompleted);
+        time.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        await Assert.ThrowsAsync<TimeoutException>(() => sending);
+        Assert.Equal(NotificationStatus.Failed, log.Status);
+    }
+
+    /// <summary>
+    /// Tests that even the slowest delivery ends before another job may start it again (M11). The remaining 20 seconds are
+    /// for closing the connection, which takes up to 5 seconds, and for saving the result.
+    /// </summary>
+    [Fact]
+    public void Lease_Should_LastLongerThanSlowestDelivery()
+    {
+        TimeSpan slowestDelivery = NewsletterDigestLoggingDecorator.MaxPreparationTime + EmailOptions.MaxTransferTime;
+
+        Assert.InRange(slowestDelivery, TimeSpan.Zero, NewsletterDigestLoggingDecorator.ActiveLeaseGracePeriod - TimeSpan.FromSeconds(20));
+        Assert.True(NewsletterDigestLoggingDecorator.ActiveLeaseGracePeriod < StaleNotificationReaperService.StaleThreshold);
     }
 
     /// <summary>

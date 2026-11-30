@@ -1,4 +1,4 @@
-using System.Net.Mail;
+using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.MySql;
 using Polly;
@@ -10,11 +10,13 @@ using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.Email;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
+using Hermes.Application.Ports.Outbound.Notifications;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
 using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Hermes.Notifications;
+using Hermes.Notifications.Adapters.Outbound.Email;
 using Hermes.Worker.Filters.Hangfire;
 using Hermes.Worker.Logging;
 
@@ -41,8 +43,7 @@ public static class WorkerServiceCollectionExtensions
         if (string.IsNullOrWhiteSpace(redisConnectionString))
             throw new InvalidOperationException("Configure ConnectionStrings:Redis.");
 
-        IConnectionMultiplexer redis = ConnectionMultiplexer.Connect(redisConnectionString);
-        builder.Services.AddSingleton(redis);
+        builder.Services.AddHermesRedis(redisConnectionString);
 
         // Configuration
         builder.Services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
@@ -63,23 +64,20 @@ public static class WorkerServiceCollectionExtensions
         builder.Services.AddHermesHangfireJobAdapters();
         builder.Services.AddHermesNotifications();
 
-        builder.Services.AddResiliencePipeline("smtp-retry", pipelineBuilder =>
-        {
-            // Dropping requests if they exceed 5 emails per second across all workers.
-            pipelineBuilder.AddRateLimiter(new RedisRateLimiter(redis, "smtp_global_ratelimit", limit: 5, window: TimeSpan.FromSeconds(1)));
-
-            pipelineBuilder.AddRetry(new RetryStrategyOptions
+        // The time limit applies to all attempts together. Each attempt counts towards the rate limit.
+        builder.Services.AddResiliencePipeline(SmtpEmailClient.PIPELINE_NAME, (pipeline, context) => pipeline
+            .AddTimeout(TimeSpan.FromMinutes(1))
+            .AddRetry(new RetryStrategyOptions
             {
-                ShouldHandle = new PredicateBuilder().Handle<SmtpException>().Handle<IOException>(),
+                ShouldHandle = new PredicateBuilder().Handle<Exception>(SmtpErrors.IsTemporary),
                 MaxRetryAttempts = 3,
-                Delay = TimeSpan.FromSeconds(2),
-                BackoffType = DelayBackoffType.Exponential
-            });
-        });
+                Delay = TimeSpan.FromSeconds(context.ServiceProvider.GetRequiredService<EmailOptions>().RetryDelaySeconds),
+                BackoffType = DelayBackoffType.Exponential,
+            })
+            .AddRateLimiter(CreateRateLimiter(context.ServiceProvider, "smtp_global_ratelimit")));
 
         var resilienceOptions = builder.Configuration.GetSection(HttpResilienceOptions.SECTION_NAME).Get<HttpResilienceOptions>() ?? new HttpResilienceOptions();
-        RedisRateLimiter newsApiLimiter = new(redis, "newsapi_global_ratelimit", limit: 5, window: TimeSpan.FromSeconds(1));
-        builder.Services.AddHermesNewsApiClient(resilienceOptions, newsApiLimiter);
+        builder.Services.AddHermesNewsApiClient(resilienceOptions, services => CreateRateLimiter(services, "newsapi_global_ratelimit"));
 
         // Use cases (inbound ports) driven by Hangfire jobs
         builder.Services.AddHermesBackgroundUseCases();
@@ -96,7 +94,7 @@ public static class WorkerServiceCollectionExtensions
             {
                 Attempts = 3,
                 OnAttemptsExceeded = AttemptsExceededAction.Fail,
-                ExceptOn = [typeof(PermanentJobFailureException)],
+                ExceptOn = [typeof(PermanentJobFailureException), typeof(EmailRejectedException)],
             })
             .UseFilter(new CorrelationIdServerFilter())
             .UseFilter(new HangfireTraceContextServerFilter()));
@@ -104,11 +102,25 @@ public static class WorkerServiceCollectionExtensions
         builder.Services.AddHangfireServer();
     }
 
-    /// <summary>Logs SMTP connection details on startup for developer visibility.</summary>
+    /// <summary>
+    /// Creates a limiter for five calls per second in total across all workers.
+    /// </summary>
+    private static RedisRateLimiter CreateRateLimiter(IServiceProvider services, string key) =>
+        new(services.GetRequiredService<IConnectionMultiplexer>(),
+            key,
+            limit: 5,
+            window: TimeSpan.FromSeconds(1),
+            services.GetRequiredService<ILogger<RedisRateLimiter>>());
+
+    /// <summary>
+    /// Logs the settings for the mail server on startup, so mistakes are easy to find.
+    /// </summary>
     public static void LogSmtpDevHints(this IHost host)
     {
         ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Hermes.Worker");
         EmailOptions smtp = host.Services.GetRequiredService<EmailOptions>();
         logger.LogSmtpInfo(smtp.Host, smtp.Port, smtp.EnableSsl, smtp.DefaultFromAddress);
+        if (!smtp.EnableSsl && !string.IsNullOrWhiteSpace(smtp.Username))
+            logger.LogSmtpWithoutEncryption();
     }
 }

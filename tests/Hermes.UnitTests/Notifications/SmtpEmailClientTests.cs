@@ -1,57 +1,35 @@
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Options.Email;
 using Hermes.Notifications.Adapters.Outbound.Email;
+using MailKit.Security;
+using Microsoft.Extensions.Logging.Abstractions;
 using MimeKit;
-using Polly;
 using Polly.Registry;
-using Polly.Retry;
 using Xunit;
 
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>
-/// Contains unit tests for <see cref="SmtpEmailClient"/>,
-/// verifying Polly resilience pipeline integration, cancellation token handling, and connection error propagation.
+/// Contains unit tests for <see cref="SmtpEmailClient"/>. <c>WorkerMailTests</c> in the integration tests verify how the
+/// worker sends mails, including its retries.
 /// </summary>
 public sealed class SmtpEmailClientTests
 {
-    private static (SmtpEmailClient client, ResiliencePipelineRegistry<string> registry) CreateSut(
-        EmailOptions? options = null,
-        Action<ResiliencePipelineBuilder>? configurePipeline = null)
+    private static SmtpEmailClient CreateSut()
     {
-        EmailOptions settings = options ?? new EmailOptions
+        ResiliencePipelineRegistry<string> pipelines = new();
+        pipelines.TryAddBuilder(SmtpEmailClient.PIPELINE_NAME, (_, _) => { });
+        EmailOptions settings = new()
         {
             Host = "127.0.0.1",
             Port = 2525,
-            EnableSsl = false,
-            Username = "testuser",
-            Password = "testpassword",
             DefaultFromName = "Hermes News",
-            DefaultFromAddress = "news@hermes.de",
+            DefaultFromAddress = "news@hermes.example",
             DefaultReplyToName = "Hermes Support",
-            DefaultReplyToAddress = "support@hermes.de",
-            XMailer = "HermesMailer/1.0"
+            DefaultReplyToAddress = "support@hermes.example",
+            XMailer = "HermesMailer/1.0",
         };
-
-        ResiliencePipelineRegistry<string> registry = new();
-        registry.TryAddBuilder("smtp-retry", (builder, _) =>
-        {
-            if (configurePipeline != null)
-            {
-                configurePipeline(builder);
-            }
-            else
-            {
-                builder.AddRetry(new RetryStrategyOptions
-                {
-                    MaxRetryAttempts = 1,
-                    Delay = TimeSpan.Zero
-                });
-            }
-        });
-
-        SmtpEmailClient client = new(settings, registry);
-        return (client, registry);
+        return new SmtpEmailClient(settings, pipelines, NullLogger<SmtpEmailClient>.Instance);
     }
 
     /// <summary>
@@ -62,7 +40,7 @@ public sealed class SmtpEmailClientTests
     public void CreateMimeMessage_Should_AddOneClickUnsubscribeHeaders_When_UrlIsSet()
     {
         // Arrange
-        var (sut, _) = CreateSut();
+        SmtpEmailClient sut = CreateSut();
         string unsubscribeUrl = "https://api.hermes.example/api/v1/newsletter-subscriptions/unsubscribe?token=" + new string('a', 120);
         EmailMessageDto message = new(
             new EmailRecipientDto("recipient@test.dev"),
@@ -90,7 +68,7 @@ public sealed class SmtpEmailClientTests
     public void CreateMimeMessage_Should_NotAddUnsubscribeHeaders_When_UrlIsMissing()
     {
         // Arrange
-        var (sut, _) = CreateSut();
+        SmtpEmailClient sut = CreateSut();
         EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", "<p>123456</p>");
 
         // Act
@@ -109,7 +87,7 @@ public sealed class SmtpEmailClientTests
     public async Task SendAsync_Should_ThrowOperationCanceledException_WhenCancellationTokenAlreadyCancelled()
     {
         // Arrange
-        var (sut, _) = CreateSut();
+        SmtpEmailClient sut = CreateSut();
         using CancellationTokenSource cts = new();
         cts.Cancel();
 
@@ -123,103 +101,58 @@ public sealed class SmtpEmailClientTests
     }
 
     /// <summary>
-    /// Tests that <see cref="SmtpEmailClient.SendAsync"/> executes the registered Polly resilience pipeline
-    /// and propagates exceptions when the target SMTP server is unreachable.
+    /// Tests that the message ID contains the domain of the sender and not the name of this computer (L35). Each mail has
+    /// its own ID.
     /// </summary>
     [Fact]
-    public async Task SendAsync_Should_ExecuteThroughPollyPipeline_AndFail_WhenSmtpServerUnreachable()
+    public void CreateMimeMessage_Should_NotRevealComputerName()
     {
-        // Arrange
-        int retryAttempts = 0;
-        var (sut, _) = CreateSut(configurePipeline: builder =>
-        {
-            builder.AddRetry(new RetryStrategyOptions
-            {
-                MaxRetryAttempts = 2,
-                Delay = TimeSpan.Zero,
-                OnRetry = _ =>
-                {
-                    retryAttempts++;
-                    return default;
-                }
-            });
-        });
+        EmailMessageDto message = new(new EmailRecipientDto("recipient@test.dev"), "Code", "<p>123456</p>");
+        SmtpEmailClient sut = CreateSut();
 
-        using MemoryStream stream = new([1, 2, 3, 4]);
-        EmailMessageDto message = new(
-            To: new EmailRecipientDto("user@example.org", "User"),
-            Subject: "Important Alert",
-            Body: "<h1>Alert</h1>",
-            Attachments:
-            [
-                new EmailAttachmentDto("document.pdf", stream, "application/pdf")
-            ]);
+        using MimeMessage first = sut.CreateMimeMessage(message);
+        using MimeMessage second = sut.CreateMimeMessage(message);
 
-        // Act & Assert
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.SendAsync(message, CancellationToken.None));
-        Assert.True(retryAttempts > 0, "Polly retry callback should have executed on failure.");
+        Assert.EndsWith("@hermes.example", first.MessageId);
+        Assert.NotEqual(first.MessageId, second.MessageId);
+        Assert.DoesNotContain(Environment.MachineName, first.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
-    /// Tests that <see cref="SmtpEmailClient.SendAsync"/> handles SSL configuration flag without throwing configuration errors.
+    /// Tests that the mail contains attachments.
+    /// </summary>
+    [Fact]
+    public void CreateMimeMessage_Should_AddAttachments()
+    {
+        // Arrange
+        using MemoryStream content = new([1, 2, 3, 4]);
+        EmailMessageDto message = new(
+            new EmailRecipientDto("recipient@test.dev"),
+            "Report",
+            "<p>Report</p>",
+            Attachments: [new EmailAttachmentDto("report.pdf", content, "application/pdf")]);
+
+        // Act
+        using MimeMessage mail = CreateSut().CreateMimeMessage(message);
+
+        // Assert
+        MimePart attachment = Assert.IsType<MimePart>(Assert.Single(mail.Attachments));
+        using MemoryStream decoded = new();
+        attachment.Content!.DecodeTo(decoded);
+        Assert.Equal(("report.pdf", "application/pdf"), (attachment.FileName, attachment.ContentType.MimeType));
+        Assert.Equal([1, 2, 3, 4], decoded.ToArray());
+    }
+
+    /// <summary>
+    /// Tests that encryption is required if it is turned on (M14). <see cref="SecureSocketOptions.Auto"/> and
+    /// <see cref="SecureSocketOptions.StartTlsWhenAvailable"/> would continue without it if the server seems not to support it.
     /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task SendAsync_Should_HandleSslConfigurationFlags(bool enableSsl)
-    {
-        // Arrange
-        EmailOptions options = new()
-        {
-            Host = "127.0.0.1",
-            Port = 2525,
-            EnableSsl = enableSsl,
-            Username = null, // Test without authentication branch
-            Password = null,
-            DefaultFromName = "Hermes",
-            DefaultFromAddress = "no-reply@hermes.de",
-            DefaultReplyToName = "Support",
-            DefaultReplyToAddress = "support@hermes.de",
-            XMailer = "Hermes"
-        };
-
-        var (sut, _) = CreateSut(options);
-        EmailMessageDto message = new(
-            To: new EmailRecipientDto("user@example.org", "User"),
-            Subject: "Hello",
-            Body: "Body");
-
-        // Act & Assert (Fails gracefully due to offline test port after exercising option branches)
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.SendAsync(message, CancellationToken.None));
-    }
-
-    /// <summary>
-    /// Tests that <see cref="SmtpEmailClient.SendAsync"/> handles authentication configuration and propagates transport exceptions
-    /// gracefully when SMTP credentials or endpoints are invalid.
-    /// </summary>
-    [Fact]
-    public async Task SmtpEmailClient_Should_HandleAuthenticationFailure_Gracefully()
-    {
-        // Arrange: valid options with credentials pointing to local non-listening port
-        EmailOptions invalidAuthOptions = new()
-        {
-            Host = "127.0.0.1",
-            Port = 2525,
-            EnableSsl = false,
-            Username = "invalid_user",
-            Password = "wrong_password",
-            DefaultFromName = "Hermes News",
-            DefaultFromAddress = "news@hermes.de"
-        };
-
-        var (sut, _) = CreateSut(invalidAuthOptions);
-        EmailMessageDto message = new(
-            To: new EmailRecipientDto("user@test.dev", "User"),
-            Subject: "Test Auth",
-            Body: "<p>Body</p>");
-
-        // Act & Assert
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => sut.SendAsync(message, CancellationToken.None));
-        Assert.NotNull(ex);
-    }
+    [InlineData(false, 25, SecureSocketOptions.None)]
+    [InlineData(false, 465, SecureSocketOptions.None)]
+    [InlineData(true, 25, SecureSocketOptions.StartTls)]
+    [InlineData(true, 587, SecureSocketOptions.StartTls)]
+    [InlineData(true, 465, SecureSocketOptions.SslOnConnect)]
+    public void GetEncryption_Should_RequireEncryption_When_ItIsTurnedOn(bool enableSsl, int port, SecureSocketOptions expected) =>
+        Assert.Equal(expected, SmtpEmailClient.GetEncryption(new EmailOptions { EnableSsl = enableSsl, Port = port }));
 }

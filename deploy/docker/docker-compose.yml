@@ -78,6 +78,7 @@ services:
       - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
       - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
       - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}
+      - HermesSite__SupportEmail=${SUPPORT_EMAIL:-support@example.com}
       - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
       - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
       - TZ=Europe/Berlin
@@ -112,9 +113,14 @@ services:
       - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
       - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
       - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}
+      - HermesSite__SupportEmail=${SUPPORT_EMAIL:-support@example.com}
       - Email__Host=${MAIL_HOST}
       - Email__Port=${MAIL_PORT}
-      - MailHog__BaseUrl=http://hermes-mailhog:8025
+      - Email__EnableSsl=${MAIL_SSL:-false}
+      - Email__Username=${MAIL_USERNAME:-}
+      - Email__Password=${MAIL_PASSWORD:-}
+      - Email__DefaultFromAddress=${MAIL_FROM:-hermes@example.com}
+      - Email__DefaultReplyToAddress=${MAIL_REPLY_TO:-noreply@example.com}
       - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
       - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
       - Newsletter__TimeZoneId=Europe/Berlin

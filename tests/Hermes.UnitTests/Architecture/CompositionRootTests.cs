@@ -5,6 +5,7 @@ using Hermes.Application.Ports.Inbound;
 using Hermes.Infrastructure;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Notifications;
+using Hermes.Notifications.Adapters.Outbound.Email;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -58,7 +59,7 @@ public sealed class CompositionRootTests
     {
         // Arrange
         ServiceCollection services = CreateHostBaseline();
-        services.AddResiliencePipeline("smtp-retry", _ => { });
+        services.AddResiliencePipeline(SmtpEmailClient.PIPELINE_NAME, _ => { });
 
         services.AddHermesPersistence(DUMMY_CONNECTION, HermesMySqlServerVersionConstants.PinnedMysql84);
         services.AddHermesSecurityAdapters();

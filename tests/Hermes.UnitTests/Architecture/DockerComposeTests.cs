@@ -158,6 +158,36 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
+    /// Tests that a real mail server can be used, with an account and encryption (M14). Previously, only its address could
+    /// be set. The API and the worker use the same contact address.
+    /// </summary>
+    [Fact]
+    public void Worker_Should_SupportRealMailServers()
+    {
+        (string Name, string Settings)[] services = GetServices(ReadComposeFile("docker-compose.yml"));
+        string worker = services.Single(service => service.Name == "hermes-worker").Settings;
+        string api = services.Single(service => service.Name == "hermes-api").Settings;
+        string template = ReadComposeFile(".env.example");
+
+        foreach ((string setting, string variable, string defaultValue) in new[]
+        {
+            ("Email__EnableSsl", "MAIL_SSL", "false"),
+            ("Email__Username", "MAIL_USERNAME", ""),
+            ("Email__Password", "MAIL_PASSWORD", ""),
+            ("Email__DefaultFromAddress", "MAIL_FROM", "hermes@example.com"),
+            ("Email__DefaultReplyToAddress", "MAIL_REPLY_TO", "noreply@example.com"),
+            ("HermesSite__SupportEmail", "SUPPORT_EMAIL", "support@example.com"),
+        })
+        {
+            Assert.Contains($"\n      - {setting}=${{{variable}:-{defaultValue}}}\n", worker);
+            Assert.Contains($"\n{variable}={defaultValue}\n", template);
+        }
+
+        Assert.Contains("\n      - HermesSite__SupportEmail=${SUPPORT_EMAIL:-support@example.com}\n", api);
+        Assert.Equal(["hermes-worker"], services.Where(service => service.Settings.Contains("MAIL_PASSWORD")).Select(service => service.Name));
+    }
+
+    /// <summary>
     /// Tests that services get enough time to stop, e.g. to save data or finish sending a mail (L31). Docker's default is
     /// not reliable: it is usually 10 seconds, but only one with some versions of Docker Desktop. After that, Docker ends
     /// the service by force.

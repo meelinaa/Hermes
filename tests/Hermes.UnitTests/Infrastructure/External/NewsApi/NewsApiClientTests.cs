@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Application.Options.External;
 using Hermes.Application.Ports.Outbound.External;
@@ -24,6 +25,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
 
     private readonly FakeNetwork _network = new();
     private readonly CapturingLogger<NewsApiClient> _logger = new();
+    private readonly FixedWindowRateLimiter _rateLimiter = new(new() { PermitLimit = 100, Window = TimeSpan.FromMinutes(1) });
     private readonly ServiceProvider _services;
 
     public NewsApiClientTests()
@@ -33,12 +35,16 @@ public sealed class NewsApiClientTests : IAsyncDisposable
         services.AddSingleton<ILogger<NewsApiClient>>(_logger);
         services.Configure<NewsApiOptions>(options => options.Key = $" {API_KEY} ");
         services
-            .AddHermesNewsApiClient(new HttpResilienceOptions { MaxRetryAttempts = 2, BaseDelayMilliseconds = 1 })
+            .AddHermesNewsApiClient(new HttpResilienceOptions { MaxRetryAttempts = 2, BaseDelayMilliseconds = 1 }, _ => _rateLimiter)
             .ConfigurePrimaryHttpMessageHandler(() => _network);
         _services = services.BuildServiceProvider();
     }
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        _rateLimiter.Dispose();
+    }
 
     private INewsArticleProvider CreateSut() => _services.GetRequiredService<INewsArticleProvider>();
 
@@ -204,7 +210,8 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// Tests that temporary errors are retried, but only as often as configured.
+    /// Tests that temporary errors are retried, but only as often as configured. Each search counts towards the rate limit
+    /// once (M2).
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_Retry_When_ErrorIsTemporary()
@@ -222,6 +229,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
         HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => CreateSut().GetLatestAsync(_query));
         Assert.Equal(HttpStatusCode.TooManyRequests, exception.StatusCode);
         Assert.Equal(3, _network.Requests.Count);
+        Assert.Equal(2, _rateLimiter.GetStatistics()!.TotalSuccessfulLeases);
     }
 
     /// <summary>

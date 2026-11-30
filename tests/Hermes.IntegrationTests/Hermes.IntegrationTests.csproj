@@ -39,6 +39,8 @@
   <ItemGroup>
     <!-- The API has a file with the same name, so the worker tests use a copy with its own name. -->
     <None Include="..\..\src\Hermes.Worker\appsettings.json" Link="worker.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+
+    <Compile Include="..\Hermes.UnitTests\TestHelpers\CapturingLogger.cs" Link="Infrastructure\CapturingLogger.cs" />
   </ItemGroup>
 
 </Project>

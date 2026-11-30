@@ -40,14 +40,26 @@ internal sealed class WorkerTestHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates a worker that has not been started. In demo mode, it has no API key.
+    /// Creates a worker that has not been started.
     /// </summary>
     public static WorkerTestHost Create(
         string connectionString,
         WorkerContainersFixture containers,
         HttpMessageHandler newsApi,
-        bool demoMode,
-        string unsubscribeSigningKey = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY)
+        bool demoMode = false,
+        params (string Name, string? Value)[] settings) =>
+        new(CreateBuilder(connectionString, containers, newsApi, demoMode, settings).Build(), connectionString);
+
+    /// <summary>
+    /// Adds the worker's services and settings. In demo mode, there is no API key.
+    /// </summary>
+    /// <param name="settings">Settings that this test changes.</param>
+    public static HostApplicationBuilder CreateBuilder(
+        string connectionString,
+        WorkerContainersFixture containers,
+        HttpMessageHandler newsApi,
+        bool demoMode = false,
+        params (string Name, string? Value)[] settings)
     {
         HostApplicationBuilder builder = new(new HostApplicationBuilderSettings { DisableDefaults = true, EnvironmentName = "Testing" });
         builder.Configuration
@@ -58,7 +70,7 @@ internal sealed class WorkerTestHost : IAsyncDisposable
                 ["ConnectionStrings:Redis"] = containers.RedisConnectionString,
                 ["Email:Host"] = containers.MailHog.Host,
                 ["Email:Port"] = containers.MailHog.SmtpPort.ToString(CultureInfo.InvariantCulture),
-                ["Unsubscribe:SigningKey"] = unsubscribeSigningKey,
+                ["Unsubscribe:SigningKey"] = IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY,
                 ["NewsApi:Key"] = demoMode ? "" : "test-key",
                 ["NewsApi:DemoMode"] = demoMode.ToString(),
 
@@ -66,11 +78,12 @@ internal sealed class WorkerTestHost : IAsyncDisposable
                 ["HttpResilience:AttemptTimeoutSeconds"] = "60",
                 ["HttpResilience:TotalRequestTimeoutSeconds"] = "120",
                 ["HttpResilience:CircuitBreakerSamplingDurationSeconds"] = "120",
-            });
+            })
+            .AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Name, setting.Value)));
 
         builder.AddHermesWorker();
         builder.Services.AddHttpClient(nameof(NewsApiClient)).ConfigurePrimaryHttpMessageHandler(() => newsApi);
-        return new WorkerTestHost(builder.Build(), connectionString);
+        return builder;
     }
 
     /// <summary>
@@ -94,9 +107,11 @@ internal sealed class WorkerTestHost : IAsyncDisposable
         _host.Services.GetRequiredService<IRecurringJobManager>()
             .AddOrUpdate<INewsletterSchedulerRunner>(id, scheduler => scheduler.RunAsync(CancellationToken.None), Cron.Minutely());
 
+    public Task StopAsync() => _host.StopAsync();
+
     public async ValueTask DisposeAsync()
     {
-        await _host.StopAsync();
+        await StopAsync();
         await _host.Services.GetRequiredService<IConnectionMultiplexer>().DisposeAsync();
         _host.Dispose();
     }

@@ -303,6 +303,151 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
+    /// Tests that a newsletter is not repeated if the mail server finally rejects it (M1), e.g. because the mailbox no
+    /// longer exists. Previously, Hangfire repeated the whole job three times, and each time it used another request to the
+    /// news API.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_FailJobWithoutRetry_When_MailServerRejectsNewsletter()
+    {
+        // Arrange
+        await using FakeSmtpServer server = new(step => step == "RCPT" ? "550 5.1.1 Unknown mailbox" : null);
+        (UserId userId, _, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, _) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using WorkerTestHost worker = CreateWorker(settings: server.Settings);
+        await worker.RunSchedulerAsync();
+        string jobId = Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId));
+        worker.DeleteJob(Assert.Single(worker.GetQueuedJobs(nameof(NotificationJobService.SendVerificationMailAsync), userId)));
+
+        // Act
+        await worker.StartAsync();
+        await WaitUntilAsync(worker, "the job", () => worker.GetJobState(jobId) is not ("Enqueued" or "Processing"));
+
+        // Assert
+        Assert.Equal(FailedState.StateName, worker.GetJobState(jobId));
+        Assert.Contains("Unknown mailbox", worker.GetFailureReason(jobId));
+        Assert.Equal(NotificationStatus.Failed, Assert.Single(await GetLogsAsync(newsId)).Status);
+        Assert.Equal((1, 1), (_newsApi.RequestCount, server.ConnectionCount));
+    }
+
+    /// <summary>
+    /// Tests that no mail is sent twice if the worker stops while the server accepts it (M25), e.g. during an update.
+    /// Previously, the worker canceled the connection or saving the result, and sent the mail again after the restart.
+    /// Another verification mail also made the code in the first one invalid.
+    /// </summary>
+    [Theory]
+    [InlineData("END")]
+    [InlineData("QUIT")]
+    public async Task Mails_Should_BeSentOnce_When_WorkerStopsWhileSending(string step)
+    {
+        // Arrange: the server holds back its response until both mails have arrived
+        using CountdownEvent mails = new(2);
+        TaskCompletionSource areSending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource response = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using FakeSmtpServer server = new()
+        {
+            BeforeResponse = current =>
+            {
+                if (current != step || response.Task.IsCompleted)
+                    return Task.CompletedTask;
+
+                if (mails.Signal())
+                    areSending.SetResult();
+                return response.Task;
+            },
+        };
+        (UserId userId, _, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+
+        // Act 1: stop the worker and let the server respond once the worker has canceled its jobs
+        List<string> jobIds;
+        await using (WorkerTestHost stoppedWorker = CreateWorker(settings: server.Settings))
+        {
+            await stoppedWorker.RunSchedulerAsync();
+            jobIds =
+            [
+                .. stoppedWorker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId),
+                .. stoppedWorker.GetQueuedJobs(nameof(NotificationJobService.SendVerificationMailAsync), userId),
+            ];
+            Assert.Equal(2, jobIds.Count);
+            await stoppedWorker.StartAsync();
+            await areSending.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            Task stopping = stoppedWorker.StopAsync();
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            response.SetResult();
+            await stopping;
+        }
+
+        // Act 2: start the worker again
+        await using WorkerTestHost restartedWorker = CreateWorker(settings: server.Settings);
+        await restartedWorker.StartAsync();
+        await WaitUntilAsync(restartedWorker, "both jobs", () => CountSucceeded(restartedWorker, jobIds) == 2);
+
+        // Assert
+        KeyValuePair<string, int>[] mailsPerSubject =
+            [.. server.Mails.CountBy(mail => FakeSmtpServer.GetHeader(mail.Content, "Subject"))];
+        Assert.Equal(2, mailsPerSubject.Length);
+        Assert.All(mailsPerSubject, mail => Assert.Equal(1, mail.Value));
+        NotificationLog log = Assert.Single(await GetLogsAsync(newsId));
+        Assert.Equal((NotificationStatus.Sent, slotUtc, 0), (log.Status, log.ScheduledSlotUtc, log.RetryCount));
+    }
+
+    /// <summary>
+    /// Tests that a newsletter is sent after a restart if the worker stops before it can send it, e.g. while it waits for
+    /// the news API. Stopping must only count as one failed attempt, or the newsletter could be lost.
+    /// </summary>
+    [Fact]
+    public async Task Newsletter_Should_BeSentAfterRestart_When_WorkerStopsBeforeSending()
+    {
+        // Arrange
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        _newsApi.Release = new TaskCompletionSource().Task;
+
+        // Act 1: stop the worker while it waits for the news API
+        await using (WorkerTestHost stoppedWorker = CreateWorker())
+        {
+            await stoppedWorker.RunSchedulerAsync();
+            await stoppedWorker.StartAsync();
+            await WaitUntilAsync(stoppedWorker, "the request to the news API", () => _newsApi.RequestCount > 0);
+            await stoppedWorker.StopAsync();
+        }
+
+        NotificationLog canceled = Assert.Single(await GetLogsAsync(newsId));
+        Assert.Equal((NotificationStatus.Failed, 1), (canceled.Status, canceled.RetryCount));
+
+        // Act 2: start it again
+        _newsApi.Release = Task.CompletedTask;
+        await using WorkerTestHost restartedWorker = CreateWorker();
+        await restartedWorker.StartAsync();
+
+        // Assert
+        await WaitForMailAsync(restartedWorker, email, NEWSLETTER_SUBJECT);
+        await AssertDeliveredOnceAsync(restartedWorker, email, newsId, slotUtc);
+    }
+
+    /// <summary>
+    /// Tests that the worker also starts and delivers newsletters if Redis is not available (M3). It only needs Redis to
+    /// share its rate limits with other workers. Previously, it crashed on startup.
+    /// </summary>
+    [Fact]
+    public async Task Worker_Should_DeliverNewsletter_When_RedisIsNotAvailable()
+    {
+        // Arrange
+        (UserId userId, string email, string token) = await RegisterVerifiedUserAsync();
+        (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        await using WorkerTestHost worker = CreateWorker(settings: ("ConnectionStrings:Redis", "127.0.0.1:1"));
+
+        // Act
+        await worker.StartAsync();
+        worker.TriggerRecurringJob(RecurringJobHostExtensions.NEWSLETTER_SCHEDULER_ID);
+
+        // Assert
+        await WaitForMailAsync(worker, email, NEWSLETTER_SUBJECT);
+        await AssertDeliveredOnceAsync(worker, email, newsId, slotUtc);
+    }
+
+    /// <summary>
     /// Tests that changing subscriptions does not start the scheduler (H6). It runs every minute anyway and checks the
     /// subscriptions of all users, so every user could have started as many additional runs as they wanted. If queuing one
     /// failed, the API also returned an error after it had saved the change (L17).
@@ -345,15 +490,15 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     public async Task Worker_Should_NotStart_When_SigningKeyIsPublished()
     {
         await using WorkerTestHost worker = WorkerTestHost.Create(
-            _connectionString, containers, _newsApi, demoMode: false, unsubscribeSigningKey: "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET");
+            _connectionString, containers, _newsApi, settings: ("Unsubscribe:SigningKey", "DEV_LOCAL_SIGNING_KEY_MIN_32_CHARS_LONG_SECRET"));
 
         OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(worker.StartAsync);
 
         Assert.Contains("Unsubscribe:SigningKey has been published", exception.Message);
     }
 
-    private WorkerTestHost CreateWorker(bool demoMode = false) =>
-        WorkerTestHost.Create(_connectionString, containers, _newsApi, demoMode);
+    private WorkerTestHost CreateWorker(bool demoMode = false, params (string Name, string? Value)[] settings) =>
+        WorkerTestHost.Create(_connectionString, containers, _newsApi, demoMode, settings);
 
     private HermesDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<HermesDbContext>()

@@ -250,6 +250,8 @@ scripts\dev.cmd
 
 4. **Open the website:** `http://localhost:7016`
 
+All mails go to MailHog (`http://localhost:8025`). To send real mails, change the settings under "Mails" in `.env`, then run `docker compose up -d`.
+
 ---
 
 ### Demo mode (no API key needed)
@@ -309,6 +311,8 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 
 **Other frontends:** The Hermes website no longer needs CORS, so the API does not allow any other websites by default. Add your own ones to `Cors:AllowedOrigins`.
 
+**Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
+
 **Stopping:** MySQL now gets up to one minute to save its data when you stop it. Docker's default can be too short. This applies as soon as Compose recreates the container, e.g. with `docker compose up -d` (Option B) or `./scripts/dev.ps1` (Option A).
 
 **Ports:** MySQL, Redis, MailHog, and Jaeger can now only be reached from your computer, and Option B does not open the Redis port at all. Previously, anyone in the same network could read the mails in MailHog, for example. Only the website can be reached from other computers. It also forwards the API requests.
@@ -365,6 +369,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | Key / Environment Variable | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `ConnectionStrings__DefaultConnection` | String | `""` | **[Required]** | MySQL connection string for application and Hangfire storage. |
+| `ConnectionStrings__Redis` | String | `"localhost:6379"` | **Worker only** | Address of Redis, which limits all workers together to five mails and five news searches per second. Without Redis, each worker applies these limits on its own and logs a warning. |
 | `Jwt__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing access tokens. Only the API needs it. Anyone who knows it can log in as any user. |
 | `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public address for the unsubscribe link: either the website, because it forwards API requests, or the API itself. Must be `https`, except on localhost (RFC 8058). |
@@ -378,8 +383,12 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `NewsApi__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
 | `HttpResilience__TotalRequestTimeoutSeconds` | Integer | API: `20`, worker: `30` | Optional | Longest wait for the news API in seconds, including retries. Use **at most 25 for the API**, which cancels its own requests after 30 seconds. Otherwise, live searches return a general timeout error (504) instead of their own message. |
 | `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for the send times and for the date and greeting in mails. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
-| `Email__Host` | String | `"localhost"` | Optional | SMTP hostname (`localhost` for MailHog). |
-| `Email__Port` | Integer | `1025` | Optional | SMTP port (`1025` for MailHog). |
+| `Email__Host` | String | `"localhost"` | Optional | Address of the mail server (`localhost` for MailHog). The worker sends all mails. |
+| `Email__Port` | Integer | `1025` | Optional | Port of the mail server (`1025` for MailHog). |
+| `Email__EnableSsl` | Boolean | `false` | **[Required in production]** | `true`: the connection must be encrypted, from the start for port 465 and with STARTTLS for all other ports. If the server does not support this, sending fails. `false`: the password and all mails are sent without encryption, so the worker logs a warning if there is a user name. |
+| `Email__Username`, `Email__Password` | String | `""` | Optional | Account on the mail server. MailHog does not need one. |
+| `Email__TimeoutSeconds` | Integer | `20` | Optional | Longest wait for each response of the mail server when connecting and signing in (1 to 60 seconds). The transfer of a mail has its own limit of two minutes, because some servers check the whole mail before they respond. |
+| `Email__RetryDelaySeconds` | Number | `2` | Optional | Wait before the first of three more attempts after a temporary problem (0 to 10 seconds). It doubles with each further attempt. |
 | `Email__DefaultFromAddress` | Email | `"hermes@example.com"` | **[Required in production]** | Sender of all mails. Your mail server must be allowed to send mails for this domain. |
 | `Email__DefaultReplyToAddress` | Email | `"noreply@example.com"` | **[Required in production]** | Where replies to mails go. |
 | `OpenApi__MapInProduction` | Boolean | `false` | Optional | Also offers the API description outside of development. This requires `OpenApi__DocumentationApiKey`, otherwise the API does not start. |
@@ -420,10 +429,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs
 ```
 
-**Test Suite Coverage (1,326 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 873 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,372 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 893 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 219 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 226 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 252 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Service Worker Tests (`Hermes.WebFrontend.JsTests`):** 8 tests for the service worker, its registration, and the offline page.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

@@ -16,8 +16,10 @@ using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
+using StackExchange.Redis;
 
 namespace Hermes.Infrastructure;
 
@@ -98,6 +100,23 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers the connection to Redis. If Redis is not available, commands fail immediately, and the connection is
+    /// restored in the background.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">The address of Redis and optional settings.</param>
+    /// <returns>The same service collection for chaining.</returns>
+    public static IServiceCollection AddHermesRedis(this IServiceCollection services, string connectionString)
+    {
+        ConfigurationOptions options = ConfigurationOptions.Parse(connectionString);
+        options.AbortOnConnectFail = false;
+        options.BacklogPolicy = BacklogPolicy.FailFast;
+
+        services.TryAddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(options));
+        return services;
+    }
+
+    /// <summary>
     /// Registers the settings for the news API. Values from the former section are only used if the new one does not contain
     /// them.
     /// </summary>
@@ -115,12 +134,15 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="resilience">Retry, timeout, and circuit breaker settings.</param>
-    /// <param name="globalRateLimiter">Optional limiter shared across instances (e.g. Redis-backed) applied to every request.</param>
+    /// <param name="createRateLimiter">
+    /// Creates a limiter for all searches, or null for none. Retries do not count, because waiting for the limiter would
+    /// then count as a slow response of the news API.
+    /// </param>
     /// <returns>The HTTP client builder for further customization.</returns>
     public static IHttpClientBuilder AddHermesNewsApiClient(
         this IServiceCollection services,
         HttpResilienceOptions resilience,
-        RateLimiter? globalRateLimiter = null)
+        Func<IServiceProvider, RateLimiter>? createRateLimiter = null)
     {
         ArgumentNullException.ThrowIfNull(resilience);
 
@@ -132,7 +154,7 @@ public static class DependencyInjection
             : sp.GetRequiredService<NewsApiClient>());
 
         IHttpClientBuilder builder = services.AddHttpClient<NewsApiClient>();
-        builder.AddStandardResilienceHandler(options =>
+        builder.AddStandardResilienceHandler().Configure((options, serviceProvider) =>
         {
             options.Retry.MaxRetryAttempts = resilience.MaxRetryAttempts;
             options.Retry.Delay = TimeSpan.FromMilliseconds(resilience.BaseDelayMilliseconds);
@@ -142,8 +164,8 @@ public static class DependencyInjection
             options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(resilience.CircuitBreakerSamplingDurationSeconds);
             options.CircuitBreaker.FailureRatio = resilience.CircuitBreakerFailureRatio;
             options.CircuitBreaker.MinimumThroughput = resilience.CircuitBreakerMinimumThroughput;
-            if (globalRateLimiter is not null)
-                options.RateLimiter.RateLimiter = args => globalRateLimiter.AcquireAsync(1, args.Context.CancellationToken);
+            if (createRateLimiter?.Invoke(serviceProvider) is { } rateLimiter)
+                options.RateLimiter.RateLimiter = args => rateLimiter.AcquireAsync(1, args.Context.CancellationToken);
         });
 
         return builder;

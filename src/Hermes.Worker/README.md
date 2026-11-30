@@ -51,15 +51,28 @@ Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and
 |--------|---------|
 | `ConnectionStrings:DefaultConnection` | MySQL for Hermes app data (required). |
 | `ConnectionStrings:Hangfire` | Optional; if omitted, Hangfire uses `DefaultConnection`. |
+| `ConnectionStrings:Redis` | Redis counts for all workers together, so they send at most five mails and start at most five news searches per second. Without Redis, each worker counts on its own. |
 | `NewsApi:Key` | API key from NewsAPI.org. Required unless demo mode is on; otherwise the worker does not start. Can be set in `appsettings.json` or via environment variables (e.g., `NewsApi__Key`). |
 | `NewsApi:DemoMode` | `true`: newsletters contain made-up articles instead of real news. They have `[Demo]` in the subject and "Demo" as the category of each article. No request is sent to the news API, so the daily limit does not apply. Use the **same value for the API** (see [Demo mode](../../README.md#demo-mode-no-api-key-needed)). |
 | `NewsApi:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
-| `Email` | SMTP host, port, SSL, credentials, from/reply-to (see `EmailOptions`). |
+| `Email` | Mail server, encryption, account, sender, address for replies, timeout, and the pause before another attempt (see `EmailOptions` and [Sending mails](#sending-mails)). |
 | `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links. |
 | `HermesSite` | Public URLs used in mails: `ApiBaseUrl` (unsubscribe link; `https`, except on localhost) and `PublicBaseUrl` (settings link). |
-| `MailHog` | `BaseUrl` for logging the web UI hint; `SendSchedulerTestMailEachMinute` sends a tiny test mail each tick when `true` (local dev with [MailHog](https://github.com/mailhog/MailHog)). |
 
 Local development often uses **MailHog** on **SMTP port 1025** and the web UI on **8025** (see `appsettings.json` defaults).
+
+---
+
+## Sending mails
+
+- **Temporary problems** (codes 400 to 499, broken connections, timeouts): the worker tries up to three more times, with the same message ID. If this does not help, Hangfire repeats the whole job later.
+- **Rejected mails** (codes 500 to 599, e.g. an unknown mailbox): the job fails without another attempt. Repeating it would use another news request and could harm the reputation of the sender.
+- **Wrong password:** the worker does not try again right away, because this could lock the account. Hangfire repeats the job later.
+- **Rate limit:** if there are more than five mails per second, they wait for up to 30 seconds. Each attempt counts.
+- **Stopping the worker:** once a mail is being transferred, it is finished and its result is saved. Otherwise, it would be unclear whether the server has accepted it, and the next attempt could send it again.
+- **Time limits:** preparing a newsletter takes at most 90 seconds, and its transfer at most two minutes. Servers may check the whole mail before they respond. With a shorter limit, the worker would send it again although the server has accepted it ([RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.2.6)). Together, both limits are always shorter than the four minutes during which no other job may send the same newsletter. Tests check this, so adjust them together.
+
+`SmtpErrors` (`Hermes.Notifications`) decides which problems are temporary, and `AddHermesWorker` contains the number of attempts and the limits.
 
 ---
 
@@ -91,9 +104,13 @@ dotnet test Hermes.slnx
 
 - the whole path from registration to the delivered newsletter
 - two workers that get the same newsletter slot three times but send only one mail
-- a retry after a failed delivery
+- a retry after a failed delivery, but not after the mail server has rejected the mail
+- stopping the worker before or while it sends mails, without losing any or sending them twice
+- a worker without Redis
 - a marked newsletter in demo mode without an API key
 - all recurring jobs
+
+**`WorkerMailTests`** check retries, the rate limit, and encryption with the real worker and a small mail server (`FakeSmtpServer`) that causes problems on purpose.
 
 The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Program.cs`, so new services and recurring jobs belong there. Update the expected job IDs in the tests when you add a recurring job.
 
@@ -117,6 +134,6 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 | `Hosting/RecurringJobHostExtensions.cs` | `AddHermesRecurringJobs`: registers all recurring jobs against Application inbound ports. |
 | `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/WorkerSerilog*.cs` | Tracing, metrics, and structured logging setup. |
 | `Filters/Hangfire/` | Server-side Hangfire filters (correlation id, trace context). |
-| `Logging/MailHogLogExtensions.cs` | SMTP/MailHog startup hints. |
+| `Logging/SmtpLogExtensions.cs` | Logs the settings for the mail server on startup, and a warning if the password is sent without encryption. |
 
 For REST routes and OpenAPI, see [`Hermes.Api/README.md`](../Hermes.Api/README.md). For the Blazor client, see [`Hermes.WebFrontend/README.md`](../Hermes.WebFrontend/README.md). For the overall product and repository map, see the [root `README.md`](../../README.md), including **[Documentation assets](../../README.md#documentation-assets-screenshots--diagrams)** covering MailHog/SMTP previews and Hangfire-oriented diagrams alongside `docs/assets/screenshots/` PNGs.
