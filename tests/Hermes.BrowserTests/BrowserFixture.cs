@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Infrastructure;
 using Hermes.WebFrontend.Middleware;
@@ -86,12 +87,35 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// <summary>
     /// Starts the app once, because the first time after building takes much longer. Otherwise, the first test could fail.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The app did not start. The message contains the problems in the browser.</exception>
     private async Task StartAppAsync()
     {
+        const string NOT_FINISHED = "not finished";
         await using IBrowserContext context = await OpenBrowserAsync();
         IPage page = await context.NewPageAsync();
-        await page.GotoAsync("/login", new PageGotoOptions { Timeout = FIRST_START_TIMEOUT_IN_MILLISECONDS });
-        await page.GetByLabel("E-Mail-Adresse").WaitForAsync(new LocatorWaitForOptions { Timeout = FIRST_START_TIMEOUT_IN_MILLISECONDS });
+
+        ConcurrentDictionary<string, string> problems = new();
+        page.Request += (_, request) => problems[request.Url] = NOT_FINISHED;
+        page.Response += (_, response) => problems[response.Url] = response.Ok ? NOT_FINISHED : $"status {response.Status}";
+        page.RequestFinished += (_, request) => problems.TryRemove(KeyValuePair.Create(request.Url, NOT_FINISHED));
+        page.RequestFailed += (_, request) => problems[request.Url] = request.Failure ?? "failed";
+        page.PageError += (_, error) => problems[error] = "error";
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error")
+                problems[message.Text] = "error in the console";
+        };
+
+        try
+        {
+            await page.GotoAsync("/login", new PageGotoOptions { Timeout = FIRST_START_TIMEOUT_IN_MILLISECONDS });
+            await page.GetByLabel("E-Mail-Adresse").WaitForAsync(new LocatorWaitForOptions { Timeout = FIRST_START_TIMEOUT_IN_MILLISECONDS });
+        }
+        catch (TimeoutException exception)
+        {
+            IEnumerable<string> lines = problems.Select(problem => $"{problem.Key}: {problem.Value}");
+            throw new InvalidOperationException($"The app did not start.\n{string.Join('\n', lines)}", exception);
+        }
     }
 
     private async Task UpdateUserAsync(string email, string changes)
