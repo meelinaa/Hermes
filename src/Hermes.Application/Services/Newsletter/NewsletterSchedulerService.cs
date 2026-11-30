@@ -43,8 +43,7 @@ public sealed class NewsletterSchedulerService(
             DateTime catchUpFromUtc = slotStartUtc.AddMinutes(-_maxCatchUpMinutes);
 
             IReadOnlyList<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> due = await newsletterScheduleService
-                .GetDueItemsAsync(slotStartLocal, slotStartUtc, slotEndUtc, cancellationToken)
-                .ConfigureAwait(false);
+                .GetDueItemsAsync(slotStartLocal, slotStartUtc, slotEndUtc, cancellationToken);
 
             if (due.Count > 0)
             {
@@ -62,8 +61,7 @@ public sealed class NewsletterSchedulerService(
                         logger.LogSkippingStaleSlot(newsId.Value, slotUtc, _maxCatchUpMinutes);
                         // Reference one tick before the current minute so a send time in this very minute is not skipped.
                         await schedulerStore
-                            .AdvanceNextDigestSlotAsync(newsId, userId, _newsletterTimeZone, slotStartUtc.AddTicks(-1), cancellationToken)
-                            .ConfigureAwait(false);
+                            .AdvanceNextDigestSlotAsync(newsId, userId, _newsletterTimeZone, slotStartUtc.AddTicks(-1), cancellationToken);
                         continue;
                     }
 

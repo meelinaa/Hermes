@@ -93,7 +93,7 @@ public class NewsletterSubscriptionController(
             search,
             category);
 
-        Result<NewsletterSubscriptionListResultDto> result = await newsService.GetNewsListAsync(query, cancellationToken).ConfigureAwait(false);
+        Result<NewsletterSubscriptionListResultDto> result = await newsService.GetNewsListAsync(query, cancellationToken);
         if (result.IsFailed)
             return this.BadRequestProblem(result.Errors.First().Message);
 
@@ -136,7 +136,7 @@ public class NewsletterSubscriptionController(
     [HttpGet("{userId:int}/newsletter-subscriptions/{newsId:int}")]
     public async Task<ActionResult<NewsletterSubscriptionResponseDto>> GetNewsById(int userId, int newsId, CancellationToken cancellationToken)
     {
-        Result<NewsletterSubscription> newsResult = await newsService.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken).ConfigureAwait(false);
+        Result<NewsletterSubscription> newsResult = await newsService.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken);
         return newsResult.IsFailed ? this.NotFoundProblem() : Ok(newsResult.Value.ToResponse());
     }
 
@@ -162,7 +162,7 @@ public class NewsletterSubscriptionController(
         CancellationToken cancellationToken)
     {
         NewsletterSubscription entity = request.ToEntity(new UserId(userId));
-        Result<NewsletterId> setNewsResult = await newsService.SetNewsAsync(entity, cancellationToken).ConfigureAwait(false);
+        Result<NewsletterId> setNewsResult = await newsService.SetNewsAsync(entity, cancellationToken);
         if (setNewsResult.IsFailed)
             return this.ToProblemResult(setNewsResult.Errors.First());
             
@@ -223,7 +223,7 @@ public class NewsletterSubscriptionController(
     [HttpDelete("{userId:int}/newsletter-subscriptions")]
     public async Task<ActionResult<DeleteAllNewsletterSubscriptionResponseDto>> DeleteAllNews(int userId, CancellationToken cancellationToken)
     {
-        Result<int> deleteResult = await newsService.DeleteAllNewsByUserAsync(new UserId(userId), cancellationToken).ConfigureAwait(false);
+        Result<int> deleteResult = await newsService.DeleteAllNewsByUserAsync(new UserId(userId), cancellationToken);
         int deleted = deleteResult.IsSuccess ? deleteResult.Value : 0;
         return Ok(new DeleteAllNewsletterSubscriptionResponseDto(deleted));
     }
@@ -242,8 +242,7 @@ public class NewsletterSubscriptionController(
     public async Task<ActionResult> DeleteNews(int userId, int newsId, CancellationToken cancellationToken)
     {
         Result result = await newsService
-            .DeleteNewsAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken)
-            .ConfigureAwait(false);
+            .DeleteNewsAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken);
         return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
     }
 
@@ -251,8 +250,7 @@ public class NewsletterSubscriptionController(
         int userId, int newsId, Action<NewsletterSubscription> change, CancellationToken cancellationToken)
     {
         Result result = await newsService
-            .ChangeNewsAsync(new UserId(userId), new NewsletterId(newsId), change, cancellationToken)
-            .ConfigureAwait(false);
+            .ChangeNewsAsync(new UserId(userId), new NewsletterId(newsId), change, cancellationToken);
         return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
     }
 }

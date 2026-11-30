@@ -22,8 +22,7 @@ public sealed class EfOutboxStore(HermesDbContext db) : IOutboxStore
     {
         // READ COMMITTED: the default would also lock the gaps between the messages, so registrations would have to wait.
         await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         List<OutboxMessage> messages = await db.OutboxMessages
             .FromSql($"""
@@ -33,20 +32,19 @@ public sealed class EfOutboxStore(HermesDbContext db) : IOutboxStore
                 LIMIT {batchSize}
                 FOR UPDATE SKIP LOCKED
                 """)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         foreach (OutboxMessage message in messages)
         {
             if (cancellationToken.IsCancellationRequested)
                 break;
 
-            await processAsync(message).ConfigureAwait(false);
+            await processAsync(message);
         }
 
         // Also when the worker stops, so it does not process the finished messages again.
-        await db.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
-        await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+        await db.SaveChangesAsync(CancellationToken.None);
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     /// <inheritdoc />

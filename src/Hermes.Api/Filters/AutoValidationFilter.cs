@@ -32,7 +32,7 @@ public sealed class AutoValidationFilter : IAsyncActionFilter
             if (validator is not null)
             {
                 var validationContext = new ValidationContext<object>(argument);
-                var validationResult = await validator.ValidateAsync(validationContext, context.HttpContext.RequestAborted).ConfigureAwait(false);
+                var validationResult = await validator.ValidateAsync(validationContext, context.HttpContext.RequestAborted);
 
                 if (!validationResult.IsValid)
                 {

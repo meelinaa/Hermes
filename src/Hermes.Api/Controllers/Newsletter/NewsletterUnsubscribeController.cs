@@ -67,7 +67,7 @@ public class NewsletterUnsubscribeController(
         CancellationToken cancellationToken)
     {
         string styleNonce = SetPageHeaders();
-        Result<NewsletterId> unsubscribeResult = await unsubscribeService.UnsubscribeAsync(token, cancellationToken).ConfigureAwait(false);
+        Result<NewsletterId> unsubscribeResult = await unsubscribeService.UnsubscribeAsync(token, cancellationToken);
 
         return unsubscribeResult.IsFailed
             ? InvalidLinkPage(styleNonce)

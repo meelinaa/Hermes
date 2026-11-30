@@ -30,7 +30,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
         [FromServices] IAuthTokenService authTokens,
         CancellationToken cancellationToken)
     {
-        Result<LoginResultDto> loginResult = await authService.LoginAsync(request.Email, request.Password, cancellationToken).ConfigureAwait(false);
+        Result<LoginResultDto> loginResult = await authService.LoginAsync(request.Email, request.Password, cancellationToken);
         if (loginResult.IsFailed)
             return this.ToProblemResult(loginResult.Errors.First());
 
@@ -38,7 +38,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
         if (!result.Success)
             return this.UnauthorizedProblem(result.ErrorMessage);
 
-        Result<AuthTokensResultDto> tokensResult = await authTokens.IssueTokensAsync(new UserId(result.UserId!.Value), result.Email, result.Name, cancellationToken).ConfigureAwait(false);
+        Result<AuthTokensResultDto> tokensResult = await authTokens.IssueTokensAsync(new UserId(result.UserId!.Value), result.Email, result.Name, cancellationToken);
         if (tokensResult.IsFailed)
             return this.ToProblemResult(tokensResult.Errors.First());
         
@@ -66,7 +66,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
         [FromServices] IAuthTokenService authTokens,
         CancellationToken cancellationToken)
     {
-        Result<AuthTokensResultDto> nextResult = await authTokens.RotateAsync(request.RefreshToken, cancellationToken).ConfigureAwait(false);
+        Result<AuthTokensResultDto> nextResult = await authTokens.RotateAsync(request.RefreshToken, cancellationToken);
         if (nextResult.IsFailed)
             return this.UnauthorizedProblem(nextResult.Errors.First().Message);
             
@@ -99,11 +99,11 @@ public class AuthController(IUserAuthenticationService authService) : Controller
 
         if (string.IsNullOrWhiteSpace(body?.RefreshToken))
         {
-            await authTokens.RevokeAllForUserAsync(new UserId(userId), cancellationToken).ConfigureAwait(false);
+            await authTokens.RevokeAllForUserAsync(new UserId(userId), cancellationToken);
             return NoContent();
         }
 
-        Result revokeResult = await authTokens.TryRevokeRefreshForUserAsync(body.RefreshToken, new UserId(userId), cancellationToken).ConfigureAwait(false);
+        Result revokeResult = await authTokens.TryRevokeRefreshForUserAsync(body.RefreshToken, new UserId(userId), cancellationToken);
         if (revokeResult.IsFailed)
             return this.UnauthorizedProblem("Invalid refresh token.");
 

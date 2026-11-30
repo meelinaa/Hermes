@@ -34,7 +34,6 @@ public sealed class NewsletterScheduleService(INewsletterSchedulerStore schedule
                 nowTime.Minute,
                 slotStartUtc,
                 slotEndUtc,
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
     }
 }

@@ -44,7 +44,7 @@ public sealed class UserVerificationService(
             return Result.Fail(new ValidationError(ex.Message));
         }
 
-        User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(normalized.Value, cancellationToken).ConfigureAwait(false);
+        User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(normalized.Value, cancellationToken);
         if (user is null)
             return Result.Fail(new UserNotFoundError(normalized.Value));
         if (user.IsEmailVerified)
@@ -52,8 +52,7 @@ public sealed class UserVerificationService(
 
         // Tells the user right away that no mail will be sent. The worker enforces the limit.
         TimeSpan? waitTime = await verificationStore
-            .GetVerificationMailWaitTimeAsync(user.Id, user.Email, timeProvider.GetUtcNow().UtcDateTime, cancellationToken)
-            .ConfigureAwait(false);
+            .GetVerificationMailWaitTimeAsync(user.Id, user.Email, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         if (waitTime is { } retryAfter)
             return Result.Fail(new VerificationMailLimitReachedError(retryAfter));
 
@@ -75,7 +74,7 @@ public sealed class UserVerificationService(
         if (code is < 0 or > 999_999)
             return Result.Fail(new ValidationError("Verification code must be a six-digit value."));
 
-        User? user = await authStore.GetUserEntityForAuthenticationByIdAsync(userId, cancellationToken).ConfigureAwait(false);
+        User? user = await authStore.GetUserEntityForAuthenticationByIdAsync(userId, cancellationToken);
         if (user is null)
             return Result.Fail(new UserNotFoundError(userId.Value));
 
@@ -90,8 +89,7 @@ public sealed class UserVerificationService(
         // Brute-force protection: consume the attempt atomically before comparing, so even parallel guesses
         // get at most User.MAX_VERIFICATION_ATTEMPTS tries per issued code (10^6 possible codes).
         bool attemptGranted = await verificationStore
-            .TryConsumeVerificationAttemptAsync(userId, User.MAX_VERIFICATION_ATTEMPTS, cancellationToken)
-            .ConfigureAwait(false);
+            .TryConsumeVerificationAttemptAsync(userId, User.MAX_VERIFICATION_ATTEMPTS, cancellationToken);
         if (!attemptGranted)
             return Result.Fail(new VerificationCodeMismatchError("Too many failed attempts. Request a new verification code."));
 
@@ -100,8 +98,7 @@ public sealed class UserVerificationService(
             return Result.Fail(new VerificationCodeMismatchError());
 
         bool completed = await verificationStore
-            .TryCompleteUserEmailVerificationAsync(userId, stored, cancellationToken)
-            .ConfigureAwait(false);
+            .TryCompleteUserEmailVerificationAsync(userId, stored, cancellationToken);
 
         // False if the code was replaced or the address changed since it was loaded: the check above no longer applies.
         return completed ? Result.Ok() : Result.Fail(new VerificationCodeMismatchError());

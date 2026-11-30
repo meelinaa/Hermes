@@ -24,7 +24,7 @@ public sealed class UserService(IUserStore db) : IUserService
         if (id.Value <= 0)
             return Result.Fail(new ValidationError("Id must be greater than zero."));
             
-        UserScopeDto? user = await db.GetUserByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        UserScopeDto? user = await db.GetUserByIdAsync(id, cancellationToken);
         if (user is null)
             return Result.Fail(new UserNotFoundError(id.Value));
             
@@ -42,7 +42,7 @@ public sealed class UserService(IUserStore db) : IUserService
         if (string.IsNullOrWhiteSpace(email))
             return Result.Fail(new ValidationError("Email cannot be null or whitespace."));
             
-        UserScopeDto? user = await db.GetUserByEmailAsync(email, cancellationToken).ConfigureAwait(false);
+        UserScopeDto? user = await db.GetUserByEmailAsync(email, cancellationToken);
         if (user is null)
             return Result.Fail(new UserNotFoundError(email));
             

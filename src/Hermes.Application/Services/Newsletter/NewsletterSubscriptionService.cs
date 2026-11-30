@@ -32,13 +32,12 @@ public sealed class NewsletterSubscriptionService(
         if (news.UserId.Value <= 0)
             return Result.Fail("Owning user ID must be greater than zero.");
 
-        Result check = await PrepareAsync(news, cancellationToken).ConfigureAwait(false);
+        Result check = await PrepareAsync(news, cancellationToken);
         if (check.IsFailed)
             return check;
 
         bool stored = await db
-            .TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, cancellationToken)
-            .ConfigureAwait(false);
+            .TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, cancellationToken);
         if (!stored)
             return Result.Fail(new SubscriptionLimitReachedError(NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
 
@@ -59,11 +58,10 @@ public sealed class NewsletterSubscriptionService(
                 async news =>
                 {
                     change(news);
-                    check = await PrepareAsync(news, cancellationToken).ConfigureAwait(false);
+                    check = await PrepareAsync(news, cancellationToken);
                     return check.IsSuccess;
                 },
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
 
         return exists ? check : Result.Fail(new SubscriptionNotFoundError());
     }
@@ -76,7 +74,7 @@ public sealed class NewsletterSubscriptionService(
     {
         news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes));
 
-        Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken).ConfigureAwait(false);
+        Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken);
         if (activationCheck.IsSuccess && news.NextDigestSlotUtc is null)
         {
             news.SetNextDigestSlot(NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
@@ -101,7 +99,7 @@ public sealed class NewsletterSubscriptionService(
         if (!news.IsEnabled)
             return Result.Ok();
 
-        UserScopeDto? owner = await users.GetUserByIdAsync(news.UserId, cancellationToken).ConfigureAwait(false);
+        UserScopeDto? owner = await users.GetUserByIdAsync(news.UserId, cancellationToken);
         if (owner is null)
             return Result.Fail(new UserNotFoundError(news.UserId.Value));
 
@@ -114,7 +112,7 @@ public sealed class NewsletterSubscriptionService(
 
     public async ValueTask<Result> DeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
-        bool deleted = await db.TryDeleteNewsAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        bool deleted = await db.TryDeleteNewsAsync(userId, id, cancellationToken);
         return deleted ? Result.Ok() : Result.Fail(new SubscriptionNotFoundError());
     }
 
@@ -125,7 +123,7 @@ public sealed class NewsletterSubscriptionService(
         if (id.Value <= 0)
             return Result.Fail("News id must be greater than zero.");
             
-        NewsletterSubscription? news = await db.GetNewsByIdAsync(userId, id, cancellationToken).ConfigureAwait(false);
+        NewsletterSubscription? news = await db.GetNewsByIdAsync(userId, id, cancellationToken);
         if (news is null)
             return Result.Fail($"Newsletter subscription with id '{id.Value}' not found for user '{userId.Value}'.");
             
@@ -145,7 +143,7 @@ public sealed class NewsletterSubscriptionService(
         if (query.AfterId is not null && query.SortDescending)
             return Result.Fail("Cursor pagination (afterId) is only supported with ascending id order (sort=id or omit sort).");
 
-        NewsletterSubscriptionListResultDto result = await db.GetNewsListAsync(query, cancellationToken).ConfigureAwait(false);
+        NewsletterSubscriptionListResultDto result = await db.GetNewsListAsync(query, cancellationToken);
         return Result.Ok(result);
     }
 
@@ -154,7 +152,7 @@ public sealed class NewsletterSubscriptionService(
         if (userId.Value <= 0)
             return Result.Fail("User id must be greater than zero.");
             
-        int count = await db.DeleteAllNewsByUserAsync(userId, cancellationToken).ConfigureAwait(false);
+        int count = await db.DeleteAllNewsByUserAsync(userId, cancellationToken);
         return Result.Ok(count);
     }
 }

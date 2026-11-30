@@ -44,10 +44,10 @@ public sealed class OutboxMessageProcessor(
             timeProvider.GetUtcNow().UtcDateTime - MinAge,
             async message =>
             {
-                if (await TryProcessAsync(message, cancellationToken).ConfigureAwait(false))
+                if (await TryProcessAsync(message, cancellationToken))
                     processedCount++;
             },
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         return processedCount;
     }
 
@@ -60,7 +60,7 @@ public sealed class OutboxMessageProcessor(
         try
         {
             IDomainEvent domainEvent = serializer.Deserialize(message.Type, message.Content);
-            await dispatcher.DispatchAsync(domainEvent, cancellationToken).ConfigureAwait(false);
+            await dispatcher.DispatchAsync(domainEvent, cancellationToken);
             message.MarkProcessed(timeProvider.GetUtcNow().UtcDateTime);
             return true;
         }

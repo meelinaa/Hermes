@@ -74,7 +74,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     public async Task<Result<bool>> SendAsync(UserId userId, NewsletterId newsId, DateTime digestSlotStartUtc, CancellationToken cancellationToken = default)
     {
         // Deleted since the job was queued, maybe together with the user. There is nothing left to send or log.
-        if (await _newsletterSubscriptions.GetNewsByIdAsync(userId, newsId, cancellationToken).ConfigureAwait(false) is null)
+        if (await _newsletterSubscriptions.GetNewsByIdAsync(userId, newsId, cancellationToken) is null)
         {
             _logger.LogInformation("Newsletter subscription {NewsId} of user {UserId} no longer exists. Skipping.", newsId.Value, userId.Value);
             return Result.Ok(false);
@@ -86,8 +86,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         var proposedLog = NotificationLog.Create(userId, DeliveryChannel.Email, slot, newsId, nowUtc);
 
         SlotReservationResult reservation = await _notificationLogs
-            .TryReserveSlotAsync(proposedLog, ActiveLeaseGracePeriod, cancellationToken)
-            .ConfigureAwait(false);
+            .TryReserveSlotAsync(proposedLog, ActiveLeaseGracePeriod, cancellationToken);
 
         if (!reservation.IsAcquired)
         {
@@ -98,7 +97,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
                 newsId.Value,
                 reservation.Status);
 
-            await AdvanceNextDigestSlotAsync(newsId, userId, slot, cancellationToken).ConfigureAwait(false);
+            await AdvanceNextDigestSlotAsync(newsId, userId, slot, cancellationToken);
             return Result.Ok(false);
         }
 
@@ -107,7 +106,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         Result<bool> result;
         try
         {
-            result = await SendWithTimeLimitAsync(userId, newsId, digestSlotStartUtc, cancellationToken).ConfigureAwait(false);
+            result = await SendWithTimeLimitAsync(userId, newsId, digestSlotStartUtc, cancellationToken);
         }
         catch (DailyQuotaExceededException ex)
         {
@@ -118,19 +117,19 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
                 userId.Value,
                 newsId.Value);
 
-            await SaveFailureAsync(ex.Message).ConfigureAwait(false);
+            await SaveFailureAsync(ex.Message);
             return Result.Fail(ex.Message);
         }
         catch (OperationCanceledException)
         {
             _logger.LogWarning("Newsletter digest operation was canceled for user {UserId} and news {NewsId}.", userId.Value, newsId.Value);
-            await SaveFailureAsync("Operation canceled").ConfigureAwait(false);
+            await SaveFailureAsync("Operation canceled");
             throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Exception occurred during newsletter digest for user {UserId} and news {NewsId}.", userId.Value, newsId.Value);
-            await SaveFailureAsync(ex.Message).ConfigureAwait(false);
+            await SaveFailureAsync(ex.Message);
             throw;
         }
 
@@ -138,7 +137,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         {
             string error = result.Errors[0].Message;
             _logger.LogError("Newsletter digest failed for user {UserId} and news {NewsId}: {Error}", userId.Value, newsId.Value, error);
-            await SaveFailureAsync(error).ConfigureAwait(false);
+            await SaveFailureAsync(error);
             return result;
         }
 
@@ -147,7 +146,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         else
             activeLog.MarkAsSkipped();
 
-        await SaveAsync().ConfigureAwait(false);
+        await SaveAsync();
         return result;
 
         Task SaveFailureAsync(string error)
@@ -162,11 +161,11 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         {
             try
             {
-                await _notificationLogs.UpdateNotificationLogAsync(activeLog, CancellationToken.None).ConfigureAwait(false);
+                await _notificationLogs.UpdateNotificationLogAsync(activeLog, CancellationToken.None);
             }
             finally
             {
-                await AdvanceNextDigestSlotAsync(newsId, userId, slot, CancellationToken.None).ConfigureAwait(false);
+                await AdvanceNextDigestSlotAsync(newsId, userId, slot, CancellationToken.None);
             }
         }
     }
@@ -182,7 +181,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeLimit.Token);
         try
         {
-            return await _inner.SendAsync(userId, newsId, digestSlotStartUtc, stop.Token).ConfigureAwait(false);
+            return await _inner.SendAsync(userId, newsId, digestSlotStartUtc, stop.Token);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested && timeLimit.IsCancellationRequested)
         {

@@ -20,13 +20,12 @@ public sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageSt
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        await CreateMissingCountersAsync(day, limits, cancellationToken).ConfigureAwait(false);
+        await CreateMissingCountersAsync(day, limits, cancellationToken);
 
         // Each update finds its row by primary key and only locks this row until the transaction ends. Because all requests
         // use the same order, they wait for each other and cannot cause a deadlock.
         await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         foreach (NewsApiUsageLimit limit in limits)
         {
@@ -34,15 +33,14 @@ public sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageSt
                 .Where(usage => usage.Day == day && usage.Scope == limit.Scope && usage.Requests < limit.MaxRequests)
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(usage => usage.Requests, usage => usage.Requests + 1),
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
 
             // Without a commit, counters that were already increased go back to their old values.
             if (counted == 0)
                 return false;
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -62,8 +60,7 @@ public sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageSt
             created += await db.Database
                 .ExecuteSqlAsync(
                     $"INSERT IGNORE INTO news_api_usage (Day, Scope, Requests) VALUES ({day}, {limit.Scope}, 0)",
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
         }
 
         if (created == 0)
@@ -74,7 +71,6 @@ public sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageSt
         DateOnly oldestDay = day.AddDays(-1);
         await db.NewsApiUsage
             .Where(usage => usage.Day < oldestDay)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }

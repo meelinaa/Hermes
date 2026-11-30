@@ -23,9 +23,9 @@ public sealed class NewsletterDapperQueries(ISqlConnectionFactory connectionFact
             FROM news
             WHERE UserId = @UserId AND IsEnabled = 1;";
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var command = new CommandDefinition(sql, new { UserId = userId }, cancellationToken: cancellationToken);
-        return await connection.ExecuteScalarAsync<int>(command).ConfigureAwait(false);
+        return await connection.ExecuteScalarAsync<int>(command);
     }
 
     /// <summary>
@@ -42,9 +42,9 @@ public sealed class NewsletterDapperQueries(ISqlConnectionFactory connectionFact
             WHERE UserId = @UserId AND IsEnabled = 1
             ORDER BY Id ASC;";
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var command = new CommandDefinition(sql, new { UserId = userId }, cancellationToken: cancellationToken);
-        var ids = await connection.QueryAsync<int>(command).ConfigureAwait(false);
+        var ids = await connection.QueryAsync<int>(command);
         return ids.ToList().AsReadOnly();
     }
 }

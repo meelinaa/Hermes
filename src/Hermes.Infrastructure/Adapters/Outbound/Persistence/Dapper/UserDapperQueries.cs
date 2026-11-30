@@ -25,9 +25,9 @@ public sealed class UserDapperQueries(ISqlConnectionFactory connectionFactory) :
             WHERE Id = @UserId
             LIMIT 1;";
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var command = new CommandDefinition(sql, new { UserId = userId }, cancellationToken: cancellationToken);
-        return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command).ConfigureAwait(false);
+        return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command);
     }
 
     /// <summary>
@@ -47,9 +47,9 @@ public sealed class UserDapperQueries(ISqlConnectionFactory connectionFactory) :
             WHERE Email = @Email
             LIMIT 1;";
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var command = new CommandDefinition(sql, new { Email = email.Trim().ToLowerInvariant() }, cancellationToken: cancellationToken);
-        return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command).ConfigureAwait(false);
+        return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command);
     }
 
     /// <summary>
@@ -69,9 +69,9 @@ public sealed class UserDapperQueries(ISqlConnectionFactory connectionFactory) :
             WHERE Name = @Name
             LIMIT 1;";
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var command = new CommandDefinition(sql, new { Name = name.Trim() }, cancellationToken: cancellationToken);
-        return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command).ConfigureAwait(false);
+        return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command);
     }
 
     /// <summary>
@@ -92,8 +92,8 @@ public sealed class UserDapperQueries(ISqlConnectionFactory connectionFactory) :
                 WHERE Email = @Email
             );";
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var command = new CommandDefinition(sql, new { Email = email.Trim().ToLowerInvariant() }, cancellationToken: cancellationToken);
-        return await connection.ExecuteScalarAsync<bool>(command).ConfigureAwait(false);
+        return await connection.ExecuteScalarAsync<bool>(command);
     }
 }

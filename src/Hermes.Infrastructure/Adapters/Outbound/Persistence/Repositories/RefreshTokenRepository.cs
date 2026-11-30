@@ -20,8 +20,7 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
             .Include(refreshToken => refreshToken.User)
             .FirstOrDefaultAsync(
                 refreshToken => refreshToken.TokenHash == tokenHash,
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
     }
 
     /// <inheritdoc />
@@ -29,24 +28,22 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
     {
         DateTime utc = timeProvider.GetUtcNow().UtcDateTime;
         int oldId = trackedOld.Id;
-        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Claims the old token first. A parallel request waits here until this transaction has ended, and then changes
         // nothing. Both would otherwise try to store the same successor.
         int claimed = await db.RefreshTokens
             .Where(token => token.Id == oldId && token.RevokedAt == null && token.ExpiresAt > utc)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, utc), cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, utc), cancellationToken);
         if (claimed != 1)
             return false;
 
-        await db.RefreshTokens.AddAsync(newToken, cancellationToken).ConfigureAwait(false);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.RefreshTokens.AddAsync(newToken, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
         await db.RefreshTokens
             .Where(token => token.Id == oldId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.ReplacedByTokenId, newToken.Id), cancellationToken)
-            .ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.ReplacedByTokenId, newToken.Id), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -56,8 +53,7 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
         int? tokenId = await db.RefreshTokens
             .Where(refreshToken => refreshToken.UserId == userId && refreshToken.TokenHash == tokenHash)
             .Select(refreshToken => (int?)refreshToken.Id)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(cancellationToken);
         if (tokenId is null)
             return false;
 
@@ -67,16 +63,14 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
             // Either this update or a parallel rotation wins: if this one does, the rotation fails. Otherwise, the successor follows.
             int revoked = await db.RefreshTokens
                 .Where(refreshToken => refreshToken.Id == id && refreshToken.RevokedAt == null)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(refreshToken => refreshToken.RevokedAt, utc), cancellationToken)
-                .ConfigureAwait(false);
+                .ExecuteUpdateAsync(setters => setters.SetProperty(refreshToken => refreshToken.RevokedAt, utc), cancellationToken);
             if (revoked == 1)
                 break;
 
             tokenId = await db.RefreshTokens
                 .Where(refreshToken => refreshToken.Id == id)
                 .Select(refreshToken => refreshToken.ReplacedByTokenId)
-                .FirstOrDefaultAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
         return true;
@@ -86,8 +80,8 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
     public async ValueTask AddRefreshTokenAsync(RefreshToken token, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(token);
-        await db.RefreshTokens.AddAsync(token, cancellationToken).ConfigureAwait(false);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.RefreshTokens.AddAsync(token, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -97,8 +91,7 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
 
         // READ COMMITTED: every pass must see the tokens that were committed in the meantime.
         await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         while (true)
         {
@@ -106,18 +99,16 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
             List<int> activeIds = await db.RefreshTokens
                 .Where(refreshToken => refreshToken.UserId == userId && refreshToken.RevokedAt == null && refreshToken.ExpiresAt > utc)
                 .Select(refreshToken => refreshToken.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .ToListAsync(cancellationToken);
             if (activeIds.Count == 0)
                 break;
 
             await db.RefreshTokens
                 .Where(refreshToken => activeIds.Contains(refreshToken.Id) && refreshToken.RevokedAt == null)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(refreshToken => refreshToken.RevokedAt, utc), cancellationToken)
-                .ConfigureAwait(false);
+                .ExecuteUpdateAsync(setters => setters.SetProperty(refreshToken => refreshToken.RevokedAt, utc), cancellationToken);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -125,13 +116,12 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
     {
         return await db.RefreshTokens
             .Where(t => t.UserId == userId)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />
     public async ValueTask UpdateTokensAsync(CancellationToken cancellationToken = default)
     {
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

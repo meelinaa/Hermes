@@ -110,10 +110,8 @@ public static class HermesOpenApiServiceExtensions
             Description = $"HS256 JWT issued by this API. Issuer: `{issuer}`, Audience: `{audience}`."
         };
 
-        OpenApiSchema problemDetails = await context.GetOrCreateSchemaAsync(typeof(ProblemDetails), null, cancellationToken)
-            .ConfigureAwait(false);
-        OpenApiSchema validationProblem = await context.GetOrCreateSchemaAsync(typeof(ValidationProblemDetails), null, cancellationToken)
-            .ConfigureAwait(false);
+        OpenApiSchema problemDetails = await context.GetOrCreateSchemaAsync(typeof(ProblemDetails), null, cancellationToken);
+        OpenApiSchema validationProblem = await context.GetOrCreateSchemaAsync(typeof(ValidationProblemDetails), null, cancellationToken);
 
         components.Schemas["ProblemDetails"] = problemDetails;
         components.Schemas["ValidationProblemDetails"] = validationProblem;

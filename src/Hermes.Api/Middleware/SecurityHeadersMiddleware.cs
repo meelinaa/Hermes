@@ -35,6 +35,6 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
             headers.TryAdd("Strict-Transport-Security", HSTS_POLICY);
         }
 
-        await next(context).ConfigureAwait(false);
+        await next(context);
     }
 }

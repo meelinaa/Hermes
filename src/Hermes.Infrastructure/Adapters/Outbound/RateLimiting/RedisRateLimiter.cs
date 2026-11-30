@@ -69,12 +69,12 @@ public sealed class RedisRateLimiter : RateLimiter
         ArgumentOutOfRangeException.ThrowIfGreaterThan(permitCount, _limit);
 
         long start = Stopwatch.GetTimestamp();
-        while (await TryAcquireAsync(permitCount).ConfigureAwait(false) is { } wait)
+        while (await TryAcquireAsync(permitCount) is { } wait)
         {
             if (Stopwatch.GetElapsedTime(start) + wait > MaxWait)
                 return new Lease(wait);
 
-            await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(wait, cancellationToken);
         }
 
         return new Lease(retryAfter: null);
@@ -95,8 +95,7 @@ public sealed class RedisRateLimiter : RateLimiter
         try
         {
             long wait = (long)await _redis.GetDatabase()
-                .ScriptEvaluateAsync(SCRIPT, [_key], [permitCount, _limit, (long)_window.TotalMilliseconds])
-                .ConfigureAwait(false);
+                .ScriptEvaluateAsync(SCRIPT, [_key], [permitCount, _limit, (long)_window.TotalMilliseconds]);
             if (Interlocked.Exchange(ref _isRedisUnavailable, false))
                 _logger.LogInformation("Redis is available again, so all workers share the limit {Key} again.", _key);
 

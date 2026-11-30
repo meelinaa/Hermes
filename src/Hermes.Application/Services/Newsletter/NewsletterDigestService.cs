@@ -62,7 +62,7 @@ public sealed class NewsletterDigestService(
         if (newsId.Value <= 0)
             return Result.Fail("News ID must be positive.");
 
-        User? user = await users.GetUserEntityByIdAsync(userId, cancellationToken).ConfigureAwait(false);
+        User? user = await users.GetUserEntityByIdAsync(userId, cancellationToken);
         if (user is null || string.IsNullOrWhiteSpace(user.Email.Value))
             return Result.Ok(false);
 
@@ -71,11 +71,11 @@ public sealed class NewsletterDigestService(
         if (!user.IsEmailVerified)
             return Result.Ok(false);
 
-        NewsletterSubscription? subscription = await newsletterSubscriptions.GetNewsByIdAsync(userId, newsId, cancellationToken).ConfigureAwait(false);
+        NewsletterSubscription? subscription = await newsletterSubscriptions.GetNewsByIdAsync(userId, newsId, cancellationToken);
         if (subscription is null || !subscription.IsEnabled)
             return Result.Ok(false);
 
-        IReadOnlyList<NewsArticle> articles = await articleFetchingService.FetchArticlesForSubscriptionAsync(subscription, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<NewsArticle> articles = await articleFetchingService.FetchArticlesForSubscriptionAsync(subscription, cancellationToken);
         if (articles.Count == 0)
             return Result.Ok(false);
 
@@ -102,8 +102,7 @@ public sealed class NewsletterDigestService(
 
         NewsletterRenderRequestDto renderRequest = new(user.Name, localTime, articleItems, unsubscribeUrl, settingsUrl);
         string body = await newsletterRenderer
-            .RenderNewsletterAsync(renderRequest, cancellationToken)
-            .ConfigureAwait(false);
+            .RenderNewsletterAsync(renderRequest, cancellationToken);
 
         await emailSender.SendAsync(
             new EmailMessageDto(
@@ -111,7 +110,7 @@ public sealed class NewsletterDigestService(
                 subject,
                 body,
                 OneClickUnsubscribeUrl: unsubscribeUrl),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
 
         return Result.Ok(true);
     }

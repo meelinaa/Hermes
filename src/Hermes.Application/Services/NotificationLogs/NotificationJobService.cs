@@ -22,7 +22,7 @@ public sealed class NotificationJobService(
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="PermanentJobFailureException">Sending failed, and a retry would fail as well.</exception>
     public async Task SendNewsDigestAsync(UserId userId, NewsletterId newsId, DateTime digestSlotStartUtc, CancellationToken cancellationToken = default)
-        => ThrowIfFailed(await newsletterDigestService.SendAsync(userId, newsId, digestSlotStartUtc, cancellationToken).ConfigureAwait(false));
+        => ThrowIfFailed(await newsletterDigestService.SendAsync(userId, newsId, digestSlotStartUtc, cancellationToken));
 
     /// <summary>
     /// Executes the sending of a user verification email asynchronously.
@@ -32,7 +32,7 @@ public sealed class NotificationJobService(
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="PermanentJobFailureException">Sending failed, and a retry would fail as well.</exception>
     public async Task SendVerificationMailAsync(UserId userId, CancellationToken cancellationToken = default)
-        => ThrowIfFailed(await verificationDigestService.SendAsync(userId, cancellationToken).ConfigureAwait(false));
+        => ThrowIfFailed(await verificationDigestService.SendAsync(userId, cancellationToken));
 
     private static void ThrowIfFailed(Result<bool> result)
     {

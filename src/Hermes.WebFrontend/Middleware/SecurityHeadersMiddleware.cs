@@ -45,7 +45,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
             return Task.CompletedTask;
         });
 
-        await next(context).ConfigureAwait(false);
+        await next(context);
     }
 
     private void AddHeaders(HttpContext context)

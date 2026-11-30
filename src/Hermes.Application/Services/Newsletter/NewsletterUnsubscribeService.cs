@@ -31,8 +31,7 @@ public sealed class NewsletterUnsubscribeService(
             return Result.Fail(new InvalidUnsubscribeTokenError());
 
         bool wasActive = await newsletterSubscriptions
-            .TryDisableNewsAsync(userId, newsletterId, cancellationToken)
-            .ConfigureAwait(false);
+            .TryDisableNewsAsync(userId, newsletterId, cancellationToken);
 
         logger.LogNewsletterUnsubscribed(userId.Value, newsletterId.Value, wasActive);
         return Result.Ok(newsletterId);

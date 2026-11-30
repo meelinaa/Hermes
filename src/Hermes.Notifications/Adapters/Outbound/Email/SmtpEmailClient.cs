@@ -37,8 +37,7 @@ public sealed class SmtpEmailClient(
         try
         {
             await _pipeline
-                .ExecuteAsync(async token => await SendOnceAsync(mail, token).ConfigureAwait(false), cancellationToken)
-                .ConfigureAwait(false);
+                .ExecuteAsync(async token => await SendOnceAsync(mail, token), cancellationToken);
         }
         catch (SmtpCommandException exception) when (SmtpErrors.IsFinal(exception))
         {
@@ -49,9 +48,9 @@ public sealed class SmtpEmailClient(
     private async Task SendOnceAsync(MimeMessage mail, CancellationToken cancellationToken)
     {
         using SmtpClient smtp = new() { Timeout = settings.TimeoutSeconds * 1000 };
-        await smtp.ConnectAsync(settings.Host, settings.Port, GetEncryption(settings), cancellationToken).ConfigureAwait(false);
+        await smtp.ConnectAsync(settings.Host, settings.Port, GetEncryption(settings), cancellationToken);
         if (!string.IsNullOrWhiteSpace(settings.Username))
-            await smtp.AuthenticateAsync(settings.Username, settings.Password ?? string.Empty, cancellationToken).ConfigureAwait(false);
+            await smtp.AuthenticateAsync(settings.Username, settings.Password ?? string.Empty, cancellationToken);
 
         // From here on, only the time limit ends the attempt, not stopping the worker. Otherwise, nobody would know whether
         // the server has accepted the mail, and the next attempt could send it a second time.
@@ -59,7 +58,7 @@ public sealed class SmtpEmailClient(
         using CancellationTokenSource timeLimit = new(EmailOptions.MaxTransferTime);
         try
         {
-            await smtp.SendAsync(mail, timeLimit.Token).ConfigureAwait(false);
+            await smtp.SendAsync(mail, timeLimit.Token);
         }
         catch (OperationCanceledException exception)
         {
@@ -70,7 +69,7 @@ public sealed class SmtpEmailClient(
         {
             // The mail has been sent but this has not been saved yet, so closing the connection must not take long.
             using CancellationTokenSource closingTimeLimit = new(TimeSpan.FromSeconds(5));
-            await smtp.DisconnectAsync(quit: true, closingTimeLimit.Token).ConfigureAwait(false);
+            await smtp.DisconnectAsync(quit: true, closingTimeLimit.Token);
         }
         catch (Exception exception)
         {

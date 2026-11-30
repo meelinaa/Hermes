@@ -14,6 +14,5 @@ public sealed class VerificationMailCleanupService(
     /// <inheritdoc />
     public async Task<int> RunAsync(CancellationToken cancellationToken = default) =>
         await verificationStore
-            .DeleteVerificationMailsUpToAsync(timeProvider.GetUtcNow().UtcDateTime - VerificationMailLimit.Window, cancellationToken)
-            .ConfigureAwait(false);
+            .DeleteVerificationMailsUpToAsync(timeProvider.GetUtcNow().UtcDateTime - VerificationMailLimit.Window, cancellationToken);
 }

@@ -38,8 +38,7 @@ public class NewsFeedController(IArticleFetchingService articleFetchingService) 
             return this.UnauthorizedProblem("Missing user identity.");
 
         Result<IReadOnlyList<NewsArticle>> result = await articleFetchingService
-            .FetchPreviewArticlesAsync(new UserId(userId), request, cancellationToken)
-            .ConfigureAwait(false);
+            .FetchPreviewArticlesAsync(new UserId(userId), request, cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors.First());
     }

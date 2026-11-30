@@ -51,7 +51,6 @@ public sealed class VerificationHtmlService : IVerificationHtmlService
             SettingsUrl: request.SettingsUrl);
 
         return await VerificationHtmlHelper
-            .BuildAsync(content, cancellationToken)
-            .ConfigureAwait(false);
+            .BuildAsync(content, cancellationToken);
     }
 }

@@ -24,8 +24,7 @@ public sealed class StaleNotificationReaperService(
         logger.LogReaperStart(StaleThreshold);
 
         int reapedCount = await notificationLogs
-            .ReapStalePendingNotificationsAsync(StaleThreshold, cancellationToken)
-            .ConfigureAwait(false);
+            .ReapStalePendingNotificationsAsync(StaleThreshold, cancellationToken);
 
         if (reapedCount > 0)
             logger.LogReaped(reapedCount);

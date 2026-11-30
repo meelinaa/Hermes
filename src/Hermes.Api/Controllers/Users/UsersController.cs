@@ -39,7 +39,7 @@ public class UsersController(
     [EnableRateLimiting("AuthRegisterPolicy")]
     public async Task<ActionResult<UserResponseDto>> SetNewUser([FromBody] RegisterUserRequestDto request, CancellationToken cancellationToken)
     {
-        Result<UserScopeDto> registerResult = await authService.RegisterUserAsync(request, cancellationToken).ConfigureAwait(false);
+        Result<UserScopeDto> registerResult = await authService.RegisterUserAsync(request, cancellationToken);
         if (registerResult.IsFailed)
             return this.ToProblemResult(registerResult.Errors.First());
 
@@ -67,11 +67,11 @@ public class UsersController(
         if (this.WhenCannotAccessUser(id) is { } denied)
             return denied;
 
-        Result updateResult = await authService.UpdateUserAsync(id, request.Name, request.Email, request.NewPassword, request.CurrentPassword, cancellationToken).ConfigureAwait(false);
+        Result updateResult = await authService.UpdateUserAsync(id, request.Name, request.Email, request.NewPassword, request.CurrentPassword, cancellationToken);
         if (updateResult.IsFailed)
             return this.ToProblemResult(updateResult.Errors.First());
 
-        Result<UserScopeDto> updatedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
+        Result<UserScopeDto> updatedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
         return updatedResult.IsFailed ? this.ToProblemResult(updatedResult.Errors.First()) : Ok(updatedResult.Value.ToUserResponse());
     }
 
@@ -89,7 +89,7 @@ public class UsersController(
     [HttpPost("{id:int}/deletions")]
     public async Task<ActionResult> DeleteUser(int id, [FromBody] DeleteUserRequestDto request, CancellationToken cancellationToken)
     {
-        Result result = await authService.DeleteUserAsync(id, request.CurrentPassword, cancellationToken).ConfigureAwait(false);
+        Result result = await authService.DeleteUserAsync(id, request.CurrentPassword, cancellationToken);
         return result.IsFailed ? this.ToProblemResult(result.Errors.First()) : NoContent();
     }
 
@@ -104,7 +104,7 @@ public class UsersController(
     [HttpGet("{id:int}")]
     public async Task<ActionResult<UserResponseDto>> GetUserById(int id, CancellationToken cancellationToken)
     {
-        Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
+        Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
         return userResult.IsFailed ? this.ToProblemResult(userResult.Errors.First()) : Ok(userResult.Value.ToUserResponse());
     }
 
@@ -124,7 +124,7 @@ public class UsersController(
         if (!this.TryGetCurrentUserId(out int currentUserId))
             return this.UnauthorizedProblem("Missing user identity.");
 
-        Result<UserScopeDto> userResult = await userService.GetUserByEmailAsync(email, cancellationToken).ConfigureAwait(false);
+        Result<UserScopeDto> userResult = await userService.GetUserByEmailAsync(email, cancellationToken);
 
         // Same response for unknown and foreign addresses, so users cannot find out who has an account.
         if (userResult.IsFailed || userResult.Value.UserId != currentUserId)
@@ -148,11 +148,11 @@ public class UsersController(
     [HttpPost("{id:int}/email-verifications")]
     public async Task<ActionResult<SendVerificationMailResponseDto>> SendVerificationMail(int id, CancellationToken cancellationToken)
     {
-        Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
+        Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
         if (userResult.IsFailed || string.IsNullOrWhiteSpace(userResult.Value.Email))
             return this.NotFoundProblem();
 
-        Result sendResult = await verificationService.SendVerificationMailAsync(userResult.Value.Email, cancellationToken).ConfigureAwait(false);
+        Result sendResult = await verificationService.SendVerificationMailAsync(userResult.Value.Email, cancellationToken);
         if (sendResult.IsFailed)
             return this.ToProblemResult(sendResult.Errors.First());
 
@@ -178,11 +178,11 @@ public class UsersController(
         if (this.WhenCannotAccessUser(id) is { } denied)
             return denied;
 
-        Result checkResult = await verificationService.CheckVerificationCodeAsync(new UserId(id), request.Code, cancellationToken).ConfigureAwait(false);
+        Result checkResult = await verificationService.CheckVerificationCodeAsync(new UserId(id), request.Code, cancellationToken);
         if (checkResult.IsFailed)
             return this.ToProblemResult(checkResult.Errors.First());
 
-        Result<UserScopeDto> refreshedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
+        Result<UserScopeDto> refreshedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
         return refreshedResult.IsFailed ? this.ToProblemResult(refreshedResult.Errors.First()) : Ok(refreshedResult.Value.ToUserResponse());
     }
 }

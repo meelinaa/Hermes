@@ -22,7 +22,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
             throw new ArgumentException("NotificationLog id must be greater than zero for updates.", nameof(log));
 
         db.NotificationLogs.Update(log);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -35,7 +35,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
         if (log.Id != 0)
             throw new ArgumentException("New reservation must have id 0.", nameof(log));
 
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, log.UserId, cancellationToken).ConfigureAwait(false);
+        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, log.UserId, cancellationToken);
         if (existsResult.IsFailed)
             throw new UserNotFoundException(existsResult.Errors[0].Message);
 
@@ -51,8 +51,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                          && n.NewsId == log.NewsId
                          && n.Channel == log.Channel
                          && n.ScheduledSlotUtc == log.ScheduledSlotUtc,
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
 
             if (inMemoryExisting is not null)
             {
@@ -68,7 +67,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                         return SlotReservationResult.ActiveLease();
 
                     inMemoryExisting.ReclaimLease(nowUtc);
-                    await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    await db.SaveChangesAsync(cancellationToken);
                     return SlotReservationResult.Reclaimed(inMemoryExisting);
                 }
 
@@ -77,19 +76,19 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                     return SlotReservationResult.RetryLimitReached();
 
                 inMemoryExisting.ReopenForRetry(nowUtc);
-                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await db.SaveChangesAsync(cancellationToken);
                 return SlotReservationResult.Reclaimed(inMemoryExisting);
             }
 
-            await db.NotificationLogs.AddAsync(log, cancellationToken).ConfigureAwait(false);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await db.NotificationLogs.AddAsync(log, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
             return SlotReservationResult.NewReservation(log);
         }
 
         try
         {
-            await db.NotificationLogs.AddAsync(log, cancellationToken).ConfigureAwait(false);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await db.NotificationLogs.AddAsync(log, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
             return SlotReservationResult.NewReservation(log);
         }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
@@ -103,8 +102,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                          && n.NewsId == log.NewsId
                          && n.Channel == log.Channel
                          && n.ScheduledSlotUtc == log.ScheduledSlotUtc,
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
 
             if (existing is null)
                 return SlotReservationResult.ActiveLease();
@@ -129,8 +127,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                     .ExecuteUpdateAsync(setters => setters
                         .SetProperty(n => n.CreatedAtUtc, nowUtc)
                         .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                        cancellationToken);
 
                 if (affectedRows == 1)
                 {
@@ -154,8 +151,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                     .SetProperty(n => n.Status, NotificationStatus.Pending)
                     .SetProperty(n => n.CreatedAtUtc, nowUtc)
                     .SetProperty(n => n.NextRetryAt, (DateTime?)null),
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
 
             if (reopenedRows == 1)
             {
@@ -177,8 +173,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
         {
             var staleLogs = await db.NotificationLogs
                 .Where(n => n.Status == NotificationStatus.Pending && n.CreatedAtUtc <= cutoffUtc)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .ToListAsync(cancellationToken);
 
             foreach (var log in staleLogs)
             {
@@ -187,7 +182,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
 
             if (staleLogs.Count > 0)
             {
-                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await db.SaveChangesAsync(cancellationToken);
             }
 
             return staleLogs.Count;
@@ -200,8 +195,7 @@ public sealed class NotificationLogRepository(HermesDbContext db) : INotificatio
                 .SetProperty(n => n.Status, NotificationStatus.Failed)
                 .SetProperty(n => n.ErrorMessage, "Worker lease expired before completion")
                 .SetProperty(n => n.RetryCount, n => n.RetryCount + 1),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
     }
 
     /// <summary>

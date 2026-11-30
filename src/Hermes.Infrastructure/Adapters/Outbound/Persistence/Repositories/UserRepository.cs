@@ -24,13 +24,12 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
             throw new ArgumentException("New users must have id 0 before insert.", nameof(user));
 
         bool exists = await db.Users.AsNoTracking()
-            .AnyAsync(userEntity => userEntity.Email == user.Email, cancellationToken)
-            .ConfigureAwait(false);
+            .AnyAsync(userEntity => userEntity.Email == user.Email, cancellationToken);
         if (exists)
             throw new EmailAlreadyExistsException();
 
-        await db.Users.AddAsync(user, cancellationToken).ConfigureAwait(false);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.Users.AddAsync(user, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -41,8 +40,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
 
         EmailAddress normalized = EmailAddress.Parse(email);
         User? user = await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Email == normalized, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(userEntity => userEntity.Email == normalized, cancellationToken);
 
         return user is null ? null : MapToUserScope(user);
     }
@@ -54,8 +52,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
             throw new ArgumentOutOfRangeException(nameof(id), id.Value, "User id must be greater than zero.");
 
         User? user = await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken);
         return user is null ? null : MapToUserScope(user);
     }
 
@@ -68,8 +65,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         EmailAddress normalized = EmailAddress.Parse(email);
 
         User? user = await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Email == normalized, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(userEntity => userEntity.Email == normalized, cancellationToken);
 
         return user;
     }
@@ -82,8 +78,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
 
         User? user = await db.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken);
         return user;
     }
 
@@ -93,8 +88,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         if (id.Value <= 0)
             return null;
         return await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -104,7 +98,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         if (user.Id.Value <= 0)
             throw new ArgumentException("User id must be greater than zero for update.", nameof(user));
 
-        User? entity = await db.Users.FirstOrDefaultAsync(userEntity => userEntity.Id == user.Id, cancellationToken).ConfigureAwait(false);
+        User? entity = await db.Users.FirstOrDefaultAsync(userEntity => userEntity.Id == user.Id, cancellationToken);
         if (entity is null)
             throw new UserNotFoundException($"User with id {user.Id} was not found.");
 
@@ -124,13 +118,13 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         if (!string.IsNullOrWhiteSpace(user.PasswordHash))
             entity.ReplacePasswordHash(user.PasswordHash);
 
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
     public async ValueTask DeleteUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
-        if (await db.Users.Where(user => user.Id == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) == 0)
+        if (await db.Users.Where(user => user.Id == userId).ExecuteDeleteAsync(cancellationToken) == 0)
             throw new UserNotFoundException($"User with id {userId} was not found.");
     }
 
@@ -153,27 +147,25 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
 
         // READ COMMITTED: after waiting for the lock, the limit check must include mails that were recorded in the meantime.
         await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         // Locks the user's row until the transaction ends, so reservations for the same user run one after another.
         // This also covers the address: only one user can have it at a time, and it cannot change while the row is locked.
         List<string> lockedEmails = await db.Database
             .SqlQuery<string>($"SELECT Email FROM users WHERE Id = {userId.Value} FOR UPDATE")
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         // Compared here and not in SQL: the column's collation treats some different addresses as equal, e.g. "ss" and "ß".
         if (lockedEmails.Count == 0 || EmailAddress.Parse(lockedEmails[0]) != recipient)
             return VerificationMailReservation.AddressChanged();
 
-        TimeSpan? waitTime = await GetVerificationMailWaitTimeAsync(userId, recipient, nowUtc, cancellationToken).ConfigureAwait(false);
+        TimeSpan? waitTime = await GetVerificationMailWaitTimeAsync(userId, recipient, nowUtc, cancellationToken);
         if (waitTime is { } retryAfter)
             return VerificationMailReservation.LimitReached(retryAfter);
 
         VerificationMail mail = VerificationMail.Create(userId, recipient, nowUtc);
-        await db.VerificationMails.AddAsync(mail, cancellationToken).ConfigureAwait(false);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await db.VerificationMails.AddAsync(mail, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
 
         // Same effect as User.EnableTwoFactor.
         await db.Users
@@ -182,10 +174,9 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
                 .SetProperty(userEntity => userEntity.TwoFactorCode, code)
                 .SetProperty(userEntity => userEntity.TwoFactorExpiry, expires)
                 .SetProperty(userEntity => userEntity.VerificationFailedAttempts, 0),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken);
         return VerificationMailReservation.Reserved(mail.Id);
     }
 
@@ -193,8 +184,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
     public async ValueTask ReleaseVerificationMailAsync(long mailId, CancellationToken cancellationToken = default) =>
         await db.VerificationMails
             .Where(mail => mail.Id == mailId)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
 
     /// <inheritdoc />
     public async ValueTask<TimeSpan?> GetVerificationMailWaitTimeAsync(
@@ -210,13 +200,11 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         List<DateTime> sentByUser = await db.VerificationMails
             .Where(mail => mail.UserId == userId && mail.SentAtUtc > windowStartUtc)
             .Select(mail => mail.SentAtUtc)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         List<DateTime> sentToRecipient = await db.VerificationMails
             .Where(mail => mail.RecipientHash == recipientHash && mail.SentAtUtc > windowStartUtc)
             .Select(mail => mail.SentAtUtc)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         // Both limits must allow the mail, so the longer wait time counts (null if there is none).
         TimeSpan?[] waitTimes =
@@ -231,8 +219,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
     public async ValueTask<int> DeleteVerificationMailsUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
         await db.VerificationMails
             .Where(mail => mail.SentAtUtc <= cutoffUtc)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
 
     /// <inheritdoc />
     public async ValueTask<bool> TryCompleteUserEmailVerificationAsync(
@@ -249,14 +236,13 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
             User? user = await db.Users
                 .FirstOrDefaultAsync(
                     userEntity => userEntity.Id == userId && userEntity.TwoFactorCode == checkedVerificationCode,
-                    cancellationToken)
-                .ConfigureAwait(false);
+                    cancellationToken);
             if (user is null)
                 return false;
 
             user.VerifyEmail();
             user.DisableTwoFactor();
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await db.SaveChangesAsync(cancellationToken);
             return true;
         }
 
@@ -268,8 +254,7 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
                 .SetProperty(userEntity => userEntity.TwoFactorCode, (string?)null)
                 .SetProperty(userEntity => userEntity.TwoFactorExpiry, (DateTime?)null)
                 .SetProperty(userEntity => userEntity.VerificationFailedAttempts, 0),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
         return updated == 1;
     }
 
@@ -283,20 +268,18 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
         if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
         {
             User? user = await db.Users
-                .FirstOrDefaultAsync(u => u.Id == userId && u.VerificationFailedAttempts < maxAttempts, cancellationToken)
-                .ConfigureAwait(false);
+                .FirstOrDefaultAsync(u => u.Id == userId && u.VerificationFailedAttempts < maxAttempts, cancellationToken);
             if (user is null || !user.TryRegisterVerificationAttempt())
                 return false;
 
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await db.SaveChangesAsync(cancellationToken);
             return true;
         }
 
         // Conditional increment: concurrent requests cannot both pass the limit check.
         int updated = await db.Users
             .Where(u => u.Id == userId && u.TwoFactorCode != null && u.VerificationFailedAttempts < maxAttempts)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.VerificationFailedAttempts, u => u.VerificationFailedAttempts + 1), cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.VerificationFailedAttempts, u => u.VerificationFailedAttempts + 1), cancellationToken);
         return updated == 1;
     }
 

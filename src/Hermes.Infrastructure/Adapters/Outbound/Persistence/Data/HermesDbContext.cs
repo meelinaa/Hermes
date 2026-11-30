@@ -239,23 +239,23 @@ public class HermesDbContext(
                 .Where(aggregate => aggregate.DomainEvents.Count > 0),
         ];
         if (aggregates.Length == 0)
-            return await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+            return await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
         bool hasOuterTransaction = Database.CurrentTransaction is not null;
         await using IDbContextTransaction? transaction = hasOuterTransaction || !Database.IsRelational()
             ? null
-            : await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            : await Database.BeginTransactionAsync(cancellationToken);
 
         // New users only get their ID when they are saved, so the messages are saved afterwards.
-        int result = await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+        int result = await SaveEntitiesAsync(acceptAllChangesOnSuccess, cancellationToken);
         (IDomainEvent Event, OutboxMessage Message)[] events =
         [
             .. aggregates.SelectMany(aggregate => aggregate.DomainEvents.Select(domainEvent => CreateMessage(domainEvent, aggregate))),
         ];
         OutboxMessages.AddRange(events.Select(item => item.Message));
-        await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+        await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         if (transaction is not null)
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken);
 
         // Not earlier, because the events are still needed if saving fails and is repeated.
         foreach (AggregateRoot aggregate in aggregates)
@@ -263,7 +263,7 @@ public class HermesDbContext(
 
         // While the caller's transaction is open, the changes could still be undone. The worker handles these events later.
         if (dispatcher is not null && !hasOuterTransaction)
-            await HandleEventsAsync(dispatcher, events).ConfigureAwait(false);
+            await HandleEventsAsync(dispatcher, events);
 
         return result;
     }
@@ -272,7 +272,7 @@ public class HermesDbContext(
     {
         try
         {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
         catch (DbUpdateException exception) when (MySqlDbUpdateExceptionMapper.Map(exception) is { } domainException)
         {
@@ -302,7 +302,7 @@ public class HermesDbContext(
         {
             try
             {
-                await eventDispatcher.DispatchAsync(domainEvent, CancellationToken.None).ConfigureAwait(false);
+                await eventDispatcher.DispatchAsync(domainEvent, CancellationToken.None);
                 message.MarkProcessed(DateTime.UtcNow);
             }
             catch (Exception exception)
@@ -315,7 +315,7 @@ public class HermesDbContext(
         try
         {
             // Without the first parameter, the base class would call the override above again.
-            await base.SaveChangesAsync(acceptAllChangesOnSuccess: true, CancellationToken.None).ConfigureAwait(false);
+            await base.SaveChangesAsync(acceptAllChangesOnSuccess: true, CancellationToken.None);
         }
         catch (Exception exception)
         {

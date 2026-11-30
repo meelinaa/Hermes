@@ -37,6 +37,6 @@ public static class EmbeddedTemplateProvider
         }
 
         using StreamReader reader = new(stream, Encoding.UTF8);
-        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        return await reader.ReadToEndAsync(cancellationToken);
     }
 }

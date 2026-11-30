@@ -64,7 +64,6 @@ public sealed class NewsletterHtmlService : INewsletterHtmlService
             SettingsUrl: request.SettingsUrl);
 
         return await NewsletterHtmlHelper
-            .BuildAsync(header, items, footer, cancellationToken)
-            .ConfigureAwait(false);
+            .BuildAsync(header, items, footer, cancellationToken);
     }
 }

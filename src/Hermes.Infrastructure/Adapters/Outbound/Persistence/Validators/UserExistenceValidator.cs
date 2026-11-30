@@ -23,8 +23,7 @@ internal static class UserExistenceValidator
             return Result.Fail($"No user with id {userId.Value} exists.");
             
         bool exists = await db.Users.AsNoTracking()
-            .AnyAsync(userEntity => userEntity.Id == userId, cancellationToken)
-            .ConfigureAwait(false);
+            .AnyAsync(userEntity => userEntity.Id == userId, cancellationToken);
             
         if (!exists)
             return Result.Fail($"No user with id {userId.Value} exists.");

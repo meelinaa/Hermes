@@ -29,7 +29,7 @@ public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : ID
             // Without the flag, errors would be wrapped, and the outbox would only contain the text of the wrapper.
             object? handling = handleAsync.Invoke(
                 handler, BindingFlags.DoNotWrapExceptions, binder: null, [domainEvent, cancellationToken], culture: null);
-            await ((Task)handling!).ConfigureAwait(false);
+            await ((Task)handling!);
         }
     }
 }

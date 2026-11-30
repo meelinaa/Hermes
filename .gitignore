@@ -160,6 +160,9 @@ coverage*.json
 coverage*.xml
 coverage*.info
 
+# Stryker.NET reports
+StrykerOutput/
+
 # Visual Studio code coverage results
 *.coverage
 *.coveragexml

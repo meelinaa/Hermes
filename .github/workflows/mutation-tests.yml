@@ -1,0 +1,48 @@
+name: Mutation Tests
+
+# Stryker.NET changes the code in many places and checks whether a unit test notices it. This takes several minutes and
+# only tells something about the tests. So it only runs when someone starts it under "Actions".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation-tests:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: Hermes.Domain
+          - project: Hermes.Application
+          # Integration tests check the rest of the API.
+          - project: Hermes.Api
+            options: --mutate "**/Validators/**"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Tools
+        run: dotnet tool restore
+
+      - name: Run Stryker.NET
+        working-directory: tests/Hermes.UnitTests
+        run: dotnet stryker --project ${{ matrix.project }}.csproj ${{ matrix.options }}
+
+      - name: Upload Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report-${{ matrix.project }}
+          path: tests/Hermes.UnitTests/StrykerOutput/**/reports/

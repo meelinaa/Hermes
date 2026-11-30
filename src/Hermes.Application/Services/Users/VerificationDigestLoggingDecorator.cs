@@ -26,7 +26,7 @@ public sealed class VerificationDigestLoggingDecorator : IVerificationDigestServ
     {
         try
         {
-            var result = await _inner.SendAsync(userId, cancellationToken).ConfigureAwait(false);
+            var result = await _inner.SendAsync(userId, cancellationToken);
 
             if (result.IsFailed)
             {

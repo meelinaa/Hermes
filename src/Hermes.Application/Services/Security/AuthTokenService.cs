@@ -46,7 +46,7 @@ public sealed class AuthTokenService(
         JwtAccessTokenResultDto access = jwt.Issue(userId, email, name);
         string? plain = CreateRefreshPlain();
         RefreshToken row = CreateRefreshToken(userId, plain, nowUtc, nowUtc.AddDays(_o.MaxSessionDays));
-        await db.AddRefreshTokenAsync(row, cancellationToken).ConfigureAwait(false);
+        await db.AddRefreshTokenAsync(row, cancellationToken);
         return Result.Ok(new AuthTokensResultDto(
             access.Token,
             access.ExpiresAtUtc,
@@ -69,7 +69,7 @@ public sealed class AuthTokenService(
 
         string plain = refreshTokenPlain.Trim();
         string hash = RefreshTokenHashUtility.Hash(plain);
-        RefreshToken? old = await db.GetRefreshTokenByHashAsync(hash, cancellationToken).ConfigureAwait(false);
+        RefreshToken? old = await db.GetRefreshTokenByHashAsync(hash, cancellationToken);
         if (old?.User is null)
             return Result.Fail(new InvalidCredentialsError());
 
@@ -80,11 +80,11 @@ public sealed class AuthTokenService(
         if (old.RevokedAt is { } revokedAt)
         {
             if (nowUtc - revokedAt < ReuseInterval
-                && await FindActiveSuccessorAsync(successorPlain, cancellationToken).ConfigureAwait(false) is { } successor)
+                && await FindActiveSuccessorAsync(successorPlain, cancellationToken) is { } successor)
                 return CreateResult(old.User, successorPlain, successor);
 
             logger.LogReplayDetected(old.UserId.Value, hash[..8] + "...");
-            await RevokeTokenFamilyAsync(old, cancellationToken).ConfigureAwait(false);
+            await RevokeTokenFamilyAsync(old, cancellationToken);
             return Result.Fail(new TokenCompromisedError("Invalid token state. Token family revoked."));
         }
 
@@ -93,11 +93,11 @@ public sealed class AuthTokenService(
 
         RefreshToken newRow = CreateRefreshToken(
             old.UserId, successorPlain, nowUtc, old.AbsoluteExpiresAt ?? nowUtc.AddDays(_o.MaxSessionDays));
-        if (await db.CompleteRefreshRotationAsync(old, newRow, cancellationToken).ConfigureAwait(false))
+        if (await db.CompleteRefreshRotationAsync(old, newRow, cancellationToken))
             return CreateResult(old.User, successorPlain, newRow);
 
         // At the same time, another request has replaced the token, or the user has signed out.
-        return await FindActiveSuccessorAsync(successorPlain, cancellationToken).ConfigureAwait(false) is { } parallelSuccessor
+        return await FindActiveSuccessorAsync(successorPlain, cancellationToken) is { } parallelSuccessor
             ? CreateResult(old.User, successorPlain, parallelSuccessor)
             : Result.Fail(new TokenCompromisedError("Token rotation conflict."));
     }
@@ -106,8 +106,7 @@ public sealed class AuthTokenService(
     private async Task<RefreshToken?> FindActiveSuccessorAsync(string successorPlain, CancellationToken cancellationToken)
     {
         RefreshToken? successor = await db
-            .GetRefreshTokenByHashAsync(RefreshTokenHashUtility.Hash(successorPlain), cancellationToken)
-            .ConfigureAwait(false);
+            .GetRefreshTokenByHashAsync(RefreshTokenHashUtility.Hash(successorPlain), cancellationToken);
         return successor?.IsActive(timeProvider) == true ? successor : null;
     }
 
@@ -145,7 +144,7 @@ public sealed class AuthTokenService(
             return Result.Fail("Refresh token cannot be empty.");
 
         string hash = RefreshTokenHashUtility.Hash(refreshTokenPlain.Trim());
-        bool revoked = await db.TryRevokeSessionAsync(userId, hash, cancellationToken).ConfigureAwait(false);
+        bool revoked = await db.TryRevokeSessionAsync(userId, hash, cancellationToken);
         return revoked ? Result.Ok() : Result.Fail("Token not found or does not belong to user.");
     }
 
@@ -154,7 +153,7 @@ public sealed class AuthTokenService(
     /// </summary>
     public async ValueTask<Result> RevokeAllForUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
-        await db.RevokeAllRefreshTokensForUserAsync(userId, cancellationToken).ConfigureAwait(false);
+        await db.RevokeAllRefreshTokensForUserAsync(userId, cancellationToken);
         return Result.Ok();
     }
 
@@ -168,7 +167,7 @@ public sealed class AuthTokenService(
     {
         DateTime utc = timeProvider.GetUtcNow().UtcDateTime;
 
-        List<RefreshToken> userTokens = await db.GetAllRefreshTokensForUserAsync(compromisedToken.UserId, cancellationToken).ConfigureAwait(false);
+        List<RefreshToken> userTokens = await db.GetAllRefreshTokensForUserAsync(compromisedToken.UserId, cancellationToken);
 
         var queue = new Queue<RefreshToken>();
         queue.Enqueue(compromisedToken);
@@ -192,7 +191,7 @@ public sealed class AuthTokenService(
         }
 
         if (changesMade)
-            await db.UpdateTokensAsync(cancellationToken).ConfigureAwait(false);
+            await db.UpdateTokensAsync(cancellationToken);
     }
 
     /// <summary>

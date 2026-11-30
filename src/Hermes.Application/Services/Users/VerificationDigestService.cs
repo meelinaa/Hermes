@@ -45,7 +45,7 @@ public sealed class VerificationDigestService(
             return Result.Fail("User ID must be positive.");
 
         // The address may have been verified since the job was queued.
-        User? user = await _users.GetUserEntityByIdAsync(userId, cancellationToken).ConfigureAwait(false);
+        User? user = await _users.GetUserEntityByIdAsync(userId, cancellationToken);
         if (user is null || string.IsNullOrWhiteSpace(user.Email.Value) || user.IsEmailVerified)
             return Result.Ok(false);
 
@@ -57,8 +57,7 @@ public sealed class VerificationDigestService(
 
         VerificationMailReservation reservation = await _users
             .TryReserveVerificationMailAsync(
-                userId, user.Email, _codeHasher.Hash(userId, code), expiresAt, nowUtc, cancellationToken)
-            .ConfigureAwait(false);
+                userId, user.Email, _codeHasher.Hash(userId, code), expiresAt, nowUtc, cancellationToken);
         if (reservation.MailId is not { } mailId)
         {
             // Either the limit is reached, or the address changed after it was loaded (that change queued its own mail).
@@ -69,12 +68,12 @@ public sealed class VerificationDigestService(
 
         try
         {
-            await SendMailAsync(user, code, nowUtc, cancellationToken).ConfigureAwait(false);
+            await SendMailAsync(user, code, nowUtc, cancellationToken);
         }
         catch
         {
             // The mail failed, so it must not count. Otherwise the cooldown would also block the job's retry.
-            await _users.ReleaseVerificationMailAsync(mailId, CancellationToken.None).ConfigureAwait(false);
+            await _users.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
             throw;
         }
 
@@ -93,8 +92,7 @@ public sealed class VerificationDigestService(
             SettingsUrl: $"{site.PublicBaseUrl.TrimEnd('/')}{SettingsEndpointPath}");
 
         string emailBody = await _verificationRenderer
-            .RenderVerificationAsync(renderRequest, cancellationToken)
-            .ConfigureAwait(false);
+            .RenderVerificationAsync(renderRequest, cancellationToken);
 
         string emailSubject = VerificationEmailSubject;
 
@@ -104,8 +102,7 @@ public sealed class VerificationDigestService(
                     new EmailRecipientDto(user.Email!.Value.Trim(), string.IsNullOrWhiteSpace(user.Name) ? null : user.Name),
                     emailSubject,
                     emailBody),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
     }
 
     private static string GenerateNumericVerificationCode()

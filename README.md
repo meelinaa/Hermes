@@ -86,7 +86,8 @@ Hermes/
 │   ├── assets/                   Screenshots and sample artifacts used by the READMEs
 │   └── guides/                   Longer-form guides (e.g. interview guide)
 ├── scripts/                      Developer tooling (dev.ps1 / dev.cmd all-in-one runner)
-├── .github/workflows/            CI/CD pipeline
+├── .config/                      Tools (Stryker.NET)
+├── .github/workflows/            CI/CD pipeline and mutation tests
 ├── Directory.Build.props         Settings of all projects (target framework, nullable, warnings)
 ├── Directory.Packages.props      Versions of all NuGet packages
 ├── Hermes.sln / Hermes.slnx      Solution files with the same projects (SolutionFileTests check this)
@@ -456,6 +457,16 @@ node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 - **Integration Tests (`Hermes.IntegrationTests`):** 299 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 40 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
+
+**Mutation tests:** [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) changes the code in many places, e.g. it removes statements or replaces `<` with `<=`, and checks whether a unit test notices it. The tests notice 94% of these changes in `Hermes.Domain`, 92% in `Hermes.Application`, and 99% in the validators of `Hermes.Api`. Most of the others only affect log messages, error texts, or default values, or have no effect. The run fails below 85%. The results are in the folder `StrykerOutput`. On GitHub, you can start the workflow "Mutation Tests" as soon as it is in the default branch.
+
+```bash
+dotnet tool restore
+cd tests/Hermes.UnitTests
+dotnet stryker --project Hermes.Domain.csproj
+dotnet stryker --project Hermes.Application.csproj
+dotnet stryker --project Hermes.Api.csproj --mutate "**/Validators/**"
+```
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.
 

@@ -49,14 +49,14 @@ public sealed class UserAuthenticationService(
             return Result.Fail(new ValidationError(ex.Message));
         }
         
-        UserScopeDto? existing = await userStore.GetUserByEmailAsync(email.Value, cancellationToken).ConfigureAwait(false);
+        UserScopeDto? existing = await userStore.GetUserByEmailAsync(email.Value, cancellationToken);
         if (existing is not null)
             return Result.Fail(new DuplicateEmailError(email.Value));
             
         string passwordHash = passwordHasher.HashPassword(request.Password);
         
         User user = User.Create(request.Name, email, passwordHash);
-        await userStore.SetUserAsync(user, cancellationToken).ConfigureAwait(false);
+        await userStore.SetUserAsync(user, cancellationToken);
         if (user.Id.Value <= 0)
             return Result.Fail(new ValidationError("Failed to create user."));
         
@@ -85,7 +85,7 @@ public sealed class UserAuthenticationService(
         if (string.IsNullOrEmpty(password))
             return Result.Fail(new ValidationError("Password is required."));
 
-        User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(email.Trim(), cancellationToken).ConfigureAwait(false);
+        User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(email.Trim(), cancellationToken);
         if (user is null || string.IsNullOrEmpty(user.PasswordHash))
         {
             // Takes as long as checking a password, so the response time does not reveal which addresses have an account.
@@ -119,7 +119,7 @@ public sealed class UserAuthenticationService(
             return Result.Fail(new ValidationError("Email is required."));
 
         UserId uid = new UserId(userId);
-        User? existing = await userStore.GetUserEntityByIdAsync(uid, cancellationToken).ConfigureAwait(false);
+        User? existing = await userStore.GetUserEntityByIdAsync(uid, cancellationToken);
         if (existing is null)
             return Result.Fail(new UserNotFoundError(userId));
 
@@ -141,11 +141,11 @@ public sealed class UserAuthenticationService(
         if (passwordChanged)
             existing.ReplacePasswordHash(passwordHasher.HashPassword(newPasswordPlain!));
 
-        await userStore.UpdateUserAsync(existing, cancellationToken).ConfigureAwait(false);
+        await userStore.UpdateUserAsync(existing, cancellationToken);
 
         if (passwordChanged)
         {
-            await refreshTokenRepository.RevokeAllRefreshTokensForUserAsync(uid, cancellationToken).ConfigureAwait(false);
+            await refreshTokenRepository.RevokeAllRefreshTokensForUserAsync(uid, cancellationToken);
         }
 
         return Result.Ok();
@@ -162,14 +162,14 @@ public sealed class UserAuthenticationService(
     public async Task<Result> DeleteUserAsync(int userId, string currentPassword, CancellationToken cancellationToken = default)
     {
         UserId id = new(userId);
-        User? user = await userStore.GetUserEntityByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        User? user = await userStore.GetUserEntityByIdAsync(id, cancellationToken);
         if (user is null)
             return Result.Fail(new UserNotFoundError(userId));
 
         if (CheckCurrentPassword(user, currentPassword) is { } error)
             return Result.Fail(error);
 
-        await userStore.DeleteUserAsync(id, cancellationToken).ConfigureAwait(false);
+        await userStore.DeleteUserAsync(id, cancellationToken);
         return Result.Ok();
     }
 

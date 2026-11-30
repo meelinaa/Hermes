@@ -49,10 +49,10 @@ public sealed class ArticleFetchingService(
         }
 
         if (!options.DemoMode
-            && !await usage.TryReserveRequestAsync(TodayUtc(), [NewsApiUsageLimit.Total(options.MaxDailyRequests)], cancellationToken).ConfigureAwait(false))
+            && !await usage.TryReserveRequestAsync(TodayUtc(), [NewsApiUsageLimit.Total(options.MaxDailyRequests)], cancellationToken))
             throw new DailyQuotaExceededException($"The daily limit of {options.MaxDailyRequests} requests to the news API is reached.");
 
-        return await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false);
+        return await newsArticleProvider.GetLatestAsync(query, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -67,7 +67,7 @@ public sealed class ArticleFetchingService(
 
         NewsApiOptions options = newsApiOptions.Value;
         if (options.DemoMode)
-            return Result.Ok(await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false));
+            return Result.Ok(await newsArticleProvider.GetLatestAsync(query, cancellationToken));
 
         if (string.IsNullOrWhiteSpace(options.Key))
         {
@@ -80,12 +80,12 @@ public sealed class ArticleFetchingService(
         if (articles is not null)
             return Result.Ok(articles);
 
-        if (!await TryReservePreviewRequestAsync(userId, cancellationToken).ConfigureAwait(false))
+        if (!await TryReservePreviewRequestAsync(userId, cancellationToken))
             return Result.Fail(new NewsPreviewLimitReachedError(GetTimeUntilNextDayUtc()));
 
         try
         {
-            articles = await newsArticleProvider.GetLatestAsync(query, cancellationToken).ConfigureAwait(false);
+            articles = await newsArticleProvider.GetLatestAsync(query, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {

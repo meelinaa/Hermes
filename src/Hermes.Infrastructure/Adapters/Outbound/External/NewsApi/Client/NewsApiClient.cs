@@ -35,10 +35,10 @@ public sealed class NewsApiClient(
         request.Headers.Add("User-Agent", "Hermes-News-App/1.0");
         request.Headers.Add("X-Api-Key", options.Value.Key?.Trim());
 
-        using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            string errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            string errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
             logger.LogError(
                 "NewsAPI returned status {StatusCode} ({ReasonPhrase}). Request: {Url}, Body: {ErrorBody}",
                 (int)response.StatusCode,
@@ -52,10 +52,9 @@ public sealed class NewsApiClient(
                 response.StatusCode);
         }
 
-        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         NewsApiResponseDto? content = await JsonSerializer
-            .DeserializeAsync<NewsApiResponseDto>(stream, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
+            .DeserializeAsync<NewsApiResponseDto>(stream, cancellationToken: cancellationToken);
 
         List<NewsArticle> articles = [];
         foreach (NewsApiArticleDto article in content?.Articles ?? [])

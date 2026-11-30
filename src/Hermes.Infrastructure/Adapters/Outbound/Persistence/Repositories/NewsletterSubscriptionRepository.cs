@@ -33,26 +33,23 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
 
         // READ COMMITTED: after waiting for the lock, the count must include rows that were committed in the meantime.
         await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         // Locks the owner's row until the transaction ends, so inserts for the same user run one after another.
         List<int> lockedOwnerIds = await db.Database
             .SqlQuery<int>($"SELECT Id FROM users WHERE Id = {news.UserId.Value} FOR UPDATE")
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         if (lockedOwnerIds.Count == 0)
             throw new UserNotFoundException($"No user with id {news.UserId.Value} exists.");
 
         int existingCount = await db.NewsletterSubscriptions
-            .CountAsync(newsEntity => newsEntity.UserId == news.UserId, cancellationToken)
-            .ConfigureAwait(false);
+            .CountAsync(newsEntity => newsEntity.UserId == news.UserId, cancellationToken);
         if (existingCount >= maxSubscriptionsPerUser)
             return false;
 
-        await db.NewsletterSubscriptions.AddAsync(news, cancellationToken).ConfigureAwait(false);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await db.NewsletterSubscriptions.AddAsync(news, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -67,24 +64,22 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
 
         // READ COMMITTED: otherwise, searching for an ID that does not exist would also block new subscriptions.
         await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken)
-            .ConfigureAwait(false);
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         // Waits for other changes, reads the result, and locks the row until the transaction ends. Do not add LINQ methods that
         // change this SQL, because EF would then wrap it in another query.
         List<NewsletterSubscription> rows = await db.NewsletterSubscriptions
             .FromSql($"SELECT * FROM news WHERE Id = {id.Value} AND UserId = {userId.Value} FOR UPDATE")
             .AsNoTracking()
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
         if (rows.Count == 0)
             return false;
 
-        if (await change(rows[0]).ConfigureAwait(false))
+        if (await change(rows[0]))
         {
             db.NewsletterSubscriptions.Update(rows[0]);
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         return true;
@@ -95,8 +90,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
     {
         int updated = await db.NewsletterSubscriptions
             .Where(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId && newsEntity.IsEnabled)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(newsEntity => newsEntity.IsEnabled, false), cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(newsEntity => newsEntity.IsEnabled, false), cancellationToken);
         return updated == 1;
     }
 
@@ -105,8 +99,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
     {
         int deleted = await db.NewsletterSubscriptions
             .Where(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
         return deleted == 1;
     }
 
@@ -123,7 +116,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         if (query.PageSize < 1)
             throw new ArgumentOutOfRangeException(nameof(query.PageSize), query.PageSize, "Page size must be at least 1.");
 
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, new UserId(query.UserId), cancellationToken).ConfigureAwait(false);
+        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, new UserId(query.UserId), cancellationToken);
         if (existsResult.IsFailed)
             throw new UserNotFoundException(existsResult.Errors[0].Message);
 
@@ -135,8 +128,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             IQueryable<NewsletterSubscription> cursorQuery = filtered.OrderBy(n => n.Id).Where(n => n.Id > afterId);
             List<NewsletterSubscription> window = await cursorQuery
                 .Take(query.PageSize + 1)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .ToListAsync(cancellationToken);
             bool hasNext = window.Count > query.PageSize;
             if (hasNext)
                 window.RemoveAt(window.Count - 1);
@@ -148,7 +140,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             ? filtered.OrderByDescending(n => n.Id)
             : filtered.OrderBy(n => n.Id);
 
-        int total = await ordered.CountAsync(cancellationToken).ConfigureAwait(false);
+        int total = await ordered.CountAsync(cancellationToken);
 
         // Calculated as long, because a very high page number would exceed the int range and result in a negative offset.
         long skip = (long)(query.Page - 1) * query.PageSize;
@@ -157,8 +149,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             : await ordered
                 .Skip((int)skip)
                 .Take(query.PageSize)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+                .ToListAsync(cancellationToken);
         int totalPages = query.PageSize > 0 ? (int)Math.Ceiling(total / (double)query.PageSize) : 0;
         bool hasNextPage = skip + items.Count < total;
         return new NewsletterSubscriptionListResultDto(items, query.Page, query.PageSize, total, totalPages, hasNextPage, null);
@@ -230,8 +221,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
                 && db.Users.Any(u => u.Id == n.UserId && u.IsEmailVerified))
             .OrderBy(n => n.Id)
             .Select(n => new { n.Id, n.UserId, Slot = n.NextDigestSlotUtc!.Value })
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         string weekdayLabel = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(weekday, HermesJsonOptions._forEnums))!;
         string timeLabel = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(new TimeOnly(hour, minute)))!;
@@ -270,8 +260,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
                 """,
                 weekdayLabel,
                 timeLabel)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
         // Both sources are disjoint (NextDigestSlotUtc set vs. NULL); the dictionary only guards against duplicates.
         Dictionary<int, (NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> merged = new();
@@ -298,8 +287,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         var schedule = await db.NewsletterSubscriptions.AsNoTracking()
             .Where(n => n.Id == newsId && n.UserId == userId)
             .Select(n => new { n.SendOnWeekdays, n.SendAtTimes, n.NextDigestSlotUtc })
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (schedule is null || schedule.SendOnWeekdays.Count == 0 || schedule.SendAtTimes.Count == 0)
             return;
@@ -319,13 +307,12 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
         {
             NewsletterSubscription? row = await db.NewsletterSubscriptions
-                .FirstOrDefaultAsync(n => n.Id == newsId && n.UserId == userId && (n.NextDigestSlotUtc == null || n.NextDigestSlotUtc <= referenceUtcExclusive), cancellationToken)
-                .ConfigureAwait(false);
+                .FirstOrDefaultAsync(n => n.Id == newsId && n.UserId == userId && (n.NextDigestSlotUtc == null || n.NextDigestSlotUtc <= referenceUtcExclusive), cancellationToken);
 
             if (row is not null)
             {
                 row.SetNextDigestSlot(next.Value);
-                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await db.SaveChangesAsync(cancellationToken);
             }
 
             return;
@@ -333,8 +320,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
 
         await db.NewsletterSubscriptions
             .Where(n => n.Id == newsId && n.UserId == userId && (n.NextDigestSlotUtc == null || n.NextDigestSlotUtc <= referenceUtcExclusive))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.NextDigestSlotUtc, next.Value), cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.NextDigestSlotUtc, next.Value), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -346,8 +332,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
             throw new ArgumentOutOfRangeException(nameof(id), id.Value, "News id must be greater than zero.");
 
         return await db.NewsletterSubscriptions.AsNoTracking()
-            .FirstOrDefaultAsync(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId, cancellationToken)
-            .ConfigureAwait(false);
+            .FirstOrDefaultAsync(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId, cancellationToken);
     }
 
     /// <summary>
@@ -358,8 +343,7 @@ public sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INews
         if (userId.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(userId), "User id must be greater than zero.");
         return await db.NewsletterSubscriptions.Where(newsEntity => newsEntity.UserId == userId)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     private sealed class DueNewsScheduleSlotRow

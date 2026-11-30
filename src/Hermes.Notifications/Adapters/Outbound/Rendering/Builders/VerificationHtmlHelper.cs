@@ -23,7 +23,7 @@ public class VerificationHtmlHelper
 
         Assembly assembly = typeof(VerificationHtmlHelper).Assembly;
 
-        string verificationTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "Verification.html", cancellationToken).ConfigureAwait(false);
+        string verificationTpl = await EmbeddedTemplateProvider.ReadEmbeddedTemplateAsync(assembly, "Verification.html", cancellationToken);
 
         return HtmlTemplate.Fill(verificationTpl, new Dictionary<string, string?>
         {
