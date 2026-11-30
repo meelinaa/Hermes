@@ -1,5 +1,7 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Middleware;
@@ -194,6 +196,34 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
             fonts[0],
             "/" + Regex.Match(html, """<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin""").Groups[1].Value);
         Assert.Contains("SIL OPEN FONT LICENSE", await client.GetStringAsync("/fonts/inter/LICENSE.txt"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Tests that the icons of the installed app exist and really have the sizes from the manifest (F24). Otherwise, browsers
+    /// do not use them. There must be one for each purpose, because systems cut "maskable" icons into different shapes.
+    /// </summary>
+    [Fact]
+    public async Task Icons_have_the_sizes_from_the_manifest()
+    {
+        // Arrange
+        using HttpClient client = factory.CreateClient(_clientOptions);
+
+        // Act
+        using JsonDocument manifest = JsonDocument.Parse(await client.GetStringAsync("/manifest.json"));
+        List<(string? Purpose, string? Size, string RealSize)> icons = [];
+        foreach (JsonElement icon in manifest.RootElement.GetProperty("icons").EnumerateArray())
+        {
+            // PNG files start with their width and height, after 16 other bytes.
+            byte[] file = await client.GetByteArrayAsync("/" + icon.GetProperty("src").GetString());
+            int width = BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(16));
+            int height = BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(20));
+            icons.Add((icon.GetProperty("purpose").GetString(), icon.GetProperty("sizes").GetString(), $"{width}x{height}"));
+        }
+
+        // Assert
+        Assert.Equal(
+            [("any", "192x192", "192x192"), ("any", "512x512", "512x512"), ("maskable", "512x512", "512x512")],
+            icons);
     }
 
     /// <summary>

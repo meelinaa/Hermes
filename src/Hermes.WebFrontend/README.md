@@ -191,11 +191,12 @@ Registration is public in the API. Everything else that the app uses requires th
 
 ---
 
-## Service worker and offline page
+## Service worker, offline page, and installation
 
 - **`service-worker.js`** shows `offline.html` if Hermes cannot be reached. It only handles page visits, and these always come from the network. API calls and static files bypass it, so its cache contains only the offline page: no user data and no outdated files. Files with a hash in their name are already cached by the browser (`immutable`).
 - **The app deliberately does not start offline**, because it has nothing to show without the API.
 - **`hermes-pwa.js`** registers the service worker. It must be a separate file, because the Content-Security-Policy blocks inline scripts. `App.razor` passes the hashed name of `offline.html` as the version, so changing the page automatically updates the service worker and its cache.
+- **`manifest.json`** lets users install Hermes as an app. Its icons are in `icons/`: two normal ones, and a *maskable* one that systems cut into different shapes. Only a circle with 80 % of its width is always visible, so the Hermes mark must stay inside. `WebHostPageTests` checks that all icons have the sizes from the manifest.
 - **Tests** (Node.js 20 or newer, from the repository root): `node --test tests/Hermes.WebFrontend.JsTests/service-worker.test.mjs`
 
 ---
@@ -255,7 +256,7 @@ src/
 │   ├── Components/           App.razor
 │   ├── Hosting/              forwarding API requests, trusted proxies
 │   ├── Session/              cookies, endpoints for signing in and out, access token for API requests
-│   ├── wwwroot/              global CSS, tokens, offline and error page
+│   ├── wwwroot/              global CSS, tokens, offline and error page, icons
 │   └── Program.cs
 └── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
     ├── Components/           auth, news, navigation, …
