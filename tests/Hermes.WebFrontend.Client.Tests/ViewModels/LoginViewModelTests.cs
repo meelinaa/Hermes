@@ -127,6 +127,6 @@ public sealed class LoginViewModelTests
         Assert.Null(sut.LoginError);
         Assert.Equal("http://localhost/home", _navManager.Uri);
         Assert.Equal(["""POST /session {"email":"user@example.com","password":"Secret123!"}"""], _website.Requests);
-        _toastMock.Verify(t => t.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login"), Times.Once);
     }
 }

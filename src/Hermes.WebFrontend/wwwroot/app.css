@@ -1,3 +1,17 @@
+/* The navigation stays at the top, and messages appear at the bottom. Browsers scroll the element with the focus into the
+   area between them, so they do not hide it. Users can also scroll the end of the page above up to three messages. */
+html {
+    scroll-padding-top: calc(var(--top-nav-height) + 1rem);
+}
+
+html:has(.toast-item) {
+    scroll-padding-bottom: 18rem;
+}
+
+html:has(.toast-item) .app-home-main {
+    padding-bottom: 18rem;
+}
+
 html, body {
     font-family: var(--font-primary, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif);
 }
@@ -11,18 +25,46 @@ a {
     color: #7cc4ff;
 }
 
-.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+/* Always shows which element has the focus (A11Y-8). Bootstrap hides the outline of its inputs, so they need their own
+   rule. If the focus is on the clock in a time field, only ":focus-within" matches the field. */
+:focus-visible,
+.form-control:focus-visible,
+.form-control[type="time"]:focus-within {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
 }
 
-.btn:focus, .btn:active:focus, .form-control:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.form-control:focus {
+    border-color: var(--poster-ink);
+    box-shadow: none;
 }
 
+/* These fields hide everything outside, so the outline goes around the whole field instead of only the input. */
+.hermes-auth-input-wrap:has(> input:focus-visible),
+.user-profile-input-wrap:has(> input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+}
+
+.hermes-auth-input-wrap > input:focus-visible,
+.user-profile-input-wrap > input:focus-visible {
+    outline: none;
+}
+
+/* When a page opens, its heading gets the focus, so screen readers read it. It is not a control. */
 h1:focus {
     outline: none;
+}
+
+/* Some people get dizzy from movements. Delays still work, e.g. for texts that only appear after some seconds. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 .hermes-error {
@@ -248,19 +290,11 @@ h1:focus {
     font-family: var(--font-primary, inherit);
     background: var(--primary-white, #fff);
     color: var(--text-dark, #1a1a1a);
-    transition: border-width 0.15s ease, border-color 0.15s ease;
 }
 
 .hermes-auth-input::placeholder {
     color: var(--text-medium, #666);
     opacity: 1;
-}
-
-.hermes-auth-input:focus {
-    outline: none;
-    border-width: 2px;
-    border-color: var(--accent-orange, #ff6b00);
-    box-shadow: none;
 }
 
 .hermes-auth-input-wrap {
@@ -272,22 +306,11 @@ h1:focus {
     background: var(--primary-white, #fff);
 }
 
-.hermes-auth-input-wrap:focus-within {
-    border-width: 2px;
-    border-color: var(--accent-orange, #ff6b00);
-    box-shadow: none;
-}
-
 .hermes-auth-input.hermes-auth-input--in-wrap {
     flex: 1;
     min-width: 0;
     border: none;
     border-radius: 0;
-    box-shadow: none;
-}
-
-.hermes-auth-input.hermes-auth-input--in-wrap:focus {
-    border: none;
     box-shadow: none;
 }
 

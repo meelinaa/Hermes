@@ -165,7 +165,7 @@ public sealed class NewsSettingsViewModelTests
         await sut.DeleteAsync();
         Assert.Equal("DELETE /api/v1/users/42/newsletter-subscriptions/77", api.Requests[0]);
         Assert.Null(sut.NewsletterToDelete);
-        _toastMock.Verify(t => t.ShowSuccess("„Klima, Energie“ wurde gelöscht.", "Newsletter", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess("„Klima, Energie“ wurde gelöscht.", "Newsletter"), Times.Once);
     }
 
     /// <summary>
@@ -240,7 +240,7 @@ public sealed class NewsSettingsViewModelTests
             [$$"""PATCH /api/v1/users/42/newsletter-subscriptions/88 {"isEnabled":{{(targetEnabled ? "true" : "false")}}}"""],
             api.Requests);
         Assert.Equal((targetEnabled, null), (newsletter.IsEnabled, sut.TogglingId));
-        _toastMock.Verify(t => t.ShowInfo(expectedToast, "News-Abonnements", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowInfo(expectedToast, "News-Abonnements"), Times.Once);
     }
 
     /// <summary>
@@ -275,7 +275,7 @@ public sealed class NewsSettingsViewModelTests
         Assert.Equal([true, false], states);
         Assert.Same(newsletter, Assert.Single(sut.Items));
         Assert.Null(sut.LoadError);
-        _toastMock.Verify(t => t.ShowError(expectedError, "News-Abonnements", 5000), Times.Once);
+        _toastMock.Verify(t => t.ShowError(expectedError, "News-Abonnements"), Times.Once);
         Assert.Null(sut.TogglingId);
     }
 }

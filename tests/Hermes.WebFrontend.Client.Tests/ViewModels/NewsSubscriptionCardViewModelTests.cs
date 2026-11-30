@@ -290,7 +290,7 @@ public sealed class NewsSubscriptionCardViewModelTests
         // Assert
         Assert.Equal((true, null, false, false), (success, sut.SaveError, sut.IsSaving, sut.HasChanges));
         Assert.StartsWith("""POST /api/v1/users/42/newsletter-subscriptions {"keywords":["dotnet","csharp"],""", Assert.Single(api.Requests));
-        _toastMock.Verify(t => t.ShowSuccess("„dotnet, csharp“ wurde gespeichert.", "Newsletter", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess("„dotnet, csharp“ wurde gespeichert.", "Newsletter"), Times.Once);
     }
 
     /// <summary>

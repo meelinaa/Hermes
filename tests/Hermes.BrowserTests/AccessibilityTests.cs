@@ -107,6 +107,8 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await Button("Als E-Mail-Abonnement speichern").ClickAsync();
         await CheckAsync("dialog for saving a search");
         await Page.Keyboard.PressAsync("Escape");
+        await SearchInFeedAsync();
+        await CheckAsync("feed with articles");
 
         await OpenAsync("/unknown", "Seite nicht gefunden");
         await CheckAsync("unknown address");

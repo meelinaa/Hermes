@@ -128,7 +128,7 @@ public sealed class LiveFeedViewModelTests
         // Assert
         Assert.Equal((false, false, null), (_sut.ShowSaveModal, _sut.IsSaving, _sut.SaveError));
         Assert.StartsWith("""POST /api/v1/users/42/newsletter-subscriptions {"keywords":["Klima"],""", Assert.Single(_api.Requests));
-        _toastMock.Verify(t => t.ShowSuccess(It.IsAny<string>(), "Abonnement aktiv", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess(It.IsAny<string>(), "Abonnement aktiv"), Times.Once);
     }
 
     /// <summary>

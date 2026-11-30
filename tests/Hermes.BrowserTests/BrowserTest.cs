@@ -70,6 +70,26 @@ public abstract class BrowserTest(BrowserFixture fixture) : IAsyncLifetime
         await Expect(page).ToHaveURLAsync("/login");
     }
 
+    /// <summary>
+    /// Searches in the feed, and shows an article with a link and a made-up one. These tests have no source for news, so this
+    /// replaces the answer of the API.
+    /// </summary>
+    protected async Task SearchInFeedAsync()
+    {
+        const string ARTICLES =
+            """
+            [
+              { "title": "Neue Züge", "description": "Sie sind schneller.", "category": ["Science"], "link": "https://news.test/1", "isDemo": false },
+              { "title": "Demo: Klima", "description": "Das ist erfunden.", "category": ["technology"], "link": null, "isDemo": true }
+            ]
+            """;
+        await Page.RouteAsync("**/api/v1/news/preview", route => route.FulfillAsync(new() { ContentType = "application/json", Body = ARTICLES }));
+        await Page.GotoAsync("/feed");
+        await Page.GetByLabel("Suchbegriffe").FillAsync("Klima");
+        await Button("Aktualisieren").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
+    }
+
     protected ILocator Button(string name) => Button(Page, name);
 
     protected static ILocator Button(IPage page, string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });

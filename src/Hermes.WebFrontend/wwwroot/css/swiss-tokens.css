@@ -66,6 +66,9 @@
   /* The accent color for normal texts and as a background of texts, which then need --on-accent */
   --accent-strong: #bf2b0e;
   --on-accent: #ffffff;
+
+  /* Shows which element has the focus. The accent colors would not have enough contrast for this. */
+  --focus-outline: 3px solid var(--text-dark);
 }
 
 [data-theme="dark"] {

@@ -1,31 +1,37 @@
 namespace Hermes.WebFrontend.Client.Services.Notifications;
 
 /// <summary>
-/// Service interface for dispatching and managing global toast notification messages.
+/// Shows short messages, e.g. after saving. Errors stay until the user closes them. The others disappear on their own.
 /// </summary>
 public interface IToastNotificationService
 {
-    /// <summary>Gets the list of currently active toast messages.</summary>
+    /// <summary>Gets the messages that are shown now.</summary>
     IReadOnlyList<ToastMessage> Toasts { get; }
 
-    /// <summary>Event raised whenever toast messages are added or removed.</summary>
+    /// <summary>Occurs if a message was added or removed.</summary>
     event Action? OnChange;
 
-    /// <summary>Dispatches a toast notification with the specified parameters.</summary>
-    void Show(string message, string? title = null, ToastNotificationLevel level = ToastNotificationLevel.Info, int durationMs = 4000);
+    /// <summary>Shows a message. If the same message is already shown, it replaces it.</summary>
+    void Show(string message, string? title = null, ToastNotificationLevel level = ToastNotificationLevel.Info);
 
-    /// <summary>Dispatches a success toast notification.</summary>
-    void ShowSuccess(string message, string? title = null, int durationMs = 4000);
+    /// <summary>Shows that something was successful.</summary>
+    void ShowSuccess(string message, string? title = null);
 
-    /// <summary>Dispatches an error toast notification.</summary>
-    void ShowError(string message, string? title = null, int durationMs = 5000);
+    /// <summary>Shows an error.</summary>
+    void ShowError(string message, string? title = null);
 
-    /// <summary>Dispatches a warning toast notification.</summary>
-    void ShowWarning(string message, string? title = null, int durationMs = 4000);
+    /// <summary>Shows a warning.</summary>
+    void ShowWarning(string message, string? title = null);
 
-    /// <summary>Dispatches an informational toast notification.</summary>
-    void ShowInfo(string message, string? title = null, int durationMs = 4000);
+    /// <summary>Shows a piece of information.</summary>
+    void ShowInfo(string message, string? title = null);
 
-    /// <summary>Dismisses a specific toast notification by its unique ID.</summary>
+    /// <summary>Removes a message.</summary>
     void Dismiss(Guid id);
+
+    /// <summary>Keeps all messages until <see cref="Resume"/> is called, e.g. while the user reads one of them.</summary>
+    void Pause();
+
+    /// <summary>Lets messages disappear again. Each one stays for its whole time once more.</summary>
+    void Resume();
 }

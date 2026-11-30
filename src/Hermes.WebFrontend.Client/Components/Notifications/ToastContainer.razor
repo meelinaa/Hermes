@@ -2,10 +2,14 @@
 @implements IDisposable
 @inject IToastNotificationService ToastService
 
-<aside class="toast-container" aria-live="polite" aria-atomic="true">
+@* Screen readers read each new message once, without interrupting the user (A11Y-6). Without the keys, removing a message
+   would change the text of the next ones, so they would be read again. *@
+<div class="toast-container" role="log" aria-live="polite" aria-label="Meldungen"
+     @onmouseenter="() => SetReading(hasMouse: true)" @onmouseleave="() => SetReading(hasMouse: false)"
+     @onfocusin="() => SetReading(hasFocus: true)" @onfocusout="() => SetReading(hasFocus: false)">
     @foreach (ToastMessage toast in ToastService.Toasts)
     {
-        <div class="toast-item toast-item--@toast.Level.ToString().ToLowerInvariant()" role="alert">
+        <div @key="toast.Id" class="toast-item toast-item--@toast.Level.ToString().ToLowerInvariant()">
             <div class="toast-item__icon" aria-hidden="true">
                 @switch (toast.Level)
                 {
@@ -30,29 +34,48 @@
                 }
                 <p class="toast-item__message">@toast.Message</p>
             </div>
-            <button type="button" class="toast-item__close" @onclick="() => ToastService.Dismiss(toast.Id)" aria-label="Benachrichtigung schließen">
+            <button type="button" class="toast-item__close" @onclick="() => Dismiss(toast.Id)" aria-label="Benachrichtigung schließen">
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
             </button>
-            @if (toast.DurationMs > 0)
-            {
-                <div class="toast-item__progress-track" aria-hidden="true">
-                    <div class="toast-item__progress-bar" style="animation-duration: @(toast.DurationMs)ms;"></div>
-                </div>
-            }
         </div>
     }
-</aside>
+</div>
 
 @code {
-    protected override void OnInitialized()
+    private bool _hasMouse;
+    private bool _hasFocus;
+
+    protected override void OnInitialized() => ToastService.OnChange += OnToastsChanged;
+
+    private void OnToastsChanged() => InvokeAsync(() =>
     {
-        ToastService.OnChange += OnToastsChanged;
+        // Browsers do not always report that the mouse or the focus has left an element that was removed.
+        if (ToastService.Toasts.Count == 0)
+            SetReading(hasMouse: false, hasFocus: false);
+
+        StateHasChanged();
+    });
+
+    // Messages stay while the user reads them.
+    private void SetReading(bool? hasMouse = null, bool? hasFocus = null)
+    {
+        _hasMouse = hasMouse ?? _hasMouse;
+        _hasFocus = hasFocus ?? _hasFocus;
+        if (_hasMouse || _hasFocus)
+            ToastService.Pause();
+        else
+            ToastService.Resume();
     }
 
-    private void OnToastsChanged() => InvokeAsync(StateHasChanged);
+    private void Dismiss(Guid id)
+    {
+        ToastService.Dismiss(id);
+        SetReading(hasFocus: false);
+    }
 
     public void Dispose()
     {
         ToastService.OnChange -= OnToastsChanged;
+        ToastService.Resume();
     }
 }

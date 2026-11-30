@@ -111,6 +111,7 @@
 
 .auth-poster__link {
     color: var(--auth-poster-ink, #000);
+    outline-color: var(--auth-poster-ink, #000);
     text-decoration: none;
     border-bottom: 1px solid currentColor;
     font-weight: 600;

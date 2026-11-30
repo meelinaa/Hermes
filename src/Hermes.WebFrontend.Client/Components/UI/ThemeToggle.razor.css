@@ -36,11 +36,6 @@
     transform: rotate(15deg);
 }
 
-.hermes-theme-toggle:focus-visible {
-    outline: 2px solid var(--poster-accent, #e03616);
-    outline-offset: 2px;
-}
-
 .hermes-theme-toggle__label {
     margin-left: 0.25rem;
     font-size: 0.85rem;

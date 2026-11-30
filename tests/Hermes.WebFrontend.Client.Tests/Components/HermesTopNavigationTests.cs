@@ -57,7 +57,7 @@ public sealed class HermesTopNavigationTests : BunitContext
 
         // Assert
         _toasts.Verify(
-            toasts => toasts.ShowError("Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.", "Abmelden", It.IsAny<int>()),
+            toasts => toasts.ShowError("Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.", "Abmelden"),
             Times.Once);
         Assert.False(component.Find(".hermes-top-nav__logout").HasAttribute("disabled"));
     }

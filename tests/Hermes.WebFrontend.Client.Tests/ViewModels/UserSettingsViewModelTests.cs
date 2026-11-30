@@ -276,7 +276,7 @@ public sealed class UserSettingsViewModelTests
 
         // Assert
         Assert.Equal((true, null), (success, sut.SaveError));
-        _toastMock.Verify(t => t.ShowSuccess("Profil erfolgreich gespeichert.", "Profil", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess("Profil erfolgreich gespeichert.", "Profil"), Times.Once);
         Assert.Equal(string.Empty, sut.CurrentPassword);
         Assert.Equal(string.Empty, sut.NewPassword);
     }
@@ -471,7 +471,7 @@ public sealed class UserSettingsViewModelTests
         Assert.True(success);
         Assert.False(sut.ShowVerificationModal);
         Assert.True(sut.ProfileEmailVerified);
-        _toastMock.Verify(t => t.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail"), Times.Once);
     }
 
     /// <summary>

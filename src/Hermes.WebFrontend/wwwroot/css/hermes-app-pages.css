@@ -115,12 +115,6 @@
     background: var(--primary-white, #fff);
 }
 
-.user-profile-input-wrap:focus-within {
-    border-width: 2px;
-    border-color: var(--poster-accent, #e03616);
-    box-shadow: none;
-}
-
 .user-profile-input-icon {
     display: flex;
     align-items: center;
@@ -143,10 +137,6 @@
 
 .user-profile-input::placeholder {
     color: var(--text-medium);
-}
-
-.user-profile-input:focus {
-    outline: none;
 }
 
 .user-profile-field-hint {
@@ -546,8 +536,9 @@ body:has(.hermes-dialog[open]) {
     transform: translateX(1.25rem);
 }
 
+/* The input is invisible. */
 .hermes-toggle-switch__input:focus-visible + .hermes-toggle-switch__track {
-    outline: 2px solid var(--poster-accent, #e03616);
+    outline: var(--focus-outline);
     outline-offset: 2px;
 }
 
@@ -578,8 +569,6 @@ body:has(.hermes-dialog[open]) {
 [data-theme="dark"] .form-control:focus {
     background-color: #1e1e28;
     color: var(--poster-ink, #f4f4f5);
-    border-color: var(--poster-accent, #ff453a);
-    box-shadow: 0 0 0 0.25rem rgba(255, 69, 58, 0.2);
 }
 
 [data-theme="dark"] .form-control::placeholder {

@@ -5,14 +5,17 @@ window.hermesDropdown = {
     }
     window._hermesDropdownInitialized = true;
 
-    document.addEventListener('pointerdown', function (event) {
-      var openDetails = document.querySelectorAll('details.news-ms[open]');
-      openDetails.forEach(function (details) {
+    function closeOthers(event) {
+      document.querySelectorAll('details.news-ms[open]').forEach(function (details) {
         if (!details.contains(event.target)) {
           details.removeAttribute('open');
         }
       });
-    });
+    }
+
+    // With "focusin", an open dropdown also does not hide the next field when the focus moves there.
+    document.addEventListener('pointerdown', closeOthers);
+    document.addEventListener('focusin', closeOthers);
 
     document.addEventListener('keydown', function (event) {
       // Enter in a dropdown must not send the form around it.

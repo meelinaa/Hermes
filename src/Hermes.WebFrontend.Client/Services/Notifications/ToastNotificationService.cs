@@ -1,116 +1,128 @@
-using System.Collections.Concurrent;
-
 namespace Hermes.WebFrontend.Client.Services.Notifications;
 
 /// <summary>
-/// Thread-safe in-memory notification service managing toast lifecycles and timed auto-dismissal.
+/// Keeps the messages in memory, and removes them in time. Errors stay until the user closes them (A11Y-6), so people who
+/// need more time for reading do not miss them.
 /// </summary>
-public sealed class ToastNotificationService : IToastNotificationService, IDisposable
+public sealed class ToastNotificationService(TimeProvider timeProvider) : IToastNotificationService, IDisposable
 {
-    private readonly List<ToastMessage> _toasts = [];
-    private readonly ConcurrentDictionary<Guid, Timer> _timers = new();
-    private readonly object _lock = new();
+    /// <summary>How long messages are shown, except for errors.</summary>
+    public static readonly TimeSpan DisplayTime = TimeSpan.FromSeconds(8);
 
-    /// <summary>Gets the list of currently active toast messages.</summary>
+    private readonly List<ToastMessage> _toasts = [];
+    private readonly Dictionary<Guid, ITimer> _timers = [];
+    private readonly Lock _lock = new();
+    private bool _isPaused;
+
+    /// <inheritdoc />
     public IReadOnlyList<ToastMessage> Toasts
     {
         get
         {
             lock (_lock)
-            {
-                return _toasts.ToList();
-            }
+                return [.. _toasts];
         }
     }
 
-    /// <summary>Event raised whenever toast messages are added or removed.</summary>
+    /// <inheritdoc />
     public event Action? OnChange;
 
-    /// <summary>Dispatches a toast notification with the specified parameters.</summary>
-    public void Show(string message, string? title = null, ToastNotificationLevel level = ToastNotificationLevel.Info, int durationMs = 4000)
+    /// <inheritdoc />
+    public void Show(string message, string? title = null, ToastNotificationLevel level = ToastNotificationLevel.Info)
     {
         if (string.IsNullOrWhiteSpace(message))
             return;
 
-        ToastMessage toast = new()
-        {
-            Message = message.Trim(),
-            Title = title?.Trim(),
-            Level = level,
-            DurationMs = durationMs
-        };
-
+        ToastMessage toast = new() { Message = message.Trim(), Title = title?.Trim(), Level = level };
         lock (_lock)
         {
+            // For example, the same error can occur several times. It is a new message, so screen readers read it again.
+            if (_toasts.Find(other => other.Message == toast.Message && other.Title == toast.Title && other.Level == level) is { } same)
+                Remove(same.Id);
+
             _toasts.Add(toast);
+            StartTimer(toast);
         }
 
-        if (durationMs > 0)
-        {
-            Timer timer = new(
-                _ => Dismiss(toast.Id),
-                null,
-                TimeSpan.FromMilliseconds(durationMs),
-                Timeout.InfiniteTimeSpan);
-
-            _timers.TryAdd(toast.Id, timer);
-        }
-
-        NotifyStateChanged();
+        OnChange?.Invoke();
     }
 
-    /// <summary>Dispatches a success toast notification.</summary>
-    public void ShowSuccess(string message, string? title = null, int durationMs = 4000) =>
-        Show(message, title, ToastNotificationLevel.Success, durationMs);
+    /// <inheritdoc />
+    public void ShowSuccess(string message, string? title = null) => Show(message, title, ToastNotificationLevel.Success);
 
-    /// <summary>Dispatches an error toast notification.</summary>
-    public void ShowError(string message, string? title = null, int durationMs = 5000) =>
-        Show(message, title, ToastNotificationLevel.Error, durationMs);
+    /// <inheritdoc />
+    public void ShowError(string message, string? title = null) => Show(message, title, ToastNotificationLevel.Error);
 
-    /// <summary>Dispatches a warning toast notification.</summary>
-    public void ShowWarning(string message, string? title = null, int durationMs = 4000) =>
-        Show(message, title, ToastNotificationLevel.Warning, durationMs);
+    /// <inheritdoc />
+    public void ShowWarning(string message, string? title = null) => Show(message, title, ToastNotificationLevel.Warning);
 
-    /// <summary>Dispatches an informational toast notification.</summary>
-    public void ShowInfo(string message, string? title = null, int durationMs = 4000) =>
-        Show(message, title, ToastNotificationLevel.Info, durationMs);
+    /// <inheritdoc />
+    public void ShowInfo(string message, string? title = null) => Show(message, title, ToastNotificationLevel.Info);
 
-    /// <summary>Dismisses a specific toast notification by its unique ID.</summary>
+    /// <inheritdoc />
     public void Dismiss(Guid id)
     {
-        bool removed = false;
         lock (_lock)
         {
-            int index = _toasts.FindIndex(t => t.Id == id);
-            if (index >= 0)
-            {
-                _toasts.RemoveAt(index);
-                removed = true;
-            }
+            if (!Remove(id))
+                return;
         }
 
-        if (_timers.TryRemove(id, out Timer? timer))
-        {
-            timer.Dispose();
-        }
-
-        if (removed)
-            NotifyStateChanged();
+        OnChange?.Invoke();
     }
 
-    private void NotifyStateChanged() => OnChange?.Invoke();
-
-    /// <summary>Disposes all active timers and clears notifications.</summary>
-    public void Dispose()
+    /// <inheritdoc />
+    public void Pause()
     {
-        foreach (var (_, timer) in _timers)
-        {
-            timer.Dispose();
-        }
-        _timers.Clear();
         lock (_lock)
         {
+            _isPaused = true;
+            StopTimers();
+        }
+    }
+
+    /// <inheritdoc />
+    public void Resume()
+    {
+        lock (_lock)
+        {
+            if (!_isPaused)
+                return;
+
+            _isPaused = false;
+            _toasts.ForEach(StartTimer);
+        }
+    }
+
+    /// <summary>Removes all messages and stops their timers.</summary>
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            StopTimers();
             _toasts.Clear();
         }
+    }
+
+    private bool Remove(Guid id)
+    {
+        if (_timers.Remove(id, out ITimer? timer))
+            timer.Dispose();
+
+        return _toasts.RemoveAll(toast => toast.Id == id) > 0;
+    }
+
+    private void StartTimer(ToastMessage toast)
+    {
+        if (!_isPaused && toast.Level != ToastNotificationLevel.Error)
+            _timers[toast.Id] = timeProvider.CreateTimer(_ => Dismiss(toast.Id), null, DisplayTime, Timeout.InfiniteTimeSpan);
+    }
+
+    private void StopTimers()
+    {
+        foreach (ITimer timer in _timers.Values)
+            timer.Dispose();
+
+        _timers.Clear();
     }
 }

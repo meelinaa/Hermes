@@ -68,6 +68,42 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     }
 
     /// <summary>
+    /// Tests that messages do not cover the navigation (A11Y-6), and that users can scroll the end of the page above them.
+    /// They used to cover the button for signing out. Closing one does not change the next one. Otherwise, screen readers
+    /// would read it again.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(360, 740)]
+    public async Task Messages_do_not_cover_the_navigation(int width, int height)
+    {
+        // Arrange: an error and another message. The keyboard also works if something covers the switch.
+        const string API = "**/api/**";
+        await Page.SetViewportSizeAsync(width, height);
+        await CreateNewsletterAsync();
+        ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand für „Klima, Energie“" });
+        ILocator error = Page.Locator(".toast-item", new() { HasText = "Hermes ist gerade nicht erreichbar." });
+        ILocator info = Page.Locator(".toast-item", new() { HasText = "deaktiviert" });
+        await Page.RouteAsync(API, route => route.AbortAsync());
+        await state.PressAsync("Space");
+        await Expect(error).ToBeVisibleAsync();
+        await Page.UnrouteAsync(API);
+        await state.PressAsync("Space");
+        await Expect(info).ToBeVisibleAsync();
+        await info.EvaluateAsync("element => { window.infoMessage = element; }");
+
+        // Act & Assert: only check whether clicking would be possible
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Benutzer" }).ClickAsync(new() { Trial = true });
+        await Button("Abmelden").ClickAsync(new() { Trial = true });
+        await Page.GetByText("Seite 1 von 1").ClickAsync(new() { Trial = true });
+
+        // Act & Assert: close the error
+        await error.GetByRole(AriaRole.Button, new() { Name = "Benachrichtigung schließen" }).ClickAsync();
+        await Expect(error).ToBeHiddenAsync();
+        Assert.True(await Page.EvaluateAsync<bool>("window.infoMessage.isConnected && window.infoMessage.textContent.includes('deaktiviert')"));
+    }
+
+    /// <summary>
     /// Tests that newsletters are only deleted after the user has confirmed this (F12).
     /// </summary>
     [Fact]

@@ -142,6 +142,6 @@ public sealed class RegisterViewModelTests
         Assert.Null(sut.RegisterError);
         Assert.Equal(("/home", true), (_navManager.LastNavigatedUri, _navManager.LastReplace));
         Assert.Equal(["""POST /session {"email":"new@domain.com","password":"StrongPassword123!"}"""], _website.Requests);
-        _toastMock.Verify(t => t.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung", 4000), Times.Once);
+        _toastMock.Verify(t => t.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung"), Times.Once);
     }
 }

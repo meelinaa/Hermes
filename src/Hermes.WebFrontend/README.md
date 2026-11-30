@@ -226,7 +226,8 @@ Users always see a German message that tells them what they can do. Details for 
 - **Accessibility tests:** `AccessibilityTests` checks all pages and most dialogs with axe. **Add new pages and dialogs there.** Automatic checks only find some of the problems.
 - **Home:** extra “rail” with vertical type and the same accent color animation.
 - **Login/Register:** `AuthSwissPoster` with animated panel background (same palette as the poster).
-- **`prefers-reduced-motion`:** disables poster color animations.
+- **Focus:** `--focus-outline` shows which element has the focus. `:focus-visible` in `app.css` applies to everything, so do not remove outlines. Elements on dark or colorful backgrounds may need another `outline-color` (at least 3:1). The focus also must not be hidden. Because of `scroll-padding-top` and `scroll-padding-bottom`, browsers scroll elements into the area between the navigation and the messages, and dropdowns close when the focus leaves them. `KeyboardTests` checks this on all pages.
+- **`prefers-reduced-motion`:** if users have turned off movements in their system, `app.css` ends all animations right away. Delays still work.
 
 Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `NewsSubscriptionCard`, and:
 
@@ -234,6 +235,7 @@ Components include `HermesBrand`, `HermesTopNavigation`, `NewsSettingsPanel`, `N
 - **`PasswordField`**: a password with a button to show it, a hint, and an error. Use `PreventAutofill` for passwords that confirm something, so the browser does not fill in a saved password on its own.
 - **`PasswordToggle`**: the button that shows or hides a password. `app.css` hides the browser's own one.
 - **`UnsavedChanges`**: asks before unsaved changes are lost. Before the page is closed or reloaded, only the browser can ask. `HasChanges` must be a function, because a value from the last rendering could be outdated after saving. Render the page after each change, so the browser knows whether to ask.
+- **`ToastContainer`**: shows short messages at the bottom, so they do not cover the navigation. Screen readers read each one once, without interrupting the user. Messages disappear after 8 seconds, but not while the mouse or the focus is on one of them. Errors stay until the user closes them. The same message only appears once (`ToastNotificationService`).
 - **`LoadError`**: tells users why something could not be loaded, and lets them try again.
 
 ---

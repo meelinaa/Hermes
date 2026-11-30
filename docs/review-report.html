@@ -639,7 +639,7 @@
   <tbody>
     <tr><td>Coverage</td><td>65 % Line-Gate für Unit + Integration; bUnit ohne Coverage; Migrationen zählen mit</td><td>Client ins Gate, Branch-Threshold, Migrationen ausschließen, ReportGenerator + PR-Kommentar</td></tr>
     <tr><td>Mutationstests</td><td>keine</td><td>Stryker.NET auf Domain/Application (Scheduling, Token-Services)</td></tr>
-    <tr class="is-done"><td>E2E-Browser</td><td>33 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
+    <tr class="is-done"><td>E2E-Browser</td><td>38 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
     <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
     <tr><td>Contract</td><td>handgeschriebene JSON-Checks</td><td>OpenAPI-Snapshot mit Verify</td></tr>
     <tr><td>Architektur</td><td>17 Tests</td><td>Regeln für WebFrontend, Hangfire nur in Infrastructure/Worker, Repositories <code>internal sealed</code></td></tr>
@@ -680,7 +680,8 @@
     <tr class="is-done"><td>Fehlende und doppelte <code>h1</code>, kein Hauptbereich (A11Y-3)</td><td><span class="done">✓ erledigt</span> Beim Öffnen einer Seite springt der Fokus auf ihre Überschrift.</td></tr>
     <tr class="is-done"><td>Modals ohne Fokusfalle, Initialfokus, Escape (A11Y-4)</td><td><span class="done">✓ erledigt</span> Alle Dialoge nutzen das HTML-Element <code>&lt;dialog&gt;</code> und lassen sich mit der Tastatur bedienen.</td></tr>
     <tr class="is-done"><td>Zeitfelder, Schalter und Knöpfe ohne verständliche Namen (A11Y-5)</td><td><span class="done">✓ erledigt</span> In der Liste nennen sie auch den Newsletter, z. B. „‚Klima‘ löschen“.</td></tr>
-    <tr><td>Toasts <code>role="alert"</code> in <code>aria-live="polite"</code>, nicht pausierbar</td><td>Doppelte Ansage, verschwinden zu schnell.</td></tr>
+    <tr class="is-done"><td>Meldungen wurden womöglich doppelt vorgelesen, verschwanden zu schnell und verdeckten die Navigation (A11Y-6)</td><td><span class="done">✓ erledigt</span> Fehler bleiben, bis man sie schließt. Alle Meldungen stehen jetzt unten.</td></tr>
+    <tr class="is-done"><td>Fokus schlecht zu sehen oder ganz verdeckt, z. B. von der festen Navigation; Bewegungen nicht abschaltbar (A11Y-8)</td><td><span class="done">✓ erledigt</span> Ein Browsertest geht alle Seiten mit der Tastatur durch.</td></tr>
     <tr class="is-done"><td>Zu geringe Kontraste, auch im Dark Mode (A11Y-7): 93 Textstellen am Rechner, viele auf mehreren Seiten</td><td><span class="done">✓ erledigt</span> Zentrale Farben sind in beiden Designs gut lesbar. Browsertests prüfen das mit axe, inzwischen mit allen Regeln für WCAG 2.2 (A und AA).</td></tr>
     <tr class="is-done"><td>Kaum lesbare Texte im Dark Mode auf der News-Seite, z. B. Werte der Abo-Karten mit 1,43:1 (A11Y-10, bei Aufgabe 9 gefunden)</td><td><span class="done">✓ erledigt</span> Farbvariablen statt fester Grautöne.</td></tr>
   </tbody>

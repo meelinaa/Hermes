@@ -16,10 +16,4 @@ public sealed class ToastMessage
 
     /// <summary>Gets the severity level of the toast.</summary>
     public ToastNotificationLevel Level { get; init; } = ToastNotificationLevel.Info;
-
-    /// <summary>Gets the timestamp when the toast was posted.</summary>
-    public DateTime CreatedAt { get; } = DateTime.UtcNow;
-
-    /// <summary>Gets the duration in milliseconds before the toast automatically dismisses.</summary>
-    public int DurationMs { get; init; } = 4000;
 }
