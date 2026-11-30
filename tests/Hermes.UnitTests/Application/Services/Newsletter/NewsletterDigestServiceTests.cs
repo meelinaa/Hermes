@@ -178,47 +178,82 @@ public sealed class NewsletterDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterDigestService.DeduplicateArticles"/> eliminates tracking parameters (utm_source, ref) and removes duplicate URLs.
+    /// Tests which articles count as the same one: those with the same address, or with the same title on the same website.
+    /// Short titles are not compared, because different articles can have the same one, e.g. "Live-Ticker". If an address
+    /// only contains a number after "?", the articles are different (L36). One of them used to be missing in the newsletter.
     /// </summary>
-    [Fact]
-    public void DeduplicateArticles_Should_StripTrackingParamsAndRemoveDuplicateUrls()
+    [Theory]
+    [InlineData("https://www.example.test/1?utm_source=x", "Erster Titel", "https://example.test/1/", "Zweiter Titel", true)]
+    [InlineData("https://example.test/1?id=1", "Erster Titel", "https://example.test/1?id=2", "Zweiter Titel", false)]
+    [InlineData("https://example.test/1?1", "Erster Titel", "https://example.test/1?2", "Zweiter Titel", false)]
+    [InlineData("https://www.example.test/1", "Bahn: Neue Züge im Tests1!", "https://example.test/2", "bahn  neue züge im tests1", false)]
+    [InlineData("https://www.example.test/1", "Bahn: Neue Züge im Tests 1!", "https://example.test/2", "bahn  neue züge im tests 1", true)]
+    [InlineData("https://example.test/1", "Bahn-Streik im Fernverkehr", "https://example.test/2", "Bahn Streik im Fernverkehr", true)]
+    [InlineData("https://example.test/1", "Bahn: Neue Züge im Fernverkehr", "https://other.test/1", "Bahn: Neue Züge im Fernverkehr", false)]
+    [InlineData("", "Bahn: Neue Züge im Fernverkehr", "", "Bahn: Neue Züge im Fernverkehr", true)]
+    [InlineData("", "Bahn: Neue Züge im Fernverkehr", "", "Bahn: Neue Busse im Nahverkehr", false)]
+    public void DeduplicateArticles_Should_OnlyRemoveDuplicates(string url1, string title1, string url2, string title2, bool isDuplicate)
     {
         // Arrange
-        List<NewsArticle> articles =
-        [
-            new("1", "https://example.com/article1?utm_source=twitter&utm_medium=social", "Title One Long Headline Here", "Desc", ["tech"], null),
-            new("2", "https://example.com/article1?ref=homepage&fbclid=12345", "Title One Long Headline Here", "Desc", ["tech"], null),
-            new("3", "https://example.com/article2", "Title Two Long Headline Here", "Desc", ["tech"], null)
-        ];
+        List<NewsArticle> articles = [new("1", url1, title1, "", [], null), new("2", url2, title2, "", [], null)];
 
         // Act
-        var deduplicated = NewsletterDigestService.DeduplicateArticles(articles);
+        IReadOnlyList<NewsArticle> result = NewsletterDigestService.DeduplicateArticles(articles);
 
         // Assert
-        Assert.Equal(2, deduplicated.Count);
-        Assert.Equal("1", deduplicated[0].ArticleId);
-        Assert.Equal("3", deduplicated[1].ArticleId);
+        Assert.Equal(isDuplicate ? "1" : "1, 2", string.Join(", ", result.Select(article => article.ArticleId)));
     }
 
     /// <summary>
-    /// Tests that <see cref="NewsletterDigestService.DeduplicateArticles"/> avoids false positive collisions for distinct articles with short generic titles.
+    /// Tests that only differences without a meaning are ignored in addresses, e.g. tracking parameters and the order.
     /// </summary>
-    [Fact]
-    public void DeduplicateArticles_Should_NotDeduplicateShortGenericTitlesFromDifferentUrls()
+    [Theory]
+    [InlineData(" HTTPS://WWW.Example.test/Article/ ", "https://example.test/Article")]
+    [InlineData("https://example.test", "https://example.test/")]
+    [InlineData("https://example.test/1?utm_source=x&id=5&FBCLID=y&ref#top", "https://example.test/1?id=5")]
+    [InlineData("https://example.test/1?utm_medium=1&utm_campaign=1&utm_term=1&utm_content=1&gclid=1", "https://example.test/1")]
+    [InlineData("https://example.test/1?source=1&ncid=1&ocid=1&cmpid=1", "https://example.test/1")]
+    [InlineData("https://example.test/1?b=2&a=1&12345", "https://example.test/1?12345&a=1&b=2")]
+    [InlineData("https://example.test/1?id=1&id=2", "https://example.test/1?id=1&id=2")]
+    [InlineData("https://example.test/1?q=K%C3%B6ln+%26+Bonn", "https://example.test/1?q=K%C3%B6ln%20%26%20Bonn")]
+    [InlineData("no address/", "no address")]
+    [InlineData(" ", "")]
+    [InlineData(null, "")]
+    public void NormalizeUrl_Should_OnlyIgnoreDifferencesWithoutMeaning(string? url, string expected) =>
+        Assert.Equal(expected, NewsletterDigestService.NormalizeUrl(url));
+
+    /// <summary>
+    /// Tests that long descriptions are shortened, but emojis are never cut in half (L36), because they have two characters.
+    /// Mails used to contain a broken character instead.
+    /// </summary>
+    [Theory]
+    [InlineData(150, "", 150, "")]
+    [InlineData(151, "", 147, "...")]
+    [InlineData(146, "🚆 Züge", 146, "...")]
+    [InlineData(145, "🚆🚆🚆", 145, "🚆...")]
+    public async Task SendAsync_Should_ShortenDescription(int letters, string ending, int expectedLetters, string expectedEnding)
     {
         // Arrange
-        List<NewsArticle> articles =
-        [
-            new("1", "https://spiegel.de/live-ticker-1", "Live-Ticker", "Desc 1", ["news"], null),
-            new("2", "https://zeit.de/live-ticker-2", "Live-Ticker", "Desc 2", ["news"], null),
-            new("3", "https://focus.de/eilmeldung", "Eilmeldung", "Desc 3", ["news"], null)
-        ];
+        User user = new() { Id = new UserId(1), Name = "Erika", Email = Email.Parse("erika@example.test"), IsEmailVerified = true };
+        Mock<IUserStore> users = new();
+        users.Setup(store => store.GetUserEntityByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        Mock<INewsletterSubscriptionStore> newsletters = new();
+        newsletters.Setup(store => store.GetNewsByIdAsync(user.Id, new NewsletterId(1), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateNews(new NewsletterId(1), user.Id));
+        Mock<IArticleFetchingService> news = new();
+        news.Setup(service => service.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new NewsArticle("1", "https://example.test/1", "Title", new string('a', letters) + ending, [], null)]);
+        Mock<INewsletterHtmlService> renderer = new();
+        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, news.Object, Mock.Of<IEmailProvider>(), renderer.Object);
 
         // Act
-        var deduplicated = NewsletterDigestService.DeduplicateArticles(articles);
+        Result<bool> result = await sut.SendAsync(user.Id, new NewsletterId(1), DateTime.UtcNow);
 
-        // Assert: Short generic titles must NOT be eliminated across distinct URLs
-        Assert.Equal(3, deduplicated.Count);
+        // Assert
+        Assert.True(result.Value);
+        renderer.Verify(service => service.RenderNewsletterAsync(
+            It.Is<NewsletterRenderRequestDto>(request => request.Articles.Single().Content == new string('a', expectedLetters) + expectedEnding),
+            It.IsAny<CancellationToken>()));
     }
 
     /// <summary>
@@ -275,16 +310,14 @@ public sealed class NewsletterDigestServiceTests
         Assert.NotNull(capturedRenderRequest);
         Assert.Equal(5, capturedRenderRequest!.Articles.Count);
 
-        // Verify truncation of 1st article
-        Assert.Equal(150, capturedRenderRequest.Articles[0].Content.Length);
-        Assert.EndsWith("...", capturedRenderRequest.Articles[0].Content);
-
-        // Verify null fallbacks of 2nd article
-        Assert.Equal("News", capturedRenderRequest.Articles[1].Category);
-        Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].Title);
-        Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].Content);
-        Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].Url);
-        Assert.Equal(string.Empty, capturedRenderRequest.Articles[1].ImageUrl);
+        // Only long descriptions are changed, and missing details are empty.
+        Assert.Equal(
+            [
+                new NewsletterArticleItemDto(
+                    "technology", "Title 1 Long Unique Headline Text", new string('A', 147) + "...", "http://link1", "http://img1"),
+                new NewsletterArticleItemDto("News", "", "", "", "")
+            ],
+            capturedRenderRequest.Articles.Take(2));
 
         Assert.NotNull(capturedEmail);
         Assert.Equal("Dieter", capturedEmail!.To.DisplayName);
@@ -299,8 +332,8 @@ public sealed class NewsletterDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that the subject and the category only mark made-up articles (M24). The date and the time for the greeting are
-    /// in German time (L11). At 23:30 UTC, it is already the next day in Germany.
+    /// Tests that the category only marks made-up articles (M24), and that one of them is enough for the subject. The date
+    /// and the time for the greeting are in German time (L11). At 23:30 UTC, it is already the next day in Germany.
     /// </summary>
     [Theory]
     [InlineData(true, "[Demo] Hermes Newsletter (#12) — 02.12.2026", "Demo")]
@@ -316,7 +349,11 @@ public sealed class NewsletterDigestServiceTests
             .ReturnsAsync(CreateNews(new NewsletterId(12), new UserId(2), ["Berlin"]));
         Mock<IArticleFetchingService> articles = new();
         articles.Setup(service => service.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new NewsArticle("1", null, "Title", "Description", ["technology"], null, isDemo)]);
+            .ReturnsAsync(
+            [
+                new NewsArticle("1", null, "Title", "Description", ["technology"], null, isDemo),
+                new NewsArticle("2", null, "Other title", "Description", ["science"], null)
+            ]);
         Mock<INewsletterHtmlService> renderer = new();
         Mock<IEmailProvider> email = new();
         FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero));
@@ -329,7 +366,9 @@ public sealed class NewsletterDigestServiceTests
         Assert.True(result.Value);
         renderer.Verify(r => r.RenderNewsletterAsync(
             It.Is<NewsletterRenderRequestDto>(request =>
-                request.Articles.Single().Category == expectedCategory && request.LocalTime == new DateTime(2026, 12, 2, 0, 30, 0)),
+                request.Articles[0].Category == expectedCategory
+                && request.Articles[1].Category == "science"
+                && request.LocalTime == new DateTime(2026, 12, 2, 0, 30, 0)),
             It.IsAny<CancellationToken>()));
         email.Verify(e => e.SendAsync(
             It.Is<EmailMessageDto>(mail => mail.Subject == expectedSubject), It.IsAny<CancellationToken>()));

@@ -80,8 +80,6 @@ public sealed class NewsletterDigestService(
             return Result.Ok(false);
 
         IReadOnlyList<NewsArticle> deduplicatedArticles = DeduplicateArticles(articles);
-        if (deduplicatedArticles.Count == 0)
-            return Result.Ok(false);
 
         DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, newsletterOptions.Value.GetTimeZone());
 
@@ -131,42 +129,27 @@ public sealed class NewsletterDigestService(
     }
 
     /// <summary>
-    /// Deduplicates a raw collection of news articles using a multi-stage heuristic:
-    /// Stage 1: Strips tracking query parameters and canonicalizes URLs.
-    /// Stage 2: Deduplicates identical normalized titles for long/specific headlines without false-colliding generic titles.
+    /// Removes articles with the same address or, on the same website, the same title. Short titles are not compared, because
+    /// different articles can have the same one, e.g. "Live-Ticker".
     /// </summary>
-    /// <param name="articles">The raw collection of articles.</param>
-    /// <returns>A deduplicated list of news articles preserving initial ordering.</returns>
+    /// <param name="articles">All articles.</param>
+    /// <returns>The remaining articles in the same order.</returns>
     public static IReadOnlyList<NewsArticle> DeduplicateArticles(IEnumerable<NewsArticle> articles)
     {
-        if (articles is null)
-            return [];
-
         List<NewsArticle> result = [];
         HashSet<string> seenUrls = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> seenSpecificTitles = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seenTitles = [];
 
         foreach (NewsArticle article in articles)
         {
-            if (article is null)
+            // Made-up articles have no link.
+            string url = NormalizeUrl(article.Link);
+            if (url.Length > 0 && !seenUrls.Add(url))
                 continue;
 
-            string normalizedUrl = NormalizeUrl(article.Link);
-            if (!string.IsNullOrWhiteSpace(normalizedUrl))
-            {
-                if (!seenUrls.Add(normalizedUrl))
-                    continue; // Duplicate URL
-            }
-
-            string normalizedTitle = NormalizeTitle(article.Title);
-            if (!string.IsNullOrWhiteSpace(normalizedTitle) && normalizedTitle.Length >= MIN_TITLE_LENGTH_FOR_DEDUP)
-            {
-                string domainKey = GetDomainKey(article.Link);
-                string dedupKey = string.IsNullOrEmpty(domainKey) ? normalizedTitle : $"{domainKey}::{normalizedTitle}";
-
-                if (!seenSpecificTitles.Add(dedupKey))
-                    continue; // Duplicate title from same or generic domain
-            }
+            string title = NormalizeTitle(article.Title);
+            if (title.Length >= MIN_TITLE_LENGTH_FOR_DEDUP && !seenTitles.Add($"{GetWebsite(article.Link)} {title}"))
+                continue;
 
             result.Add(article);
         }
@@ -175,48 +158,29 @@ public sealed class NewsletterDigestService(
     }
 
     /// <summary>
-    /// Normalizes a target URL by removing tracking query parameters (e.g. utm_*, fbclid), lowercase scheme/host, and trimming trailing slashes.
+    /// Removes everything from an address that does not change its meaning, e.g. tracking parameters.
     /// </summary>
-    /// <param name="rawUrl">The raw URL string.</param>
-    /// <returns>A normalized canonical URL string.</returns>
+    /// <param name="rawUrl">The address.</param>
+    /// <returns>The address for comparing it with others, or an empty text.</returns>
     public static string NormalizeUrl(string? rawUrl)
     {
         if (string.IsNullOrWhiteSpace(rawUrl))
             return string.Empty;
 
-        if (!Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out Uri? parsedUri))
+        if (!Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out Uri? url))
             return rawUrl.Trim().TrimEnd('/');
 
-        string scheme = parsedUri.Scheme.ToLowerInvariant();
-        string host = parsedUri.Host.ToLowerInvariant();
-        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
-            host = host[4..];
+        // Some parameters have no name, e.g. "?12345". They are important, because they can be the ID of the article (L36).
+        NameValueCollection parameters = HttpUtility.ParseQueryString(url.Query);
+        IEnumerable<string> importantParameters =
+            from name in parameters.AllKeys
+            from value in parameters.GetValues(name)!
+            where !IgnoredQueryParams.Contains(name ?? value)
+            let parameter = name is null ? Uri.EscapeDataString(value) : $"{Uri.EscapeDataString(name)}={Uri.EscapeDataString(value)}"
+            select parameter;
 
-        string path = parsedUri.AbsolutePath.TrimEnd('/');
-        if (string.IsNullOrEmpty(path))
-            path = "/";
-
-        var queryParams = HttpUtility.ParseQueryString(parsedUri.Query);
-        List<string> cleanParams = [];
-        foreach (string? key in queryParams.AllKeys)
-        {
-            if (string.IsNullOrWhiteSpace(key) || IgnoredQueryParams.Contains(key))
-                continue;
-
-            string[]? values = queryParams.GetValues(key);
-            if (values != null)
-            {
-                foreach (string val in values)
-                {
-                    cleanParams.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(val)}");
-                }
-            }
-        }
-
-        cleanParams.Sort(StringComparer.Ordinal);
-        string queryString = cleanParams.Count > 0 ? "?" + string.Join("&", cleanParams) : string.Empty;
-
-        return $"{scheme}://{host}{path}{queryString}";
+        string query = string.Join('&', importantParameters.Order(StringComparer.Ordinal));
+        return $"{url.Scheme}://{GetWebsite(rawUrl)}/{url.AbsolutePath.Trim('/')}{(query.Length > 0 ? "?" : "")}{query}";
     }
 
     /// <summary>
@@ -234,26 +198,19 @@ public sealed class NewsletterDigestService(
     }
 
     /// <summary>
-    /// Extracts the root domain name from a URL for domain-scoped deduplication.
+    /// Returns the name of a website without "www.", or an empty text if there is no valid address.
     /// </summary>
-    /// <param name="rawUrl">The raw URL string.</param>
-    /// <returns>The extracted host name or empty string.</returns>
-    private static string GetDomainKey(string? rawUrl)
+    private static string GetWebsite(string? rawUrl)
     {
-        if (string.IsNullOrWhiteSpace(rawUrl))
+        if (!Uri.TryCreate(rawUrl?.Trim(), UriKind.Absolute, out Uri? url))
             return string.Empty;
 
-        if (Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out Uri? uri))
-        {
-            string host = uri.Host.ToLowerInvariant();
-            return host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host;
-        }
-
-        return string.Empty;
+        return url.Host.StartsWith("www.", StringComparison.Ordinal) ? url.Host[4..] : url.Host;
     }
 
     /// <summary>
-    /// Truncates plain text content to the specified maximum length and appends an ellipsis suffix.
+    /// Truncates plain text content to the specified maximum length and appends an ellipsis suffix. Emojis have two
+    /// characters and are never cut in half, because mails would then contain a broken character (L36).
     /// </summary>
     /// <param name="value">The raw string to truncate.</param>
     /// <param name="maxLength">The maximum allowed character length.</param>
@@ -265,6 +222,10 @@ public sealed class NewsletterDigestService(
             return string.Empty;
         if (value.Length <= maxLength)
             return value;
-        return string.Concat(value.AsSpan(0, maxLength - suffix.Length), suffix);
+
+        int length = maxLength - suffix.Length;
+        if (char.IsHighSurrogate(value[length - 1]))
+            length--;
+        return string.Concat(value.AsSpan(0, length), suffix);
     }
 }
