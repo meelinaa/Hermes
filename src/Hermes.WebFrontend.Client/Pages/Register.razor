@@ -18,42 +18,44 @@
             <h1 class="hermes-auth-title">Registrieren</h1>
             <p class="hermes-auth-subtitle">Neues Konto für Hermes anlegen.</p>
 
-            <div class="hermes-auth-fields">
-                <div class="hermes-auth-field">
-                    <label class="hermes-auth-label" for="reg-username">Name</label>
-                    <input id="reg-username" class="hermes-auth-input" type="text" autocomplete="name"
-                           maxlength="@UserLimitConstants.MAX_NAME_LENGTH"
-                           placeholder="Name" @bind="Model.Username" @bind:event="oninput" />
-                </div>
-                <div class="hermes-auth-field">
-                    <label class="hermes-auth-label" for="reg-email">E-Mail</label>
-                    <input id="reg-email" class="hermes-auth-input" type="email" autocomplete="email"
-                           maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
-                           placeholder="name@beispiel.de" @bind="Model.Email" @bind:event="oninput" />
-                    @if (Model.ShowEmailFormatError)
-                    {
-                        <p class="hermes-reg-hint hermes-reg-hint--error" role="status">Bitte eine gültige E-Mail-Adresse eingeben.</p>
-                    }
-                </div>
-                <div class="hermes-auth-field">
-                    <label class="hermes-auth-label" for="reg-password">Passwort</label>
-                    <div class="hermes-auth-input-wrap">
-                        <input id="reg-password" class="hermes-auth-input hermes-auth-input--in-wrap"
-                               type="@(_isPasswordVisible ? "text" : "password")"
-                               autocomplete="new-password"
-                               placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
-                        <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+            <form novalidate @onsubmit="() => Model.RegisterAsync()">
+                <div class="hermes-auth-fields">
+                    <div class="hermes-auth-field">
+                        <label class="hermes-auth-label" for="reg-username">Name</label>
+                        <input id="reg-username" class="hermes-auth-input" type="text" autocomplete="name"
+                               maxlength="@UserLimitConstants.MAX_NAME_LENGTH"
+                               placeholder="Name" @bind="Model.Username" @bind:event="oninput" />
                     </div>
-                    <PasswordRuleList Password="@Model.Password" />
+                    <div class="hermes-auth-field">
+                        <label class="hermes-auth-label" for="reg-email">E-Mail</label>
+                        <input id="reg-email" class="hermes-auth-input" type="email" autocomplete="email"
+                               maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
+                               placeholder="name@beispiel.de" @bind="Model.Email" @bind:event="oninput" />
+                        @if (Model.ShowEmailFormatError)
+                        {
+                            <p class="hermes-reg-hint hermes-reg-hint--error" role="status">Bitte eine gültige E-Mail-Adresse eingeben.</p>
+                        }
+                    </div>
+                    <div class="hermes-auth-field">
+                        <label class="hermes-auth-label" for="reg-password">Passwort</label>
+                        <div class="hermes-auth-input-wrap">
+                            <input id="reg-password" class="hermes-auth-input hermes-auth-input--in-wrap"
+                                   type="@(_isPasswordVisible ? "text" : "password")"
+                                   autocomplete="new-password"
+                                   placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                            <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+                        </div>
+                        <PasswordRuleList Password="@Model.Password" />
+                    </div>
                 </div>
-            </div>
 
-            @if (!string.IsNullOrEmpty(Model.RegisterError))
-            {
-                <p class="hermes-auth-error" role="alert">@Model.RegisterError</p>
-            }
+                @if (!string.IsNullOrEmpty(Model.RegisterError))
+                {
+                    <p class="hermes-auth-error" role="alert">@Model.RegisterError</p>
+                }
 
-            <button type="button" class="hermes-auth-submit" disabled="@(!Model.CanRegister || Model.IsBusy)" @onclick="OnRegisterClick">Registrieren</button>
+                <button type="submit" class="hermes-auth-submit" disabled="@(!Model.CanRegister || Model.IsBusy)">Registrieren</button>
+            </form>
 
             <p class="hermes-auth-footer mt-4 mb-0">
                 <a href="/login">Zurück zur Anmeldung</a>
@@ -69,10 +71,5 @@
     protected override async Task OnInitializedAsync()
     {
         await Model.InitializeAsync();
-    }
-
-    private async Task OnRegisterClick()
-    {
-        await Model.RegisterAsync();
     }
 }

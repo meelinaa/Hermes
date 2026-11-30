@@ -26,24 +26,25 @@
         }
         else
         {
-            <ProfileInfoSection Model="Model" />
-            <PasswordChangeSection Model="Model" />
+            <form novalidate @onsubmit="() => Model.UpdateProfileAsync()">
+                <ProfileInfoSection Model="Model" />
+                <PasswordChangeSection Model="Model" />
 
-            @if (Model.SaveError is not null)
-            {
-                <p class="hermes-error" role="alert">@Model.SaveError</p>
-            }
+                @if (Model.SaveError is not null)
+                {
+                    <p class="hermes-error" role="alert">@Model.SaveError</p>
+                }
 
-            <div class="user-profile-actions">
-                <button type="button"
-                        class="@Model.ProfileSubmitButtonClass"
-                        disabled="@Model.ProfileBusy"
-                        aria-busy="@Model.ProfileBusy"
-                        aria-disabled="@Model.ProfileSubmitAriaDisabled"
-                        @onclick="() => Model.UpdateProfileAsync()">
-                    @(Model.ProfileBusy ? "Speichern…" : "Profil aktualisieren")
-                </button>
-            </div>
+                <div class="user-profile-actions">
+                    <button type="submit"
+                            class="@Model.ProfileSubmitButtonClass"
+                            disabled="@Model.ProfileBusy"
+                            aria-busy="@Model.ProfileBusy"
+                            aria-disabled="@Model.ProfileSubmitAriaDisabled">
+                        @(Model.ProfileBusy ? "Speichern…" : "Profil aktualisieren")
+                    </button>
+                </div>
+            </form>
         }
     </section>
 

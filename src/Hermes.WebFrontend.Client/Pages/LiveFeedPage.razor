@@ -27,7 +27,7 @@
 
     <!-- Filter Control Bar -->
     <div class="live-feed-filters-card">
-        <div class="live-feed-search-row">
+        <form class="live-feed-search-row" role="search" novalidate @onsubmit="() => Model.LoadArticlesAsync()">
             <div class="live-feed-search-input-wrap">
                 <input type="search"
                        class="form-control"
@@ -35,13 +35,12 @@
                        aria-label="Suchbegriffe"
                        maxlength="@NewsletterSubscriptionLimitConstants.MAX_SEARCH_LENGTH"
                        @bind="Model.Keywords"
-                       @bind:event="oninput"
-                       @onkeydown="HandleSearchKeyDownAsync" />
+                       @bind:event="oninput" />
             </div>
-            <button type="button" class="live-feed-btn-search" @onclick="() => Model.LoadArticlesAsync()" disabled="@Model.IsLoading">
+            <button type="submit" class="live-feed-btn-search" disabled="@Model.IsLoading">
                 @(Model.IsLoading ? "Lädt…" : "Aktualisieren")
             </button>
-        </div>
+        </form>
 
         <div class="live-feed-dropdowns-grid">
             <MultiSelectFilterDropdown TItem="NewsCategory"
@@ -181,42 +180,44 @@
               IsOpen="Model.ShowSaveModal"
               IsBusy="Model.IsSaving"
               OnClose="Model.CloseSaveModal">
-    <div class="hermes-modal-body">
-        <p class="hermes-modal-desc">
-            Erstelle basierend auf deiner aktuellen Suche einen automatischen E-Mail-Digest:
-        </p>
+    <form novalidate @onsubmit="Model.SaveAsSubscriptionAsync">
+        <div class="hermes-modal-body">
+            <p class="hermes-modal-desc">
+                Erstelle basierend auf deiner aktuellen Suche einen automatischen E-Mail-Digest:
+            </p>
 
-        <div class="modal-schedule-card">
-            <h3 class="modal-schedule-title">Zustellplan</h3>
-            <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
-            <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
-                            OnSetTime="Model.SetSubscriptionTime"
-                            OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
-                            OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
+            <div class="modal-schedule-card">
+                <h3 class="modal-schedule-title">Zustellplan</h3>
+                <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
+                <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
+                                OnSetTime="Model.SetSubscriptionTime"
+                                OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
+                                OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
+            </div>
+
+            <div class="hermes-toggle-switch-row">
+                <label class="hermes-toggle-switch">
+                    <input id="feed-subscription-enabled" type="checkbox" class="hermes-toggle-switch__input" role="switch" @bind="Model.SubscriptionEnabled" />
+                    <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
+                </label>
+                <label class="hermes-toggle-switch-caption" for="feed-subscription-enabled">E-Mail-Versand sofort aktivieren</label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.SaveError))
+            {
+                <p class="hermes-error" role="alert">@Model.SaveError</p>
+            }
         </div>
 
-        <div class="hermes-toggle-switch-row">
-            <label class="hermes-toggle-switch">
-                <input id="feed-subscription-enabled" type="checkbox" class="hermes-toggle-switch__input" role="switch" @bind="Model.SubscriptionEnabled" />
-                <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
-            </label>
-            <label class="hermes-toggle-switch-caption" for="feed-subscription-enabled">E-Mail-Versand sofort aktivieren</label>
+        <div class="hermes-dialog__actions">
+            <button type="button" class="hermes-dialog__button" disabled="@Model.IsSaving" @onclick="Model.CloseSaveModal">
+                Abbrechen
+            </button>
+            <button type="submit" class="hermes-dialog__button hermes-dialog__button--primary" disabled="@Model.IsSaving">
+                @(Model.IsSaving ? "Speichert…" : "Abonnement erstellen")
+            </button>
         </div>
-
-        @if (!string.IsNullOrWhiteSpace(Model.SaveError))
-        {
-            <p class="hermes-error" role="alert">@Model.SaveError</p>
-        }
-    </div>
-
-    <div class="hermes-dialog__actions">
-        <button type="button" class="hermes-dialog__button" disabled="@Model.IsSaving" @onclick="Model.CloseSaveModal">
-            Abbrechen
-        </button>
-        <button type="button" class="hermes-dialog__button hermes-dialog__button--primary" disabled="@Model.IsSaving" @onclick="Model.SaveAsSubscriptionAsync">
-            @(Model.IsSaving ? "Speichert…" : "Abonnement erstellen")
-        </button>
-    </div>
+    </form>
 </HermesDialog>
 
 @code {
@@ -240,17 +241,6 @@
         article.IsDemo && Enum.TryParse(tag, ignoreCase: true, out NewsCategory category)
             ? NewsEnumGermanDisplayConstants.CategoryDe(category)
             : tag));
-
-    /// <summary>
-    /// Handles Enter key submission in search input.
-    /// </summary>
-    private async Task HandleSearchKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await Model.LoadArticlesAsync();
-        }
-    }
 
     /// <summary>
     /// Unsubscribes from ViewModel event handlers.

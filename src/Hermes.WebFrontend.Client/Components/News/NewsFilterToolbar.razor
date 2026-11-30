@@ -18,7 +18,8 @@
     </button>
 </div>
 
-<div id="news-settings-filters" class="news-settings-filters" hidden="@(!Model.ShowFilters)">
+<form id="news-settings-filters" class="news-settings-filters" role="search" aria-label="Newsletter filtern" novalidate
+      hidden="@(!Model.ShowFilters)" @onsubmit="() => Model.ApplyFiltersAsync()">
     <label class="news-settings-field">
         <span class="news-settings-label">Suche (Schlagworte)</span>
         <input class="news-settings-input" type="search" @bind="Model.SearchInput" @bind:event="oninput" placeholder="Textfilter…" maxlength="200" />
@@ -48,8 +49,8 @@
             <option value="50">50</option>
         </select>
     </label>
-    <button type="button" class="hermes-button hermes-button--accent" @onclick="() => Model.ApplyFiltersAsync()">Suchen</button>
-</div>
+    <button type="submit" class="hermes-button hermes-button--accent">Suchen</button>
+</form>
 
 @code {
     [Parameter, EditorRequired]

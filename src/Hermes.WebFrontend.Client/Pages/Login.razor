@@ -18,28 +18,30 @@
             <h1 class="hermes-auth-title">Anmelden</h1>
             <p class="hermes-auth-subtitle">Hermes — personalisierte News.</p>
 
-            <div class="hermes-auth-fields">
-                <label class="hermes-visually-hidden" for="login-email">E-Mail-Adresse</label>
-                <input id="login-email" class="hermes-auth-input" type="email" autocomplete="username"
-                       maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
-                       placeholder="E-Mail-Adresse" @bind="Model.Email" @bind:event="oninput" />
+            <form novalidate @onsubmit="() => Model.LoginAsync()">
+                <div class="hermes-auth-fields">
+                    <label class="hermes-visually-hidden" for="login-email">E-Mail-Adresse</label>
+                    <input id="login-email" class="hermes-auth-input" type="email" autocomplete="username"
+                           maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
+                           placeholder="E-Mail-Adresse" @bind="Model.Email" @bind:event="oninput" />
 
-                <label class="hermes-visually-hidden" for="login-pass">Passwort</label>
-                <div class="hermes-auth-input-wrap">
-                    <input id="login-pass" class="hermes-auth-input hermes-auth-input--in-wrap"
-                           type="@(_isPasswordVisible ? "text" : "password")"
-                           autocomplete="current-password"
-                           placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
-                    <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+                    <label class="hermes-visually-hidden" for="login-pass">Passwort</label>
+                    <div class="hermes-auth-input-wrap">
+                        <input id="login-pass" class="hermes-auth-input hermes-auth-input--in-wrap"
+                               type="@(_isPasswordVisible ? "text" : "password")"
+                               autocomplete="current-password"
+                               placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                        <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+                    </div>
                 </div>
-            </div>
 
-            @if (!string.IsNullOrEmpty(Model.LoginError))
-            {
-                <p class="hermes-auth-error" role="alert">@Model.LoginError</p>
-            }
+                @if (!string.IsNullOrEmpty(Model.LoginError))
+                {
+                    <p class="hermes-auth-error" role="alert">@Model.LoginError</p>
+                }
 
-            <button type="button" class="hermes-auth-submit" disabled="@Model.IsBusy" @onclick="OnLoginClick">Anmelden</button>
+                <button type="submit" class="hermes-auth-submit" disabled="@Model.IsBusy">Anmelden</button>
+            </form>
 
             <p class="hermes-auth-footer">
                 Noch kein Account? <a href="/register">Jetzt registrieren</a>
@@ -59,10 +61,5 @@
     {
         Model.ReturnUrl = ReturnUrl;
         await Model.InitializeAsync();
-    }
-
-    private async Task OnLoginClick()
-    {
-        await Model.LoginAsync();
     }
 }
