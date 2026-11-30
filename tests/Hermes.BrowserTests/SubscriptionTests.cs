@@ -18,7 +18,7 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     {
         // Act & Assert: create
         ILocator title = await CreateNewsletterAsync();
-        ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand umschalten" });
+        ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand für „Klima, Energie“" });
         await Expect(state).ToBeCheckedAsync();
 
         // Act & Assert: turn off
@@ -51,7 +51,7 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
         // Arrange
         const string API = "**/api/**";
         ILocator title = await CreateNewsletterAsync();
-        ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand umschalten" });
+        ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand für „Klima, Energie“" });
         await Page.RouteAsync(API, route => route.AbortAsync());
 
         // Act & Assert: offline
@@ -75,7 +75,7 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     {
         // Arrange
         ILocator title = await CreateNewsletterAsync();
-        ILocator delete = Button("Löschen");
+        ILocator delete = Button("„Klima, Energie“ löschen");
         ILocator dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Newsletter löschen" });
 
         // Act & Assert: cancel
@@ -173,7 +173,7 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
 
     private ILocator Keywords => Page.GetByLabel("Schlagworte");
 
-    private ILocator EditLink => Page.GetByRole(AriaRole.Link, new() { Name = "Bearbeiten" });
+    private ILocator EditLink => Page.GetByRole(AriaRole.Link, new() { Name = "„Klima, Energie“ bearbeiten" });
 
     /// <returns>The title in the list.</returns>
     private async Task<ILocator> CreateNewsletterAsync()

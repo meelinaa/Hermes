@@ -384,6 +384,7 @@
     <tr data-sev="m" class="is-done"><td class="id">F25</td><td><span class="sev m">Mittel</span></td><td><b>Endlosschleife beim Start</b> (neu, entstanden mit F5). Scheiterte nur die erste Abfrage, wer angemeldet ist, z. B. durch einen Netzwechsel, sprang die App zwischen Anmeldeseite und gewünschter Seite hin und her. Nach 200 Sprüngen in höchstens 5 s bremste Edge sie, danach blieb sie leer oder zeigte die Anmeldeseite.</td><td class="path">Client/Services/Auth/UserSession.cs<br>Client/Routes.razor</td><td><span class="proof emp">reproduziert</span></td><td>„Unbekannt“ gilt nie mehr als „abgemeldet“. Die App fragt alle 2 s nach und öffnet dann von selbst die gewünschte Seite. Dauert es länger als 3 s, erscheint ein Hinweis statt der Anmeldeseite. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="l" class="is-done"><td class="id">F26</td><td><span class="sev l">Niedrig</span></td><td>Die Filterleiste der Newsletter-Liste hatte kein Design mehr (bei F17 gefunden): Ihre Styles standen noch bei einer anderen Komponente und wirkten deshalb nicht. Die Ladeansicht war im hellen Design fast unsichtbar.</td><td class="path">NewsFilterToolbar.razor.css<br>NewsCardSkeleton.razor</td><td><span class="proof emp">reproduziert</span></td><td>Alle Styles liegen am richtigen Ort, 40 ungenutzte Klassen sind entfernt. Tests finden jetzt Styles, die bei der falschen Komponente stehen oder niemand nutzt. <span class="done">✓ erledigt</span></td></tr>
     <tr data-sev="h" class="is-done"><td class="id">F27</td><td><span class="sev h">Hoch</span></td><td>Auf dem Handy verdeckte die feste Navigation den Anfang jeder Seite (bei F26 gefunden). „+“ war nicht erreichbar, <b>man konnte darüber also keinen Newsletter anlegen</b>. Auch Scrollen half nicht.</td><td class="path">HermesTopNavigation.razor.css<br>AppHomeLayout.razor.css</td><td><span class="proof emp">reproduziert</span></td><td>Die Navigation nimmt eigenen Platz ein (<code>sticky</code> statt <code>fixed</code>). Auf dem Handy ist sie 118 statt 255 px hoch und scrollt mit. Browsertests prüfen vier Bildschirmgrößen. <span class="done">✓ erledigt</span></td></tr>
+    <tr data-sev="m" class="is-done"><td class="id">F28</td><td><span class="sev m">Mittel</span></td><td><b>Keine Seite hatte einen Titel</b> (mit axe gefunden). Im Browser-Tab, im Verlauf und in Lesezeichen stand nur die Adresse. Die Seiten setzten ihren Titel im Browser, <code>HeadOutlet</code> lief aber nur auf dem Server.</td><td class="path">App.razor</td><td><span class="proof emp">reproduziert</span></td><td>Jede Seite hat wieder ihren eigenen Titel. Bis die App gestartet ist, heißt der Tab „Hermes“. <span class="done">✓ erledigt</span></td></tr>
 
     <tr data-sev="l"><td class="id">L1–L6</td><td><span class="sev l">Niedrig</span></td><td>Correlation-ID ungeprüft übernommen · Hangfire-Dashboard-Filter lässt jeden Angemeldeten zu (nicht verdrahtet) <span class="done">✓ L2 erledigt, entfernt</span> · 404 vs. 403 verrät Existenz <span class="done">✓ L3 erledigt</span> · Nutzer können eigenes Audit-Log beschreiben · Verifizierungs-Cooldown in statischem Dictionary, 400 statt 429 · Exception-Handler mappt Abbrüche/Quota auf 500 <span class="done">✓ L6 geprüft und erledigt</span></td><td class="path">CorrelationIdMiddleware.cs · NotificationLogsController.cs · GlobalExceptionHandler.cs</td><td><span class="proof agent">Analyse</span></td><td>Validieren, vereinheitlichen, Endpoint entfernen.</td></tr>
     <tr data-sev="l"><td class="id">L7–L12</td><td><span class="sev l">Niedrig</span></td><td><code>Update()</code> ohne Concurrency-Token · Port verspricht <code>null</code>, Adapter wirft <span class="done">✓ L8 erledigt</span> · Reaper erhöht <code>RetryCount</code> nur InMemory · Job-ID „hourly“ läuft minütlich <span class="done">✓ L10 erledigt</span> · Begrüßung/Datum/Betreff in UTC <span class="done">✓ L11 erledigt</span> · OpenAPI in Staging offen, in Production ohne Key ungeschützt, Key-Vergleich nicht konstantzeitig <span class="done">✓ L12 erledigt</span></td><td class="path">NewsletterSubscriptionRepository.cs · RecurringJobHostExtensions.cs</td><td><span class="proof agent">Analyse</span></td><td>Siehe Rohdaten.</td></tr>
@@ -638,7 +639,7 @@
   <tbody>
     <tr><td>Coverage</td><td>65 % Line-Gate für Unit + Integration; bUnit ohne Coverage; Migrationen zählen mit</td><td>Client ins Gate, Branch-Threshold, Migrationen ausschließen, ReportGenerator + PR-Kommentar</td></tr>
     <tr><td>Mutationstests</td><td>keine</td><td>Stryker.NET auf Domain/Application (Scheduling, Token-Services)</td></tr>
-    <tr class="is-done"><td>E2E-Browser</td><td>30 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
+    <tr class="is-done"><td>E2E-Browser</td><td>31 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
     <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
     <tr><td>Contract</td><td>handgeschriebene JSON-Checks</td><td>OpenAPI-Snapshot mit Verify</td></tr>
     <tr><td>Architektur</td><td>17 Tests</td><td>Regeln für WebFrontend, Hangfire nur in Infrastructure/Worker, Repositories <code>internal sealed</code></td></tr>
@@ -666,7 +667,7 @@
     <li>Leerer Bildschirm während des WASM-Downloads <span class="done">✓ F16 erledigt, einfacher Startbildschirm</span>.</li>
     <li>Löschen ohne Rückfrage <span class="done">✓ F12 erledigt</span> und ohne Undo; ungespeicherte Änderungen gingen verloren <span class="done">✓ F17 erledigt</span>.</li>
     <li>Rohe Exception-Texte und englische Server-Meldungen in deutscher UI <span class="done">✓ F16 erledigt</span>.</li>
-    <li>Kategorie-Tags im Feed als englische Enum-Namen.</li>
+    <li>Englische Kategorien im Feed, aber nur bei Demo-Artikeln <span class="done">✓ A11Y-9 erledigt</span>.</li>
   </ul>
 </div>
 </div>
@@ -674,13 +675,13 @@
 <table>
   <thead><tr><th>Problem</th><th>Wirkung</th></tr></thead>
   <tbody>
-    <tr><td><code>&lt;html lang="en"&gt;</code></td><td>Screenreader lesen Deutsch mit englischer Aussprache.</td></tr>
+    <tr class="is-done"><td><code>&lt;html lang="en"&gt;</code>: Screenreader lasen Deutsch mit englischer Aussprache (A11Y-1)</td><td><span class="done">✓ erledigt</span></td></tr>
     <tr><td>Keine Formulare, Submit-Buttons sind <code>type="button"</code></td><td>Tastaturnutzer können nicht per Enter absenden.</td></tr>
-    <tr><td>Fehlende/doppelte h1</td><td><code>FocusOnNavigate</code> wirkungslos, Seitenstruktur unklar.</td></tr>
+    <tr class="is-done"><td>Fehlende und doppelte <code>h1</code>, kein Hauptbereich (A11Y-3)</td><td><span class="done">✓ erledigt</span> Beim Öffnen einer Seite springt der Fokus auf ihre Überschrift.</td></tr>
     <tr class="is-done"><td>Modals ohne Fokusfalle, Initialfokus, Escape (A11Y-4)</td><td><span class="done">✓ erledigt</span> Alle Dialoge nutzen das HTML-Element <code>&lt;dialog&gt;</code> und lassen sich mit der Tastatur bedienen.</td></tr>
-    <tr><td>Zeit-Inputs ohne Label, Icon-Buttons nur mit <code>title</code></td><td>Keine verständlichen Namen.</td></tr>
+    <tr class="is-done"><td>Zeitfelder, Schalter und Knöpfe ohne verständliche Namen (A11Y-5)</td><td><span class="done">✓ erledigt</span> In der Liste nennen sie auch den Newsletter, z. B. „‚Klima‘ löschen“.</td></tr>
     <tr><td>Toasts <code>role="alert"</code> in <code>aria-live="polite"</code>, nicht pausierbar</td><td>Doppelte Ansage, verschwinden zu schnell.</td></tr>
-    <tr class="is-done"><td>Zu geringe Kontraste, auch im Dark Mode (A11Y-7): 93 Textstellen am Rechner, viele auf mehreren Seiten</td><td><span class="done">✓ erledigt</span> Zentrale Farben sind in beiden Designs gut lesbar. Browsertests prüfen das mit axe.</td></tr>
+    <tr class="is-done"><td>Zu geringe Kontraste, auch im Dark Mode (A11Y-7): 93 Textstellen am Rechner, viele auf mehreren Seiten</td><td><span class="done">✓ erledigt</span> Zentrale Farben sind in beiden Designs gut lesbar. Browsertests prüfen das mit axe, inzwischen mit allen Regeln für WCAG 2.2 (A und AA).</td></tr>
     <tr class="is-done"><td>Kaum lesbare Texte im Dark Mode auf der News-Seite, z. B. Werte der Abo-Karten mit 1,43:1 (A11Y-10, bei Aufgabe 9 gefunden)</td><td><span class="done">✓ erledigt</span> Farbvariablen statt fester Grautöne.</td></tr>
   </tbody>
 </table>

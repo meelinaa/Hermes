@@ -32,25 +32,26 @@
         <ul class="news-settings-list">
             @foreach (NewsSubscriptionDto n in Model.Items)
             {
+                string title = NewsSettingsViewModel.TitleFor(n);
                 <li class="news-settings-card">
                     <div class="news-settings-card-head">
-                        <h3 class="news-settings-card-title">@NewsSettingsViewModel.TitleFor(n)</h3>
+                        <h2 class="news-settings-card-title">@title</h2>
                         <div class="news-settings-card-actions">
                             <label class="hermes-toggle-switch @(Model.DeletingId.HasValue || Model.TogglingId == n.Id ? "hermes-toggle-switch--disabled" : string.Empty)">
                                 <input type="checkbox"
                                        class="hermes-toggle-switch__input"
                                        role="switch"
-                                       aria-label="E-Mail-Versand umschalten"
+                                       aria-label="E-Mail-Versand für „@title“"
                                        disabled="@(Model.DeletingId.HasValue || Model.TogglingId == n.Id)"
                                        @bind:get="n.IsEnabled"
                                        @bind:set="isEnabled => Model.ToggleEnabledAsync(n, isEnabled)" />
                                 <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
                             </label>
-                            <button type="button" class="news-settings-icon news-settings-icon--danger" title="Löschen"
+                            <button type="button" class="news-settings-icon news-settings-icon--danger" title="Löschen" aria-label="„@title“ löschen"
                                     disabled="@(Model.DeletingId.HasValue || Model.TogglingId == n.Id)" @onclick="() => Model.AskBeforeDeleting(n)">
                                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 3v1H4v2h1v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6h1V4h-5V3H9m0 5h2v9H9V8m4 0h2v9h-2V8Z"/></svg>
                             </button>
-                            <a class="news-settings-icon news-settings-icon--primary" title="Bearbeiten" href="/news-settings/@n.Id">
+                            <a class="news-settings-icon news-settings-icon--primary" title="Bearbeiten" aria-label="„@title“ bearbeiten" href="/news-settings/@n.Id">
                                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
                             </a>
                         </div>

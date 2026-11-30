@@ -131,7 +131,8 @@
                         @if (!string.IsNullOrWhiteSpace(article.ImageUrl))
                         {
                             <div class="live-feed-article-img-wrap">
-                                <img src="@article.ImageUrl" alt="@article.Title" class="live-feed-article-img" loading="lazy" />
+                                @* The title is right below, so screen readers skip the image. *@
+                                <img src="@article.ImageUrl" alt="" class="live-feed-article-img" loading="lazy" />
                             </div>
                         }
                         <div class="live-feed-article-body">
@@ -142,7 +143,7 @@
                                 }
                                 @if (article.Category is { Count: > 0 })
                                 {
-                                    <span class="live-feed-category-tag">@string.Join(", ", article.Category)</span>
+                                    <span class="live-feed-category-tag">@GetTags(article)</span>
                                 }
                             </div>
                             <h2 class="live-feed-article-title">
@@ -233,6 +234,12 @@
     }
 
     private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    // Only made-up articles have categories. Real ones have the name of their source instead, e.g. of the journal Science.
+    private static string GetTags(NewsArticleDto article) => string.Join(", ", article.Category!.Select(tag =>
+        article.IsDemo && Enum.TryParse(tag, ignoreCase: true, out NewsCategory category)
+            ? NewsEnumGermanDisplayConstants.CategoryDe(category)
+            : tag));
 
     /// <summary>
     /// Handles Enter key submission in search input.

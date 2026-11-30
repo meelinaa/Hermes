@@ -43,8 +43,8 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
             .Select(route => Regex.Replace(route.Template, "{[^}]+}", "1"));
 
     /// <summary>
-    /// Tests that every page loads the app. Protected pages used to return an empty response (F20), because the server
-    /// cannot know who is signed in: the tokens only exist in the browser.
+    /// Tests that every page loads the app and has a title until the app has started (F28). Protected pages used to return an
+    /// empty response (F20), because the server cannot know who is signed in: the tokens only exist in the browser.
     /// </summary>
     [Theory]
     [MemberData(nameof(AllPages))]
@@ -60,6 +60,8 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("<script src=\"_framework/blazor.web.", html);
+        Assert.Contains("<html lang=\"de\">", html);
+        Assert.Contains("<title>Hermes</title>", html);
     }
 
     /// <summary>

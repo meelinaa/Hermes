@@ -38,6 +38,45 @@ public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixtur
     }
 
     /// <summary>
+    /// Tests that each page has its own title (F28), and that opening it moves the focus to its heading (A11Y-3), so screen
+    /// readers read it. The titles used to be empty, so tabs and bookmarks only showed the address.
+    /// </summary>
+    [Fact]
+    public async Task Pages_have_titles_and_move_the_focus_to_their_heading()
+    {
+        // Act & Assert: without the navigation
+        await Page.GotoAsync("/login");
+        await Expect(Page).ToHaveTitleAsync("Anmelden — Hermes");
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Jetzt registrieren" }).ClickAsync();
+        await AssertPageAsync("Registrieren — Hermes", "Registrieren");
+
+        // Act & Assert: with the navigation
+        await RegisterAsync();
+        foreach ((string link, string title, string heading) in new[]
+        {
+            ("Feed", "Live Feed — Hermes", "Live News Feed"),
+            ("News", "News-Einstellungen — Hermes", "News"),
+            ("Benutzer", "Profil — Hermes", "Profil & Sicherheit"),
+            ("Home", "Home — Hermes", "Willkommen Erika."),
+        })
+        {
+            await Page.GetByLabel("Hauptmenü").GetByRole(AriaRole.Link, new() { Name = link }).ClickAsync();
+            await AssertPageAsync(title, heading);
+        }
+
+        // Act & Assert: the newsletter form
+        await Page.GotoAsync("/news-settings");
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Neue News-Einstellung" }).ClickAsync();
+        await AssertPageAsync("Neue News-Einstellung — Hermes", "News");
+
+        async Task AssertPageAsync(string title, string heading)
+        {
+            await Expect(Page).ToHaveTitleAsync(title);
+            await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = heading, Level = 1, Exact = true })).ToBeFocusedAsync();
+        }
+    }
+
+    /// <summary>
     /// Tests that users see that the app is loading, and that they can reload the page if it does not start (F16). It used
     /// to stay empty. Here, one of the files is missing that the app needs to start.
     /// </summary>

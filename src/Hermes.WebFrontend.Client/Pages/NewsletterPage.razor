@@ -4,10 +4,10 @@
 @attribute [Authorize]
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 
-<PageTitle>News-Einstellungen — Hermes</PageTitle>
+<PageTitle>@(Id is null ? "Neue News-Einstellung" : "News-Einstellungen bearbeiten") — Hermes</PageTitle>
 
 <div class="home-content">
-    <h2 class="home-welcome">News</h2>
+    <h1 class="home-welcome">News</h1>
     <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" />
 </div>
 

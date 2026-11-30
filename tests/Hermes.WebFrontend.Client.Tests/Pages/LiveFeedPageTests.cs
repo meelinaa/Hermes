@@ -18,7 +18,10 @@ namespace Hermes.WebFrontend.Client.Tests.Pages;
 public sealed class LiveFeedPageTests : BunitContext
 {
     private const string REAL_ARTICLE =
-        """{ "title": "Echte Nachricht", "category": ["technology"], "link": "https://news.example.com/1", "isDemo": false }""";
+        """
+        { "title": "Echte Nachricht", "category": ["Science"], "link": "https://news.example.com/1", "isDemo": false,
+          "imageUrl": "https://news.example.com/1.jpg" }
+        """;
 
     private const string DEMO_ARTICLE =
         """{ "title": "Demo: Neues", "category": ["technology"], "link": null, "isDemo": true }""";
@@ -44,7 +47,9 @@ public sealed class LiveFeedPageTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that made-up articles have a notice above them and a badge but no links, even next to real articles.
+    /// Tests that made-up articles have a notice above them and a badge but no links, even next to real articles. Their
+    /// categories are German (A11Y-9). Real articles have the name of their source instead, e.g. of the journal Science. Screen
+    /// readers skip the image, because the title follows.
     /// </summary>
     [Fact]
     public async Task Page_Should_MarkMadeUpArticles()
@@ -59,9 +64,12 @@ public sealed class LiveFeedPageTests : BunitContext
         Assert.Contains("Diese Artikel sind erfunden", page.Find(".live-feed-demo-notice").TextContent);
         Assert.Equal("Demo", cards[0].QuerySelector(".live-feed-demo-badge")?.TextContent);
         Assert.Equal("Demo: Neues", cards[0].QuerySelector("h2")?.TextContent.Trim());
+        Assert.Equal("Technologie", cards[0].QuerySelector(".live-feed-category-tag")?.TextContent);
         Assert.Empty(cards[0].QuerySelectorAll("a"));
 
         Assert.Null(cards[1].QuerySelector(".live-feed-demo-badge"));
+        Assert.Equal("Science", cards[1].QuerySelector(".live-feed-category-tag")?.TextContent);
+        Assert.Equal("", cards[1].QuerySelector("img")?.GetAttribute("alt"));
         Assert.Equal(["Echte Nachricht", "Originalartikel lesen ↗"], cards[1].QuerySelectorAll("a").Select(link => link.TextContent.Trim()));
         Assert.All(cards[1].QuerySelectorAll("a"), link => Assert.Equal("https://news.example.com/1", link.GetAttribute("href")));
     }

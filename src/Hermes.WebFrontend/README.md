@@ -215,10 +215,14 @@ Users always see a German message that tells them what they can do. Details for 
 
 ## UI / design
 
-- **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing). **Use these colors instead of fixed ones**, because they are readable in both designs (at least 4.5:1, or 3:1 for large texts). Use `--accent-strong` instead of `--poster-accent` for normal texts and behind texts, which then need `--on-accent`. `AccessibilityTests` checks the contrast with axe.
+- **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing). **Use these colors instead of fixed ones**, because they are readable in both designs (at least 4.5:1, or 3:1 for large texts). Use `--accent-strong` instead of `--poster-accent` for normal texts and behind texts, which then need `--on-accent`.
 - **Component styles:** `Name.razor.css` only applies to the elements in `Name.razor`, not to those of other components that it uses. Styles for several components belong in the global files. `StylesheetTests` finds styles that a component needs but that only exist for another one, and unused styles.
 - **Global styles:** `app.css`, `swiss-hermes.css`, `hermes-app-pages.css`.
 - **Navigation:** it stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 820 px), the links have their own row, and the navigation scrolls with the page.
+- **Titles:** each page needs its own `<PageTitle>`. This only works if `HeadOutlet` in `App.razor` has the same render mode as `Routes`. `<title>Hermes</title>` is only visible until the app has started. `HeadOutlet` then removes it, and only uses its text for pages without their own title.
+- **Headings:** each page needs exactly one `<h1>`. When the page opens, `FocusOnNavigate` moves the focus there, so screen readers read it. Sections and cards start with `<h2>`. The layouts contain `<main>`, except for the pages for signing in and registering, which contain their own.
+- **Names:** each control needs a name, e.g. from its `<label>` or from `aria-label`. If it has a visible text, the name must contain this text. In lists, the name also says which entry it belongs to, e.g. „Klima“ löschen.
+- **Accessibility tests:** `AccessibilityTests` checks all pages and most dialogs with axe. **Add new pages and dialogs there.** Automatic checks only find some of the problems.
 - **Home:** extra “rail” with vertical type and the same accent color animation.
 - **Login/Register:** `AuthSwissPoster` with animated panel background (same palette as the poster).
 - **`prefers-reduced-motion`:** disables poster color animations.

@@ -1,17 +1,18 @@
 @using Hermes.WebFrontend.Client.ApiModels
 
 <div>
+    <span class="news-sub-label">Uhrzeiten</span>
     <p class="news-sub-hint mt-0 mb-2">Die folgenden Zeiten gelten für <strong>alle aktiven</strong> Sende-Tage. Du kannst mehrere Uhrzeiten hinzufügen.</p>
     @for (int i = 0; i < SharedTimes.Count; i++)
     {
         int index = i;
         <div class="news-time-row">
-            <input class="form-control news-sub-time" type="time" step="60"
+            <input class="form-control news-sub-time" type="time" step="60" aria-label="Uhrzeit @(index + 1)"
                    value="@SharedTimes[index]"
                    @onchange="e => OnSetTime(index, e.Value?.ToString())" />
             @if (SharedTimes.Count > 1)
             {
-                <button type="button" class="hermes-button"
+                <button type="button" class="hermes-button" aria-label="Entfernen: Uhrzeit @(index + 1)"
                         @onclick="() => OnRemoveTimeSlot(index)">Entfernen</button>
             }
         </div>

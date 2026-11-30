@@ -27,6 +27,10 @@ public sealed class TimeSlotPickerTests : BunitContext
         Assert.Equal(2, inputs.Count);
         Assert.Equal("08:00", inputs[0].GetAttribute("value"));
         Assert.Equal("14:30", inputs[1].GetAttribute("value"));
+        Assert.Equal(["Uhrzeit 1", "Uhrzeit 2"], inputs.Select(input => input.GetAttribute("aria-label")));
+        Assert.Equal(
+            ["Entfernen: Uhrzeit 1", "Entfernen: Uhrzeit 2"],
+            FindButtons(cut, "Entfernen").Select(button => button.GetAttribute("aria-label")));
     }
 
     [Fact]

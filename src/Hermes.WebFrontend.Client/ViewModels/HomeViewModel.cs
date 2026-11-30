@@ -19,8 +19,8 @@ public sealed class HomeViewModel(
     /// <summary>Event raised whenever the welcome message or state changes.</summary>
     public event Action? StateChanged;
 
-    /// <summary>Gets the personalized welcome greeting string, or null if unauthenticated.</summary>
-    public string? WelcomeLine { get; private set; }
+    /// <summary>Gets the greeting. It only contains a name if it is known.</summary>
+    public string WelcomeLine { get; private set; } = "Willkommen.";
 
     /// <summary>
     /// Initializes profile change subscriptions and retrieves the personalized greeting.
@@ -47,7 +47,7 @@ public sealed class HomeViewModel(
                 name = result.Value.Name;
         }
 
-        WelcomeLine = string.IsNullOrWhiteSpace(name) ? null : $"Willkommen {name.Trim()}.";
+        WelcomeLine = string.IsNullOrWhiteSpace(name) ? "Willkommen." : $"Willkommen {name.Trim()}.";
         NotifyStateChanged();
     }
 

@@ -114,6 +114,7 @@ public sealed class NewsSubscriptionCardTests : BunitContext, IAsyncLifetime
         IRenderedComponent<NewsSubscriptionCard> form = RenderForm(null);
         form.Find(KEYWORDS).Input("Klima");
         form.FindAll("button").First(button => button.TextContent.Trim() == "Mo").Click();
+        Assert.Equal("Newsletter für diese Konfiguration senden", form.Find("label[for=ns-enabled]").TextContent);
 
         // Act & Assert: error. This waits until everything is done.
         _website.Fail("offline");

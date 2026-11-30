@@ -28,9 +28,9 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
             .Add(p => p.GetDisplayName, c => c.ToString())
             .Add(p => p.OnToggle, (_, _) => { }));
 
-        // Assert
-        Assert.Contains("Test Kategorien", cut.Markup, StringComparison.Ordinal);
-        Assert.Contains("2 ausgewählt", cut.Markup, StringComparison.Ordinal);
+        // Assert: screen readers read both
+        string[] names = cut.Find("summary").GetAttribute("aria-labelledby")!.Split(' ');
+        Assert.Equal(["Test Kategorien", "2 ausgewählt"], names.Select(id => cut.Find($"#{id}").TextContent));
     }
 
     [Fact]

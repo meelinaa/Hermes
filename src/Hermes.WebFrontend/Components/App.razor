@@ -1,13 +1,13 @@
 @using Hermes.WebFrontend.Client.Components.Auth
 @using Hermes.WebFrontend.Middleware
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d90429" />
-    <meta name="description" content="Hermes - Curated high-performance news digest" />
+    <meta name="description" content="Hermes verschickt personalisierte Nachrichten als Newsletter." />
     <base href="/" />
     <ResourcePreloader />
     <link rel="manifest" href="manifest.json" />
@@ -20,7 +20,9 @@
     <link rel="stylesheet" href="@Assets["Hermes.WebFrontend.styles.css"]" />
     <ImportMap nonce="@HttpContext.GetCspNonce()" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet />
+    <HeadOutlet @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
+    @* Until the app has started. HeadOutlet then removes it, and only uses its text for pages without their own title. *@
+    <title>Hermes</title>
     <script src="@Assets["hermes-theme.js"]"></script>
 </head>
 

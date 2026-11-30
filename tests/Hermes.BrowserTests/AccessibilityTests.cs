@@ -11,9 +11,14 @@ namespace Hermes.BrowserTests;
 /// </summary>
 public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fixture)
 {
+    /// <summary>The rules for WCAG 2.2 (levels A and AA) that can be checked automatically, and best practices.</summary>
     private static readonly AxeRunOptions _rules = new()
     {
-        RunOnly = new RunOnlyOptions { Type = "rule", Values = ["color-contrast"] }
+        RunOnly = new RunOnlyOptions
+        {
+            Type = "tag",
+            Values = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+        }
     };
 
     /// <summary>Ignores the large vertical texts on the home page, because they are only decoration.</summary>
@@ -90,7 +95,7 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Klima" })).ToBeVisibleAsync();
         await Button("Filter anzeigen").ClickAsync();
         await CheckAsync("newsletters");
-        await Button("Löschen").ClickAsync();
+        await Button("„Klima“ löschen").ClickAsync();
         await CheckAsync("dialog for deleting a newsletter");
         await Page.Keyboard.PressAsync("Escape");
 
@@ -116,17 +121,21 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
     }
 
     /// <summary>
-    /// Collects the problems of all pages, so one test run shows them all. Messages disappear after some seconds, and their
-    /// animation would change the contrast, so this skips all animations first.
+    /// Collects the problems of all pages, so one test run shows them all. Each page needs exactly one main heading (A11Y-3).
+    /// Messages disappear after some seconds, and their animation would change the contrast, so this skips all animations
+    /// first.
     /// </summary>
     private async Task CheckAsync(string page)
     {
         await Page.EvaluateAsync("document.getAnimations().forEach(animation => { try { animation.finish(); } catch { animation.cancel(); } })");
+        if (await Page.Locator("h1").CountAsync() is int headings and not 1)
+            _problems.Add($"{page}: {headings} main headings instead of one");
+
         AxeResult result = await Page.RunAxe(_context, _rules);
         foreach (AxeResultItem violation in result.Violations)
         {
             foreach (AxeResultNode node in violation.Nodes)
-                _problems.Add($"{page}: {violation.Id} {node.Target} {string.Join(' ', node.Any.Select(check => check.Message))}");
+                _problems.Add($"{page}: {violation.Id} {node.Target} {string.Join(' ', node.Any.Concat(node.All).Concat(node.None).Select(check => check.Message))}");
         }
     }
 }

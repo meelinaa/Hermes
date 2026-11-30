@@ -40,9 +40,9 @@ public sealed class HomeViewModelTests
 
     [Theory]
     [InlineData("someuser", "Willkommen someuser.")]
-    [InlineData(" ", null)]
-    [InlineData(null, null)]
-    public async Task InitializeAsync_Should_FallbackToSessionName_When_ApiFails(string? name, string? expectedLine)
+    [InlineData(" ", "Willkommen.")]
+    [InlineData(null, "Willkommen.")]
+    public async Task InitializeAsync_Should_FallbackToSessionName_When_ApiFails(string? name, string expectedLine)
     {
         // Arrange
         HomeViewModel sut = CreateSut(new SessionUserDto(42, name));
@@ -57,16 +57,17 @@ public sealed class HomeViewModelTests
     }
 
     [Fact]
-    public async Task InitializeAsync_Should_SetWelcomeLineNull_When_NobodyIsSignedIn()
+    public async Task WelcomeLine_Should_HaveNoName_When_LoadingOrNobodyIsSignedIn()
     {
         // Arrange
         HomeViewModel sut = CreateSut(null);
+        Assert.Equal("Willkommen.", sut.WelcomeLine);
 
         // Act
         await sut.InitializeAsync();
 
         // Assert
-        Assert.Null(sut.WelcomeLine);
+        Assert.Equal("Willkommen.", sut.WelcomeLine);
     }
 
     [Fact]

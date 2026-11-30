@@ -2,9 +2,9 @@
 @inject IJSRuntime JSRuntime
 
 <div>
-    <span class="news-sub-label">@Label</span>
+    <span id="@_labelId" class="news-sub-label">@Label</span>
     <details class="news-ms">
-        <summary class="news-ms-summary">@SummaryText</summary>
+        <summary id="@_summaryId" class="news-ms-summary" aria-labelledby="@_labelId @_summaryId">@SummaryText</summary>
         <div class="news-ms-body">
             <div class="news-ms-search">
                 <input type="search" class="form-control form-control-sm" placeholder="@Placeholder"
@@ -44,6 +44,8 @@
     /// <summary>Gets or sets the summarized display text rendered in the dropdown summary header.</summary>
     [Parameter, EditorRequired] public string SummaryText { get; set; } = string.Empty;
 
+    private readonly string _labelId = $"dropdown-label-{Guid.NewGuid():N}";
+    private readonly string _summaryId = $"dropdown-{Guid.NewGuid():N}";
     private string searchQuery = string.Empty;
 
     private IEnumerable<TItem> VisibleItems =>
