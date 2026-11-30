@@ -38,6 +38,9 @@ public sealed class WeekdayPickerTests : BunitContext
         Assert.Contains("So", cut.Markup, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Tests that the selected day is highlighted, and that screen readers know which days are selected (A11Y-13).
+    /// </summary>
     [Fact]
     public void Applies_Active_Class_Only_To_Active_Days()
     {
@@ -62,6 +65,9 @@ public sealed class WeekdayPickerTests : BunitContext
         var activeButtons = cut.FindAll("button.news-dow-pill.active");
         Assert.Single(activeButtons);
         Assert.Contains("Mo", activeButtons[0].TextContent, StringComparison.Ordinal);
+        Assert.Equal(
+            ["true", "false", "false", "false", "false", "false", "false"],
+            cut.FindAll("button.news-dow-pill").Select(button => button.GetAttribute("aria-pressed")));
     }
 
     [Fact]

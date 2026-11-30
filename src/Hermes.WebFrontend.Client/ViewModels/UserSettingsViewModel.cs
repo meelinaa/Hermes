@@ -123,9 +123,6 @@ public sealed class UserSettingsViewModel(
     public string ProfileSubmitButtonClass =>
         "user-profile-submit" + (ProfileSubmitLooksInactive ? " user-profile-submit--inactive" : string.Empty);
 
-    /// <summary>Gets the aria-disabled state for the profile submit button.</summary>
-    public bool ProfileSubmitAriaDisabled => ProfileSubmitLooksInactive || ProfileBusy;
-
     /// <summary>Gets or sets whether the email verification modal dialog is open.</summary>
     public bool ShowVerificationModal { get; set; }
 

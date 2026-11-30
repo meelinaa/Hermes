@@ -91,9 +91,11 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await CheckAsync("dialog for unsaved changes");
         await Page.Keyboard.PressAsync("Escape");
         await Button("Mo").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Mo", Exact = true, Pressed = true })).ToBeVisibleAsync();
         await Button("News-Konfiguration speichern").ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Klima" })).ToBeVisibleAsync();
         await Button("Filter anzeigen").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Filter ausblenden", Expanded = true })).ToBeVisibleAsync();
         await CheckAsync("newsletters");
         await Button("„Klima“ löschen").ClickAsync();
         await CheckAsync("dialog for deleting a newsletter");
@@ -125,13 +127,21 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
     /// <summary>
     /// Collects the problems of all pages, so one test run shows them all. Each page needs exactly one main heading (A11Y-3).
     /// Messages disappear after some seconds, and their animation would change the contrast, so this skips all animations
-    /// first.
+    /// first. axe ignores empty ARIA attributes, although screen readers cannot use them (A11Y-13).
     /// </summary>
     private async Task CheckAsync(string page)
     {
         await Page.EvaluateAsync("document.getAnimations().forEach(animation => { try { animation.finish(); } catch { animation.cancel(); } })");
         if (await Page.Locator("h1").CountAsync() is int headings and not 1)
             _problems.Add($"{page}: {headings} main headings instead of one");
+
+        string[] emptyAttributes = await Page.EvaluateAsync<string[]>(
+            """
+            [...document.querySelectorAll("*")].flatMap(element => element.getAttributeNames()
+                .filter(name => name.startsWith("aria-") && element.getAttribute(name) === "")
+                .map(name => `${name} is empty: ${element.outerHTML.slice(0, 100)}`))
+            """);
+        _problems.AddRange(emptyAttributes.Select(problem => $"{page}: {problem}"));
 
         AxeResult result = await Page.RunAxe(_context, _rules);
         foreach (AxeResultItem violation in result.Violations)

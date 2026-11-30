@@ -99,7 +99,10 @@ public sealed class UserSettingsPageTests : BunitContext
         {
             IElement button = page.Find(".user-profile-submit");
             Assert.Equal("Profil aktualisieren", button.TextContent.Trim());
-            return !button.ClassList.Contains("user-profile-submit--inactive") && button.GetAttribute("aria-disabled") != "true";
+
+            // It always works and explains what is missing, so screen readers must not say that it is disabled.
+            Assert.Equal((false, false), (button.HasAttribute("disabled"), button.HasAttribute("aria-disabled")));
+            return !button.ClassList.Contains("user-profile-submit--inactive");
         }
     }
 

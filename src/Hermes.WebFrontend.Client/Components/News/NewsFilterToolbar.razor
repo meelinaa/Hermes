@@ -10,7 +10,7 @@
     <button type="button"
             class="news-settings-filter-toggle @(Model.ShowFilters ? "news-settings-filter-toggle--open" : null) @(Model.HasActiveFilters ? "news-settings-filter-toggle--active" : null)"
             @onclick="Model.ToggleFilters"
-            aria-expanded="@Model.ShowFilters"
+            aria-expanded="@(Model.ShowFilters ? "true" : "false")"
             aria-controls="news-settings-filters"
             aria-label="@(Model.ShowFilters ? "Filter ausblenden" : "Filter anzeigen")"
             title="@(Model.ShowFilters ? "Filter ausblenden" : "Such- und Listenfilter")">

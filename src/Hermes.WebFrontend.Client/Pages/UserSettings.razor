@@ -39,8 +39,7 @@
                     <button type="submit"
                             class="@Model.ProfileSubmitButtonClass"
                             disabled="@Model.ProfileBusy"
-                            aria-busy="@Model.ProfileBusy"
-                            aria-disabled="@Model.ProfileSubmitAriaDisabled">
+                            aria-busy="@(Model.ProfileBusy ? "true" : "false")">
                         @(Model.ProfileBusy ? "Speichern…" : "Profil aktualisieren")
                     </button>
                 </div>
