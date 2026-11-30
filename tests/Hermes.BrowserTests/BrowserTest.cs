@@ -16,7 +16,7 @@ public sealed class BrowserCollection : ICollectionFixture<BrowserFixture>
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(BrowserCollection))]
-public abstract class BrowserTest(BrowserFixture fixture) : IAsyncLifetime
+public abstract class BrowserTest(BrowserFixture fixture, string language = "de-DE") : IAsyncLifetime
 {
     protected const string PASSWORD = "Browser_Test_Pwd_1!";
 
@@ -28,7 +28,7 @@ public abstract class BrowserTest(BrowserFixture fixture) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        Browser = await fixture.OpenBrowserAsync();
+        Browser = await fixture.OpenBrowserAsync(language);
         Page = await Browser.NewPageAsync();
     }
 

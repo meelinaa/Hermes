@@ -62,7 +62,7 @@ public sealed class UserSettingsPageTests : BunitContext
         // Act & Assert: try again
         response = new();
         page.Find("[role=alert] button").Click();
-        Assert.Empty(page.FindAll("[role=alert]"));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll("[role=alert]")));
         Assert.Equal("Dein Profil wird geladen …", page.Find("[role=status]").TextContent);
         response.SetResult(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", IsEmailVerified = true }));
         Assert.Equal("Verifiziert", page.WaitForElement(".user-profile-email-badge").TextContent);

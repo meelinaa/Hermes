@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
@@ -152,7 +153,7 @@ public sealed class NewsSubscriptionCardViewModel(
         if (initialModel.SendAtTimes is { Count: > 0 } at)
         {
             foreach (TimeOnly t in at.OrderBy(x => x))
-                SharedTimes.Add(t.ToString("HH:mm"));
+                SharedTimes.Add(t.ToString("HH:mm", CultureInfo.InvariantCulture));
         }
         else
         {

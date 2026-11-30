@@ -213,6 +213,27 @@ public sealed class KeyboardTests(BrowserFixture fixture) : BrowserTest(fixture)
     }
 
     /// <summary>
+    /// Tests that the outline has enough contrast even if the mouse is over the focused button (A11Y-12). The outline of this
+    /// button is inside, so it needs another color when the background changes.
+    /// </summary>
+    [Theory]
+    [InlineData(ColorScheme.Light)]
+    [InlineData(ColorScheme.Dark)]
+    public async Task Focus_is_visible_if_the_mouse_is_over_the_button(ColorScheme design)
+    {
+        await Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = design });
+        await Page.GotoAsync("/login");
+        ILocator button = Button("Passwort anzeigen");
+        await button.HoverAsync();
+
+        await Page.GetByLabel("Passwort", new() { Exact = true }).FocusAsync();
+        await Page.Keyboard.PressAsync("Tab");
+
+        await Expect(button).ToBeFocusedAsync();
+        Assert.Equal("", await Page.EvaluateAsync<string?>(FIND_FOCUS_PROBLEMS));
+    }
+
+    /// <summary>
     /// Tests that nothing moves if users have turned this off in their system (A11Y-8), e.g. because it makes them dizzy.
     /// </summary>
     [Fact]

@@ -69,10 +69,11 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// <summary>
     /// Opens a browser without any cookies or stored data, like a new visitor.
     /// </summary>
-    public async Task<IBrowserContext> OpenBrowserAsync()
+    /// <param name="language">The language of the browser.</param>
+    public async Task<IBrowserContext> OpenBrowserAsync(string language = "de-DE")
     {
         IBrowserContext context = await _browser.NewContextAsync(
-            new BrowserNewContextOptions { BaseURL = _websiteAddress, Locale = "de-DE" });
+            new BrowserNewContextOptions { BaseURL = _websiteAddress, Locale = language });
         context.SetDefaultTimeout(TIMEOUT_IN_MILLISECONDS);
         return context;
     }

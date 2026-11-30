@@ -317,7 +317,7 @@ public sealed class NewsSettingsViewModel(
     /// <summary>Formats times list for display.</summary>
     public static string FormatTimes(NewsSubscriptionDto n) =>
         n.SendAtTimes is { Count: > 0 } t
-            ? string.Join(", ", t.OrderBy(x => x).Select(x => x.ToString("HH:mm")))
+            ? string.Join(", ", t.OrderBy(x => x).Select(x => x.ToString("HH:mm", CultureInfo.InvariantCulture)))
             : "—";
 
     private void NotifyStateChanged() => StateChanged?.Invoke();

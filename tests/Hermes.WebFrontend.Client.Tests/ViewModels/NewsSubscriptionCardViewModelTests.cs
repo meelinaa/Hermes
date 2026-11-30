@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Hermes.WebFrontend.Client.ApiModels;
 using Hermes.WebFrontend.Client.ApiModels.Enums;
@@ -20,6 +21,33 @@ public sealed class NewsSubscriptionCardViewModelTests
 
     private NewsSubscriptionCardViewModel CreateSut(FakeWebsite? api = null) =>
         new(new NewsSubscriptionApiClient((api ?? new FakeWebsite()).Api), new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
+
+    /// <summary>
+    /// Tests that times have a colon in the list and in the form, whatever the browser's language is (L38). For example,
+    /// Danish and Finnish use a dot, but time fields only accept a colon. So times used to be missing in the form.
+    /// </summary>
+    [Fact]
+    public void Times_Should_HaveColon_InAllLanguages()
+    {
+        // Arrange
+        NewsSubscriptionCardViewModel sut = CreateSut();
+        NewsSubscriptionDto newsletter = new() { Id = 1, SendAtTimes = [new TimeOnly(18, 30), new TimeOnly(8, 0)] };
+        CultureInfo previousCulture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("da-DK");
+        try
+        {
+            // Act
+            sut.ApplyInitialModel(newsletter);
+
+            // Assert
+            Assert.Equal(["08:00", "18:30"], sut.SharedTimes);
+            Assert.Equal("08:00, 18:30", NewsSettingsViewModel.FormatTimes(newsletter));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
 
     [Fact]
     public void ApplyInitialModel_Null_Should_ResetToDefaults()
