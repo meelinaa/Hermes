@@ -6,7 +6,6 @@ using Polly.Retry;
 using StackExchange.Redis;
 
 using Hermes.Application;
-using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.Email;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
@@ -57,7 +56,6 @@ public static class WorkerServiceCollectionExtensions
             .ValidateDataAnnotations()
             .RejectPublishedSigningKey($"{UnsubscribeOptions.SECTION_NAME}:{nameof(UnsubscribeOptions.SigningKey)}", options => options.SigningKey)
             .ValidateOnStart();
-        builder.Services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
 
         // Outbound adapters (driven side)
         builder.Services.AddHermesPersistence(connectionString);

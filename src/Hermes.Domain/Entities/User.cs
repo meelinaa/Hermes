@@ -121,7 +121,7 @@ public class User : AggregateRoot
     /// <summary>
     /// Stores an active two-factor challenge code and its expiration timestamp on the user aggregate.
     /// </summary>
-    /// <param name="code">The verification challenge string (hash or OTP).</param>
+    /// <param name="code">The hash of the code.</param>
     /// <param name="expiry">The UTC timestamp when the challenge expires.</param>
     /// <exception cref="DomainValidationException">Thrown when <paramref name="code"/> is null or whitespace.</exception>
     public void EnableTwoFactor(string code, DateTime expiry)

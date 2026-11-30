@@ -314,6 +314,16 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 
 **Sign-in:** After the update, everyone has to sign in again once, because the tokens are now in cookies instead of the browser's storage. This only works with the **email address**, because several users can have the same name. API clients must send `email` instead of `nameOrEmail`. If a proxy handles HTTPS for your website, the website must trust it (`ForwardedHeaders__KnownNetworks__0` or `ForwardedHeaders__KnownProxies__0`). Otherwise, these cookies are not marked as `Secure`. `Session:IdleTimeoutDays` is now a setting of the website instead of the app.
 
+**Verification codes:** Always update the API and the worker together, because codes are now stored in a different way. Codes from before the update are no longer valid, but users can request a new one. The setting `Security:HashEmailVerificationCodes` no longer exists.
+
+**Other API clients:**
+
+- A new email address or password now needs `currentPassword`.
+- `POST /api/v1/users/{id}/deletions` with `currentPassword` replaces `DELETE /api/v1/users/{id}`.
+- `POST /api/v1/users/{userId}/notification-logs` no longer exists.
+- If an email address is already in use, the response (**409**) has the type `email-already-exists`. Addresses can have up to 254 characters.
+- Requesting a verification code for a verified address returns **409** (`email-already-verified`).
+
 **Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
 
 **Jobs:** On its first start, the worker corrects a column in Hangfire's tables so that jobs start on time. The database user needs the `ALTER` permission for this.
@@ -376,7 +386,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `ConnectionStrings__DefaultConnection` | String | `""` | **[Required]** | MySQL connection string for application and Hangfire storage. |
 | `ConnectionStrings__Redis` | String | `"localhost:6379"` | **Worker only** | Address of Redis, which limits all workers together to five mails and five news searches per second. Without Redis, each worker applies these limits on its own and logs a warning. |
 | `Jwt__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing access tokens. Only the API needs it. Anyone who knows it can log in as any user. |
-| `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. **Must be identical for the API and the worker.** Changing it breaks the links in mails that were already sent. |
+| `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. It also protects the verification codes in the database. **Must be identical for the API and the worker.** Changing it breaks the links and codes in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public address for the unsubscribe link: either the website, because it forwards API requests, or the API itself. Must be `https`, except on localhost (RFC 8058). |
 | `HermesSite__PublicBaseUrl` | URL | `"https://localhost:7016"` | **[Required in production]** | Public address of the website, used for the links to the settings. |
 | `HermesSite__SupportEmail` | Email | `"support@example.com"` | **[Required in production]** | Contact address in verification mails and on the unsubscribe page. Set **the same value for the API and the worker**. |
@@ -438,10 +448,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,713 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 904 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 466 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 289 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,725 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 912 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 467 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 292 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 40 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 

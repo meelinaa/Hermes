@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
@@ -18,16 +20,24 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
 {
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
 
-    private static async Task SeedVerificationChallengeAsync(
+    private static Task SeedVerificationChallengeAsync(
         HermesApiWebApplicationFactory factory,
         int userId,
         string code,
+        DateTime expiryUtc) =>
+        StoreChallengeAsync(
+            factory, userId, factory.Services.GetRequiredService<IVerificationCodeHasher>().Hash(new UserId(userId), code), expiryUtc);
+
+    private static async Task StoreChallengeAsync(
+        HermesApiWebApplicationFactory factory,
+        int userId,
+        string storedCode,
         DateTime expiryUtc)
     {
         using IServiceScope scope = factory.Services.CreateScope();
         HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
         User user = await db.Users.FirstAsync(userEntity => userEntity.Id == new Hermes.Domain.ValueObjects.UserId(userId));
-        user.TwoFactorCode = code;
+        user.TwoFactorCode = storedCode;
         user.TwoFactorExpiry = expiryUtc;
         await db.SaveChangesAsync();
     }
@@ -60,6 +70,51 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(userId, json.RootElement.GetProperty("userId").GetInt32());
         Assert.Equal(email, json.RootElement.GetProperty("email").GetString());
+    }
+
+    /// <summary>
+    /// Tests that users do not get a code for an address that is already verified (L21). It used to be sent anyway.
+    /// </summary>
+    [Fact]
+    public async Task Post_verify_with_verified_email_returns_Conflict()
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+
+        using HttpResponseMessage response = await client.SendAsync(AuthorizedPost($"/api/v1/users/{userId}/email-verifications", access));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("https://hermes.dev/problems/email-already-verified", json.RootElement.GetProperty("type").GetString());
+    }
+
+    /// <summary>
+    /// Tests that codes are only valid if they were hashed with the secret key (L21). There are only 1,000,000 codes, so
+    /// without the key, anybody who can read the database could find out the code. Codes used to be accepted even if they
+    /// were not hashed at all.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Post_verify_code_stored_without_the_secret_key_returns_BadRequest(bool isHashed)
+    {
+        // Arrange
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        string stored = isHashed ? Convert.ToHexString(SHA256.HashData("654321"u8)) : "654321";
+        await StoreChallengeAsync(fixture.Factory, userId, stored, DateTime.UtcNow.AddMinutes(10));
+
+        // Act
+        using HttpRequestMessage post = new(HttpMethod.Post, $"/api/v1/users/{userId}/email-verifications/confirmations");
+        post.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        post.Content = JsonContent.Create(new { userId, code = 654321 }, options: _jsonWeb);
+        using HttpResponseMessage response = await client.SendAsync(post);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False((await LoadUserAsync(userId)).IsEmailVerified);
     }
 
     [Fact]
@@ -232,8 +287,8 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         User loadedBeforeVerification = await changeDb.Users.FirstAsync(u => u.Id == userId);
         Assert.False(loadedBeforeVerification.IsEmailVerified);
 
-        await SeedVerificationChallengeAsync(fixture.Factory, id, "654321", DateTime.UtcNow.AddMinutes(10));
-        Assert.True(await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(userId, "654321")));
+        await StoreChallengeAsync(fixture.Factory, id, "stored", DateTime.UtcNow.AddMinutes(10));
+        Assert.True(await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(userId, "stored")));
         Assert.True((await LoadUserAsync(id)).IsEmailVerified);
 
         // Act (the repository reuses the user that this scope loaded earlier)
@@ -256,11 +311,11 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         // Arrange
         using HttpClient client = fixture.Factory.CreateClient();
         (int id, _) = await AuthIntegrationFlows.RegisterUserAsync(client);
-        await SeedVerificationChallengeAsync(fixture.Factory, id, "654321", DateTime.UtcNow.AddMinutes(10));
+        await StoreChallengeAsync(fixture.Factory, id, "stored", DateTime.UtcNow.AddMinutes(10));
         await ChangeEmailAsync(id, Email.Parse($"new-{Guid.NewGuid():N}@integration.hermes"));
 
         // Act
-        bool completed = await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(new UserId(id), "654321"));
+        bool completed = await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(new UserId(id), "stored"));
 
         // Assert
         Assert.False(completed);

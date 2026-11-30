@@ -35,6 +35,7 @@ public sealed class ApiResponseReaderTests
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Das Passwort ist falsch.")]
     [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS, "Diese E-Mail-Adresse wird schon verwendet.")]
+    [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.EMAIL_ALREADY_VERIFIED, "ist schon verifiziert")]
     [InlineData(HttpStatusCode.Forbidden, HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED, "verifiziere zuerst deine E-Mail-Adresse")]
     [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, "maximale Anzahl an Abos")]
     [InlineData(HttpStatusCode.TooManyRequests, HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED, "Neue Suchen sind etwas später wieder möglich")]

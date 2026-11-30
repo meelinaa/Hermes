@@ -101,6 +101,15 @@ public sealed class ApiProblemResultPatternMatchingTests
     }
 
     [Fact]
+    public void ToProblemResult_EmailAlreadyVerifiedError_Returns_Conflict409_With_CustomType()
+    {
+        ActionResult result = _controller.ToProblemResult(new EmailAlreadyVerifiedError());
+
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(Assert.IsType<ObjectResult>(result).Value);
+        Assert.Equal((409, HermesProblemTypeConstants.EMAIL_ALREADY_VERIFIED), (problem.Status, problem.Type));
+    }
+
+    [Fact]
     public void ToProblemResult_SubscriptionLimitReachedError_Returns_Conflict409_With_CustomType()
     {
         ActionResult result = _controller.ToProblemResult(new SubscriptionLimitReachedError(10));

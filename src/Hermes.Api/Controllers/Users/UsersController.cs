@@ -136,6 +136,7 @@ public class UsersController(
     /// <summary>
     /// Dispatches an email containing a 6-digit OTP to prove domain ownership.
     /// Returns 202 Accepted when the verification email delivery task is enqueued.
+    /// Returns 409 Conflict if the address is already verified.
     /// Returns 429 Too Many Requests with a Retry-After header if too many verification mails were sent recently.
     /// This limit is stored in the database and also covers mails triggered by registration and email changes.
     /// </summary>

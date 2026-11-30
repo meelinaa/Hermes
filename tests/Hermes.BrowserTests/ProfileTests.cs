@@ -17,7 +17,7 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
     public async Task Address_can_be_verified_with_the_code()
     {
         // Arrange
-        await _fixture.SaveVerificationCodeAsync(await RegisterAsync(), 123456);
+        await _fixture.SaveVerificationCodeAsync(await RegisterAsync(), "123456");
         await Page.GotoAsync("/user-settings");
         await Expect(Page.GetByText("Nicht verifiziert", new() { Exact = true })).ToBeVisibleAsync();
         await Button("E-Mail verifizieren").ClickAsync();

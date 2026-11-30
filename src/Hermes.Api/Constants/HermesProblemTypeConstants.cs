@@ -16,6 +16,11 @@ public static class HermesProblemTypeConstants
     public const string EMAIL_ALREADY_EXISTS = "https://hermes.dev/problems/email-already-exists";
 
     /// <summary>
+    /// Type URI for requesting a verification code although the email address is already verified.
+    /// </summary>
+    public const string EMAIL_ALREADY_VERIFIED = "https://hermes.dev/problems/email-already-verified";
+
+    /// <summary>
     /// Type URI for actions that require a verified email address, such as activating a newsletter subscription.
     /// </summary>
     public const string EMAIL_NOT_VERIFIED = "https://hermes.dev/problems/email-not-verified";

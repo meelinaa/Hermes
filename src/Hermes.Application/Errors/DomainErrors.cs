@@ -121,6 +121,21 @@ public sealed class ValidationError : DomainError
 }
 
 /// <summary>
+/// Error representing a request for a verification code although the email address is already verified.
+/// Maps to HTTP 409 Conflict with custom Problem Type (https://hermes.dev/problems/email-already-verified).
+/// </summary>
+public sealed class EmailAlreadyVerifiedError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="EmailAlreadyVerifiedError"/> class.
+    /// </summary>
+    public EmailAlreadyVerifiedError()
+        : base("The email address is already verified.")
+    {
+    }
+}
+
+/// <summary>
 /// Error representing an action that requires a verified email address, such as activating a newsletter subscription.
 /// Maps to HTTP 403 Forbidden with custom Problem Type (https://hermes.dev/problems/email-not-verified).
 /// </summary>

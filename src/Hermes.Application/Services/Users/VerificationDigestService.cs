@@ -6,15 +6,14 @@ using Microsoft.Extensions.Options;
 
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Logging;
-using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Notifications;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.Application.Services.Users;
 
@@ -23,7 +22,7 @@ public sealed class VerificationDigestService(
     IEmailProvider emailSender,
     IVerificationHtmlService verificationRenderer,
     IOptions<HermesSiteUrlsOptions> siteUrlsOptions,
-    IOptions<SecurityOptions> securityOptions,
+    IVerificationCodeHasher codeHasher,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider,
     ILogger<VerificationDigestService> logger) : IVerificationDigestService
@@ -35,7 +34,7 @@ public sealed class VerificationDigestService(
     private const int MaxOtpValueExclusive = 1_000_000;
 
     private readonly IEmailProvider _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
-    private readonly IOptions<SecurityOptions> _securityOptions = securityOptions ?? throw new ArgumentNullException(nameof(securityOptions));
+    private readonly IVerificationCodeHasher _codeHasher = codeHasher ?? throw new ArgumentNullException(nameof(codeHasher));
     private readonly IOptions<HermesSiteUrlsOptions> _siteUrlsOptions = siteUrlsOptions ?? throw new ArgumentNullException(nameof(siteUrlsOptions));
     private readonly IUserRepository _users = users ?? throw new ArgumentNullException(nameof(users));
     private readonly IVerificationHtmlService _verificationRenderer = verificationRenderer ?? throw new ArgumentNullException(nameof(verificationRenderer));
@@ -45,20 +44,20 @@ public sealed class VerificationDigestService(
         if (userId.Value <= 0)
             return Result.Fail("User ID must be positive.");
 
+        // The address may have been verified since the job was queued.
         User? user = await _users.GetUserEntityByIdAsync(userId, cancellationToken).ConfigureAwait(false);
-        if (user is null || string.IsNullOrWhiteSpace(user.Email.Value))
+        if (user is null || string.IsNullOrWhiteSpace(user.Email.Value) || user.IsEmailVerified)
             return Result.Ok(false);
 
-        string? code = GenerateNumericVerificationCode();
+        // If a job runs again after its mail was sent, e.g. because the worker crashed, it has to send a new code. The old one
+        // is unknown, because only its hash is stored. The mail says that only the latest code is valid.
+        string code = GenerateNumericVerificationCode();
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         DateTime expiresAt = nowUtc.AddMinutes(VERIFICATION_CODE_VALIDITY_MINUTES);
 
-        string persisted = _securityOptions.Value.HashEmailVerificationCodes
-            ? RefreshTokenHashUtility.Hash(code)
-            : code;
-
         VerificationMailReservation reservation = await _users
-            .TryReserveVerificationMailAsync(userId, user.Email, persisted, expiresAt, nowUtc, cancellationToken)
+            .TryReserveVerificationMailAsync(
+                userId, user.Email, _codeHasher.Hash(userId, code), expiresAt, nowUtc, cancellationToken)
             .ConfigureAwait(false);
         if (reservation.MailId is not { } mailId)
         {

@@ -61,6 +61,8 @@ public static partial class ApiResponseReader
             "Das Passwort ist falsch.",
         HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS =>
             "Diese E-Mail-Adresse wird schon verwendet.",
+        HermesApiProblemTypeConstants.EMAIL_ALREADY_VERIFIED =>
+            "Deine E-Mail-Adresse ist schon verifiziert. Lade die Seite neu, um das zu sehen.",
         HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED =>
             "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
         HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>

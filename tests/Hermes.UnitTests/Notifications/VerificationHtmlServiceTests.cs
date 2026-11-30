@@ -50,6 +50,7 @@ public sealed class VerificationHtmlServiceTests
         Assert.Contains("Hallo Max Mustermann,", html);
         Assert.Contains("16. August 2026", html);
         Assert.Contains("481516", html);
+        Assert.Contains("gilt nur der neueste", html);
         Assert.Contains("support@hermes.de", html);
         Assert.Contains("max@example.org", html);
         Assert.Contains("<a href=\"https://hermes.de/user-settings\"", html);

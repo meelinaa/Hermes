@@ -9,10 +9,10 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Hermes.Api.Constants;
-using Hermes.Application.Options.Auth;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Outbound.Persistence;
+using Hermes.Application.Ports.Outbound.Security;
 using Hermes.Application.Services.Users;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Services;
@@ -308,7 +308,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
             smtpClient ?? _mailHog.CreateSmtpClient(),
             new VerificationHtmlService(),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),
-            scope.ServiceProvider.GetRequiredService<IOptions<SecurityOptions>>(),
+            scope.ServiceProvider.GetRequiredService<IVerificationCodeHasher>(),
             scope.ServiceProvider.GetRequiredService<IOptions<NewsletterOptions>>(),
             TimeProvider.System,
             NullLogger<VerificationDigestService>.Instance);

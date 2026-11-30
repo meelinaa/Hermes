@@ -3,14 +3,12 @@ using System.Security.Cryptography;
 using System.Text;
 using FluentResults;
 using Hermes.Application.Errors;
-using Hermes.Application.Options.Auth;
 using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Services.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Options;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Messaging;
+using Hermes.Application.Ports.Outbound.Security;
 
 namespace Hermes.Application.Services.Users;
 
@@ -22,7 +20,7 @@ public sealed class UserVerificationService(
     IUserAuthStore authStore,
     IUserVerificationStore verificationStore,
     IVerificationMailJobService verificationMailJobTrigger,
-    IOptions<SecurityOptions> securityOptions,
+    IVerificationCodeHasher codeHasher,
     TimeProvider timeProvider) : IUserVerificationService
 {
     /// <summary>
@@ -49,6 +47,8 @@ public sealed class UserVerificationService(
         User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(normalized.Value, cancellationToken).ConfigureAwait(false);
         if (user is null)
             return Result.Fail(new UserNotFoundError(normalized.Value, isEmail: true));
+        if (user.IsEmailVerified)
+            return Result.Fail(new EmailAlreadyVerifiedError());
 
         // Tells the user right away that no mail will be sent. The worker enforces the limit.
         TimeSpan? waitTime = await verificationStore
@@ -99,8 +99,8 @@ public sealed class UserVerificationService(
         if (!attemptGranted)
             return Result.Fail(new VerificationCodeMismatchError("Too many failed attempts. Request a new verification code."));
 
-        string provided = code.ToString("D6", CultureInfo.InvariantCulture);
-        if (!VerificationCodeMatchesStored(stored.Trim(), provided))
+        string hash = codeHasher.Hash(userId, code.ToString("D6", CultureInfo.InvariantCulture));
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(stored), Encoding.UTF8.GetBytes(hash)))
             return Result.Fail(new VerificationCodeMismatchError());
 
         bool completed = await verificationStore
@@ -109,48 +109,5 @@ public sealed class UserVerificationService(
 
         // False if the code was replaced or the address changed since it was loaded: the check above no longer applies.
         return completed ? Result.Ok() : Result.Fail(new VerificationCodeMismatchError());
-    }
-
-    /// <summary>
-    /// Compares the provided 6-digit code against the stored challenge (hashed or legacy plaintext) using fixed-time equality to prevent timing attacks.
-    /// </summary>
-    /// <param name="stored">The challenge code stored in the user record (either 64-char hex hash or 6-digit legacy string).</param>
-    /// <param name="providedSixDigit">The formatted 6-digit input string.</param>
-    /// <returns><c>true</c> if the provided code matches the stored challenge; otherwise, <c>false</c>.</returns>
-    private bool VerificationCodeMatchesStored(string stored, string providedSixDigit)
-    {
-        bool hashingEnabled = securityOptions.Value.HashEmailVerificationCodes;
-        if (hashingEnabled && LooksLikeStoredVerificationCodeHash(stored))
-        {
-            string expectedHash = RefreshTokenHashUtility.Hash(providedSixDigit);
-            ReadOnlySpan<byte> a = Encoding.UTF8.GetBytes(stored);
-            ReadOnlySpan<byte> b = Encoding.UTF8.GetBytes(expectedHash);
-            return CryptographicOperations.FixedTimeEquals(a, b);
-        }
-
-        ReadOnlySpan<byte> plainA = Encoding.UTF8.GetBytes(stored);
-        ReadOnlySpan<byte> plainB = Encoding.UTF8.GetBytes(providedSixDigit);
-        return CryptographicOperations.FixedTimeEquals(plainA, plainB);
-    }
-
-    /// <summary>
-    /// Evaluates whether a stored code string matches the format of a 64-character SHA-256 uppercase hex hash.
-    /// </summary>
-    private static bool LooksLikeStoredVerificationCodeHash(string stored) =>
-        stored.Length == 64 && IsUpperHex64(stored.AsSpan());
-
-    /// <summary>
-    /// Checks if all characters in the given span are valid uppercase hexadecimal digits ('0'-'9', 'A'-'F').
-    /// </summary>
-    private static bool IsUpperHex64(ReadOnlySpan<char> s)
-    {
-        foreach (char c in s)
-        {
-            if (c is (>= '0' and <= '9') or (>= 'A' and <= 'F'))
-                continue;
-            return false;
-        }
-
-        return true;
     }
 }

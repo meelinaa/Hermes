@@ -410,6 +410,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         };
         (UserId userId, _, string token) = await RegisterVerifiedUserAsync();
         (NewsletterId newsId, DateTime slotUtc) = await CreateDueSubscriptionAsync(userId.Value, token);
+        (int unverifiedUserId, _) = await AuthIntegrationFlows.RegisterUserAsync(_client);
 
         // Act 1: stop the worker and let the server respond once the worker has canceled its jobs
         List<string> jobIds;
@@ -419,7 +420,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
             jobIds =
             [
                 .. stoppedWorker.GetQueuedJobs(nameof(NotificationJobService.SendNewsDigestAsync), userId),
-                .. stoppedWorker.GetQueuedJobs(nameof(NotificationJobService.SendVerificationMailAsync), userId),
+                .. stoppedWorker.GetQueuedJobs(nameof(NotificationJobService.SendVerificationMailAsync), new UserId(unverifiedUserId)),
             ];
             Assert.Equal(2, jobIds.Count);
             await stoppedWorker.StartAsync();

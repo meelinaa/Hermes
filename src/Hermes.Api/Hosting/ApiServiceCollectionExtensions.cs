@@ -75,7 +75,6 @@ public static class ApiServiceCollectionExtensions
             .ValidateDataAnnotations()
             .RejectPublishedSigningKey($"{UnsubscribeOptions.SECTION_NAME}:{nameof(UnsubscribeOptions.SigningKey)}", options => options.SigningKey)
             .ValidateOnStart();
-        services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SECTION_NAME).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddHttpContextAccessor();
 

@@ -69,6 +69,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | ------------------------------------------------------------------------ | ------- | ----------------------------------------------------- |
 | Wrong `currentPassword` when changing the email address or password, or deleting the user | **400** | `https://hermes.dev/problems/wrong-current-password`  |
 | Registering or changing to an email address that another user already has | **409** | `https://hermes.dev/problems/email-already-exists` |
+| Requesting a verification code for an address that is already verified | **409** | `https://hermes.dev/problems/email-already-verified` |
 | Saving an **active** subscription without a verified email address       | **403** | `https://hermes.dev/problems/email-not-verified`      |
 | Creating more than 10 subscriptions                                      | **409** | `https://hermes.dev/problems/subscription-limit-reached` |
 | Requesting another verification e-mail too soon or too often (see `Retry-After`) | **429** | `https://hermes.dev/problems/verification-mail-limit-reached` |
@@ -220,7 +221,9 @@ If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `
 
 **E-mail verification**: queue mail for account id (same auth rules as other user routes):
 
-`POST /api/v1/users/1/email-verifications` → **202** with **`SendVerificationMailResponse`** `{ "userId": 1, "email": "max@example.com" }` (implementation queues the message with a time-limited code). The caller must be authorized to access the user id.
+`POST /api/v1/users/1/email-verifications` → **202** with **`SendVerificationMailResponse`** `{ "userId": 1, "email": "max@example.com" }` (implementation queues the message with a time-limited code). The caller must be authorized to access the user id. If the address is already verified, the response is **409** (`email-already-verified`), and no e-mail is sent.
+
+Only a hash of the code is stored. It also depends on the user and on a secret key (derived from `Unsubscribe:SigningKey`). So nobody can find out the code with the database alone, although there are only 1,000,000 codes. If the worker has to repeat a job, e.g. after a crash, it sends a new code. Only the latest code is valid, and the e-mail says so.
 
 To prevent spam, verification e-mails are limited to **one every 60 seconds and 10 in 24 hours, per user and per address**. This includes the e-mails sent after registration and after an e-mail change, and deleting the account does not reset the limit. If it is reached, this endpoint returns **429** with a `Retry-After` header (in seconds, also readable by the browser). A registration or e-mail change still succeeds, but no e-mail is sent. E-mails that could not be sent do not count.
 

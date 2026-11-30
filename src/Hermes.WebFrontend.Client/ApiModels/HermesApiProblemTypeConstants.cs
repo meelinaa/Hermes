@@ -9,6 +9,9 @@ public static class HermesApiProblemTypeConstants
     /// <summary>Another user already has this email address.</summary>
     public const string EMAIL_ALREADY_EXISTS = "https://hermes.dev/problems/email-already-exists";
 
+    /// <summary>The email address is already verified, so no code is needed.</summary>
+    public const string EMAIL_ALREADY_VERIFIED = "https://hermes.dev/problems/email-already-verified";
+
     /// <summary>Activating a newsletter subscription requires a verified email address.</summary>
     public const string EMAIL_NOT_VERIFIED = "https://hermes.dev/problems/email-not-verified";
 

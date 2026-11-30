@@ -1,4 +1,7 @@
 using System.Collections.Concurrent;
+using Hermes.Application.Ports.Outbound.Security;
+using Hermes.Domain.Entities;
+using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Infrastructure;
 using Hermes.WebFrontend.Middleware;
@@ -6,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using MySqlConnector;
@@ -81,8 +85,16 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// <summary>
     /// Saves the code that verifies the address. Otherwise, the worker creates and sends it.
     /// </summary>
-    public Task SaveVerificationCodeAsync(string email, int code) =>
-        UpdateUserAsync(email, $"TwoFactorCode = '{code}', TwoFactorExpiry = UTC_TIMESTAMP() + INTERVAL 10 MINUTE");
+    public async Task SaveVerificationCodeAsync(string email, string code)
+    {
+        using IServiceScope scope = _api.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        Email address = Email.Parse(email);
+        User user = await db.Users.SingleAsync(user => user.Email == address);
+        string hash = scope.ServiceProvider.GetRequiredService<IVerificationCodeHasher>().Hash(user.Id, code);
+        user.EnableTwoFactor(hash, DateTime.UtcNow.AddMinutes(10));
+        await db.SaveChangesAsync();
+    }
 
     /// <summary>
     /// Starts the app once, because the first time after building takes much longer. Otherwise, the first test could fail.

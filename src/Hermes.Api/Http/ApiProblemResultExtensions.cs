@@ -34,6 +34,7 @@ public static class ApiProblemResultExtensions
             InvalidCredentialsError unauthorized => controller.UnauthorizedProblem(unauthorized.Message),
             TokenCompromisedError compromised => controller.UnauthorizedProblem(compromised.Message),
             VerificationCodeMismatchError mismatch => controller.BadRequestProblem(mismatch.Message),
+            EmailAlreadyVerifiedError alreadyVerified => controller.EmailAlreadyVerifiedProblem(alreadyVerified.Message),
             EmailNotVerifiedError notVerified => controller.EmailNotVerifiedProblem(notVerified.Message),
             SubscriptionLimitReachedError limitReached => controller.SubscriptionLimitReachedProblem(limitReached.Message),
             VerificationMailLimitReachedError mailLimit => controller.VerificationMailLimitReachedProblem(mailLimit.Message, mailLimit.RetryAfter),
@@ -122,6 +123,19 @@ public static class ApiProblemResultExtensions
             statusCode: StatusCodes.Status409Conflict,
             title: "Email already exists",
             type: HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS);
+
+    /// <summary>
+    /// Generates an HTTP 409 Conflict ProblemDetails response when a code is requested for an address that is already verified.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description of the conflict.</param>
+    /// <returns>An <see cref="ActionResult"/> configured with the custom Hermes problem type.</returns>
+    public static ActionResult EmailAlreadyVerifiedProblem(this ControllerBase controller, string detail) =>
+        controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Email already verified",
+            type: HermesProblemTypeConstants.EMAIL_ALREADY_VERIFIED);
 
     /// <summary>
     /// Generates an HTTP 403 Forbidden ProblemDetails response for actions that require a verified email address.

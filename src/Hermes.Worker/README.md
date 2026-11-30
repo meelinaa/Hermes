@@ -61,7 +61,7 @@ Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and
 | `NewsApi:DemoMode` | `true`: newsletters contain made-up articles instead of real news. They have `[Demo]` in the subject and "Demo" as the category of each article. No request is sent to the news API, so the daily limit does not apply. Use the **same value for the API** (see [Demo mode](../../README.md#demo-mode-no-api-key-needed)). |
 | `NewsApi:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
 | `Email` | Mail server, encryption, account, sender, address for replies, timeout, and the pause before another attempt (see `EmailOptions` and [Sending mails](#sending-mails)). |
-| `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links. |
+| `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links and protecting verification codes (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links and codes. |
 | `HermesSite` | Public URLs used in mails: `ApiBaseUrl` (unsubscribe link; `https`, except on localhost) and `PublicBaseUrl` (settings link). |
 
 Local development often uses **MailHog** on **SMTP port 1025** and the web UI on **8025** (see `appsettings.json` defaults).
