@@ -124,4 +124,10 @@ public sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider time
     {
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async ValueTask<int> DeleteEndedSessionsAsync(DateTime nowUtc, CancellationToken cancellationToken = default) =>
+        await db.RefreshTokens
+            .Where(token => (token.AbsoluteExpiresAt ?? token.ExpiresAt) <= nowUtc)
+            .ExecuteDeleteAsync(cancellationToken);
 }

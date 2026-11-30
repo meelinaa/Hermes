@@ -14,7 +14,7 @@
 | Database & EF Core | `Hermes.Infrastructure` (`HermesDbContext`, repositories) |
 | News HTTP client (NewsAPI.org) | `Hermes.Infrastructure` (`INewsArticleProvider`: `NewsApiClient`, or `DemoNewsArticleProvider` in demo mode) |
 | Email HTML + SMTP abstraction | `Hermes.Notifications` (`NewsletterHtmlService`, `IEmailProvider` / `SmtpEmailClient`) |
-| Scheduler tick, outbox processing, cleanup jobs | `Hermes.Application` (`INewsletterSchedulerRunner`, `IOutboxMessageProcessor`, `IStaleNotificationReaper`, `IVerificationMailCleanup`) |
+| Scheduler tick, outbox processing, cleanup jobs | `Hermes.Application` (`INewsletterSchedulerRunner`, `IOutboxMessageProcessor`, `IStaleNotificationReaper`, `IVerificationMailCleanup`, `IOldDataCleanup`) |
 | **When to run** (recurring triggers + Hangfire server) | **This project** (Hangfire + MySQL storage) |
 
 The worker is a thin **driving adapter**: it composes the adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, ...) and the background use cases (`AddHermesBackgroundUseCases`) and lets Hangfire call **Application inbound ports**. It contains no business logic of its own.
@@ -30,6 +30,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
    - `IOutboxMessageProcessor.DeleteFinishedMessagesAsync` every hour: deletes messages older than 7 days if they have been processed or have failed five times. Messages only contain IDs, no personal data.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
    - `IVerificationMailCleanup.RunAsync` every hour: deletes the records of verification e-mails older than 24 hours.
+   - `IOldDataCleanup.RunAsync` every day at 3:00 (UTC): deletes the tokens of ended sessions and the log of deliveries older than 90 days.
 
 2. **Due detection**  
    `NewsletterSchedulerService` (Application) calls `INewsletterScheduleService.GetDueItemsAsync` for the current minute slot. Each **matching** `(userId, newsId)` pair represents **one** digest profile row, which means **one email per row**, not merged per user. Users **without a verified email address are skipped**; after verification, a slot missed by up to `Newsletter:MaxCatchUpMinutes` is still delivered.

@@ -136,6 +136,12 @@ public sealed class NotificationLogRepository(HermesDbContext db, TimeProvider t
                 cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async ValueTask<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
+        await db.NotificationLogs
+            .Where(log => log.CreatedAtUtc <= cutoffUtc)
+            .ExecuteDeleteAsync(cancellationToken);
+
     /// <summary>
     /// Evaluates if an exception represents a database unique constraint / duplicate key violation.
     /// </summary>

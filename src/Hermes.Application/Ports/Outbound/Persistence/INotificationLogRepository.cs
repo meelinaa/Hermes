@@ -30,4 +30,12 @@ public interface INotificationLogRepository
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The number of reaped log entries.</returns>
     ValueTask<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes all entries that were created at this time or earlier.
+    /// </summary>
+    /// <param name="cutoffUtc">The time in UTC.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The number of deleted entries.</returns>
+    ValueTask<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
 }

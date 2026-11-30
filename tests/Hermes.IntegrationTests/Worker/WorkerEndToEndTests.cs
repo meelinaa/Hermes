@@ -255,14 +255,19 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
                 .SetProperty(m => m.ProcessedAtUtc, (DateTime?)null)
                 .SetProperty(m => m.CreatedAtUtc, DateTime.UtcNow.AddMinutes(-1)));
 
-        // Arrange 3: a delivery that stopped ten minutes ago, an outdated entry for the verification mail limit, and an old
-        // message that has been processed
+        // Arrange 3: a delivery that stopped ten minutes ago, an outdated entry for the verification mail limit, an old
+        // message that has been processed, an old log entry, and the token of a session that has ended
         NotificationLog stoppedDelivery = NotificationLog.Create(
             userId, DeliveryChannel.Email, slotUtc.AddDays(-1), newsId, DateTime.UtcNow.AddMinutes(-10));
         VerificationMail outdatedMail = VerificationMail.Create(userId, Email.Parse("old@example.test"), DateTime.UtcNow.AddHours(-25));
         OutboxMessage oldMessage = OutboxMessage.Create(nameof(UserRegisteredEvent), "{}", DateTime.UtcNow.AddDays(-8));
         oldMessage.MarkProcessed(DateTime.UtcNow.AddDays(-8));
-        db.AddRange(stoppedDelivery, outdatedMail, oldMessage);
+        NotificationLog oldDelivery = NotificationLog.Create(
+            userId, DeliveryChannel.Email, slotUtc.AddDays(-91), newsId, DateTime.UtcNow.AddDays(-91));
+        oldDelivery.MarkAsSent(DateTime.UtcNow.AddDays(-91));
+        RefreshToken oldToken = RefreshToken.Create(
+            userId, "old-token", DateTime.UtcNow.AddDays(-20), DateTime.UtcNow.AddDays(-40), DateTime.UtcNow.AddMinutes(-1));
+        db.AddRange(stoppedDelivery, outdatedMail, oldMessage, oldDelivery, oldToken);
         await db.SaveChangesAsync();
 
         // Arrange 4: the scheduler still has its former name, as in the database of an older version (L10)
@@ -272,7 +277,10 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         await worker.StartAsync();
         List<RecurringJobDto> jobs = worker.GetRecurringJobs();
         Assert.Equal(
-            ["newsletter-scheduler", "outbox-cleanup", "outbox-message-processor", "stale-notification-reaper", "verification-mail-cleanup"],
+            [
+                "newsletter-scheduler", "old-data-cleanup", "outbox-cleanup", "outbox-message-processor",
+                "stale-notification-reaper", "verification-mail-cleanup"
+            ],
             jobs.Select(job => job.Id).Order());
         Assert.All(jobs, job => Assert.Null(job.LoadException));
         foreach (RecurringJobDto job in jobs)
@@ -287,6 +295,8 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
             (await db.NotificationLogs.AsNoTracking().SingleAsync(log => log.Id == stoppedDelivery.Id)).Status);
         Assert.False(await db.VerificationMails.AnyAsync(mail => mail.Id == outdatedMail.Id));
         Assert.False(await db.OutboxMessages.AnyAsync(m => m.Id == oldMessage.Id));
+        Assert.False(await db.NotificationLogs.AnyAsync(log => log.Id == oldDelivery.Id));
+        Assert.False(await db.RefreshTokens.AnyAsync(refreshToken => refreshToken.Id == oldToken.Id));
     }
 
     /// <summary>

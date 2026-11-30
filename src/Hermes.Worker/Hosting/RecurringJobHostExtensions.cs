@@ -57,5 +57,10 @@ public static class RecurringJobHostExtensions
             "verification-mail-cleanup",
             cleanup => cleanup.RunAsync(CancellationToken.None),
             Cron.Hourly());
+
+        recurringJobs.AddOrUpdate<IOldDataCleanup>(
+            "old-data-cleanup",
+            cleanup => cleanup.RunAsync(CancellationToken.None),
+            Cron.Daily(3));
     }
 }

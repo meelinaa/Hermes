@@ -81,6 +81,7 @@ public sealed class CompositionRootTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterSchedulerRunner>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IStaleNotificationReaper>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IVerificationMailCleanup>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IOldDataCleanup>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<INewsletterDigestService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IVerificationDigestService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IOutboxMessageProcessor>());

@@ -1,5 +1,6 @@
 using Hermes.Application.EventHandlers;
 using Hermes.Application.Ports.Inbound;
+using Hermes.Application.Services.Maintenance;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Application.Services.NotificationLogs;
 using Hermes.Application.Services.Outbox;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.TryAddScoped<INewsletterSchedulerRunner, NewsletterSchedulerService>();
         services.TryAddScoped<IStaleNotificationReaper, StaleNotificationReaperService>();
         services.TryAddScoped<IVerificationMailCleanup, VerificationMailCleanupService>();
+        services.TryAddScoped<IOldDataCleanup, OldDataCleanupService>();
 
         return services;
     }

@@ -27,4 +27,13 @@ public interface IRefreshTokenRepository
     ValueTask RevokeAllRefreshTokensForUserAsync(UserId userId, CancellationToken cancellationToken = default);
     ValueTask<List<RefreshToken>> GetAllRefreshTokensForUserAsync(UserId userId, CancellationToken cancellationToken = default);
     ValueTask UpdateTokensAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes all tokens of sessions that have ended. Until then, also replaced tokens are needed to notice if somebody
+    /// uses them again.
+    /// </summary>
+    /// <param name="nowUtc">The current time in UTC.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <returns>The number of deleted tokens.</returns>
+    ValueTask<int> DeleteEndedSessionsAsync(DateTime nowUtc, CancellationToken cancellationToken = default);
 }
