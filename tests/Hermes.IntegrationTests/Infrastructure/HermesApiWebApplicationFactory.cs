@@ -1,12 +1,22 @@
 using Hermes.Api;
+using Hermes.Application.Ports.Outbound.Security;
+using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>Full API in memory; <see cref="IWebHostBuilder.UseSetting"/> runs before DI so tests override connection/JWT; Testing pins Pomelo server version (no TCP probe at options build).</summary>
 public sealed class HermesApiWebApplicationFactory(string connectionString) : WebApplicationFactory<ApiWebApplicationMarker>
 {
+    /// <summary>
+    /// The lowest work factor of BCrypt. It is slow on purpose, so the tests would otherwise take much longer. The unit
+    /// tests check the real one.
+    /// </summary>
+    public const int WORK_FACTOR = 4;
+
     private readonly string _connectionString = connectionString ?? throw new ArgumentNullException(nameof(connectionString));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -24,5 +34,7 @@ public sealed class HermesApiWebApplicationFactory(string connectionString) : We
         builder.UseSetting("Unsubscribe:SigningKey", IntegrationTestAuthOptions.UNSUBSCRIBE_SIGNING_KEY);
         builder.UseSetting("RateLimiting:Enabled", "false");
         builder.UseSetting("OpenTelemetry:Enabled", "false");
+
+        builder.ConfigureTestServices(services => services.AddSingleton<IPasswordHasher>(new BCryptPasswordHasher(WORK_FACTOR)));
     }
 }

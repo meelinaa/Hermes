@@ -20,7 +20,7 @@ namespace Hermes.UnitTests.Application.Services.Users;
 public sealed class UserAuthenticationServiceTests
 {
     private static UserAuthenticationService CreateService(IUserRepository db, IPasswordHasher? passwordHasher = null) =>
-        new(db, db, passwordHasher ?? new Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher());
+        new(db, db, passwordHasher ?? new Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher(workFactor: 4));
 
     /// <summary>
     /// Creates a database that only contains user 5. It is loaded again each time, like in a real database.
@@ -254,6 +254,38 @@ public sealed class UserAuthenticationServiceTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(new LoginResultDto(new UserId(3), "me@test.dev", "Me", PasswordVersion: 4), result.Value);
+    }
+
+    /// <summary>
+    /// Tests that an older hash is replaced as soon as the user signs in with the correct password. This is not a new
+    /// password, so it has the same version.
+    /// </summary>
+    [Theory]
+    [InlineData("good", true, true)]
+    [InlineData("good", false, false)]
+    [InlineData("wrong", true, false)]
+    public async Task LoginAsync_Should_ReplaceOlderHash(string password, bool isOlderHash, bool isReplaced)
+    {
+        // Arrange
+        Mock<IUserRepository> db = new();
+        db.Setup(store => store.GetUserEntityForAuthenticationByEmailAsync("me@test.dev", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User
+            {
+                Id = new UserId(3), Email = Email.Parse("me@test.dev"), PasswordHash = "old hash", PasswordVersion = 4, Name = "Me"
+            });
+        Mock<IPasswordHasher> hasher = new();
+        hasher.Setup(h => h.VerifyPassword("good", "old hash")).Returns(true);
+        hasher.Setup(h => h.NeedsRehash("old hash")).Returns(isOlderHash);
+        hasher.Setup(h => h.HashPassword("good")).Returns("new hash");
+
+        // Act
+        Result<LoginResultDto> result = await CreateService(db.Object, hasher.Object).LoginAsync("me@test.dev", password);
+
+        // Assert
+        Assert.Equal(password == "good" ? 4 : null, result.ValueOrDefault?.PasswordVersion);
+        db.Verify(
+            store => store.ReplacePasswordHashAsync(new UserId(3), "old hash", "new hash", It.IsAny<CancellationToken>()),
+            isReplaced ? Times.Once : Times.Never);
     }
 
     /// <summary>

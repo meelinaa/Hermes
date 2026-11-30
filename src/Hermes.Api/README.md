@@ -160,7 +160,7 @@ Success: **204 No Content**. Access tokens that were already issued stay valid u
 
 Registering, getting a user, updating a profile, and confirming a code return [`UserResponseDto`](../Hermes.Application/DTOs/User/UserResponseDto.cs).
 
-**Register** (`POST /api/v1/users`): request [`RegisterUserRequestDto`](../Hermes.Application/DTOs/User/RegisterUserRequestDto.cs). The password is hashed with BCrypt, and unknown properties are ignored.
+**Register** (`POST /api/v1/users`): request [`RegisterUserRequestDto`](../Hermes.Application/DTOs/User/RegisterUserRequestDto.cs). The password is hashed with BCrypt (work factor 12). Older hashes are replaced when their users sign in. Unknown properties are ignored.
 
 ```json
 {

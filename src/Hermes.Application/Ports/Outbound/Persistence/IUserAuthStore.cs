@@ -23,4 +23,16 @@ public interface IUserAuthStore
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>The matching user entity with hashed credentials, or null if not found.</returns>
     ValueTask<User?> GetUserEntityForAuthenticationByIdAsync(UserId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces a hash with a more secure one of the same password. This is not a new password, so all sessions stay valid.
+    /// Does nothing if the user has another hash in the meantime.
+    /// </summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="oldHash">The hash to replace.</param>
+    /// <param name="newHash">The new hash of the same password.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A task that completes when the hash has been replaced.</returns>
+    ValueTask ReplacePasswordHashAsync(
+        UserId userId, string oldHash, string newHash, CancellationToken cancellationToken = default);
 }

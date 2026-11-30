@@ -17,7 +17,8 @@ namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
 /// Tests with the real API that the old password allows nothing any more as soon as there is a new one (M30), not even in
-/// requests that have already checked it. Users set a new password when somebody else knows the old one.
+/// requests that have already checked it. Users set a new password when somebody else knows the old one. This API uses a
+/// higher work factor for new hashes, so signing in for the first time replaces the hash.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -27,6 +28,7 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
     private const string NEW_PASSWORD = "New_Password_2#";
 
     private readonly HookedPasswordHasher _hasher = new();
+    private readonly MySqlApiFixture _fixture;
     private readonly WebApplicationFactory<ApiWebApplicationMarker> _api;
     private readonly HttpClient _client;
     private int _userId;
@@ -35,6 +37,7 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
 
     public NewPasswordIntegrationTests(MySqlApiFixture fixture)
     {
+        _fixture = fixture;
         _api = fixture.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<IPasswordHasher>(_hasher)));
         _client = _api.CreateClient();
@@ -42,8 +45,9 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        (_userId, _email) = await AuthIntegrationFlows.RegisterUserAsync(_client);
-        _accessToken = await AuthIntegrationFlows.LoginAndGetAccessAsync(_client, _email, OLD_PASSWORD);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        (_userId, _email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        _accessToken = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, _email, OLD_PASSWORD);
     }
 
     public async Task DisposeAsync()
@@ -74,7 +78,31 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that a session cannot be renewed if it was started with the old password at the same time.
+    /// Tests that signing in replaces an older hash. This is not a new password, so all sessions stay valid.
+    /// </summary>
+    [Fact]
+    public async Task Older_hash_is_replaced_when_signing_in()
+    {
+        // Arrange
+        using HttpClient client = _fixture.Factory.CreateClient();
+        string session = await AuthIntegrationFlows.LoginAndGetRefreshAsync(client, _email, OLD_PASSWORD);
+        string before = await GetPasswordHashAsync();
+
+        // Act
+        await LoginAsync(OLD_PASSWORD);
+        string after = await GetPasswordHashAsync();
+        await LoginAsync(OLD_PASSWORD);
+
+        // Assert: the second time, nothing changes
+        Assert.StartsWith("$2a$04$", before);
+        Assert.StartsWith("$2a$05$", after);
+        Assert.Equal(after, await GetPasswordHashAsync());
+        Assert.Equal(HttpStatusCode.OK, await RefreshAsync(session));
+    }
+
+    /// <summary>
+    /// Tests that a session cannot be renewed if it was started with the old password at the same time. Replacing the older
+    /// hash must not overwrite the new one, either.
     /// </summary>
     [Fact]
     public async Task New_password_also_ends_sessions_that_are_just_being_started()
@@ -88,6 +116,7 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
 
         // Assert
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Unauthorized), (change, await RefreshAsync(refreshToken)));
+        await LoginAsync(NEW_PASSWORD);
     }
 
     /// <summary>
@@ -176,6 +205,13 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
     private Task<string> LoginAsync(string password) =>
         AuthIntegrationFlows.LoginAndGetRefreshAsync(_client, _email, password);
 
+    private async Task<string> GetPasswordHashAsync()
+    {
+        using IServiceScope scope = _api.Services.CreateScope();
+        User? user = await scope.ServiceProvider.GetRequiredService<IUserStore>().GetUserEntityByIdAsync(new UserId(_userId));
+        return user!.PasswordHash;
+    }
+
     private async Task<HttpStatusCode> RefreshAsync(string refreshToken)
     {
         using HttpResponseMessage response = await AuthIntegrationFlows.RefreshResponseAsync(_client, refreshToken);
@@ -185,7 +221,7 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
     /// <summary>Uses BCrypt and can send another request while a password is being checked.</summary>
     private sealed class HookedPasswordHasher : IPasswordHasher
     {
-        private readonly BCryptPasswordHasher _bcrypt = new();
+        private readonly BCryptPasswordHasher _bcrypt = new(HermesApiWebApplicationFactory.WORK_FACTOR + 1);
         private Func<Task>? _afterNextCheck;
 
         public Func<Task> AfterNextCheck { set => _afterNextCheck = value; }
@@ -200,5 +236,7 @@ public sealed class NewPasswordIntegrationTests : IAsyncLifetime
 
             return isCorrect;
         }
+
+        public bool NeedsRehash(string passwordHash) => _bcrypt.NeedsRehash(passwordHash);
     }
 }

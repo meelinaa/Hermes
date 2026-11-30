@@ -95,6 +95,12 @@ public sealed class UserAuthenticationService(
         if (!IsPassword(user, password))
             return Result.Fail(new InvalidCredentialsError());
 
+        if (passwordHasher.NeedsRehash(user.PasswordHash))
+        {
+            await authStore.ReplacePasswordHashAsync(
+                user.Id, user.PasswordHash, passwordHasher.HashPassword(password), cancellationToken);
+        }
+
         return Result.Ok(new LoginResultDto(user.Id, user.Email.Value, user.Name, user.PasswordVersion));
     }
 

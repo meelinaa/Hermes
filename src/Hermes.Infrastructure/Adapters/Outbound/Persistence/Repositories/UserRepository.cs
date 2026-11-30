@@ -83,6 +83,13 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
     }
 
     /// <inheritdoc />
+    public async ValueTask ReplacePasswordHashAsync(
+        UserId userId, string oldHash, string newHash, CancellationToken cancellationToken = default) =>
+        await db.Users
+            .Where(user => user.Id == userId && user.PasswordHash == oldHash)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.PasswordHash, newHash), cancellationToken);
+
+    /// <inheritdoc />
     public async ValueTask<User?> GetUserEntityByIdAsync(UserId id, CancellationToken cancellationToken = default)
     {
         if (id.Value <= 0)

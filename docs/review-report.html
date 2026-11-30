@@ -470,7 +470,7 @@
   <li class="is-done"><b>PATCH</b> zum An- und Ausschalten von Abos, <code>PUT</code> ersetzt alle Einstellungen. <span class="done">✓ erledigt (M7)</span></li>
   <li>Validierungsmeldungen lokalisieren (UI deutsch, API englisch).</li>
   <li class="is-done">Options vollständig validieren (<code>JwtOptions</code>, <code>HttpResilienceOptions</code>, <code>PaginationOptions</code>). <span class="done">✓ erledigt</span></li>
-  <li>BCrypt Work-Factor ≥ 12 explizit <span class="done">✓ Passwortlänge auf 72 Bytes begrenzt (M5)</span></li>
+  <li class="is-done">BCrypt mit Faktor 12, ältere Hashes werden beim Login ersetzt, Passwörter haben höchstens 72 Bytes. <span class="done">✓ erledigt (auch mit M5)</span></li>
 </ul>
 
 <h3>Performance</h3>
@@ -530,7 +530,7 @@
       <li class="is-done"><code>NewsletterSubscriptionRepository</code> (fast komplett) <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li class="is-done">MySQL-Zweig von <code>NotificationLogRepository</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
       <li class="is-done"><code>MySqlDbUpdateExceptionMapper</code>, Fehlermapping in <code>SaveChangesAsync</code> <span class="done">✓ erledigt (mit MySQL)</span></li>
-      <li><code>BCryptPasswordHasher</code>, <code>UserExistenceValidator</code></li>
+      <li><code>UserExistenceValidator</code> (<code>BCryptPasswordHasher</code> <span class="done">✓ erledigt</span>)</li>
       <li><code>CorrelationIdClientFilter</code>, <code>VerificationMailJobWrapper</code></li>
     </ul>
   </div>
