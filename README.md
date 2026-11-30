@@ -478,6 +478,12 @@ dotnet stryker --project Hermes.Api.csproj --mutate "**/Validators/**"
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
 
+**Docker images:** After a push, e.g. to `main`, the CI publishes the images of the API and the worker in the GitHub Container Registry. Each of them contains a list of all its packages (SBOM). It shows whether a new vulnerability affects an image:
+
+```bash
+docker buildx imagetools inspect ghcr.io/<owner>/<repository>-api:latest --format '{{ range .SBOM.SPDX.packages }}{{ .name }} {{ .versionInfo }}{{ println }}{{ end }}'
+```
+
 ---
 
 ## 📄 License
