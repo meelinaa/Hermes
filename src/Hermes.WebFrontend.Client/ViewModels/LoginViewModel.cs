@@ -14,8 +14,8 @@ public sealed class LoginViewModel(
     NavigationManager navigation,
     IToastNotificationService toastService)
 {
-    /// <summary>Gets or sets the entered username or email address.</summary>
-    public string UserName { get; set; } = string.Empty;
+    /// <summary>Gets or sets the entered email address.</summary>
+    public string Email { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the entered plain-text password.</summary>
     public string Password { get; set; } = string.Empty;
@@ -49,9 +49,9 @@ public sealed class LoginViewModel(
     public async Task<bool> LoginAsync(CancellationToken cancellationToken = default)
     {
         LoginError = null;
-        if (string.IsNullOrWhiteSpace(UserName) || string.IsNullOrWhiteSpace(Password))
+        if (!Email.Contains('@') || string.IsNullOrWhiteSpace(Password))
         {
-            LoginError = "Bitte Benutzername und Passwort eingeben.";
+            LoginError = "Bitte gib deine E-Mail-Adresse und dein Passwort ein.";
             return false;
         }
 
@@ -59,7 +59,7 @@ public sealed class LoginViewModel(
         try
         {
             ApiResult result = await session.SignInAsync(
-                new LoginRequestDto { NameOrEmail = UserName.Trim(), Password = Password },
+                new LoginRequestDto { Email = Email.Trim(), Password = Password },
                 cancellationToken).ConfigureAwait(false);
 
             if (!result.IsSuccess)

@@ -102,7 +102,7 @@ public sealed class RegisterViewModelTests
         // Arrange
         RegisterViewModel sut = CreateSut();
         sut.Username = "newuser";
-        sut.Email = "new@domain.com";
+        sut.Email = " new@domain.com ";
         sut.Password = "StrongPassword123!";
 
         UserScopeDto userScope = new() { UserId = 10, Email = "new@domain.com", Name = "newuser", IsEmailVerified = true };
@@ -117,7 +117,7 @@ public sealed class RegisterViewModelTests
         Assert.True(success);
         Assert.Null(sut.RegisterError);
         Assert.Equal("http://localhost/home", _navManager.Uri);
-        Assert.Equal(["""POST /session {"nameOrEmail":"new@domain.com","password":"StrongPassword123!"}"""], _website.Requests);
+        Assert.Equal(["""POST /session {"email":"new@domain.com","password":"StrongPassword123!"}"""], _website.Requests);
         _toastMock.Verify(t => t.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung", 4000), Times.Once);
     }
 }

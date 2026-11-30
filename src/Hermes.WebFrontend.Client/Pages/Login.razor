@@ -17,9 +17,9 @@
             <p class="hermes-auth-subtitle">Hermes — personalisierte News.</p>
 
             <div class="hermes-auth-fields">
-                <label class="hermes-visually-hidden" for="login-user">Benutzername oder E-Mail</label>
-                <input id="login-user" class="hermes-auth-input" type="text" autocomplete="username"
-                       placeholder="Benutzername / E-Mail" @bind="Model.UserName" @bind:event="oninput" />
+                <label class="hermes-visually-hidden" for="login-email">E-Mail-Adresse</label>
+                <input id="login-email" class="hermes-auth-input" type="email" autocomplete="username"
+                       placeholder="E-Mail-Adresse" @bind="Model.Email" @bind:event="oninput" />
 
                 <label class="hermes-visually-hidden" for="login-pass">Passwort</label>
                 <div class="hermes-auth-input-wrap">

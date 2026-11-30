@@ -73,7 +73,7 @@ public sealed class UserSession(IHttpClientFactory clients, ILogger<UserSession>
     /// <summary>
     /// Signs the user in.
     /// </summary>
-    /// <param name="request">The name or email address and the password.</param>
+    /// <param name="request">The email address and the password.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>Whether it was successful, or the reason why not.</returns>
     public async Task<ApiResult> SignInAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
@@ -83,6 +83,8 @@ public sealed class UserSession(IHttpClientFactory clients, ILogger<UserSession>
             using HttpResponseMessage response = await CreateClient()
                 .PostAsJsonAsync(PATH, request, cancellationToken)
                 .ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return ApiResult.Failure("E-Mail-Adresse oder Passwort ist falsch.", statusCode: (int)response.StatusCode);
             if (!response.IsSuccessStatusCode)
             {
                 var (message, type, validation) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);

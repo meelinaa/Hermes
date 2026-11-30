@@ -37,7 +37,7 @@ public static class AuthIntegrationFlows
     public static Task<HttpResponseMessage> LoginResponseAsync(HttpClient client, string email, string password) =>
         client.PostAsJsonAsync(
             "/api/v1/auth/login",
-            new { nameOrEmail = email, password },
+            new { email, password },
             _jsonWeb);
 
     public static async Task<string> LoginAndGetRefreshAsync(HttpClient client, string email, string password)

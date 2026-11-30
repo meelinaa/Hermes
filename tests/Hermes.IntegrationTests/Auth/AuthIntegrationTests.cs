@@ -41,13 +41,15 @@ public sealed class AuthIntegrationTests(MySqlApiFixture fixture)
     [Theory]
     [InlineData("", "password")]
     [InlineData("user@test.dev", "")]
-    public async Task Login_with_missing_credentials_returns_BadRequest(string nameOrEmail, string password)
+    [InlineData("Integration Auth User", "password")]
+    [InlineData("user@", "password")]
+    public async Task Login_with_missing_or_invalid_credentials_returns_BadRequest(string email, string password)
     {
         using HttpClient client = fixture.Factory.CreateClient();
 
         using HttpResponseMessage response = await client.PostAsJsonAsync(
             "/api/v1/auth/login",
-            new { nameOrEmail, password },
+            new { email, password },
             _jsonWeb);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

@@ -35,7 +35,7 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     private static readonly string _validToken = TestJwt.Create(TimeSpan.FromMinutes(10));
     private static readonly string _expiredToken = TestJwt.Create(TimeSpan.FromMinutes(-10));
     private static readonly string _newToken = TestJwt.Create(TimeSpan.FromMinutes(15));
-    private static readonly object _credentials = new { nameOrEmail = "Erika", password = "Änderung" };
+    private static readonly object _credentials = new { email = "erika@example.com", password = "Änderung" };
 
     /// <summary>Successful responses that do not contain valid tokens, or no response at all.</summary>
     private static readonly string[] _invalidResponses =
@@ -117,7 +117,7 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
         });
 
         FakeApi.ApiRequest request = Assert.Single(_api.Requests);
-        Assert.Equal((LOGIN, "Erika", "Änderung"), (request.Path, GetValue(request, "nameOrEmail"), GetValue(request, "password")));
+        Assert.Equal((LOGIN, "erika@example.com", "Änderung"), (request.Path, GetValue(request, "email"), GetValue(request, "password")));
         Assert.Equal(
             (TestWebsite.Visitor.ToString(), scheme), (request.GetHeader("X-Forwarded-For"), request.GetHeader("X-Forwarded-Proto")));
     }

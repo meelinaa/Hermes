@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
@@ -51,13 +50,14 @@ public sealed class LoginViewModelTests
 
     [Theory]
     [InlineData("", "Secret123!")]
-    [InlineData("user", "")]
+    [InlineData("user@example.com", "")]
     [InlineData("   ", "   ")]
-    public async Task LoginAsync_Should_FailValidation_When_CredentialsIncomplete(string username, string password)
+    [InlineData("Erika", "Secret123!")]
+    public async Task LoginAsync_Should_FailValidation_When_CredentialsIncomplete(string email, string password)
     {
         // Arrange
         LoginViewModel sut = CreateSut();
-        sut.UserName = username;
+        sut.Email = email;
         sut.Password = password;
 
         // Act
@@ -65,7 +65,7 @@ public sealed class LoginViewModelTests
 
         // Assert
         Assert.False(success);
-        Assert.Equal("Bitte Benutzername und Passwort eingeben.", sut.LoginError);
+        Assert.Equal("Bitte gib deine E-Mail-Adresse und dein Passwort ein.", sut.LoginError);
         Assert.False(sut.IsBusy);
         Assert.Empty(_website.Requests);
     }
@@ -75,20 +75,17 @@ public sealed class LoginViewModelTests
     {
         // Arrange
         LoginViewModel sut = CreateSut();
-        sut.UserName = "tester";
+        sut.Email = "tester@example.com";
         sut.Password = "wrongpass";
 
-        _website.Respond = () => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)
-        {
-            Content = JsonContent.Create(new { detail = "Benutzername oder Passwort ist falsch." }),
-        });
+        _website.Respond = () => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));
 
         // Act
         bool success = await sut.LoginAsync();
 
         // Assert
         Assert.False(success);
-        Assert.Equal("Benutzername oder Passwort ist falsch.", sut.LoginError);
+        Assert.Equal("E-Mail-Adresse oder Passwort ist falsch.", sut.LoginError);
         Assert.False(sut.IsBusy);
     }
 
@@ -97,7 +94,7 @@ public sealed class LoginViewModelTests
     {
         // Arrange
         LoginViewModel sut = CreateSut();
-        sut.UserName = " validuser ";
+        sut.Email = " user@example.com ";
         sut.Password = "Secret123!";
 
         // Act
@@ -107,7 +104,7 @@ public sealed class LoginViewModelTests
         Assert.True(success);
         Assert.Null(sut.LoginError);
         Assert.Equal("http://localhost/home", _navManager.Uri);
-        Assert.Equal(["""POST /session {"nameOrEmail":"validuser","password":"Secret123!"}"""], _website.Requests);
+        Assert.Equal(["""POST /session {"email":"user@example.com","password":"Secret123!"}"""], _website.Requests);
         _toastMock.Verify(t => t.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login", 4000), Times.Once);
     }
 }

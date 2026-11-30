@@ -121,41 +121,6 @@ public sealed class UserRepositoryTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UserRepository.GetUserByNameAsync"/> returns the user scope DTO
-    /// when the user exists and throws <see cref="ArgumentException"/> for invalid names.
-    /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task GetUserByNameAsync_Should_ThrowArgumentException_WhenNameIsInvalid(string? name)
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(() => sut.GetUserByNameAsync(name!).AsTask());
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserRepository.GetUserByNameAsync"/> returns null when the requested username is not found.
-    /// </summary>
-    [Fact]
-    public async Task GetUserByNameAsync_Should_ReturnNull_WhenUserNotFound()
-    {
-        // Arrange
-        await using HermesDbContext ctx = CreateInMemoryContext();
-        UserRepository sut = new(ctx);
-
-        // Act
-        UserScopeDto? result = await sut.GetUserByNameAsync("NonExistent");
-
-        // Assert
-        Assert.Null(result);
-    }
-
-    /// <summary>
     /// Tests that <see cref="UserRepository.GetUserByEmailAsync"/> returns the matching user scope DTO.
     /// </summary>
     [Fact]
@@ -202,7 +167,7 @@ public sealed class UserRepositoryTests
     }
 
     /// <summary>
-    /// Tests authentication query methods: name, email, and ID entity retrieval.
+    /// Tests authentication query methods: email and ID entity retrieval.
     /// </summary>
     [Fact]
     public async Task GetUserEntityForAuthentication_Should_ReturnUser_WhenCriteriaMatch()
@@ -222,15 +187,13 @@ public sealed class UserRepositoryTests
         await ctx.SaveChangesAsync();
 
         // Act
-        User? byName = await sut.GetUserEntityForAuthenticationByNameAsync("AuthUser");
         User? byEmail = await sut.GetUserEntityForAuthenticationByEmailAsync("auth@test.dev");
         User? byId = await sut.GetUserEntityForAuthenticationByIdAsync(new UserId(5));
 
         // Assert
-        Assert.NotNull(byName);
         Assert.NotNull(byEmail);
         Assert.NotNull(byId);
-        Assert.Equal("hashedPassword", byName!.PasswordHash);
+        Assert.Equal("hashedPassword", byEmail.PasswordHash);
     }
 
     /// <summary>

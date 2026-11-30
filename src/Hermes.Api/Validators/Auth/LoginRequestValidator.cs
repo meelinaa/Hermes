@@ -9,11 +9,11 @@ namespace Hermes.Api.Validators.Auth;
 public sealed class LoginRequestValidator : AbstractValidator<LoginRequestDto>
 {
     /// <summary>
-    /// Initializes validation rules for username/email and password requirement checks.
+    /// Initializes validation rules for email and password requirement checks.
     /// </summary>
     public LoginRequestValidator()
     {
-        RuleFor(loginRequest => loginRequest.NameOrEmail).NotEmpty();
+        RuleFor(loginRequest => loginRequest.Email).NotEmpty();
         RuleFor(loginRequest => loginRequest.Password).NotEmpty();
     }
 }

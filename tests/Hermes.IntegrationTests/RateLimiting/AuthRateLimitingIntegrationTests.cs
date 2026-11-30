@@ -33,7 +33,7 @@ public sealed class AuthRateLimitingIntegrationTests(MySqlApiFixture fixture)
         {
             using HttpRequestMessage request = new(HttpMethod.Post, "/api/v1/auth/login");
             request.Headers.Add("X-Client-Key", Guid.NewGuid().ToString("N"));
-            request.Content = JsonContent.Create(new { nameOrEmail = "nobody@integration.hermes", password = "WrongPassword1!" });
+            request.Content = JsonContent.Create(new { email = "nobody@integration.hermes", password = "WrongPassword1!" });
             using HttpResponseMessage response = await client.SendAsync(request);
             statusCodes.Add(response.StatusCode);
         }

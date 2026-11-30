@@ -136,6 +136,6 @@ public static class SessionEndpoints
 }
 
 /// <summary>
-/// The name or email address and the password for signing in. The API checks both.
+/// The email address and the password for signing in. The API checks both.
 /// </summary>
-internal sealed record SignInRequest(string? NameOrEmail, string? Password);
+internal sealed record SignInRequest(string? Email, string? Password);

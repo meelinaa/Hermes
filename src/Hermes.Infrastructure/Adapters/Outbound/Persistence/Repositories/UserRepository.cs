@@ -34,19 +34,6 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
     }
 
     /// <inheritdoc />
-    public async ValueTask<UserScopeDto?> GetUserByNameAsync(string name, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("Name cannot be empty.", nameof(name));
-
-        User? user = await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Name == name, cancellationToken)
-            .ConfigureAwait(false);
-
-        return user is null ? null : MapToUserScope(user);
-    }
-
-    /// <inheritdoc />
     public async ValueTask<UserScopeDto?> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -70,17 +57,6 @@ public sealed class UserRepository(HermesDbContext db) : IUserRepository
             .FirstOrDefaultAsync(userEntity => userEntity.Id == id, cancellationToken)
             .ConfigureAwait(false);
         return user is null ? null : MapToUserScope(user);
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<User?> GetUserEntityForAuthenticationByNameAsync(string name, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return null;
-        User? user = await db.Users.AsNoTracking()
-            .FirstOrDefaultAsync(userEntity => userEntity.Name == name, cancellationToken)
-            .ConfigureAwait(false);
-        return user;
     }
 
     /// <inheritdoc />

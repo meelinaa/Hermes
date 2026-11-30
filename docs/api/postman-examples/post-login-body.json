@@ -1,4 +1,4 @@
 {
-  "nameOrEmail": "max@example.com",
+  "email": "max@example.com",
   "password": "your-plain-password"
 }

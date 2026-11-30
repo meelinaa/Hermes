@@ -30,7 +30,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
         [FromServices] IAuthTokenService authTokens,
         CancellationToken cancellationToken)
     {
-        Result<LoginResultDto> loginResult = await authService.LoginAsync(request.NameOrEmail, request.Password, cancellationToken).ConfigureAwait(false);
+        Result<LoginResultDto> loginResult = await authService.LoginAsync(request.Email, request.Password, cancellationToken).ConfigureAwait(false);
         if (loginResult.IsFailed)
             return this.ToProblemResult(loginResult.Errors.First());
 

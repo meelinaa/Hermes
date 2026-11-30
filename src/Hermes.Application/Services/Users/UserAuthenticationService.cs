@@ -80,26 +80,27 @@ public sealed class UserAuthenticationService(
     }
 
     /// <summary>
-    /// Authenticates a user by username or email and validates the supplied password against the stored cryptographic hash.
+    /// Authenticates a user by email address and validates the supplied password against the stored cryptographic hash.
+    /// Names cannot be used to sign in, because several users can have the same one.
     /// </summary>
-    /// <param name="nameOrEmail">The user's username or email address.</param>
+    /// <param name="email">The user's email address.</param>
     /// <param name="password">The plain-text password to verify.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>A result containing the login result DTO if credentials are valid, or an error if invalid.</returns>
-    public async Task<Result<LoginResultDto>> LoginAsync(string nameOrEmail, string password, CancellationToken cancellationToken = default)
+    public async Task<Result<LoginResultDto>> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(nameOrEmail))
-            return Result.Fail(new ValidationError("Name or email is required."));
+        if (string.IsNullOrWhiteSpace(email))
+            return Result.Fail(new ValidationError("Email is required."));
         if (string.IsNullOrEmpty(password))
             return Result.Fail(new ValidationError("Password is required."));
 
-        string? key = nameOrEmail.Trim();
-        User? user = key.Contains('@', StringComparison.Ordinal)
-            ? await authStore.GetUserEntityForAuthenticationByEmailAsync(key, cancellationToken).ConfigureAwait(false)
-            : await authStore.GetUserEntityForAuthenticationByNameAsync(key, cancellationToken).ConfigureAwait(false);
-
+        User? user = await authStore.GetUserEntityForAuthenticationByEmailAsync(email.Trim(), cancellationToken).ConfigureAwait(false);
         if (user is null || string.IsNullOrEmpty(user.PasswordHash))
+        {
+            // Takes as long as checking a password, so the response time does not reveal which addresses have an account.
+            passwordHasher.HashPassword(password);
             return Result.Fail(new InvalidCredentialsError());
+        }
 
         bool valid;
         try

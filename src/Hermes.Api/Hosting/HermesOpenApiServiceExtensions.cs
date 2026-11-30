@@ -209,7 +209,7 @@ public static class HermesOpenApiServiceExtensions
             [
                 new JsonObject
                 {
-                    ["nameOrEmail"] = "max@example.com",
+                    ["email"] = "max@example.com",
                     ["password"] = "(plain password)"
                 }
             ];

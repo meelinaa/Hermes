@@ -18,14 +18,6 @@ public interface IUserStore
     ValueTask SetUserAsync(User user, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Retrieves user scope information matching the specified username.
-    /// </summary>
-    /// <param name="name">The username to search for.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>The matching user scope DTO, or null if not found.</returns>
-    ValueTask<UserScopeDto?> GetUserByNameAsync(string name, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Retrieves user scope information matching the specified email address.
     /// </summary>
     /// <param name="email">The email address to search for.</param>

@@ -27,7 +27,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 
 | Method   | Path                                                 | Auth | Description                                                                                           |
 | -------- | ---------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- |
-| `POST`   | `/api/v1/auth/login`                                 | No   | Login; returns access + refresh tokens                                                                |
+| `POST`   | `/api/v1/auth/login`                                 | No   | Login with the email address; returns access + refresh tokens                                                                |
 | `POST`   | `/api/v1/auth/refresh`                               | No   | Rotate refresh token for new access + refresh                                                         |
 | `POST`   | `/api/v1/auth/logout`                                | Yes  | End one session (with its refresh token) or the sessions on all devices (without a token)             |
 | `POST`   | `/api/v1/users`                                      | No   | Register a new user                                                                                   |
@@ -92,7 +92,7 @@ The sections below show typical payloads. **Authoritative property lists** are t
 
 ```json
 {
-  "nameOrEmail": "user@example.com",
+  "email": "user@example.com",
   "password": "your-plain-password"
 }
 ```

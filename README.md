@@ -311,7 +311,7 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 
 **Other frontends:** The Hermes website no longer needs CORS, so the API does not allow any other websites by default. Add your own ones to `Cors:AllowedOrigins`.
 
-**Sign-in:** After the update, everyone has to sign in again once, because the tokens are now in cookies instead of the browser's storage. If a proxy handles HTTPS for your website, the website must trust it (`ForwardedHeaders__KnownNetworks__0` or `ForwardedHeaders__KnownProxies__0`). Otherwise, these cookies are not marked as `Secure`. `Session:IdleTimeoutDays` is now a setting of the website instead of the app.
+**Sign-in:** After the update, everyone has to sign in again once, because the tokens are now in cookies instead of the browser's storage. This only works with the **email address**, because several users can have the same name. API clients must send `email` instead of `nameOrEmail`. If a proxy handles HTTPS for your website, the website must trust it (`ForwardedHeaders__KnownNetworks__0` or `ForwardedHeaders__KnownProxies__0`). Otherwise, these cookies are not marked as `Secure`. `Session:IdleTimeoutDays` is now a setting of the website instead of the app.
 
 **Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
 
@@ -432,10 +432,10 @@ dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,493 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 906 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 304 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 270 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+**Test Suite Coverage (1,490 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 899 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 306 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 272 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 13 tests for the service worker, its registration, the offline page, and the check for changes in other tabs.
 
 The CI build also fails if there are compiler warnings or packages with known vulnerabilities.

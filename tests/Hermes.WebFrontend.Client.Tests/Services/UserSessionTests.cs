@@ -14,7 +14,7 @@ namespace Hermes.WebFrontend.Client.Tests.Services;
 /// </summary>
 public sealed class UserSessionTests
 {
-    private static readonly LoginRequestDto _credentials = new() { NameOrEmail = "Erika", Password = "secret" };
+    private static readonly LoginRequestDto _credentials = new() { Email = "erika@example.com", Password = "secret" };
 
     private readonly FakeWebsite _website = new(FakeWebsite.Erika);
 
@@ -100,25 +100,27 @@ public sealed class UserSessionTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(FakeWebsite.Erika, user);
-        Assert.Equal(["""POST /session {"nameOrEmail":"Erika","password":"secret"}"""], _website.Requests);
+        Assert.Equal(["""POST /session {"email":"erika@example.com","password":"secret"}"""], _website.Requests);
         Assert.Equal([null], _changes);
     }
 
     /// <summary>
-    /// Tests that the user learns why signing in was not possible.
+    /// Tests that the user learns why signing in was not possible. Wrong credentials have their own German message.
     /// </summary>
-    [Fact]
-    public async Task SignInAsync_Should_ReturnReason_When_Rejected()
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "E-Mail-Adresse oder Passwort ist falsch.")]
+    [InlineData(HttpStatusCode.BadRequest, "Reason of the API")]
+    public async Task SignInAsync_Should_ReturnReason_When_Rejected(HttpStatusCode status, string expectedMessage)
     {
         // Arrange
         _website.Respond = () => Task.FromResult(
-            new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = JsonContent.Create(new { detail = "Wrong password." }) });
+            new HttpResponseMessage(status) { Content = JsonContent.Create(new { detail = "Reason of the API" }) });
 
         // Act
         ApiResult result = await _website.Session.SignInAsync(_credentials);
 
         // Assert
-        Assert.Equal((false, "Wrong password.", 401), (result.IsSuccess, result.ErrorMessage, result.StatusCode));
+        Assert.Equal((false, expectedMessage, (int)status), (result.IsSuccess, result.ErrorMessage, result.StatusCode));
         Assert.Empty(_changes);
     }
 

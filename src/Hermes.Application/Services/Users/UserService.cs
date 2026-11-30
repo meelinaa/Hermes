@@ -29,24 +29,6 @@ public sealed class UserService(IUserStore db) : IUserService
     }
 
     /// <summary>
-    /// Looks up a user account by its display name.
-    /// </summary>
-    /// <param name="name">The display name to search for.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A Result containing the user scope DTO or a not-found error.</returns>
-    public async ValueTask<Result<UserScopeDto>> GetUserByNameAsync(string name, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return Result.Fail(new ValidationError("Name cannot be null or whitespace."));
-            
-        UserScopeDto? user = await db.GetUserByNameAsync(name, cancellationToken).ConfigureAwait(false);
-        if (user is null)
-            return Result.Fail(new UserNotFoundError(name, isEmail: false));
-            
-        return Result.Ok(user);
-    }
-
-    /// <summary>
     /// Looks up a user account by its unique identifier.
     /// </summary>
     /// <param name="id">The unique user identifier.</param>

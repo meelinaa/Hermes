@@ -13,42 +13,6 @@ public sealed class UserServiceTests
     private static UserService CreateUserService(IUserRepository db) => new(db);
 
     [Fact]
-    public async Task GetUserByNameAsync_Should_ReturnScope_FromStore()
-    {
-        UserScopeDto expected = new() { UserId = 7, Name = "Sam", Email = Email.Parse("sam@test.dev") };
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserByNameAsync("sam", It.IsAny<CancellationToken>())).ReturnsAsync(expected);
-        UserService sut = CreateUserService(db.Object);
-
-        Result<UserScopeDto> r = await sut.GetUserByNameAsync("sam");
-
-        Assert.True(r.IsSuccess);
-        Assert.Same(expected, r.Value);
-    }
-
-    [Fact]
-    public async Task GetUserByNameAsync_Should_RejectBlankName()
-    {
-        UserService sut = CreateUserService(Mock.Of<IUserRepository>());
-
-        Result<UserScopeDto> r = await sut.GetUserByNameAsync("  ");
-        
-        Assert.True(r.IsFailed);
-    }
-    
-    [Fact]
-    public async Task GetUserByNameAsync_Should_ReturnFailed_WhenNotFound()
-    {
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserByNameAsync("sam", It.IsAny<CancellationToken>())).ReturnsAsync((UserScopeDto?)null);
-        UserService sut = CreateUserService(db.Object);
-
-        Result<UserScopeDto> r = await sut.GetUserByNameAsync("sam");
-
-        Assert.True(r.IsFailed);
-    }
-
-    [Fact]
     public async Task GetUserByIdAsync_Should_ReturnScope_FromStore()
     {
         UserScopeDto expected = new() { UserId = 3, Email = Email.Parse("e@e.e"), Name = "E" };

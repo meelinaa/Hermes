@@ -78,7 +78,7 @@ public sealed class RegisterViewModel(
             }
 
             ApiResult loginResult = await session.SignInAsync(
-                new LoginRequestDto { NameOrEmail = Email.Trim(), Password = Password },
+                new LoginRequestDto { Email = Email.Trim(), Password = Password },
                 cancellationToken).ConfigureAwait(false);
 
             if (!loginResult.IsSuccess)

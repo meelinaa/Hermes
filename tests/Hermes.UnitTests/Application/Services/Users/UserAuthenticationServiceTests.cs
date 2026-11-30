@@ -216,74 +216,51 @@ public sealed class UserAuthenticationServiceTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value.Success);
         Assert.Equal(3, result.Value.UserId);
-        db.Verify(dataStore => dataStore.GetUserEntityForAuthenticationByNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.LoginAsync"/> routes lookup to the username repository method
-    /// when the identifier lacks an '@' character.
+    /// Tests that an unknown address is rejected in the same way and takes as long as a wrong password (M19). Otherwise, the
+    /// response would reveal which addresses have an account. Most of the time is needed for the password hash.
     /// </summary>
-    [Fact]
-    public async Task LoginAsync_Should_LookupByName_WhenIdentifierHasNoAtSign()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoginAsync_Should_NotRevealWhetherAccountExists(bool accountExists)
     {
         // Arrange
-        string hash = BCrypt.Net.BCrypt.HashPassword("pw");
         Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByNameAsync("alice", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(2), Email = Email.Parse("a@b.c"), PasswordHash = hash, Name = "alice" });
+        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accountExists ? new User { Id = new UserId(1), PasswordHash = "hash", Name = "bob", Email = Email.Parse("bob@test.dev") } : null);
+        Mock<IPasswordHasher> hasher = new();
+        UserAuthenticationService sut = new(db.Object, db.Object, Mock.Of<IRefreshTokenRepository>(), hasher.Object);
 
+        // Act
+        Result<LoginResultDto> result = await sut.LoginAsync("bob@test.dev", "wrong");
+
+        // Assert
+        Assert.IsType<InvalidCredentialsError>(Assert.Single(result.Errors));
+        Assert.Single(hasher.Invocations);
+    }
+
+    /// <summary>
+    /// Tests that names cannot be used to sign in (M19). Several users can have the same one, so it was not clear whose
+    /// account was meant.
+    /// </summary>
+    [Fact]
+    public async Task LoginAsync_Should_NotAcceptName()
+    {
+        // Arrange
+        Mock<IUserRepository> db = new();
+        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("alice", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((User?)null);
         UserAuthenticationService sut = CreateService(db.Object);
 
         // Act
         Result<LoginResultDto> result = await sut.LoginAsync("alice", "pw");
 
         // Assert
-        Assert.True(result.IsSuccess);
-        Assert.True(result.Value.Success);
-        db.Verify(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.LoginAsync"/> returns a generic invalid credentials error
-    /// on invalid passwords to prevent timing/enumeration attacks.
-    /// </summary>
-    [Fact]
-    public async Task LoginAsync_Should_NotRevealWhetherAccountExists_OnFailure()
-    {
-        // Arrange
-        string hash = BCrypt.Net.BCrypt.HashPassword("right");
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByNameAsync("bob", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = new UserId(1), PasswordHash = hash, Name = "bob", Email = Email.Parse("b@c.d") });
-
-        UserAuthenticationService sut = CreateService(db.Object);
-
-        // Act
-        Result<LoginResultDto> result = await sut.LoginAsync("bob", "wrong");
-
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.IsType<InvalidCredentialsError>(result.Errors.First());
-    }
-
-    /// <summary>
-    /// Tests that <see cref="UserAuthenticationService.LoginAsync"/> fails when the user does not exist.
-    /// </summary>
-    [Fact]
-    public async Task LoginAsync_Should_Fail_WhenUserNotFound()
-    {
-        // Arrange
-        Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByNameAsync("unknown", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((User?)null);
-        UserAuthenticationService sut = CreateService(db.Object);
-
-        // Act
-        Result<LoginResultDto> result = await sut.LoginAsync("unknown", "pw");
-
-        // Assert
-        Assert.True(result.IsFailed);
-        Assert.IsType<InvalidCredentialsError>(result.Errors.First());
+        Assert.IsType<InvalidCredentialsError>(Assert.Single(result.Errors));
+        Assert.Equal(nameof(IUserRepository.GetUserEntityForAuthenticationByEmailAsync), Assert.Single(db.Invocations).Method.Name);
     }
 
     /// <summary>
@@ -294,12 +271,12 @@ public sealed class UserAuthenticationServiceTests
     {
         // Arrange
         Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByNameAsync("bob", It.IsAny<CancellationToken>()))
+        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(1), Name = "bob", Email = Email.Parse("b@c.d"), PasswordHash = "" });
         UserAuthenticationService sut = CreateService(db.Object);
 
         // Act
-        Result<LoginResultDto> result = await sut.LoginAsync("bob", "pw");
+        Result<LoginResultDto> result = await sut.LoginAsync("bob@test.dev", "pw");
 
         // Assert
         Assert.True(result.IsFailed);
@@ -315,12 +292,12 @@ public sealed class UserAuthenticationServiceTests
     {
         // Arrange
         Mock<IUserRepository> db = new();
-        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByNameAsync("bob", It.IsAny<CancellationToken>()))
+        db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(1), Name = "bob", Email = Email.Parse("b@c.d"), PasswordHash = "invalid_hash_format" });
         UserAuthenticationService sut = CreateService(db.Object);
 
         // Act
-        Result<LoginResultDto> result = await sut.LoginAsync("bob", "pw");
+        Result<LoginResultDto> result = await sut.LoginAsync("bob@test.dev", "pw");
 
         // Assert
         Assert.True(result.IsFailed);

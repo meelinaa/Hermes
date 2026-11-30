@@ -168,7 +168,7 @@ The website keeps the tokens in cookies, and the app never gets them (*Backend f
   | Endpoint | Purpose |
   |----------|---------|
   | `GET /session` | Returns who is signed in (`userId`, `name`), or **204** if nobody is. Works without the API. |
-  | `POST /session` | Signs in with `nameOrEmail` and `password`. Errors of the API stay unchanged. **502** if the API is not available or its response is invalid. |
+  | `POST /session` | Signs in with `email` and `password`. Errors of the API stay unchanged. **502** if the API is not available or its response is invalid. |
   | `POST /session/renew` | Renews the tokens, even if they have not expired. Returns the user, **204** if the session has ended, or **503** if this is not clear for now. |
   | `DELETE /session` | Signs out on this device. Works without the API. |
   | `DELETE /session/all` | Signs out on all devices. If this fails (**503**), the user stays signed in and can try again. |
