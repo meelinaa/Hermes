@@ -43,10 +43,11 @@ flowchart TD
     Web -->|"Forwards /api (REST, JWT)"| API["Hermes.Api\n(Controllers, Auth, OpenAPI)"]
     
     API -->|"Reads / Writes"| DB[("MySQL 8.4\n(Hermes DB & Hangfire Storage)")]
-    API -->|"Distributes Cache"| Redis[("Redis Cache")]
+    API -->|"Live Searches"| NewsAPI["NewsAPI.org\n(Top Headlines & Everything)"]
     
     Worker["Hermes.Worker / Hangfire\n(Scheduled Background Jobs)"] -->|"Polls Due Jobs"| DB
-    Worker -->|"Fetch Live News"| NewsAPI["NewsAPI.org\n(Top Headlines & Everything)"]
+    Worker -->|"Shares Rate Limits"| Redis[("Redis")]
+    Worker -->|"Searches for Newsletters"| NewsAPI
     Worker -->|"Render Digest"| Notif["Hermes.Notifications\n(NewsletterHtmlService, SmtpEmailClient)"]
     Notif -->|"Send Mail (SMTP)"| MailHog["MailHog / SMTP Server"]
 ```
@@ -55,7 +56,7 @@ flowchart TD
 - **Hexagonal Architecture (Ports & Adapters):** Domain entities (`Hermes.Domain`) and business use cases (`Hermes.Application`) are strictly isolated from third-party libraries and storage mechanisms. Infrastructure implementations (`Hermes.Infrastructure`) implement inbound and outbound ports as pluggable adapters.
 - **Hangfire Scheduler with MySQL Storage:** Background email dispatches are scheduled and processed through Hangfire, backed by MySQL for persistence and automatic retries.
 - **Dynamic News Provider Integration:** The news client chooses the NewsAPI endpoint that supports the filters: `/v2/top-headlines` for English news by category or from the US, and `/v2/everything` for keywords in 14 languages. Live searches and newsletters use the same query, so a newsletter contains what the live search shows (see [supported searches](src/Hermes.Api/README.md#supported-searches)).
-- **Decoupled Blazor WebAssembly Client:** The frontend runs client-side in the browser, using a dedicated MVVM pattern and communicating exclusively with the REST API.
+- **Decoupled Blazor WebAssembly Client:** The frontend runs client-side in the browser and uses a dedicated MVVM pattern. Its website forwards all requests to the REST API and keeps the tokens in cookies that scripts cannot read.
 - **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry support.
 
 ### Repository Layout
@@ -448,8 +449,8 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,725 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 912 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,751 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 938 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 467 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 292 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 40 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.

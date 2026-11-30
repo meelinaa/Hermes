@@ -1,11 +1,12 @@
 namespace Hermes.UnitTests.TestHelpers;
 
 /// <summary>
-/// Reads files of the repository that are not part of the compiled code, e.g. settings and Docker files.
+/// Finds and reads files that are not part of the compiled code, e.g. settings, Docker files, and documents. All paths start
+/// at the main folder of the repository.
 /// </summary>
 internal static class RepositoryFiles
 {
-    /// <param name="path">The folders and the file name, starting at the main folder of the repository.</param>
+    /// <param name="path">The folders and the file name.</param>
     public static string Read(params string[] path) =>
         File.ReadAllText(Path.Combine([FindMainFolder(), .. path])).ReplaceLineEndings("\n");
 
@@ -15,20 +16,36 @@ internal static class RepositoryFiles
     /// <param name="project">The name of a project in the folder "src".</param>
     /// <param name="ending">The end of the file name.</param>
     /// <returns>The file names and contents.</returns>
-    public static Dictionary<string, string> ReadAll(string project, string ending)
+    public static Dictionary<string, string> ReadAll(string project, string ending) =>
+        Find("*" + ending, "src/" + project).ToDictionary(file => Path.GetFileName(file), file => Read(file));
+
+    /// <param name="name">The file name. "*" stands for any text, e.g. "*.md".</param>
+    /// <param name="folders">Where to search, including all subfolders.</param>
+    /// <returns>The paths in alphabetical order, e.g. "src/Hermes.Api/README.md", without build output or libraries.</returns>
+    public static IEnumerable<string> Find(string name, params string[] folders)
     {
-        string folder = Path.Combine(FindMainFolder(), "src", project);
-        return Directory.EnumerateFiles(folder, "*" + ending, SearchOption.AllDirectories)
-            .Where(file => !Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar).Intersect(["bin", "obj", "lib"]).Any())
-            .ToDictionary(file => Path.GetFileName(file), File.ReadAllText);
+        string mainFolder = FindMainFolder();
+        return folders
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(mainFolder, folder), name, SearchOption.AllDirectories))
+            .Select(file => Path.GetRelativePath(mainFolder, file).Replace('\\', '/'))
+            .Where(file => !file.Split('/').Intersect(["bin", "obj", "lib"]).Any())
+            .Order(StringComparer.Ordinal);
     }
 
-    /// <returns>All projects, e.g. "src/Hermes.Api/Hermes.Api.csproj", in alphabetical order.</returns>
-    public static IEnumerable<string> GetProjects() =>
-        new[] { "src", "tests" }
-            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(FindMainFolder(), folder), "*.csproj", SearchOption.AllDirectories))
-            .Select(project => Path.GetRelativePath(FindMainFolder(), project).Replace('\\', '/'))
-            .Order(StringComparer.Ordinal);
+    /// <returns>Whether this file or folder exists. Upper and lower case matter, as on GitHub and Linux.</returns>
+    public static bool Exists(string path)
+    {
+        string current = FindMainFolder();
+        string relativePath = Path.GetRelativePath(current, Path.TrimEndingDirectorySeparator(Path.Combine(current, path)));
+        foreach (string part in relativePath.Split(Path.DirectorySeparatorChar))
+        {
+            if (!Directory.EnumerateFileSystemEntries(current).Any(entry => Path.GetFileName(entry) == part))
+                return false;
+            current = Path.Combine(current, part);
+        }
+
+        return true;
+    }
 
     private static string FindMainFolder()
     {

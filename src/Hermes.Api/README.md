@@ -35,7 +35,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `POST`   | `/api/v1/users/{id}/email-verifications`             | Yes  | Queue verification e-mail for the authenticated user id (ownership checked, limited)                   |
 | `POST`   | `/api/v1/users/{id}/email-verifications/confirmations` | Yes | Submit six-digit e-mail verification code (`userId` + `code` in body)                                |
 | `GET`    | `/api/v1/users/{id}`                                 | Yes  | Get user by id                                                                                        |
-| `GET`    | `/api/v1/users/by-email/{email}`                     | Yes  | Get user by email (URL-encode `@` as `%40`)                                                           |
+| `GET`    | `/api/v1/users?email={email}`                        | Yes  | Get the signed-in user by email (URL-encode `@` as `%40`), **404** for all other addresses |
 | `POST`   | `/api/v1/users/{id}/deletions`                       | Yes  | Delete user and all their data; needs `currentPassword`                                               |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Paged list (`page`, `pageSize`, `afterId`, `sort`, `q`, `category`), see notes below                  |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Get one subscription                                                                             |
@@ -57,7 +57,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 
 - Validation failures (FluentValidation) return **400** with `application/problem+json` (`ValidationProblemDetails`).
 - Resources of other users look like missing ones (**404**), e.g. subscriptions on your own route or `GET /api/v1/users?email=…`. Only routes of another user return **403**.
-- Domain-specific failures are mapped to **404**, **403**, **409**, **400**, etc. via the global exception handler (see `Hosting/ApiApplicationPipelineExtensions.cs`).
+- Errors of the domain return **400**, **403**, **404**, **409**, etc. (see [`ApiProblemResultExtensions`](Http/ApiProblemResultExtensions.cs) and [`GlobalExceptionHandler`](Middleware/GlobalExceptionHandler.cs)).
 - Unexpected errors return **500** with a generic problem body (no exception message in production-oriented responses).
 - Requests that take longer than 30 seconds are canceled and return **504** with a problem body.
 - **`X-Correlation-Id`:** every response contains this ID, and all log entries and jobs of the request use it. Clients can send their own one (or `X-Request-Id`), with 1 to 64 letters, digits, `-`, `_`, or `.`. Anything else is replaced.
@@ -86,11 +86,11 @@ All texts are English and written for developers. The app shows its own German m
 
 ## JSON request and response shapes
 
-The sections below show typical payloads. **Authoritative property lists** are the C# types in the referenced files (controllers include additional XML examples where noted).
+The sections below show typical requests and responses. The linked C# types contain all properties. [`docs/api/postman-examples`](../../docs/api/postman-examples) contains one example for each endpoint, e.g. for Postman. `ApiDocumentationTests` compares these examples, the table of endpoints, and the problem types with the real API. `DocumentationTests` checks all links. So if a test fails, update the documentation.
 
 ### Auth
 
-**Login**: request type `[LoginRequest](../Hermes.Application/DTOs/Login/LoginRequest.cs)` (namespace `Hermes.Application.DTOs.Login`).
+**Login**: request [`LoginRequestDto`](../Hermes.Application/DTOs/Login/LoginRequestDto.cs).
 
 ```json
 {
@@ -99,7 +99,7 @@ The sections below show typical payloads. **Authoritative property lists** are t
 }
 ```
 
-**Login**: success response (anonymous object from `AuthController`; not a named DTO):
+**Login**: response [`LoginResponseDto`](../Hermes.Application/DTOs/Login/LoginResponseDto.cs):
 
 ```json
 {
@@ -113,7 +113,7 @@ The sections below show typical payloads. **Authoritative property lists** are t
 }
 ```
 
-**Refresh**: request `[RefreshRequest](../Hermes.Application/DTOs/RefreshRequest.cs)`.
+**Refresh**: request [`RefreshRequestDto`](../Hermes.Application/DTOs/Login/RefreshRequestDto.cs).
 
 ```json
 {
@@ -121,7 +121,7 @@ The sections below show typical payloads. **Authoritative property lists** are t
 }
 ```
 
-**Refresh**: success response:
+**Refresh**: response [`RefreshResponseDto`](../Hermes.Application/DTOs/Login/RefreshResponseDto.cs):
 
 ```json
 {
@@ -134,7 +134,7 @@ The sections below show typical payloads. **Authoritative property lists** are t
 }
 ```
 
-**Logout**: optional body `[LogoutRequest](../Hermes.Application/DTOs/LogoutRequest.cs)`. Requires `Authorization: Bearer`.
+**Logout**: body [`LogoutRequestDto`](../Hermes.Application/DTOs/Login/LogoutRequestDto.cs), optional. Requires `Authorization: Bearer`.
 
 Sign out on this device only. Any refresh token of the session works, even if it has been replaced since. **401** if the token does not belong to the user:
 
@@ -152,15 +152,13 @@ Sign out on **all devices**. This is also what an empty or missing token does, s
 
 Success: **204 No Content**. Access tokens that were already issued stay valid until they expire (`Jwt:AccessTokenMinutes`).
 
-*More inline examples:* `[Controllers/AuthController.cs](Controllers/AuthController.cs)` (`<remarks>` on `Login`).
-
 ---
 
 ### Users
 
-**Register** body is `[RegisterUserRequest](../Hermes.Application/DTOs/User/RegisterUserRequest.cs)` (`name`, `email`, `password`; extra JSON properties are ignored). **Profile update** uses `[UserProfileUpdateRequest](../Hermes.Application/DTOs/User/UserProfileUpdateRequest.cs)` (`newPassword` / `currentPassword`, not the full `User` JSON). Success responses use `[UserResponse](../Hermes.Application/DTOs/User/UserResponse.cs)` for register, profile GET, profile PUT, and successful verification-code submission. Queued verification mail: `[SendVerificationMailResponse](../Hermes.Application/DTOs/User/SendVerificationMailResponse.cs)`.
+Registering, getting a user, updating a profile, and confirming a code return [`UserResponseDto`](../Hermes.Application/DTOs/User/UserResponseDto.cs).
 
-**Register** (`POST /api/v1/users`): example (`password` is hashed server-side with BCrypt):
+**Register** (`POST /api/v1/users`): request [`RegisterUserRequestDto`](../Hermes.Application/DTOs/User/RegisterUserRequestDto.cs). The password is hashed with BCrypt, and unknown properties are ignored.
 
 ```json
 {
@@ -174,7 +172,7 @@ Success: **204 No Content**. Access tokens that were already issued stay valid u
 
 **Rules for new passwords** (when registering and changing them): at least 8 characters, not only spaces, and at most **72 bytes** in UTF-8. An umlaut has two bytes, most emojis have four. BCrypt would ignore everything after that, so any ending would be accepted when signing in. Passwords are always used exactly as entered, including spaces at the start and end. Existing passwords keep working.
 
-**Update** (`PUT /api/v1/users/{id}`): body type `[UserProfileUpdateRequest](../Hermes.Application/DTOs/User/UserProfileUpdateRequest.cs)`. Success body is **`UserResponse`** (current profile after save). Omit `newPassword` (or send empty) to keep the existing password. **A new email address or password needs `currentPassword`**, because both are needed to sign in. Otherwise, somebody else, e.g. at an unlocked computer, could lock the user out. The same address with other capital letters is not a new one. At most **8 requests per minute** and IP address are possible, as when signing in.
+**Update** (`PUT /api/v1/users/{id}`): request [`UserProfileUpdateRequestDto`](../Hermes.Application/DTOs/User/UserProfileUpdateRequestDto.cs). The response contains the saved profile. Omit `newPassword` (or send empty) to keep the existing password. **A new email address or password needs `currentPassword`**, because both are needed to sign in. Otherwise, somebody else, e.g. at an unlocked computer, could lock the user out. The same address with other capital letters is not a new one. At most **8 requests per minute** and IP address are possible, as when signing in.
 
 ```json
 {
@@ -198,9 +196,9 @@ Password change example:
 }
 ```
 
-If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `false` until the user completes verification again. A code sent to the old address can no longer be used, and no newsletters are sent until the new address is verified.
+If the **e-mail address changes**, `isEmailVerified` is `false` until the user verifies the new one. A code sent to the old address can no longer be used, and no newsletters are sent until the new address is verified.
 
-**Delete** (`POST /api/v1/users/{id}/deletions`): deletes the user and all their data, also with a limit of 8 requests per minute. This is not a `DELETE` request, because these should not have a body. Success: **204 No Content**.
+**Delete** (`POST /api/v1/users/{id}/deletions`): request [`DeleteUserRequestDto`](../Hermes.Application/DTOs/User/DeleteUserRequestDto.cs). Deletes the user and all their data, also with a limit of 8 requests per minute. This is not a `DELETE` request, because these should not have a body. Success: **204 No Content**.
 
 ```json
 {
@@ -208,7 +206,7 @@ If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `
 }
 ```
 
-**Get user**: success body is **`UserResponse`**:
+**Get user**: response:
 
 ```json
 {
@@ -219,15 +217,15 @@ If the **e-mail address changes**, persistence resets `**isEmailVerified`** to `
 }
 ```
 
-**E-mail verification**: queue mail for account id (same auth rules as other user routes):
+**E-mail verification**: send a code to the user's address:
 
-`POST /api/v1/users/1/email-verifications` → **202** with **`SendVerificationMailResponse`** `{ "userId": 1, "email": "max@example.com" }` (implementation queues the message with a time-limited code). The caller must be authorized to access the user id. If the address is already verified, the response is **409** (`email-already-verified`), and no e-mail is sent.
+`POST /api/v1/users/1/email-verifications` → **202** with [`SendVerificationMailResponseDto`](../Hermes.Application/DTOs/User/SendVerificationMailResponseDto.cs) `{ "userId": 1, "email": "max@example.com" }`. The worker then sends the e-mail with a code that is valid for 15 minutes. If the address is already verified, the response is **409** (`email-already-verified`), and no e-mail is sent.
 
 Only a hash of the code is stored. It also depends on the user and on a secret key (derived from `Unsubscribe:SigningKey`). So nobody can find out the code with the database alone, although there are only 1,000,000 codes. If the worker has to repeat a job, e.g. after a crash, it sends a new code. Only the latest code is valid, and the e-mail says so.
 
 To prevent spam, verification e-mails are limited to **one every 60 seconds and 10 in 24 hours, per user and per address**. This includes the e-mails sent after registration and after an e-mail change, and deleting the account does not reset the limit. If it is reached, this endpoint returns **429** with a `Retry-After` header (in seconds, also readable by the browser). A registration or e-mail change still succeeds, but no e-mail is sent. E-mails that could not be sent do not count.
 
-Confirm code (`POST /api/v1/users/1/email-verifications/confirmations`): body `[UserVerificationCodeRequest](../Hermes.Application/DTOs/User/UserVerificationCodeRequest.cs)`:
+Confirm code (`POST /api/v1/users/1/email-verifications/confirmations`): request [`UserVerificationCodeRequestDto`](../Hermes.Application/DTOs/User/UserVerificationCodeRequestDto.cs):
 
 ```json
 {
@@ -236,15 +234,13 @@ Confirm code (`POST /api/v1/users/1/email-verifications/confirmations`): body `[
 }
 ```
 
-→ **200** with **`UserResponse`** when the code matches and is not expired (includes updated `isEmailVerified`). **400** when the code is wrong or expired (problem body without a stable `type`).
-
-*More inline examples:* `[Controllers/UsersController.cs](Controllers/UsersController.cs)` (`SetNewUser`, `UpdateUser`).
+→ **200** when the code matches and is not expired (includes updated `isEmailVerified`). **400** when the code is wrong or expired (problem body without a stable `type`).
 
 ---
 
-### News
+### Newsletters and live searches
 
-Entity: `[News](../Hermes.Domain/Entities/News.cs)`. Enums: `[NewsCategory](../Hermes.Domain/Enums/NewsCategory.cs)`, `[Language](../Hermes.Domain/Enums/Language.cs)`, `[Country](../Hermes.Domain/Enums/Country.cs)`, `[Weekdays](../Hermes.Domain/Enums/Weekdays.cs)`.
+Entity: [`NewsletterSubscription`](../Hermes.Domain/Entities/NewsletterSubscription.cs). Enums: [`NewsCategory`](../Hermes.Domain/Enums/NewsCategory.cs), [`Language`](../Hermes.Domain/Enums/Language.cs), [`Country`](../Hermes.Domain/Enums/Country.cs), [`Weekdays`](../Hermes.Domain/Enums/Weekdays.cs).
 
 The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`), so enum fields appear as enum member names in JSON (e.g. `"Technology"`, `"Monday"`).
 
@@ -261,7 +257,7 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 }
 ```
 
-**Create**: success body [`CreateNewsResponse`](../Hermes.Application/DTOs/News/CreateNewsResponse.cs):
+**Create**: response [`CreateNewsletterSubscriptionResponseDto`](../Hermes.Application/DTOs/NewsletterSubscription/CreateNewsletterSubscriptionResponseDto.cs):
 
 ```json
 {
@@ -274,7 +270,7 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 **Turn on or off** (`PATCH /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): `{ "isEnabled": false }` pauses a subscription, and `true` turns it on again. Nothing else changes. `isEnabled` is required (**400** otherwise).
 
-**List / get**: response items are [`NewsResponse`](../Hermes.Application/DTOs/News/NewsResponse.cs) (API projection of persisted `[News](../Hermes.Domain/Entities/News.cs)` rows).
+**List / get**: each subscription is a [`NewsletterSubscriptionResponseDto`](../Hermes.Application/DTOs/NewsletterSubscription/NewsletterSubscriptionResponseDto.cs).
 
 **Rules:**
 
@@ -330,9 +326,9 @@ After that, new searches return **429**, and `Retry-After` contains the number o
 
 ## OpenAPI and documentation
 
-In the **Development** environment, OpenAPI is mapped for discovery tooling. Everywhere else, it is **off by default**. If you turn it on (`OpenApi:MapInProduction`), you must also set `OpenApi:DocumentationApiKey`, or the API does not start. Clients must then send this key in the `X-Hermes-Documentation-Key` header, otherwise they get **404**. Run the API with `ASPNETCORE_ENVIRONMENT=Development` and open `**GET /openapi/v1.json*`* (default document) in a browser or import it into an HTTP client.
+In the **Development** environment, OpenAPI is mapped for discovery tooling. Everywhere else, it is **off by default**. If you turn it on (`OpenApi:MapInProduction`), you must also set `OpenApi:DocumentationApiKey`, or the API does not start. Clients must then send this key in the `X-Hermes-Documentation-Key` header, otherwise they get **404**. Run the API with `ASPNETCORE_ENVIRONMENT=Development` and open **`/openapi/v1.json`** in a browser or import it into an HTTP client.
 
-Controller XML comments (`<summary>`, `<remarks>`) document individual routes and are the best place to keep examples aligned with code, especially `[AuthController](Controllers/AuthController.cs)` and `[UsersController](Controllers/UsersController.cs)`.
+The XML comments of the [controllers](Controllers) describe each endpoint.
 
 ---
 
@@ -341,9 +337,10 @@ Controller XML comments (`<summary>`, `<remarks>`) document individual routes an
 
 | Topic                               | File                                                                                         |
 | ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| DI, JWT, CORS, DB, health, timeouts | `[Hosting/ApiServiceCollectionExtensions.cs](Hosting/ApiServiceCollectionExtensions.cs)`     |
-| JWT validation rules                | `[Hosting/JwtAuthenticationExtensions.cs](Hosting/JwtAuthenticationExtensions.cs)`           |
-| Middleware order, exception mapping | `[Hosting/ApiApplicationPipelineExtensions.cs](Hosting/ApiApplicationPipelineExtensions.cs)` |
+| DI, JWT, CORS, DB, health, timeouts | [`Hosting/ApiServiceCollectionExtensions.cs`](Hosting/ApiServiceCollectionExtensions.cs)     |
+| JWT validation rules                | [`Hosting/JwtAuthenticationExtensions.cs`](Hosting/JwtAuthenticationExtensions.cs)           |
+| Middleware order                    | [`Hosting/ApiApplicationPipelineExtensions.cs`](Hosting/ApiApplicationPipelineExtensions.cs) |
+| Exceptions                          | [`Middleware/GlobalExceptionHandler.cs`](Middleware/GlobalExceptionHandler.cs) |
 | Base settings                       | `appsettings.json`, `appsettings.Development.json`, `appsettings.Production.json`            |
 
 
@@ -351,7 +348,7 @@ Controller XML comments (`<summary>`, `<remarks>`) document individual routes an
 
 ## Automated tests
 
-Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Hermes.IntegrationTests**` (trait `**Integration=Docker**`; **Testcontainers** MySQL + `**WebApplicationFactory`**).
+The tests of the API are in **`Hermes.UnitTests`** (fast, without Docker) and **`Hermes.IntegrationTests`** (real API and MySQL in Docker, marked with `Integration=Docker`).
 
 ### `Hermes.UnitTests` (selected areas relevant to this API)
 
@@ -359,12 +356,11 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 | Area                              | Examples                                                                          |
 | --------------------------------- | --------------------------------------------------------------------------------- |
 | Auth / JWT                        | `AuthTokenServiceTests`, `JwtTokenIssuerTests`, `RefreshTokenHasherTests`         |
-| Users / news                      | `UserServiceTests`, `NewsServiceTests`, `UpdateNewsRequestValidatorTests`                 |
+| Users / newsletters               | `UserServiceTests`, `NewsletterSubscriptionServiceTests`, `UpdateNewsletterSubscriptionRequestValidatorTests` |
 | Verification mail pipeline        | `VerificationDigestServiceTests`                                                  |
 | HTTP / controllers                | `ControllerUserExtensionsTests`                                                   |
+| Documentation                     | `ApiDocumentationTests`, `DocumentationTests`                                     |
 | Notification / digest persistence | `HermesDbContextTests` (notification send window), `NewsletterDigestServiceTests` |
-
-**Blazor WASM (bUnit):** `Hermes.WebFrontend.Client.Tests` — lightweight component checks (for example `HermesBrand`).
 
 
 ### `Hermes.IntegrationTests`
@@ -382,12 +378,11 @@ Automated coverage lives in `**Hermes.UnitTests**` (fast, no Docker) and `**Herm
 |                       | `ApiDescriptionIntegrationTests`: who can read the API description in production and staging |
 |                       | `PasswordIntegrationTests`: spaces in passwords and the maximum length |
 |                       | `AuthDtoContractIntegrationTests`: login/refresh JSON **camelCase** fields expected by the SPA; refresh response must omit `userId`                                                                                                                                         |
-|                       | `AuthRefreshConcurrencyIntegrationTests`: parallel refresh with the same token — exactly one **200**, one failure                                                                                                                                                          |
 | **Users**             | `UsersCrudIntegrationTests`: anonymous register (duplicate email → **409 Conflict**), profile GET (by id / by email), update, **password change success**, wrong `currentPassword` → **400** + `type`, delete + GET **404**, cross-account **403**, **401**/ **400** samples |
 |                       | `PasswordConfirmationIntegrationTests`: changing the email address and deleting the user only with the password |
 |                       | `VerificationMailLimitIntegrationTests`: limits for verification e-mails, including parallel requests, e-mail changes, and deleted accounts (delivered to MailHog) |
-|                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → **`UserResponse`** / `isEmailVerified`, wrong code / expired → **400**)                                                          |
-| **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `newsId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |
+|                       | `UsersEmailVerificationIntegrationTests`: `POST …/email-verifications` and `POST …/email-verifications/confirmations` (success → `isEmailVerified`, wrong, expired, or badly stored code → **400**, verified address → **409**)                                                          |
+| **News**              | `NewsCrudIntegrationTests`: create contract (`userId` / `subscriptionId` camelCase), create/list/get/update/delete, cross-user **403**, missing-news **404**, invalid JSON / binding **400**, **401** paths                                                                                                                    |
 |                       | `NewsPreviewLimitIntegrationTests`: limits for live searches, including parallel requests, requests reserved for newsletters, repeated searches, and the next day |
 |                       | `NewsPreviewResultIntegrationTests`: live searches when the news API fails, does not answer, or finds nothing, and demo mode |
 |                       | `NewsFilterIntegrationTests`: supported and unsupported filters for live searches, subscriptions, and newsletters |

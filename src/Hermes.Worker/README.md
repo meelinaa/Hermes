@@ -99,7 +99,7 @@ Ensure `ConnectionStrings:DefaultConnection` matches your database and run **EF 
 
 ## Automated tests
 
-Worker-facing behaviour is covered mainly by **`Hermes.UnitTests`**: e.g. **`NewsletterSchedulerTests`**, **`NewsletterScheduleServiceTests`**, **`NewsletterDigestServiceTests`**, plus persistence helpers such as **`HermesDbContextTests`** where they touch notification-window queries. Run the full suite from the repository root:
+Worker-facing behaviour is covered mainly by **`Hermes.UnitTests`**: e.g. **`NewsletterSchedulerServiceTests`**, **`NewsletterScheduleServiceTests`**, **`NewsletterDigestServiceTests`**, plus persistence helpers such as **`HermesDbContextTests`** where they touch notification-window queries. Run the full suite from the repository root:
 
 ```bash
 dotnet test Hermes.slnx

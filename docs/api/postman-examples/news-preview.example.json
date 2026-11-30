@@ -1,0 +1,13 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/news/preview",
+  "body": {
+    "keywords": "climate, energy",
+    "categories": [],
+    "languages": [
+      "German"
+    ],
+    "countries": []
+  },
+  "note": "Live search. Each user can start 10 per day."
+}

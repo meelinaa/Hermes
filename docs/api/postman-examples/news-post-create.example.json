@@ -2,12 +2,27 @@
   "method": "POST",
   "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions",
   "body": {
-    "keywords": ["ai", "climate"],
-    "category": [1, 12],
-    "languages": [15, 20],
-    "countries": [14, 2],
-    "sendOnWeekdays": [0, 2],
-    "sendAtTimes": ["08:00:00", "18:30:00"]
+    "keywords": [
+      "climate",
+      "energy"
+    ],
+    "category": [
+      "Environment"
+    ],
+    "languages": [
+      "German"
+    ],
+    "countries": [
+      "Germany"
+    ],
+    "sendOnWeekdays": [
+      "Monday",
+      "Wednesday"
+    ],
+    "sendAtTimes": [
+      "08:00:00",
+      "18:30:00"
+    ]
   },
-  "note": "The user id in the URL must match the JWT. Enum arrays use numeric values; JsonStringEnumConverter also allows string member names."
+  "note": "Replace 1 with the user id. Add \"isEnabled\": false to create a paused subscription."
 }

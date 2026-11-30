@@ -1,6 +1,6 @@
 {
   "baseUrl": "http://localhost:5165",
-  "description": "Overview of Hermes.Api routes. Pair with *.example.json files in this folder for sample bodies.",
+  "description": "All endpoints of the API with one example each. ApiDocumentationTests compares them with the real API.",
   "routes": [
     { "method": "POST", "path": "/api/v1/auth/login", "example": "auth-login.example.json" },
     { "method": "POST", "path": "/api/v1/auth/refresh", "example": "auth-refresh.example.json" },
@@ -9,14 +9,18 @@
     { "method": "PUT", "path": "/api/v1/users/{id}", "example": "users-put-update.example.json" },
     { "method": "POST", "path": "/api/v1/users/{id}/deletions", "example": "users-delete.example.json" },
     { "method": "GET", "path": "/api/v1/users/{id}", "example": "users-get-by-id.example.json" },
-    { "method": "GET", "path": "/api/v1/users/by-email/{email}", "example": "users-get-by-email.example.json" },
-    { "method": "POST", "path": "/api/v1/add/user", "example": "users-add-user-compat.example.json" },
+    { "method": "GET", "path": "/api/v1/users", "example": "users-get-by-email.example.json" },
+    { "method": "POST", "path": "/api/v1/users/{id}/email-verifications", "example": "users-send-code.example.json" },
+    { "method": "POST", "path": "/api/v1/users/{id}/email-verifications/confirmations", "example": "users-confirm-code.example.json" },
     { "method": "GET", "path": "/api/v1/users/{userId}/newsletter-subscriptions", "example": "news-get-list.example.json" },
     { "method": "GET", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-get-one.example.json" },
     { "method": "POST", "path": "/api/v1/users/{userId}/newsletter-subscriptions", "example": "news-post-create.example.json" },
     { "method": "PUT", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-put-update.example.json" },
     { "method": "PATCH", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-patch-state.example.json" },
     { "method": "DELETE", "path": "/api/v1/users/{userId}/newsletter-subscriptions", "example": "news-delete-all.example.json" },
-    { "method": "DELETE", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-delete-one.example.json" }
+    { "method": "DELETE", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-delete-one.example.json" },
+    { "method": "GET", "path": "/api/v1/newsletter-subscriptions/unsubscribe", "example": "unsubscribe-get.example.json" },
+    { "method": "POST", "path": "/api/v1/newsletter-subscriptions/unsubscribe", "example": "unsubscribe-post.example.json" },
+    { "method": "POST", "path": "/api/v1/news/preview", "example": "news-preview.example.json" }
   ]
 }

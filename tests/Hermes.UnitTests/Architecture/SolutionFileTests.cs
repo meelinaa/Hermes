@@ -11,13 +11,15 @@ namespace Hermes.UnitTests.Architecture;
 /// </summary>
 public sealed class SolutionFileTests
 {
+    private static readonly IEnumerable<string> _projects = RepositoryFiles.Find("*.csproj", "src", "tests");
+
     [Fact]
     public void Slnx_Should_BuildAllProjects()
     {
         XDocument solution = XDocument.Parse(RepositoryFiles.Read("Hermes.slnx"));
 
         Assert.Equal(
-            RepositoryFiles.GetProjects(),
+            _projects,
             solution.Descendants("Project").Select(project => project.Attribute("Path")!.Value).Order(StringComparer.Ordinal));
         Assert.Empty(solution.Descendants("Build"));
     }
@@ -29,7 +31,7 @@ public sealed class SolutionFileTests
         MatchCollection projects = Regex.Matches(solution, """^Project.* = "[^"]+", "([^"]+csproj)", "([^"]+)"$""", RegexOptions.Multiline);
 
         Assert.Equal(
-            RepositoryFiles.GetProjects(),
+            _projects,
             projects.Select(project => project.Groups[1].Value.Replace('\\', '/')).Order(StringComparer.Ordinal));
         Assert.All(
             from project in projects from configuration in new[] { "Debug", "Release" } select $"{project.Groups[2].Value}.{configuration}|Any CPU.Build.0",

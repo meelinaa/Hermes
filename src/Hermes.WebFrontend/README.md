@@ -50,11 +50,11 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ### News digest profiles (`/news-settings`, `/news-settings/new`, `/news-settings/{id}`)
 
-The overview calls the paginated **`GET …/news`** API with **`page`** and **`pageSize`**. Defaults are **`pageSize = 20`** and **`page = 1`** ([`NewsSettingsPanel.razor`](Hermes.WebFrontend.Client/Components/NewsSettingsPanel.razor)). When there are **more profiles than fit one page** (for example **21+ rows** while **Pro Seite** is **20**), **Previous / Next** pagination appears under the cards. Users can switch **items per page** to **10**, **20**, or **50** using **Pro Seite** in the **same filter toolbar** as category filter, text filter (**Textfilter**), sort (**Sortierung**), and **Suchen**.
+The overview calls the paginated **`GET …/newsletter-subscriptions`** API with **`page`** and **`pageSize`**. Defaults are **`pageSize = 20`** and **`page = 1`** ([`NewsSettingsPanel.razor`](../Hermes.WebFrontend.Client/Components/NewsSettingsPanel.razor)). When there are **more profiles than fit one page** (for example **21+ rows** while **Pro Seite** is **20**), **Previous / Next** pagination appears under the cards. Users can switch **items per page** to **10**, **20**, or **50** using **Pro Seite** in the **same filter toolbar** as category filter, text filter (**Textfilter**), sort (**Sortierung**), and **Suchen**.
 
 ![Empty state with no digest profiles yet.](../../docs/assets/screenshots/EmptyNewsSettings.png)
 
-_**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-action when the authenticated user still has zero `News` rows._
+_**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-action when the user has no newsletters yet._
 
 ![Digest profile cards listed without filters.](../../docs/assets/screenshots/NewsCardOverview.png)
 

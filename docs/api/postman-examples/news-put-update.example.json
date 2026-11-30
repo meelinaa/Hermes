@@ -3,12 +3,26 @@
   "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions/5",
   "body": {
     "id": 5,
-    "userId": 1,
-    "keywords": ["ai"],
-    "category": [14],
-    "languages": [15],
-    "countries": [14],
-    "sendOnWeekdays": [4],
-    "sendAtTimes": ["09:00:00"]
-  }
+    "keywords": [
+      "climate"
+    ],
+    "category": [
+      "Environment"
+    ],
+    "languages": [
+      "German"
+    ],
+    "countries": [
+      "Germany"
+    ],
+    "sendOnWeekdays": [
+      "Monday",
+      "Wednesday"
+    ],
+    "sendAtTimes": [
+      "08:00:00",
+      "18:30:00"
+    ]
+  },
+  "note": "Replaces all settings. Only isEnabled can be left out, so the subscription stays active or paused."
 }
