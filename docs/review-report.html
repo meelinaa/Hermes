@@ -80,6 +80,10 @@
   .overall { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; border: 2px solid var(--line-strong); padding: 22px 26px; margin: 22px 0; }
   .overall .big { font-size: 72px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   .overall .big small { font-size: 22px; color: var(--muted); }
+  .score .was, .overall .was { display: block; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+  .overall .was { font-size: 14px; margin-top: 8px; }
+  details.before-review { margin: 22px 0; border: 1px solid var(--line-strong); padding: 10px 16px; }
+  details.before-review summary { cursor: pointer; font-weight: 700; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
   ul.tight { padding-left: 20px; margin: 6px 0; } ul.tight li { margin: 3px 0; }
@@ -241,10 +245,57 @@
 <h2 id="fazit"><span class="num">01</span>Fazit &amp; Bewertung</h2>
 
 <div class="callout ok">
-  <p><b>Stand 3.12.2026:</b> Text und Noten in diesem Abschnitt beschreiben Hermes <b>vor</b> dem Review (28.11.2026). Seitdem sind alle Befunde behoben, außer H9: Die veröffentlichten Schlüssel müssen noch ausgetauscht werden. Statt 825 gibt es jetzt 2.002 Tests.</p>
-  <p>Auch die Verbesserungen sind umgesetzt oder begründet. Dapper ist entfernt, Dependabot bleibt aus, und das Hangfire-Dashboard ist da. Zu entscheiden sind noch signierte Images, das Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
+  <p><b>Neu bewertet am 3.12.2026</b>, nachdem alle Befunde außer H9 behoben sind. Statt 825 gibt es jetzt 2.049 Tests. Die Bewertung vor dem Review (28.11.2026) steht unten zum Vergleich.</p>
+  <p>Dapper ist entfernt, Dependabot bleibt aus, das Hangfire-Dashboard ist da, und die Startseite zeigt ein Poster pro Newsletter. Zu entscheiden sind noch signierte Images, das übrige Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
 </div>
 
+<div class="overall">
+  <div class="big">8,4<small>/10</small><span class="was">vorher 5,9</span></div>
+  <div>
+    <p style="margin:0 0 6px;font-size:17px"><b>Die Kernfunktion ist verlässlich und gut abgesichert. Es fehlen vor allem Funktionen, kaum noch Qualität.</b></p>
+    <p style="margin:0;color:var(--ink-2)">Newsletter kommen auf echtem MySQL pünktlich an, auch bei Zeitumstellung, verpassten Terminen, geändertem Zeitplan und einem Absturz des Workers. Fast jeder Befund hat einen Test bekommen, der ihn vorher zeigte. Die kritischen Pfade laufen jetzt gegen MySQL, Redis, MailHog und im echten Browser statt gegen den InMemory-Provider. Bis 9/10 fehlen: H9 (die veröffentlichten Schlüssel austauschen), „Passwort vergessen“, eine Versandhistorie, eine Zeitzone pro Nutzer und ein einheitliches Design ohne Bootstrap.</p>
+  </div>
+</div>
+
+<div class="scores">
+  <div class="score good"><div class="label">Architektur</div><div class="val">9<small>/10</small><span class="was">vorher 8</span></div><div class="bar"><i style="width:90%"></i></div><p>Ports &amp; Adapters, abgesichert durch Architekturtests und DI-Prüfung. Outbox mit gespeicherter Version, nur noch ein Weg zu den Daten (Dapper entfernt). Minus: Hangfire speichert Klassen- und Methodennamen, Umbenennungen brauchen bei wartenden Jobs Vorsicht.</p></div>
+  <div class="score good"><div class="label">Fachliche Korrektheit</div><div class="val">8,5<small>/10</small><span class="was">vorher 4</span></div><div class="bar"><i style="width:85%"></i></div><p>Reservierung pro Termin, Lease und begrenzte Wiederholungen, mit MySQL und Absturz-Tests geprüft. Verpasste Termine, Zeitumstellung und Zeitplanänderungen sind behoben. Minus: Nach einem Absturz direkt nach dem Versand kann eine Mail doppelt kommen (ADR-002), und alle Zeiten gelten in einer Zeitzone.</p></div>
+  <div class="score good"><div class="label">Sicherheit</div><div class="val">8<small>/10</small><span class="was">vorher 6</span></div><div class="bar"><i style="width:80%"></i></div><p>Limits nach IP, Konto und Adresse, Sperre nach Fehlversuchen, Mails nur an bestätigte Adressen, Sitzung im Cookie der Website, strenge CSP, gesichertes Dashboard, Actions mit fester Version. Minus: H9 ist offen, und es gibt weder „Passwort vergessen“ noch eine zweite Anmeldestufe.</p></div>
+  <div class="score good"><div class="label">Codequalität</div><div class="val">8,5<small>/10</small><span class="was">vorher 7</span></div><div class="bar"><i style="width:85%"></i></div><p>Einheitliches Fehlermodell, Zeit nur über <code>TimeProvider</code>, toter Code entfernt, Warnungen und Sicherheitsregeln brechen den Build. Die Tests erkennen 92–94 % der Mutationen (Stryker). Minus: Einige Repositories bedienen viele Schnittstellen und sind groß.</p></div>
+  <div class="score good"><div class="label">Tests</div><div class="val">9<small>/10</small><span class="was">vorher 6</span></div><div class="bar"><i style="width:90%"></i></div><p>Über 2.000 Tests mit Testcontainers, Worker-Ende-zu-Ende, Browsertests in Edge mit axe, JS- und Mutationstests. Jede Antwort der Integrationstests wird mit der API-Beschreibung verglichen, die CI verlangt 95 % Zeilenabdeckung. Minus: keine Lasttests, kein Test mit einem echten Screenreader.</p></div>
+  <div class="score good"><div class="label">Betrieb / DevOps</div><div class="val">8<small>/10</small><span class="was">vorher 6</span></div><div class="bar"><i style="width:80%"></i></div><p>Healthchecks, Neustarts, MySQL 8.4, Migrationen ohne Root, OpenTelemetry, Hangfire-Dashboard, SBOM und Trivy. Das Startskript wendet die Migrationen jetzt wirklich an (M33). Minus: Images nicht signiert, Updates von Hand, keine Dashboards oder Alarme.</p></div>
+  <div class="score mid"><div class="label">Frontend-UX</div><div class="val">7,5<small>/10</small><span class="was">vorher 5</span></div><div class="bar"><i style="width:75%"></i></div><p>Startseite mit einem Poster pro Newsletter (nächste Zustellung, 24-Stunden-Uhr), Burger-Menü auf dem Handy, Skeletons, Fehler mit „Erneut versuchen“, Schutz vor verlorenen Eingaben, Dark Mode. Minus: kein „Passwort vergessen“, keine Versandhistorie oder Vorschau, Tokens noch mit Bootstrap gemischt.</p></div>
+  <div class="score good"><div class="label">Barrierefreiheit</div><div class="val">8<small>/10</small><span class="was">vorher 3</span></div><div class="bar"><i style="width:80%"></i></div><p>Echte Formulare, <code>lang="de"</code>, Fokusführung in Seiten, Dialogen und Menü, sichtbarer Fokus in beiden Designs, Kontraste nach AA. axe prüft WCAG 2.2 A/AA im Browser. Minus: nie mit einem echten Screenreader getestet.</p></div>
+  <div class="score good"><div class="label">Dokumentation</div><div class="val">9<small>/10</small><span class="was">vorher 8</span></div><div class="bar"><i style="width:90%"></i></div><p>READMEs pro Projekt mit nachgeprüften Angaben, berichtigte ADRs, eine API-Beschreibung, die Tests aktuell halten, und ein Interview-Leitfaden, der zum Code passt. Minus: Die Texte sind sehr ausführlich, ein kurzer Einstieg fehlt.</p></div>
+</div>
+
+<div class="grid2">
+  <div>
+    <h3>Stärken</h3>
+    <ul class="tight">
+      <li>Versand mit Reservierung pro Termin, Lease, begrenzten Wiederholungen und Aufräumen nach Abstürzen, geprüft mit echtem Worker, MySQL und MailHog.</li>
+      <li>Hexagonale Architektur durch NetArchTest <i>und</i> DI-Validierung abgesichert.</li>
+      <li>Refresh-Tokens: 64 Byte CSPRNG, nur Hash gespeichert, Rotation per Compare-and-Swap, Replay-Erkennung mit Familien-Widerruf und 30 s Toleranz für mehrere Tabs, absolute Sitzungsdauer.</li>
+      <li>Missbrauchsschutz auf allen Ebenen: Limits nach IP, Konto und Adresse, Mails nur an bestätigte Adressen, Abmeldelink ohne Anmeldung.</li>
+      <li>Tests bis in den Browser: axe, Tastatur, Handy-Größen, Abstürze und Neuladen, dazu Mutationstests und der Abgleich mit der API-Beschreibung.</li>
+      <li>Lieferkette: Actions mit Commit-SHA, Trivy mit fester Version, SBOM in den Images, Build scheitert an verwundbaren Paketen.</li>
+      <li>Transaktionale Outbox, Trace-Context und Correlation-ID durch Hangfire propagiert, Container ohne Root.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Was noch fehlt</h3>
+    <ul class="tight">
+      <li><b>H9:</b> Die Schlüssel in der Git-Historie müssen ausgetauscht werden. Das kann nur der Eigentümer.</li>
+      <li><b>Funktionen:</b> „Passwort vergessen“, Versandhistorie, Digest-Vorschau, Zeitzone pro Nutzer.</li>
+      <li><b>Design:</b> ein einheitliches Token-System ohne Bootstrap, wie unter <a href="#design">Design</a> beschrieben.</li>
+      <li><b>Betrieb:</b> signierte Images, Dashboards und Alarme, Lasttests.</li>
+      <li><b>Zustellung mindestens einmal:</b> Eine doppelte Mail nach einem Absturz ist selten, aber möglich und dokumentiert (ADR-002).</li>
+    </ul>
+  </div>
+</div>
+
+<details class="before-review">
+  <summary>Bewertung vor dem Review (28.11.2026)</summary>
 <div class="overall">
   <div class="big">5,9<small>/10</small></div>
   <div>
@@ -290,6 +341,7 @@
     </ul>
   </div>
 </div>
+</details>
 
 <!-- ============================================================ -->
 <h2 id="top"><span class="num">02</span>Zuerst beheben – die zehn wichtigsten Punkte</h2>
