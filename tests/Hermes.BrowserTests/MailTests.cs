@@ -8,7 +8,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Hermes.BrowserTests;
 
 /// <summary>
-/// Checks the real mails with axe (A11Y-11), because they are HTML pages, too.
+/// Checks the real mails with axe (A11Y-11), because they are HTML pages, too. They must also fit on phones.
 /// </summary>
 public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
 {
@@ -56,6 +56,20 @@ public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
             .ToHaveCSSAsync("text-decoration-line", "underline");
     }
 
+    [Fact]
+    public async Task Password_reset_mail_is_accessible()
+    {
+        string html = new PasswordResetRenderer().Render(new PasswordResetRenderRequest(
+            _time,
+            "erika@example.test",
+            "https://hermes.test/reset-password#user=42&token=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde",
+            60,
+            "support@example.test")).Html;
+
+        await AssertIsAccessibleAsync(html);
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Neues Passwort festlegen" })).ToBeVisibleAsync();
+    }
+
     /// <summary>
     /// Also tests that the tables are only for the layout. Otherwise, screen readers would read their rows and columns.
     /// </summary>
@@ -73,5 +87,11 @@ public sealed class MailTests(BrowserFixture fixture) : BrowserTest(fixture)
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         Assert.NotEqual(0, await Page.Locator("table").CountAsync());
         Assert.Equal(0, await Page.Locator("table:not([role=presentation])").CountAsync());
+
+        // On a phone, nothing may be wider than the screen. On a computer, the mail is 620 pixels wide.
+        await Page.SetViewportSizeAsync(360, 800);
+        Assert.Equal(360, await Page.EvaluateAsync<int>("document.documentElement.scrollWidth"));
+        await Page.SetViewportSizeAsync(1200, 800);
+        Assert.Equal(620, await Page.EvaluateAsync<int>("document.querySelector('table table').getBoundingClientRect().width"));
     }
 }
