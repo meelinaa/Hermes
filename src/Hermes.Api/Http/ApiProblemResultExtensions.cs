@@ -43,6 +43,16 @@ public static class ApiProblemResultExtensions
             NewsSearchUnavailableError unavailable => controller.NewsSearchUnavailableProblem(unavailable.Message),
             NewsKeywordRequiredError keywordRequired => controller.NewsKeywordRequiredProblem(keywordRequired.Message),
             UnsupportedNewsFilterError unsupported => controller.UnsupportedNewsFilterProblem(unsupported.Message),
+            TwoFactorRequiredError required => controller.Problem(
+                detail: required.Message, statusCode: StatusCodes.Status401Unauthorized, title: "Two-factor code required", type: HermesProblemTypeConstants.TWO_FACTOR_REQUIRED),
+            InvalidTwoFactorCodeError invalidCode => controller.Problem(
+                detail: invalidCode.Message, statusCode: StatusCodes.Status400BadRequest, title: "Invalid two-factor code", type: HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE),
+            TwoFactorLockedError locked => controller.TooManyRequestsProblem(
+                locked.Message, locked.RetryAfter, "Too many wrong codes", HermesProblemTypeConstants.TWO_FACTOR_LOCKED),
+            AuthenticatorAlreadyEnabledError alreadyEnabled => controller.Problem(
+                detail: alreadyEnabled.Message, statusCode: StatusCodes.Status409Conflict, title: "Two-factor sign-in already on", type: HermesProblemTypeConstants.AUTHENTICATOR_ALREADY_ENABLED),
+            AuthenticatorNotEnabledError notEnabled => controller.Problem(
+                detail: notEnabled.Message, statusCode: StatusCodes.Status409Conflict, title: "Two-factor sign-in not on", type: HermesProblemTypeConstants.AUTHENTICATOR_NOT_ENABLED),
             _ => controller.BadRequestProblem(error.Message)
         };
     }

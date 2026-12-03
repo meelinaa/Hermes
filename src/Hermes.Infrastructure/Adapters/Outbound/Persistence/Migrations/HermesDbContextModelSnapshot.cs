@@ -234,6 +234,30 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AuthenticatorFailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("AuthenticatorLastTimeStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("AuthenticatorLockedUntilUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("AuthenticatorPendingSecret")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("AuthenticatorRecoveryCodes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("AuthenticatorSecret")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<int>("AuthenticatorVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("varchar(255)")

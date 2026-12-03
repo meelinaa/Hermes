@@ -88,11 +88,13 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
             using HttpResponseMessage response = await CreateClient()
                 .PostAsJsonAsync(PATH, request, cancellationToken)
                 .ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-                return ApiResult.Failure("E-Mail-Adresse oder Passwort ist falsch.", statusCode: (int)response.StatusCode);
             if (!response.IsSuccessStatusCode)
             {
                 (string message, string? problemType) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
+
+                // The password is right, but two-factor sign-in also needs a code. Any other 401 means wrong credentials.
+                if (response.StatusCode == HttpStatusCode.Unauthorized && problemType != HermesApiProblemTypeConstants.TWO_FACTOR_REQUIRED)
+                    return ApiResult.Failure("E-Mail-Adresse oder Passwort ist falsch.", statusCode: (int)response.StatusCode);
                 return ApiResult.Failure(message, problemType, (int)response.StatusCode);
             }
 

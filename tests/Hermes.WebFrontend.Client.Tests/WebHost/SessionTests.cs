@@ -124,6 +124,23 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     }
 
     /// <summary>
+    /// Tests that the code of two-factor sign-in reaches the API together with the address and the password. Without it,
+    /// users with two-factor sign-in could never sign in through the website.
+    /// </summary>
+    [Fact]
+    public async Task Signing_in_forwards_the_two_factor_code()
+    {
+        // Act
+        using HttpResponseMessage response = await SendAsync(
+            HttpMethod.Post, "/session", null, null, new { email = "erika@example.com", password = "Änderung", twoFactorCode = "123 456" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        FakeApi.ApiRequest request = Assert.Single(_api.Requests);
+        Assert.Equal(("erika@example.com", "Änderung", "123 456"), (GetValue(request, "email"), GetValue(request, "password"), GetValue(request, "twoFactorCode")));
+    }
+
+    /// <summary>
     /// Tests that the cookies expire with the refresh token, or earlier after the configured time without any activity.
     /// </summary>
     [Theory]

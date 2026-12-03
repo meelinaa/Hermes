@@ -41,6 +41,11 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `GET`    | `/api/v1/users/{id}`                                 | Yes  | Get user by id                                                                                        |
 | `GET`    | `/api/v1/users?email={email}`                        | Yes  | Get the signed-in user by email (URL-encode `@` as `%40`), **404** for all other addresses |
 | `POST`   | `/api/v1/users/{id}/deletions`                       | Yes  | Delete user and all their data; needs `currentPassword`                                               |
+| `GET`    | `/api/v1/users/{id}/authenticator`                   | Yes  | Whether two-factor sign-in is on, and how many recovery codes are left                                |
+| `POST`   | `/api/v1/users/{id}/authenticator/setups`            | Yes  | Start setting up an authenticator app (`currentPassword`); returns `secret` and `uri` for a QR code   |
+| `POST`   | `/api/v1/users/{id}/authenticator/activations`       | Yes  | Turn on two-factor sign-in with the first `code` from the app; returns 10 recovery codes              |
+| `POST`   | `/api/v1/users/{id}/authenticator/deactivations`     | Yes  | Turn off two-factor sign-in (`currentPassword` and `code`)                                            |
+| `POST`   | `/api/v1/users/{id}/authenticator/recovery-codes`    | Yes  | Replace all recovery codes (`currentPassword` and `code`)                                             |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Paged list (`page`, `pageSize`, `afterId`, `sort`, `q`, `category`), see notes below                  |
 | `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Get one subscription                                                                             |
 | `POST`   | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Create a subscription                                                                                 |
@@ -86,6 +91,11 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Live search or active subscription with unsupported languages or countries | **400** | `https://hermes.dev/problems/unsupported-news-filter` |
 | Starting a live search while the news API does not work or its key is missing | **503** | `https://hermes.dev/problems/news-search-unavailable` |
 | A link for a new password that is wrong, expired, already used, or replaced by a newer one | **400** | `https://hermes.dev/problems/password-reset-link-invalid` |
+| Signing in with the right password but without the code of two-factor sign-in | **401** | `https://hermes.dev/problems/two-factor-required` |
+| A two-factor code that is wrong, too old, or already used | **400** | `https://hermes.dev/problems/invalid-two-factor-code` |
+| Too many wrong two-factor codes in a row (see `Retry-After`) | **429** | `https://hermes.dev/problems/two-factor-locked` |
+| Setting up two-factor sign-in although it is already on | **409** | `https://hermes.dev/problems/authenticator-already-enabled` |
+| Turning on two-factor sign-in without starting the setup, or changing it while it is off | **409** | `https://hermes.dev/problems/authenticator-not-enabled` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
@@ -107,6 +117,8 @@ The sections below show typical requests and responses. The linked C# types cont
   "password": "your-plain-password"
 }
 ```
+
+Users with **two-factor sign-in** also send `"twoFactorCode"`: the current 6-digit code of their authenticator app or one of their recovery codes (e.g. `ABCD-EFGH-IJKL-MNOP`, dashes and small letters are fine). The code is only checked after the password was right. Without it, the API answers **401** with the type `two-factor-required` and issues no tokens; the client then asks for the code and sends all three again. A wrong, too old, or already used code returns **400** (`invalid-two-factor-code`); after 5 wrong codes in a row, codes are not checked for 15 minutes (**429**, `two-factor-locked`, with `Retry-After`).
 
 **Login**: response [`LoginResponseDto`](../Hermes.Application/DTOs/Login/LoginResponseDto.cs):
 
@@ -209,6 +221,14 @@ Password change example:
 ```
 
 If the **e-mail address changes**, `isEmailVerified` is `false` until the user verifies the new one. A code sent to the old address can no longer be used, and no newsletters are sent until the new address is verified.
+
+**Two-factor sign-in** (`/api/v1/users/{id}/authenticator`): with an authenticator app (TOTP, RFC 6238: 6 digits, 30 seconds, SHA-1, which all apps support).
+
+1. `POST …/setups` with `{ "currentPassword": "…" }` returns `{ "secret": "<Base32>", "uri": "otpauth://totp/Hermes:…" }`. The app reads the `uri` from a QR code, or the user types in the `secret`. Signing in needs no code yet. Starting again replaces the secret.
+2. `POST …/activations` with `{ "code": "123456" }` checks the first code and turns it on. The response `{ "recoveryCodes": [ … ] }` contains 10 codes, which each work once instead of a code from the app. They are only shown this one time.
+3. `POST …/deactivations` with `{ "currentPassword": "…", "code": "…" }` turns it off (**204**). `POST …/recovery-codes` with the same body returns 10 new recovery codes and makes the old ones invalid. `GET …` returns `{ "isEnabled": true, "recoveryCodesLeft": 9 }`.
+
+Each code works only once, also when two requests use it at the same moment, and codes of the period before and after the current one are accepted as well. Wrong codes count as when signing in. The secret is stored encrypted (AES-GCM, with a key derived from `Unsubscribe:SigningKey`) and only works for its user. Recovery codes are stored as hashes. If `Unsubscribe:SigningKey` changes, the codes of the apps stop working, but the recovery codes still work: users sign in with one and set up the app again.
 
 **Delete** (`POST /api/v1/users/{id}/deletions`): request [`DeleteUserRequestDto`](../Hermes.Application/DTOs/User/DeleteUserRequestDto.cs). Deletes the user and all their data, also with a limit of 8 requests per minute. This is not a `DELETE` request, because these should not have a body. Success: **204 No Content**.
 

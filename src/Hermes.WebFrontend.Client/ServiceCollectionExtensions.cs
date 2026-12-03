@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<INewsFeedApiClient, NewsFeedApiClient>();
         services.AddScoped<IAuthApiClient, AuthApiClient>();
         services.AddScoped<IUserApiClient, UserApiClient>();
+        services.AddScoped<IAuthenticatorApiClient, AuthenticatorApiClient>();
         // These are new for each page, so nothing remains that the user entered, e.g. a password.
         services.AddTransient<LoginViewModel>();
         services.AddTransient<RegisterViewModel>();
@@ -42,6 +43,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<NewsSubscriptionCardViewModel>();
         services.AddTransient<NewsletterActivityViewModel>();
         services.AddTransient<TimeZoneSettingsViewModel>();
+        services.AddTransient<AuthenticatorSettingsViewModel>();
         services.AddScoped<UserSettingsViewModel>();
         services.AddScoped<NewsSettingsViewModel>();
         services.AddScoped<HomeViewModel>();

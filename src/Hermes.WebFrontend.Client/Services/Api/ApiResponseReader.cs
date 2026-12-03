@@ -20,6 +20,7 @@ public static partial class ApiResponseReader
         ["CurrentPassword"] = "Aktuelles Passwort",
         ["NewPassword"] = "Neues Passwort",
         ["Code"] = "Code",
+        ["TwoFactorCode"] = "Code",
         ["Keywords"] = "Schlagworte",
         ["Category"] = "Kategorien",
         ["Categories"] = "Kategorien",
@@ -80,6 +81,16 @@ public static partial class ApiResponseReader
             "Dieser Link funktioniert nicht mehr. Er gilt 60 Minuten, nur einmal und nur, wenn er aus der neuesten Mail stammt. Fordere bitte einen neuen an.",
         HermesApiProblemTypeConstants.UNSUPPORTED_NEWS_FILTER =>
             "Diese Sprache oder dieses Land wird leider nicht unterstützt. Wähle bitte etwas anderes aus.",
+        HermesApiProblemTypeConstants.TWO_FACTOR_REQUIRED =>
+            "Gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.",
+        HermesApiProblemTypeConstants.INVALID_TWO_FACTOR_CODE =>
+            "Der Code stimmt nicht, ist abgelaufen oder wurde schon verwendet. Nimm den aktuellen Code aus deiner App.",
+        HermesApiProblemTypeConstants.TWO_FACTOR_LOCKED =>
+            $"Das waren zu viele falsche Codes. Versuche es {FormatWaitTime(retryAfter)} noch einmal.",
+        HermesApiProblemTypeConstants.AUTHENTICATOR_ALREADY_ENABLED =>
+            "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet. Lade die Seite neu, um das zu sehen.",
+        HermesApiProblemTypeConstants.AUTHENTICATOR_NOT_ENABLED =>
+            "Die Zwei-Faktor-Anmeldung ist nicht eingerichtet. Lade die Seite neu und beginne von vorn.",
         _ => null
     };
 

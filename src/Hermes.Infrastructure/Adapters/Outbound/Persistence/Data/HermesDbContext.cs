@@ -76,6 +76,12 @@ public class HermesDbContext(
             entity.Property(userEntity => userEntity.PasswordResetTokenHash).HasMaxLength(64);
             entity.Property(userEntity => userEntity.TimeZoneId).HasMaxLength(UserTimeZone.MAX_ID_LENGTH);
 
+            // Two-factor sign-in. Only UserAuthenticatorRepository changes these columns, and only if AuthenticatorVersion
+            // is still the one it read.
+            entity.Property(userEntity => userEntity.AuthenticatorSecret).HasMaxLength(128);
+            entity.Property(userEntity => userEntity.AuthenticatorPendingSecret).HasMaxLength(128);
+            entity.Property(userEntity => userEntity.AuthenticatorRecoveryCodes).HasMaxLength(1000);
+
             entity.Navigation(e => e.NewsletterSubscriptions).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(e => e.NotificationLogs).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(e => e.RefreshTokens).UsePropertyAccessMode(PropertyAccessMode.Field);

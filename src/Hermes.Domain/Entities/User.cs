@@ -71,6 +71,36 @@ public class User : AggregateRoot
     /// </summary>
     public string? TimeZoneId { get; internal set; }
 
+    /// <summary>
+    /// The encrypted secret of the authenticator app, or <see langword="null"/> if signing in only needs the password. Only
+    /// the API can decrypt it.
+    /// </summary>
+    public string? AuthenticatorSecret { get; internal set; }
+
+    /// <summary>
+    /// The encrypted secret of an authenticator app that is being set up. It replaces <see cref="AuthenticatorSecret"/> as
+    /// soon as the user enters a correct code.
+    /// </summary>
+    public string? AuthenticatorPendingSecret { get; internal set; }
+
+    /// <summary>The period of the last accepted code (see <see cref="Services.Totp"/>), so it cannot be used again.</summary>
+    public long? AuthenticatorLastTimeStep { get; internal set; }
+
+    /// <summary>Wrong codes in a row. Too many of them block signing in for a while.</summary>
+    public int AuthenticatorFailedAttempts { get; internal set; }
+
+    /// <summary>Until when signing in is blocked after too many wrong codes (UTC).</summary>
+    public DateTime? AuthenticatorLockedUntilUtc { get; internal set; }
+
+    /// <summary>The hashes of the unused recovery codes, separated by spaces.</summary>
+    public string? AuthenticatorRecoveryCodes { get; internal set; }
+
+    /// <summary>
+    /// Increases with each change of the fields above. A change is only saved if nothing else changed them in the meantime,
+    /// e.g. a second sign-in with the same code.
+    /// </summary>
+    public int AuthenticatorVersion { get; internal set; }
+
     public IReadOnlyList<NewsletterSubscription> NewsletterSubscriptions => _newsletterSubscriptions.AsReadOnly();
     public IReadOnlyList<NotificationLog> NotificationLogs => _notificationLogs.AsReadOnly();
     public IReadOnlyList<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();

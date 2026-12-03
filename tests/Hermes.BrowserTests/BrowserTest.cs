@@ -122,6 +122,51 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     protected ILocator Button(string name) => Button(Page, name);
 
     /// <summary>
+    /// Turns on two-factor sign-in in the profile, like a user with an authenticator app: it reads the key that the page
+    /// shows for typing it in and computes the code of the current period.
+    /// </summary>
+    /// <returns>The secret of the app, the period of the code that turned it on, and the recovery codes.</returns>
+    protected async Task<(byte[] Secret, long TimeStep, string[] RecoveryCodes)> TurnOnTwoFactorAsync()
+    {
+        await Page.GotoAsync("/user-settings");
+        await Button("Einrichten").ClickAsync();
+        await Expect(Page.Locator("#authenticator-password")).ToBeFocusedAsync();
+        await Page.Locator("#authenticator-password").FillAsync(PASSWORD);
+        await Button("Weiter").ClickAsync();
+        await Expect(Page.GetByAltText("QR-Code für deine Authenticator-App")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#authenticator-code")).ToBeFocusedAsync();
+
+        string key = (await Page.GetByTestId("authenticator-secret").InnerTextAsync()).Replace(" ", "", StringComparison.Ordinal);
+        byte[] secret = DecodeBase32(key);
+        long timeStep = Hermes.Domain.Services.Totp.GetTimeStep(DateTime.UtcNow);
+        await Page.Locator("#authenticator-code").FillAsync(Hermes.Domain.Services.Totp.ComputeCode(secret, timeStep));
+        await Button("Einschalten").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Die Zwei-Faktor-Anmeldung ist eingeschaltet." })).ToBeVisibleAsync();
+        string[] recoveryCodes = [.. await Page.Locator(".authenticator-codes li").AllInnerTextsAsync()];
+        return (secret, timeStep, recoveryCodes);
+    }
+
+    /// <summary>Decodes the key like an authenticator app (Base32 without "=").</summary>
+    private static byte[] DecodeBase32(string text)
+    {
+        List<byte> bytes = [];
+        int buffer = 0;
+        int bits = 0;
+        foreach (char character in text)
+        {
+            buffer = (buffer << 5) | Hermes.Domain.Services.Base32.ALPHABET.IndexOf(character, StringComparison.Ordinal);
+            bits += 5;
+            if (bits >= 8)
+            {
+                bits -= 8;
+                bytes.Add((byte)(buffer >> bits));
+            }
+        }
+
+        return [.. bytes];
+    }
+
+    /// <summary>
     /// On small screens, the links of the navigation are behind the burger button. Opens it there, so they can be used.
     /// </summary>
     protected static async Task OpenMenuIfFoldedAsync(IPage page)

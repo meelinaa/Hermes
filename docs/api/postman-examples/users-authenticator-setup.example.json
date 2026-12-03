@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/authenticator/setups",
+  "body": {
+    "currentPassword": "plain-password-here"
+  },
+  "note": "200: secret (Base32, for typing it into the app) and uri (otpauth://, for a QR code). Signing in needs no code until the first code is confirmed."
+}

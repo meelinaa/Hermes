@@ -30,6 +30,14 @@ public sealed class LoginViewModel(
     public string? ReturnUrl { get; set; }
 
     /// <summary>
+    /// Gets whether the password was right and the user has turned on two-factor sign-in, so the page asks for a code.
+    /// </summary>
+    public bool IsCodeNeeded { get; private set; }
+
+    /// <summary>Gets or sets the code from the authenticator app or a recovery code.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>
     /// Opens the next page right away if the user is already signed in.
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -50,16 +58,31 @@ public sealed class LoginViewModel(
             return false;
         }
 
+        if (IsCodeNeeded && string.IsNullOrWhiteSpace(Code))
+        {
+            LoginError = "Bitte gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.";
+            return false;
+        }
+
         IsBusy = true;
         try
         {
             ApiResult result = await session.SignInAsync(
-                new LoginRequestDto { Email = Email.Trim(), Password = Password },
+                new LoginRequestDto { Email = Email.Trim(), Password = Password, TwoFactorCode = IsCodeNeeded ? Code.Trim() : null },
                 cancellationToken).ConfigureAwait(false);
+
+            if (result.ProblemType == HermesApiProblemTypeConstants.TWO_FACTOR_REQUIRED)
+            {
+                // Not an error: the page now asks for the code and sends everything again.
+                IsCodeNeeded = true;
+                return false;
+            }
 
             if (!result.IsSuccess)
             {
                 LoginError = result.ErrorMessage ?? "Anmeldung fehlgeschlagen.";
+                if (result.ProblemType == HermesApiProblemTypeConstants.INVALID_TWO_FACTOR_CODE)
+                    Code = string.Empty;
                 return false;
             }
 
@@ -71,6 +94,17 @@ public sealed class LoginViewModel(
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>
+    /// Goes back from the code to the email address and the password, e.g. to sign in with another account.
+    /// </summary>
+    public void ChangeCredentials()
+    {
+        IsCodeNeeded = false;
+        Code = string.Empty;
+        Password = string.Empty;
+        LoginError = null;
     }
 
     /// <summary>

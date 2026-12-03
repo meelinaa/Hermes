@@ -321,3 +321,85 @@ public sealed class VerificationCodeMismatchError : DomainError
     }
 }
 
+
+/// <summary>
+/// The password is right, but the user has turned on two-factor sign-in and has not entered a code from the authenticator
+/// app yet. Maps to HTTP 401 with custom Problem Type (https://hermes.dev/problems/two-factor-required).
+/// </summary>
+public sealed class TwoFactorRequiredError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TwoFactorRequiredError"/> class.
+    /// </summary>
+    public TwoFactorRequiredError()
+        : base("Enter the code from your authenticator app or a recovery code.")
+    {
+    }
+}
+
+/// <summary>
+/// The code from the authenticator app or the recovery code is wrong, too old, or already used. Maps to HTTP 400 with custom
+/// Problem Type (https://hermes.dev/problems/invalid-two-factor-code). Not 401, so the website does not end the session when
+/// this happens in the settings.
+/// </summary>
+public sealed class InvalidTwoFactorCodeError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InvalidTwoFactorCodeError"/> class.
+    /// </summary>
+    public InvalidTwoFactorCodeError()
+        : base("The code is wrong, too old, or was already used.")
+    {
+    }
+}
+
+/// <summary>
+/// Too many wrong codes in a row. Maps to HTTP 429 with custom Problem Type (https://hermes.dev/problems/two-factor-locked)
+/// and a <c>Retry-After</c> header.
+/// </summary>
+public sealed class TwoFactorLockedError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TwoFactorLockedError"/> class.
+    /// </summary>
+    /// <param name="retryAfter">How long to wait until codes are checked again.</param>
+    public TwoFactorLockedError(TimeSpan retryAfter)
+        : base("Too many wrong codes. Please try again later.")
+    {
+        RetryAfter = retryAfter;
+    }
+
+    /// <summary>How long to wait until codes are checked again.</summary>
+    public TimeSpan RetryAfter { get; }
+}
+
+/// <summary>
+/// Two-factor sign-in is already on, so it cannot be set up again. Maps to HTTP 409 with custom Problem Type
+/// (https://hermes.dev/problems/authenticator-already-enabled).
+/// </summary>
+public sealed class AuthenticatorAlreadyEnabledError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AuthenticatorAlreadyEnabledError"/> class.
+    /// </summary>
+    public AuthenticatorAlreadyEnabledError()
+        : base("Two-factor sign-in is already turned on.")
+    {
+    }
+}
+
+/// <summary>
+/// Two-factor sign-in is off, or its setup has not been started. Maps to HTTP 409 with custom Problem Type
+/// (https://hermes.dev/problems/authenticator-not-enabled).
+/// </summary>
+public sealed class AuthenticatorNotEnabledError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AuthenticatorNotEnabledError"/> class.
+    /// </summary>
+    /// <param name="message">What is missing.</param>
+    public AuthenticatorNotEnabledError(string message)
+        : base(message)
+    {
+    }
+}

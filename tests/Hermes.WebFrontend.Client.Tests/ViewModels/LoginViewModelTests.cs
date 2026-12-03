@@ -129,4 +129,79 @@ public sealed class LoginViewModelTests
         Assert.Equal(["""POST /session {"email":"user@example.com","password":"Secret123!"}"""], _website.Requests);
         _toastMock.Verify(t => t.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login"), Times.Once);
     }
+
+    /// <summary>
+    /// The password is right, but the user has turned on two-factor sign-in. The page then asks for the code, without an
+    /// error, and sends the address, the password, and the code again.
+    /// </summary>
+    [Fact]
+    public async Task LoginAsync_Should_AskForCode_When_TwoFactorSignInIsOn()
+    {
+        // Arrange
+        LoginViewModel sut = CreateSut();
+        sut.Email = "erika@example.com";
+        sut.Password = "Secret123!";
+        _website.Answer("""{"type":"https://hermes.dev/problems/two-factor-required","status":401}""", HttpStatusCode.Unauthorized);
+
+        // Act & Assert
+        Assert.False(await sut.LoginAsync());
+        Assert.True(sut.IsCodeNeeded);
+        Assert.Null(sut.LoginError);
+
+        Assert.False(await sut.LoginAsync());
+        Assert.Equal("Bitte gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.", sut.LoginError);
+        Assert.Single(_website.Requests);
+
+        _website.Respond = null;
+        sut.Code = " 123 456 ";
+        Assert.True(await sut.LoginAsync());
+        Assert.Equal("""POST /session {"email":"erika@example.com","password":"Secret123!","twoFactorCode":"123 456"}""", _website.Requests[^1]);
+        Assert.Equal("http://localhost/home", _navManager.Uri);
+    }
+
+    /// <summary>
+    /// A wrong code is cleared, so the next one can be typed right away. Too many wrong codes show how long to wait.
+    /// </summary>
+    [Theory]
+    [InlineData("invalid-two-factor-code", HttpStatusCode.BadRequest, "Der Code stimmt nicht, ist abgelaufen oder wurde schon verwendet. Nimm den aktuellen Code aus deiner App.", "")]
+    [InlineData("two-factor-locked", HttpStatusCode.TooManyRequests, "Das waren zu viele falsche Codes. Versuche es in etwa 15 Minuten noch einmal.", "654321")]
+    public async Task LoginAsync_Should_ExplainWrongCodes(string type, HttpStatusCode status, string message, string codeAfterwards)
+    {
+        // Arrange
+        LoginViewModel sut = await CreateSutThatNeedsCodeAsync();
+        sut.Code = "654321";
+        _website.Answer($$"""{"type":"https://hermes.dev/problems/{{type}}"}""", status, TimeSpan.FromMinutes(15));
+
+        // Act
+        bool success = await sut.LoginAsync();
+
+        // Assert
+        Assert.False(success);
+        Assert.Equal((message, codeAfterwards, true), (sut.LoginError, sut.Code, sut.IsCodeNeeded));
+    }
+
+    /// <summary>
+    /// Going back to the address and the password forgets the password and the code, e.g. to sign in with another account.
+    /// </summary>
+    [Fact]
+    public async Task ChangeCredentials_Should_GoBackToPassword()
+    {
+        LoginViewModel sut = await CreateSutThatNeedsCodeAsync();
+        sut.Code = "123456";
+
+        sut.ChangeCredentials();
+
+        Assert.Equal((false, "", "", "erika@example.com"), (sut.IsCodeNeeded, sut.Code, sut.Password, sut.Email));
+    }
+
+    private async Task<LoginViewModel> CreateSutThatNeedsCodeAsync()
+    {
+        LoginViewModel sut = CreateSut();
+        sut.Email = "erika@example.com";
+        sut.Password = "Secret123!";
+        _website.Answer("""{"type":"https://hermes.dev/problems/two-factor-required"}""", HttpStatusCode.Unauthorized);
+        await sut.LoginAsync();
+        Assert.True(sut.IsCodeNeeded);
+        return sut;
+    }
 }

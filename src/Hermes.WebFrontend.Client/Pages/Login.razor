@@ -18,23 +18,42 @@
             <h1 class="hermes-auth-title">Anmelden</h1>
             <p class="hermes-auth-subtitle">Hermes — personalisierte News.</p>
 
-            <form novalidate @onsubmit="() => Model.LoginAsync()">
-                <div class="hermes-auth-fields">
-                    <label class="hermes-visually-hidden" for="login-email">E-Mail-Adresse</label>
-                    <input id="login-email" class="hermes-auth-input" type="email" autocomplete="username"
-                           maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
-                           placeholder="E-Mail-Adresse" @bind="Model.Email" @bind:event="oninput" />
-
-                    <label class="hermes-visually-hidden" for="login-pass">Passwort</label>
-                    <div class="hermes-auth-input-wrap">
-                        <input id="login-pass" class="hermes-auth-input hermes-auth-input--in-wrap"
-                               type="@(_isPasswordVisible ? "text" : "password")"
-                               autocomplete="current-password"
-                               placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
-                        <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+            <form novalidate @onsubmit="LoginAsync">
+                @if (Model.IsCodeNeeded)
+                {
+                    <div class="hermes-auth-fields">
+                        <p class="hermes-auth-hint" id="login-code-hint">
+                            Für @Model.Email ist die Zwei-Faktor-Anmeldung eingeschaltet. Gib den 6-stelligen Code aus deiner
+                            Authenticator-App ein, oder einen deiner Wiederherstellungscodes.
+                        </p>
+                        <label class="hermes-auth-label" for="login-code">Code</label>
+                        <input id="login-code" class="hermes-auth-input" type="text" inputmode="text" autocomplete="one-time-code"
+                               spellcheck="false" autocapitalize="off" maxlength="32" aria-describedby="login-code-hint"
+                               @ref="_codeInput" @bind="Model.Code" @bind:event="oninput" />
+                        <p class="hermes-auth-forgot">
+                            <button type="button" class="hermes-auth-text-button" @onclick="ChangeCredentials">Andere E-Mail-Adresse oder anderes Passwort</button>
+                        </p>
                     </div>
-                    <p class="hermes-auth-forgot"><a href="/forgot-password">Passwort vergessen?</a></p>
-                </div>
+                }
+                else
+                {
+                    <div class="hermes-auth-fields">
+                        <label class="hermes-visually-hidden" for="login-email">E-Mail-Adresse</label>
+                        <input id="login-email" class="hermes-auth-input" type="email" autocomplete="username"
+                               maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
+                               placeholder="E-Mail-Adresse" @bind="Model.Email" @bind:event="oninput" />
+
+                        <label class="hermes-visually-hidden" for="login-pass">Passwort</label>
+                        <div class="hermes-auth-input-wrap">
+                            <input id="login-pass" class="hermes-auth-input hermes-auth-input--in-wrap"
+                                   type="@(_isPasswordVisible ? "text" : "password")"
+                                   autocomplete="current-password" @ref="_passwordInput"
+                                   placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                            <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+                        </div>
+                        <p class="hermes-auth-forgot"><a href="/forgot-password">Passwort vergessen?</a></p>
+                    </div>
+                }
 
                 @if (!string.IsNullOrEmpty(Model.LoginError))
                 {
@@ -54,6 +73,10 @@
 
 @code {
     private bool _isPasswordVisible;
+    private ElementReference _codeInput;
+    private ElementReference _passwordInput;
+    private bool _focusCode;
+    private bool _focusPassword;
 
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
@@ -62,5 +85,33 @@
     {
         Model.ReturnUrl = ReturnUrl;
         await Model.InitializeAsync();
+    }
+
+    private async Task LoginAsync()
+    {
+        bool wasCodeNeeded = Model.IsCodeNeeded;
+        await Model.LoginAsync();
+        _focusCode = Model.IsCodeNeeded && !wasCodeNeeded;
+    }
+
+    private void ChangeCredentials()
+    {
+        Model.ChangeCredentials();
+        _focusPassword = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The field for the code and the password field replace each other, so the keyboard focus would otherwise be lost.
+        if (_focusCode)
+        {
+            _focusCode = false;
+            await _codeInput.FocusAsync();
+        }
+        else if (_focusPassword)
+        {
+            _focusPassword = false;
+            await _passwordInput.FocusAsync();
+        }
     }
 }

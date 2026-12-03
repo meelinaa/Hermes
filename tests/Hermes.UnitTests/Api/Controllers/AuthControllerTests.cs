@@ -39,6 +39,14 @@ public sealed class AuthControllerTests
         return controller;
     }
 
+    private static IAuthenticatorService NoCodeNeeded()
+    {
+        Mock<IAuthenticatorService> authenticator = new();
+        authenticator.Setup(x => x.CheckSignInCodeAsync(It.IsAny<UserId>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok());
+        return authenticator.Object;
+    }
+
     private static ClaimsPrincipal CreatePrincipalWithId(int userId)
     {
         return new ClaimsPrincipal(new ClaimsIdentity(
@@ -67,7 +75,7 @@ public sealed class AuthControllerTests
         LoginRequestDto request = new() { Email = Email.Parse("valid@test.com"), Password = "Password123" };
 
         // Act
-        IActionResult result = await sut.Login(request, authTokenServiceMock.Object, CancellationToken.None);
+        IActionResult result = await sut.Login(request, authTokenServiceMock.Object, NoCodeNeeded(), CancellationToken.None);
 
         // Assert
         OkObjectResult? okResult = result as OkObjectResult;
@@ -93,7 +101,7 @@ public sealed class AuthControllerTests
         LoginRequestDto request = new() { Email = Email.Parse("error@test.com"), Password = "Password123" };
 
         // Act
-        IActionResult result = await sut.Login(request, Mock.Of<IAuthTokenService>(), CancellationToken.None);
+        IActionResult result = await sut.Login(request, Mock.Of<IAuthTokenService>(), NoCodeNeeded(), CancellationToken.None);
 
         // Assert
         ObjectResult? objResult = result as ObjectResult;
@@ -116,12 +124,48 @@ public sealed class AuthControllerTests
         LoginRequestDto request = new() { Email = Email.Parse("invalid@test.com"), Password = "WrongPassword" };
 
         // Act
-        IActionResult result = await sut.Login(request, Mock.Of<IAuthTokenService>(), CancellationToken.None);
+        IActionResult result = await sut.Login(request, Mock.Of<IAuthTokenService>(), NoCodeNeeded(), CancellationToken.None);
 
         // Assert
         ObjectResult? objResult = result as ObjectResult;
         Assert.NotNull(objResult);
         Assert.Equal(StatusCodes.Status401Unauthorized, objResult.StatusCode);
+    }
+
+    /// <summary>
+    /// Tests that users with two-factor sign-in get no tokens without the right code, after the password was right. The code
+    /// from the request is checked for exactly this user.
+    /// </summary>
+    [Theory]
+    [InlineData(null, "two-factor-required", StatusCodes.Status401Unauthorized)]
+    [InlineData("000000", "invalid-two-factor-code", StatusCodes.Status400BadRequest)]
+    [InlineData("111111", "two-factor-locked", StatusCodes.Status429TooManyRequests)]
+    public async Task Login_Should_IssueNoTokens_When_TwoFactorCodeIsMissingOrWrong(string? code, string problemType, int status)
+    {
+        // Arrange
+        Mock<IUserAuthenticationService> authServiceMock = new();
+        authServiceMock.Setup(x => x.LoginAsync("valid@test.com", "Password123", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LoginResultDto(new UserId(7), "valid@test.com", "ValidUser", PasswordVersion: 1));
+        Mock<IAuthenticatorService> authenticator = new();
+        authenticator.Setup(x => x.CheckSignInCodeAsync(new UserId(7), code, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(code switch
+            {
+                null => Result.Fail(new TwoFactorRequiredError()),
+                "000000" => Result.Fail(new InvalidTwoFactorCodeError()),
+                _ => Result.Fail(new TwoFactorLockedError(TimeSpan.FromMinutes(15))),
+            });
+        Mock<IAuthTokenService> tokens = new();
+        AuthController sut = CreateController(authServiceMock.Object);
+        LoginRequestDto request = new() { Email = "valid@test.com", Password = "Password123", TwoFactorCode = code };
+
+        // Act
+        IActionResult result = await sut.Login(request, tokens.Object, authenticator.Object, CancellationToken.None);
+
+        // Assert
+        ObjectResult problem = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(status, problem.StatusCode);
+        Assert.Equal($"https://hermes.dev/problems/{problemType}", Assert.IsType<ProblemDetails>(problem.Value).Type);
+        tokens.VerifyNoOtherCalls();
     }
 
     /// <summary>
@@ -143,7 +187,7 @@ public sealed class AuthControllerTests
         LoginRequestDto request = new() { Email = Email.Parse("valid@test.com"), Password = "Password123" };
 
         // Act
-        IActionResult result = await sut.Login(request, authTokenServiceMock.Object, CancellationToken.None);
+        IActionResult result = await sut.Login(request, authTokenServiceMock.Object, NoCodeNeeded(), CancellationToken.None);
 
         // Assert
         ObjectResult? objResult = result as ObjectResult;

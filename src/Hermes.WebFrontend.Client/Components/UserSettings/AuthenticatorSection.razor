@@ -1,0 +1,179 @@
+@using Hermes.WebFrontend.Client.Components.UI
+@using Hermes.WebFrontend.Client.ViewModels
+@using static Hermes.WebFrontend.Client.ViewModels.AuthenticatorSettingsViewModel
+@inject AuthenticatorSettingsViewModel Model
+
+<section class="home-panel user-profile-panel user-profile-sessions" aria-labelledby="authenticator-title">
+    <h2 id="authenticator-title" class="user-profile-title" tabindex="-1" @ref="_title">Zwei-Faktor-Anmeldung</h2>
+
+    @if (Model.LoadError is not null)
+    {
+        <LoadError Message="@Model.LoadError" OnRetry="() => Model.LoadAsync(UserId)" />
+    }
+    else if (!Model.IsLoaded)
+    {
+        <p class="user-profile-field-hint" role="status">Wird geladen …</p>
+    }
+    else
+    {
+        @switch (Model.CurrentStep)
+        {
+            case Step.Overview:
+                <p class="user-profile-sessions__text" data-testid="authenticator-status">
+                    @if (Model.IsEnabled)
+                    {
+                        <text>Eingeschaltet. Zum Anmelden brauchst du dein Passwort und einen Code aus deiner Authenticator-App.
+                        Du hast noch @Model.RecoveryCodesLeft @(Model.RecoveryCodesLeft == 1 ? "Wiederherstellungscode" : "Wiederherstellungscodes"),
+                        falls du dein Handy verlierst.</text>
+                    }
+                    else
+                    {
+                        <text>Ausgeschaltet. Mit einer Authenticator-App, z. B. Google Authenticator, Microsoft Authenticator oder
+                        1Password, brauchst du zum Anmelden zusätzlich einen Code von deinem Handy. Wer nur dein Passwort kennt,
+                        kommt dann nicht in dein Konto.</text>
+                    }
+                </p>
+
+                @if (Model.Message is not null)
+                {
+                    <p class="user-profile-field-hint" role="status">@Model.Message</p>
+                }
+
+                <div class="user-profile-actions authenticator-actions">
+                    @if (Model.IsEnabled)
+                    {
+                        <button type="button" class="user-profile-submit" @onclick="Model.BeginReplaceRecoveryCodes">Neue Wiederherstellungscodes</button>
+                        <button type="button" class="hermes-button" @onclick="Model.BeginDisable">Ausschalten</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="user-profile-submit" @onclick="Model.BeginSetup">Einrichten</button>
+                    }
+                </div>
+                break;
+
+            case Step.RecoveryCodes:
+                <p class="user-profile-field-hint" role="status">@Model.Message</p>
+                <p class="user-profile-sessions__text">
+                    <strong>Speichere diese Wiederherstellungscodes jetzt</strong>, z. B. in deinem Passwort-Manager. Wenn du dein
+                    Handy verlierst, kannst du dich mit jedem Code einmal anmelden. Hermes zeigt sie nur dieses eine Mal.
+                </p>
+                <ol class="authenticator-codes" aria-label="Wiederherstellungscodes">
+                    @foreach (string recoveryCode in Model.RecoveryCodes)
+                    {
+                        <li>@recoveryCode</li>
+                    }
+                </ol>
+                <div class="user-profile-actions authenticator-actions">
+                    <a class="hermes-button" download="hermes-wiederherstellungscodes.txt" href="@RecoveryCodesFile">Als Datei speichern</a>
+                    <button type="button" class="user-profile-submit" @onclick="Model.ConfirmRecoveryCodesSaved">Ich habe sie gespeichert</button>
+                </div>
+                break;
+
+            default:
+                <form novalidate @onsubmit="() => Model.SubmitAsync()">
+                    @if (Model.CurrentStep == Step.Setup)
+                    {
+                        <ol class="authenticator-setup">
+                            <li>Öffne deine Authenticator-App und füge ein Konto hinzu.</li>
+                            <li>
+                                Scanne diesen QR-Code. Auf diesem Handy kannst du auch
+                                <a href="@Model.SetupUri">Hermes direkt in der App öffnen</a>.
+                                <img class="authenticator-qr" src="@Model.QrCodeImage" width="200" height="200"
+                                     alt="QR-Code für deine Authenticator-App" />
+                                Oder gib diesen Schlüssel von Hand ein:
+                                <code class="authenticator-secret" data-testid="authenticator-secret">@Model.Secret</code>
+                            </li>
+                            <li>Gib den 6-stelligen Code ein, den die App für Hermes anzeigt.</li>
+                        </ol>
+                    }
+                    else
+                    {
+                        <p class="user-profile-sessions__text">
+                            @(Model.CurrentStep switch
+                            {
+                                Step.Password => "Bestätige mit deinem Passwort, dass du die Zwei-Faktor-Anmeldung einrichten willst.",
+                                Step.Disable => "Bestätige mit deinem Passwort und einem Code aus deiner App oder einem Wiederherstellungscode. Danach reicht zum Anmelden wieder dein Passwort.",
+                                _ => "Bestätige mit deinem Passwort und einem Code aus deiner App oder einem Wiederherstellungscode. Deine bisherigen Wiederherstellungscodes gelten danach nicht mehr.",
+                            })
+                        </p>
+
+                        <div class="user-profile-field">
+                            <label class="user-profile-label" for="authenticator-password">Passwort</label>
+                            <input id="authenticator-password" class="hermes-input" type="password" autocomplete="current-password"
+                                   @ref="_firstField" @bind="Model.Password" @bind:event="oninput" />
+                        </div>
+                    }
+
+                    @if (Model.CurrentStep != Step.Password)
+                    {
+                        <div class="user-profile-field">
+                            <label class="user-profile-label" for="authenticator-code">
+                                @(Model.CurrentStep == Step.Setup ? "Code aus der App" : "Code aus der App oder Wiederherstellungscode")
+                            </label>
+                            <input id="authenticator-code" class="hermes-input" type="text" autocomplete="one-time-code"
+                                   inputmode="@(Model.CurrentStep == Step.Setup ? "numeric" : "text")" maxlength="32" spellcheck="false"
+                                   @ref="_codeField" @bind="Model.Code" @bind:event="oninput" />
+                        </div>
+                    }
+
+                    @if (Model.Error is not null)
+                    {
+                        <p class="hermes-error" role="alert">@Model.Error</p>
+                    }
+
+                    <div class="user-profile-actions authenticator-actions">
+                        <button type="submit" class="user-profile-submit" disabled="@Model.IsBusy" aria-busy="@(Model.IsBusy ? "true" : "false")">
+                            @(Model.CurrentStep switch
+                            {
+                                Step.Password => "Weiter",
+                                Step.Setup => "Einschalten",
+                                Step.Disable => "Ausschalten",
+                                _ => "Neue Codes erstellen",
+                            })
+                        </button>
+                        <button type="button" class="hermes-button" @onclick="Model.Cancel">Abbrechen</button>
+                    </div>
+                </form>
+                break;
+        }
+    }
+</section>
+
+@code {
+    private ElementReference _title;
+    private ElementReference _firstField;
+    private ElementReference _codeField;
+    private Step? _focusedStep = Step.Overview;
+
+    /// <summary>The user.</summary>
+    [Parameter, EditorRequired]
+    public int UserId { get; set; }
+
+    /// <summary>The recovery codes as a text file, one per line.</summary>
+    private string RecoveryCodesFile =>
+        "data:text/plain;charset=utf-8," + Uri.EscapeDataString(string.Join("\r\n", ["Hermes – Wiederherstellungscodes", .. Model.RecoveryCodes]) + "\r\n");
+
+    protected override Task OnInitializedAsync() => Model.LoadAsync(UserId);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Each step replaces the fields of the last one, so the keyboard focus would otherwise be lost.
+        if (!Model.IsLoaded || _focusedStep == Model.CurrentStep)
+            return;
+
+        _focusedStep = Model.CurrentStep;
+        switch (Model.CurrentStep)
+        {
+            case Step.Setup:
+                await _codeField.FocusAsync();
+                break;
+            case Step.Password or Step.Disable or Step.ReplaceRecoveryCodes:
+                await _firstField.FocusAsync();
+                break;
+            default:
+                await _title.FocusAsync();
+                break;
+        }
+    }
+}

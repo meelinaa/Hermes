@@ -65,6 +65,36 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
     }
 
     /// <summary>
+    /// Tests two-factor sign-in: the setup with the QR code, the recovery codes, and the code when signing in.
+    /// </summary>
+    [Theory]
+    [InlineData(ColorScheme.Light)]
+    [InlineData(ColorScheme.Dark)]
+    public async Task Two_factor_sign_in_is_accessible(ColorScheme design)
+    {
+        await Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = design });
+        string email = await RegisterAsync();
+
+        await OpenAsync("/user-settings", "Profil & Sicherheit");
+        await Button("Einrichten").ClickAsync();
+        await Page.Locator("#authenticator-password").FillAsync(PASSWORD);
+        await Button("Weiter").ClickAsync();
+        await Expect(Page.GetByAltText("QR-Code für deine Authenticator-App")).ToBeVisibleAsync();
+        await CheckAsync("setup of two-factor sign-in");
+        await Button("Abbrechen").ClickAsync();
+
+        await TurnOnTwoFactorAsync();
+        await CheckAsync("recovery codes");
+
+        await SignOutAsync(Page);
+        await SignInAsync(email, PASSWORD);
+        await Expect(Page.Locator("#login-code")).ToBeVisibleAsync();
+        await CheckAsync("code for signing in");
+
+        Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
+    }
+
+    /// <summary>
     /// Tests the pages for users, including their dialogs, filters, and errors.
     /// </summary>
     [Theory]

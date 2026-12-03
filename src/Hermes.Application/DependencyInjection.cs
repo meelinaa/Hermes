@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.TryAddScoped<IUserVerificationService, UserVerificationService>();
         services.TryAddScoped<IPasswordResetService, PasswordResetService>();
         services.TryAddScoped<IUserTimeZoneService, UserTimeZoneService>();
+        services.TryAddScoped<IAuthenticatorService, AuthenticatorService>();
         services.TryAddScoped<IAuthTokenService, AuthTokenService>();
         services.TryAddScoped<INewsletterSubscriptionService, NewsletterSubscriptionService>();
         services.TryAddScoped<INewsletterUnsubscribeService, NewsletterUnsubscribeService>();

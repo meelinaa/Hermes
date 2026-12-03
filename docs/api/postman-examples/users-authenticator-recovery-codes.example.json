@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/authenticator/recovery-codes",
+  "body": {
+    "currentPassword": "plain-password-here",
+    "code": "ABCD-EFGH-IJKL-MNOP"
+  },
+  "note": "Replaces all recovery codes with 10 new ones. code is the current code from the app or a recovery code. 200: recoveryCodes."
+}

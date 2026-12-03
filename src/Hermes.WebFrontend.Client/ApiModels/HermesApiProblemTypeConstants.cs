@@ -35,4 +35,19 @@ public static class HermesApiProblemTypeConstants
 
     /// <summary>The link for a new password is wrong, expired, already used, or replaced by a newer one.</summary>
     public const string PASSWORD_RESET_LINK_INVALID = "https://hermes.dev/problems/password-reset-link-invalid";
+
+    /// <summary>The password is right, but signing in also needs a code from the authenticator app or a recovery code.</summary>
+    public const string TWO_FACTOR_REQUIRED = "https://hermes.dev/problems/two-factor-required";
+
+    /// <summary>The code from the authenticator app or the recovery code is wrong, too old, or was already used.</summary>
+    public const string INVALID_TWO_FACTOR_CODE = "https://hermes.dev/problems/invalid-two-factor-code";
+
+    /// <summary>Too many wrong codes in a row; <c>Retry-After</c> contains the time until codes are checked again.</summary>
+    public const string TWO_FACTOR_LOCKED = "https://hermes.dev/problems/two-factor-locked";
+
+    /// <summary>Two-factor sign-in is already on.</summary>
+    public const string AUTHENTICATOR_ALREADY_ENABLED = "https://hermes.dev/problems/authenticator-already-enabled";
+
+    /// <summary>Two-factor sign-in is off, or its setup has not been started.</summary>
+    public const string AUTHENTICATOR_NOT_ENABLED = "https://hermes.dev/problems/authenticator-not-enabled";
 }

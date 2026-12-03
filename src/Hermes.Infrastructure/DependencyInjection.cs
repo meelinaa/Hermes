@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.TryAddScoped<IUserAuthStore, UserAuthRepository>();
         services.TryAddScoped<IUserVerificationStore, UserVerificationRepository>();
         services.TryAddScoped<IUserTimeZoneStore, UserTimeZoneRepository>();
+        services.TryAddScoped<IUserAuthenticatorStore, UserAuthenticatorRepository>();
 
         services.TryAddScoped<INewsletterSubscriptionStore, NewsletterSubscriptionRepository>();
         services.TryAddScoped<INewsletterSchedulerStore, NewsletterScheduleRepository>();
@@ -62,8 +63,8 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers security adapters: BCrypt password hashing, hashing of verification codes, JWT access token issuing, and
-    /// signed unsubscribe tokens.
+    /// Registers security adapters: BCrypt password hashing, hashing of verification codes, JWT access token issuing,
+    /// signed unsubscribe tokens, and the encryption of the secrets of authenticator apps.
     /// Requires <c>JwtOptions</c> (only where access tokens are issued) and <c>UnsubscribeOptions</c> to be bound by the host.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -75,6 +76,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IUnsubscribeTokenProvider, HmacUnsubscribeTokenProvider>();
         services.TryAddSingleton<IVerificationCodeHasher, HmacVerificationCodeHasher>();
         services.TryAddSingleton<IPasswordResetTokenHasher, HmacPasswordResetTokenHasher>();
+        services.TryAddSingleton<IAuthenticatorSecretProtector, AesGcmAuthenticatorSecretProtector>();
         return services;
     }
 

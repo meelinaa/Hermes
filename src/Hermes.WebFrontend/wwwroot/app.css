@@ -348,6 +348,27 @@ a.hermes-auth-submit--link {
     font-size: var(--body-s);
 }
 
+/* Explains a second step, e.g. the code of two-factor sign-in */
+.hermes-auth-hint {
+    margin: 0 0 0.35rem;
+    font-size: var(--body-s);
+    color: var(--text);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+/* A button that looks like the links next to it, e.g. "Andere E-Mail-Adresse oder anderes Passwort" */
+.hermes-auth-text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
 .hermes-auth-forgot a {
     color: var(--text);
     text-decoration: underline;

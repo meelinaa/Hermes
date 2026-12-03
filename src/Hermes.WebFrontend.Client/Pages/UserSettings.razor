@@ -50,6 +50,7 @@
     @if (Model.IsLoaded && Model.ProfileUserId is { } userId)
     {
         <TimeZoneSection UserId="userId" SavedTimeZone="@Model.ProfileTimeZone" />
+        <AuthenticatorSection UserId="userId" />
     }
 
     <SessionsSection Model="Model" />

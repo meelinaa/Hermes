@@ -20,16 +20,20 @@ public class AuthController(IUserAuthenticationService authService) : Controller
 {
     /// <summary>
     /// Establishes a new authenticated session for the user upon successful credential verification.
-    /// Uses rate limiting to mitigate credential stuffing and brute-force attacks.
+    /// Uses rate limiting to mitigate credential stuffing and brute-force attacks. Users with two-factor sign-in also need
+    /// a code from their authenticator app or a recovery code. The code is only checked after the password was right.
     /// </summary>
     [AllowAnonymous]
     [HttpPost("login")]
     [EnableRateLimiting("AuthLoginPolicy")]
     [ProducesResponseType<LoginResponseDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The email address or password is wrong.")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The two-factor code is wrong, too old, or was already used (`invalid-two-factor-code`).")]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The email address or password is wrong, or the password is right but a two-factor code is missing (`two-factor-required`).")]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests, Description = "Too many requests, or too many wrong two-factor codes (`two-factor-locked`).")]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequestDto request,
         [FromServices] IAuthTokenService authTokens,
+        [FromServices] IAuthenticatorService authenticator,
         CancellationToken cancellationToken)
     {
         Result<LoginResultDto> loginResult = await authService.LoginAsync(request.Email, request.Password, cancellationToken);
@@ -37,6 +41,10 @@ public class AuthController(IUserAuthenticationService authService) : Controller
             return this.ToProblemResult(loginResult.Errors.First());
 
         LoginResultDto user = loginResult.Value;
+        Result codeResult = await authenticator.CheckSignInCodeAsync(user.UserId, request.TwoFactorCode, cancellationToken);
+        if (codeResult.IsFailed)
+            return this.ToProblemResult(codeResult.Errors.First());
+
         Result<AuthTokensResultDto> tokensResult = await authTokens.IssueTokensAsync(
             user.UserId, user.Email, user.Name, user.PasswordVersion, cancellationToken);
         if (tokensResult.IsFailed)
