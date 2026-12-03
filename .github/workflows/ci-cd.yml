@@ -192,6 +192,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # For signing: a short-lived certificate from Sigstore, and storing the attestation at GitHub.
+      id-token: write
+      attestations: write
 
     strategy:
       matrix:
@@ -237,6 +240,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and Push Docker Image (Push only)
+        id: build
         if: github.event_name == 'push'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -249,6 +253,18 @@ jobs:
           sbom: generator=docker/buildkit-syft-scanner:1.12.1@sha256:873a7458c3c8ac8e32c7b796c10e1600b07b963d2aa000a72a2d97aaaa2d6315
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Signs where and how the image was built (SLSA build provenance), so nobody can pass off another image as this one.
+      # Check it with: gh attestation verify oci://ghcr.io/<owner>/hermes-api:latest --owner <owner>
+      - name: Sign Build Provenance (Push only)
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-${{ matrix.service.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          # Only repositories of organizations can have these records.
+          create-storage-record: false
 
       - name: Build and Export Docker Image (PR only)
         if: github.event_name != 'push'

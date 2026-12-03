@@ -504,12 +504,18 @@ dotnet stryker --project Hermes.Application.csproj
 dotnet stryker --project Hermes.Api.csproj --mutate "**/Validators/**"
 ```
 
-The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Dependabot is turned off on purpose: new versions of packages (`Directory.Packages.props`) and GitHub Actions are entered by hand. Each action is pinned to a commit, with its version in a comment. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
+The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Dependabot is turned off on purpose: new versions of packages (`Directory.Packages.props`) and GitHub Actions are entered by hand. So they are not forgotten, the workflow **Update Check** lists newer NuGet packages every Monday in the summary of its run, and marks new major versions. It changes nothing. Locally, `dotnet list Hermes.sln package --outdated` shows the same. Each action is pinned to a commit, with its version in a comment. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
 
 **Docker images:** After a push, e.g. to `main`, the CI publishes the images of the API and the worker in the GitHub Container Registry. Each of them contains a list of all its packages (SBOM). It shows whether a new vulnerability affects an image:
 
 ```bash
 docker buildx imagetools inspect ghcr.io/<owner>/<repository>-api:latest --format '{{ range .SBOM.SPDX.packages }}{{ .name }} {{ .versionInfo }}{{ println }}{{ end }}'
+```
+
+The images are **signed**: the CI attests where and how each one was built (SLSA build provenance, signed with a short-lived certificate from Sigstore, without a key that could leak). Before deploying an image, check that it was built by this repository:
+
+```bash
+gh attestation verify oci://ghcr.io/<owner>/<repository>-api:latest --owner <owner>
 ```
 
 ---
