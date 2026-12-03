@@ -4,6 +4,7 @@ using Hermes.Api.Controllers.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Errors;
 using Hermes.Application.Options.Common;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -27,7 +28,9 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
     {
         NewsletterSubscriptionController controller = new(
             newsService,
-            Options.Create(new PaginationOptions { DefaultPageSize = 20, MaxPageSize = 100 }));
+            Options.Create(new PaginationOptions { DefaultPageSize = 20, MaxPageSize = 100 }),
+            Options.Create(new NewsletterOptions()),
+            TimeProvider.System);
 
         controller.ControllerContext = new ControllerContext
         {

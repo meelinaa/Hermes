@@ -101,6 +101,15 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await CheckAsync("dialog for deleting a newsletter");
         await Page.Keyboard.PressAsync("Escape");
 
+        await OpenAsync("/home", "Willkommen Erika.");
+        await Expect(Page.Locator(".newsletter-poster__link")).ToHaveCountAsync(1);
+        await CheckAsync("home with a poster");
+        await Page.SetViewportSizeAsync(390, 844);
+        await Button("Menü öffnen").ClickAsync();
+        await CheckAsync("open menu on a phone");
+        await Page.Keyboard.PressAsync("Escape");
+        await Page.SetViewportSizeAsync(1280, 720);
+
         await OpenAsync("/feed", "Live News Feed");
         await CheckAsync("feed");
         await Page.GetByText("Alle Kategorien").ClickAsync();

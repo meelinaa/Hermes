@@ -51,4 +51,10 @@ public sealed record NewsletterSubscriptionResponseDto
     /// Gets or sets whether the subscription is active.
     /// </summary>
     public bool IsEnabled { get; init; } = true;
+
+    /// <summary>
+    /// Gets when the next newsletter is due, in UTC, or <see langword="null"/> if the subscription is paused. The send times
+    /// apply in the time zone of the server (<c>Newsletter:TimeZoneId</c>), also when summer time begins or ends.
+    /// </summary>
+    public DateTime? NextDeliveryUtc { get; init; }
 }

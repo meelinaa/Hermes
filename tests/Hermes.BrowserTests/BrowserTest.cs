@@ -65,6 +65,7 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     {
         TaskCompletionSource restart = new(TaskCreationOptions.RunContinuationsAsynchronously);
         page.Load += (_, _) => restart.TrySetResult();
+        await OpenMenuIfFoldedAsync(page);
         await Button(page, "Abmelden").ClickAsync();
         await restart.Task.WaitAsync(TimeSpan.FromSeconds(30));
         await Expect(page).ToHaveURLAsync("/login");
@@ -104,6 +105,16 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     }
 
     protected ILocator Button(string name) => Button(Page, name);
+
+    /// <summary>
+    /// On small screens, the links of the navigation are behind the burger button. Opens it there, so they can be used.
+    /// </summary>
+    protected static async Task OpenMenuIfFoldedAsync(IPage page)
+    {
+        ILocator burger = Button(page, "Menü öffnen");
+        if (await burger.IsVisibleAsync())
+            await burger.ClickAsync();
+    }
 
     protected static ILocator Button(IPage page, string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
 }

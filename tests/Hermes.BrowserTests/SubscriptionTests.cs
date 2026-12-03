@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -92,7 +93,8 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
         await Expect(info).ToBeVisibleAsync();
         await info.EvaluateAsync("element => { window.infoMessage = element; }");
 
-        // Act & Assert: only check whether clicking would be possible
+        // Act & Assert: only check whether clicking would be possible. On the phone, the burger button opens the links.
+        await OpenMenuIfFoldedAsync(Page);
         await Page.GetByRole(AriaRole.Link, new() { Name = "Benutzer" }).ClickAsync(new() { Trial = true });
         await Button("Abmelden").ClickAsync(new() { Trial = true });
         await Page.GetByText("Seite 1 von 1").ClickAsync(new() { Trial = true });
@@ -223,6 +225,35 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
 
         // Act & Assert
         await SignOutAsync(Page);
+    }
+
+    /// <summary>
+    /// Tests that the home page shows a poster for each newsletter. It opens the settings, and both going back and saving
+    /// lead to the home page again.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(390, 844)]
+    public async Task Poster_on_home_page_opens_the_newsletter(int width, int height)
+    {
+        // Arrange
+        await Page.SetViewportSizeAsync(width, height);
+        await CreateNewsletterAsync();
+        await Page.GotoAsync("/home");
+        ILocator poster = Page.GetByRole(AriaRole.Link, new() { Name = "Klima, Energie bearbeiten", Exact = true });
+
+        // Act & Assert: back
+        await poster.ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new Regex("/news-settings/[0-9]+[?]from=home$"));
+        await Page.GetByRole(AriaRole.Link, new() { Name = "← Zurück zur Startseite" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync("/home");
+
+        // Act & Assert: save. A click anywhere on the poster opens it, here next to the large time.
+        await Page.Locator("article.newsletter-poster").ClickAsync(new() { Position = new() { X = 30, Y = 100 } });
+        await Keywords.FillAsync("Klima, Energie, Wasser");
+        await Button("News-Konfiguration speichern").ClickAsync();
+        await Expect(Page).ToHaveURLAsync("/home");
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Klima, Energie, Wasser bearbeiten", Exact = true })).ToBeVisibleAsync();
     }
 
     private ILocator Keywords => Page.GetByLabel("Schlagworte");

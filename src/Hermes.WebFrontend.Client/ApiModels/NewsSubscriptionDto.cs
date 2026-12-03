@@ -22,4 +22,7 @@ public sealed class NewsSubscriptionDto
     public List<TimeOnly> SendAtTimes { get; set; } = [];
 
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>When the next newsletter is due, in UTC, or <see langword="null"/> while it is paused.</summary>
+    public DateTime? NextDeliveryUtc { get; set; }
 }

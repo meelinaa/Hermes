@@ -1,15 +1,25 @@
 @inherits LayoutComponentBase
+@implements IHandleEvent
 @using Hermes.WebFrontend.Client.Components.Notifications
 @using Hermes.WebFrontend.Client.Components.UI
+@using Hermes.WebFrontend.Client.Services.Navigation
+@inject NavigationMenu Menu
 
 <div class="app-home-root app-home-shell">
     <AuthorizeView>
         <HermesTopNavigation />
     </AuthorizeView>
-    <main class="app-home-main">
+    @* Going on in the page closes the burger menu, so it does not cover what the user works with. *@
+    <main class="app-home-main" @onfocusin="Menu.Close" @onclick="Menu.Close">
         <HermesErrorBoundary>
             @Body
         </HermesErrorBoundary>
     </main>
     <ToastContainer />
 </div>
+
+@code {
+    // Every click and focus change in the page arrives here. Only the navigation changes if the menu closes, so the page
+    // is not rendered again.
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg) => item.InvokeAsync(arg);
+}

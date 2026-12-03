@@ -493,6 +493,44 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
         Assert.NotEqual(slotBefore, slotAfter);
     }
 
+    /// <summary>
+    /// The website shows when the next newsletter comes. It is in UTC and follows the send times in Berlin. Paused newsletters
+    /// have none.
+    /// </summary>
+    [Fact]
+    public async Task Get_news_returns_next_delivery_only_while_enabled()
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
+        string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
+        using HttpRequestMessage createReq = Authorized(HttpMethod.Post, $"/api/v1/users/{userId}/newsletter-subscriptions", access);
+        createReq.Content = JsonContent.Create(MinimalNewsCreatePayload(), options: _jsonWeb); // Monday 09:00
+        using HttpResponseMessage create = await client.SendAsync(createReq);
+        int newsId = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("subscriptionId").GetInt32();
+        DateTime? expected = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
+            [Weekdays.Monday], [new TimeOnly(9, 0)], TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin"), DateTime.UtcNow);
+
+        JsonElement enabled = await GetNewsAsync();
+        using HttpRequestMessage pause = Authorized(HttpMethod.Patch, $"/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", access);
+        pause.Content = JsonContent.Create(new { isEnabled = false }, options: _jsonWeb);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(pause)).StatusCode);
+        JsonElement paused = await GetNewsAsync();
+
+        string nextDelivery = enabled.GetProperty("nextDeliveryUtc").GetString()!;
+        Assert.EndsWith("Z", nextDelivery, StringComparison.Ordinal);
+        Assert.Equal(expected, DateTime.Parse(nextDelivery, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal));
+        Assert.Equal(JsonValueKind.Null, paused.GetProperty("nextDeliveryUtc").ValueKind);
+
+        async Task<JsonElement> GetNewsAsync()
+        {
+            using HttpResponseMessage response = await client.SendAsync(
+                Authorized(HttpMethod.Get, $"/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", access));
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+    }
+
     private async Task<DateTime?> ReadNextDigestSlotUtcAsync(int newsId)
     {
         await using MySqlConnection connection = new(fixture.ConnectionString);

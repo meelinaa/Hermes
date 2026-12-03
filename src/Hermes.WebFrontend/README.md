@@ -18,9 +18,13 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ### Home (`/home`)
 
-![Hermes home after sign-in: poster-style layout, welcome copy, top navigation.](../../docs/assets/screenshots/HomePage.png)
+![Hermes home after sign-in: one poster for each newsletter.](../../docs/assets/screenshots/HomePage.png)
 
-*After login, users land on **Home** (`AppHomeLayout`): welcome text, Swiss poster backdrop, and **top navigation** toward profile and news settings.*
+*After login, users land on **Home** (`AppHomeLayout`): the greeting and one **poster for each newsletter** (`NewsletterPosterCard`, Swiss Poster 2.0). Each one shows the next delivery in the time zone of the browser (`nextDeliveryUtc` of the API), the status, the weekdays, times, and topics, and a 24-hour clock with a red mark for each send time (grey while paused). Only the title is a link ("KI, Cloud bearbeiten"), so its name is its visible text, but it covers the whole poster. A click opens `/news-settings/{id}?from=home`. There, "Zurück zur Startseite" and saving lead back to the home page. Only `from=home` does this, so a link cannot lead elsewhere. The page shows placeholders while loading, an error with "Erneut versuchen", and, without newsletters, a link to create the first one. The vertical "hermes" rail is only shown from 1200 px.*
+
+![Hermes home on a phone.](../../docs/assets/screenshots/HomePagePhone.png)
+
+*On phones, the posters are below each other, and the clock moves above the text if a poster is narrow.*
 
 ![Hermes home in the dark design.](../../docs/assets/screenshots/HomePageDark.png)
 
@@ -162,7 +166,7 @@ dotnet run
 | `/` | `RootRedirect` | Opens `/login` or `/home`, depending on whether the user is signed in. |
 | `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). After signing in, it opens the page in `returnUrl` or `/home`. |
 | `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
-| `/home` | Home | **AppHomeLayout** (top nav + main area); Swiss poster content. |
+| `/home` | Home | **AppHomeLayout** (top nav + main area); one poster for each newsletter (`HomeViewModel`, `NewsletterPoster`). |
 | `/news-settings` | Newsletters | AppHomeLayout; list in **`NewsSettingsPanel`**. It is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. Deleting a newsletter needs a confirmation. |
 | `/news-settings/new`, `/news-settings/{id}` | Newsletter form | AppHomeLayout; **`NewsSubscriptionCard`** creates or changes a newsletter and loads an existing one first. It asks before unsaved changes are lost. After saving, it opens the list. |
 | `/user-settings` | Profile | AppHomeLayout; name, e-mail, and password (`PUT api/v1/users/{id}`). A new e-mail address or password needs the **current password**. **Deleting the account** (`POST api/v1/users/{id}/deletions`) needs it, too. The page asks before unsaved changes are lost. When it is closed, all entered passwords are forgotten. **E-mail verification**: badges (`UserScope.isEmailVerified`), warning when unverified, dialog to enter the **six-digit code** (`POST api/v1/users/{id}/email-verifications/confirmations`). It sends a code when it opens (`POST api/v1/users/{id}/email-verifications`) and shows how long users have to wait for another one (60 seconds, or the time from `Retry-After`). If a code has just been sent, e.g. automatically after registering, it only shows this wait time instead of an error. **Sessions**: sign out on all devices. **Password**: same rule checklist as registration for **new** password; submit button can look inactive while invalid but stay clickable for guidance; **wrong current password** shows an inline error under **Aktuelles Passwort** (API returns **400** with `type` `https://hermes.dev/problems/wrong-current-password`). **E-mail change** clears verified state server-side until the user verifies again. |
@@ -232,7 +236,9 @@ Users always see a German message that tells them what they can do. Details for 
 - **Design tokens:** `wwwroot/css/swiss-tokens.css` (colors, typography, spacing). **Use these colors instead of fixed ones**, because they are readable in both designs (at least 4.5:1, or 3:1 for large texts). Use `--accent-strong` instead of `--poster-accent` for normal texts and behind texts, which then need `--on-accent`.
 - **Component styles:** `Name.razor.css` only applies to the elements in `Name.razor`, not to those of other components that it uses. Styles for several components belong in the global files. `StylesheetTests` finds styles that a component needs but that only exist for another one, and unused styles.
 - **Global styles:** `app.css`, `swiss-hermes.css`, `hermes-app-pages.css`.
-- **Navigation:** it stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 820 px), the links have their own row, and the navigation scrolls with the page.
+- **Navigation:** it stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 900 px), a **burger button** replaces the links. The menu opens below the bar (`aria-expanded`). Choosing a page, Escape (the focus returns to the button), and Tab or a click into the page close it, so it never covers fields that the user works in (`NavigationMenu`, `AppHomeLayout`).
+
+![The open burger menu on a phone.](../../docs/assets/screenshots/NavigationMenuPhone.png)
 - **Titles:** each page needs its own `<PageTitle>`. This only works if `HeadOutlet` in `App.razor` has the same render mode as `Routes`. `<title>Hermes</title>` is only visible until the app has started. `HeadOutlet` then removes it, and only uses its text for pages without their own title.
 - **Headings:** each page needs exactly one `<h1>`. When the page opens, `FocusOnNavigate` moves the focus there, so screen readers read it. Sections and cards start with `<h2>`. The layouts contain `<main>`, except for the pages for signing in and registering, which contain their own.
 - **Names:** each control needs a name, e.g. from its `<label>` or from `aria-label`. If it has a visible text, the name must contain this text. In lists, the name also says which entry it belongs to, e.g. „Klima“ löschen.

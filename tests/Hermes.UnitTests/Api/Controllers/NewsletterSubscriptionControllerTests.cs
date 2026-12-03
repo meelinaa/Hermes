@@ -3,6 +3,7 @@ using FluentResults;
 using Hermes.Api.Controllers.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Common;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -10,6 +11,7 @@ using Hermes.Domain.ValueObjects;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 
@@ -24,7 +26,8 @@ public sealed class NewsletterSubscriptionControllerTests
     private static NewsletterSubscriptionController CreateController(
         INewsletterSubscriptionService? newsService = null,
         PaginationOptions? paginationOptions = null,
-        int? authenticatedUserId = null)
+        int? authenticatedUserId = null,
+        TimeProvider? timeProvider = null)
     {
         var paginationMock = Options.Create(paginationOptions ?? new PaginationOptions
         {
@@ -34,7 +37,9 @@ public sealed class NewsletterSubscriptionControllerTests
 
         var controller = new NewsletterSubscriptionController(
             newsService ?? Mock.Of<INewsletterSubscriptionService>(),
-            paginationMock);
+            paginationMock,
+            Options.Create(new NewsletterOptions()),
+            timeProvider ?? TimeProvider.System);
 
         DefaultHttpContext httpContext = new();
         if (authenticatedUserId.HasValue)
@@ -157,6 +162,60 @@ public sealed class NewsletterSubscriptionControllerTests
         // Assert
         ObjectResult problem = Assert.IsType<ObjectResult>(result.Result);
         Assert.Equal(StatusCodes.Status404NotFound, problem.StatusCode);
+    }
+
+    /// <summary>
+    /// The next newsletter is due at a send time in the time zone of the server (Europe/Berlin by default). On 29 March 2026,
+    /// summer time begins there, so 02:30 does not exist and becomes 03:30, which is 01:30 UTC.
+    /// </summary>
+    [Fact]
+    public async Task GetNewsById_Should_ReturnNextDelivery_InTimeZoneOfServer()
+    {
+        // Arrange: Saturday, 23:00 in Berlin
+        Mock<INewsletterSubscriptionService> newsService = new();
+        newsService.Setup(s => s.GetNewsByIdAsync(new UserId(1), new NewsletterId(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(CreateNews([Weekdays.Sunday, Weekdays.Monday], [new TimeOnly(7, 0), new TimeOnly(2, 30)])));
+        NewsletterSubscriptionController sut = CreateController(
+            newsService: newsService.Object, timeProvider: new FakeTimeProvider(new DateTimeOffset(2026, 3, 28, 22, 0, 0, TimeSpan.Zero)));
+
+        // Act
+        ActionResult<NewsletterSubscriptionResponseDto> result = await sut.GetNewsById(1, 5, CancellationToken.None);
+
+        // Assert
+        NewsletterSubscriptionResponseDto news = Assert.IsType<NewsletterSubscriptionResponseDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal(new DateTime(2026, 3, 29, 1, 30, 0, DateTimeKind.Utc), news.NextDeliveryUtc);
+        Assert.Equal(DateTimeKind.Utc, news.NextDeliveryUtc!.Value.Kind);
+    }
+
+    /// <summary>
+    /// Paused subscriptions send nothing. The next one starts with the next send time after now.
+    /// </summary>
+    [Fact]
+    public async Task GetNewsList_Should_ReturnNextDelivery_OnlyForActiveSubscriptions()
+    {
+        // Arrange: Monday, 09:00 in Berlin, exactly at a send time
+        NewsletterSubscription paused = CreateNews([Weekdays.Monday], [new TimeOnly(9, 0)]);
+        paused.Disable();
+        Mock<INewsletterSubscriptionService> newsService = new();
+        newsService.Setup(s => s.GetNewsListAsync(It.IsAny<NewsletterSubscriptionListQueryDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new NewsletterSubscriptionListResultDto(
+                [CreateNews([Weekdays.Monday, Weekdays.Wednesday], [new TimeOnly(9, 0)]), paused], 1, 10, 2, 1, false, null)));
+        NewsletterSubscriptionController sut = CreateController(
+            newsService: newsService.Object, timeProvider: new FakeTimeProvider(new DateTimeOffset(2026, 12, 7, 8, 0, 0, TimeSpan.Zero)));
+
+        // Act
+        ActionResult<PagedNewsletterSubscriptionListResponseDto> result = await sut.GetNewsList(1, cancellationToken: CancellationToken.None);
+
+        // Assert
+        PagedNewsletterSubscriptionListResponseDto page = Assert.IsType<PagedNewsletterSubscriptionListResponseDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal([new DateTime(2026, 12, 9, 8, 0, 0, DateTimeKind.Utc), null], page.Items.Select(news => news.NextDeliveryUtc));
+    }
+
+    private static NewsletterSubscription CreateNews(Weekdays[] weekdays, TimeOnly[] times)
+    {
+        NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
+        news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(weekdays, times));
+        return news;
     }
 
     /// <summary>

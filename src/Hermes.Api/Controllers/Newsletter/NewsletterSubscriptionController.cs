@@ -9,6 +9,7 @@ using Hermes.Api.Http;
 using Hermes.Api.Mapping.Newsletter;
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Application.Options.Common;
+using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
@@ -25,7 +26,9 @@ namespace Hermes.Api.Controllers.Newsletter;
 [Route("api/v1/users")]
 public class NewsletterSubscriptionController(
     INewsletterSubscriptionService newsService,
-    IOptions<PaginationOptions> paginationOptions) : ControllerBase
+    IOptions<PaginationOptions> paginationOptions,
+    IOptions<NewsletterOptions> newsletterOptions,
+    TimeProvider timeProvider) : ControllerBase
 {
     /// <summary>
     /// Returns a paginated overview of the user's active and inactive subscriptions.
@@ -99,7 +102,7 @@ public class NewsletterSubscriptionController(
             return this.BadRequestProblem(result.Errors.First().Message);
 
         return Ok(new PagedNewsletterSubscriptionListResponseDto(
-            result.Value.Items.Select(static n => n.ToResponse()).ToList(),
+            result.Value.Items.Select(ToResponse).ToList(),
             result.Value.Page,
             result.Value.PageSize,
             result.Value.TotalCount,
@@ -140,8 +143,11 @@ public class NewsletterSubscriptionController(
     public async Task<ActionResult<NewsletterSubscriptionResponseDto>> GetNewsById(int userId, int newsId, CancellationToken cancellationToken)
     {
         Result<NewsletterSubscription> newsResult = await newsService.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken);
-        return newsResult.IsFailed ? this.NotFoundProblem() : Ok(newsResult.Value.ToResponse());
+        return newsResult.IsFailed ? this.NotFoundProblem() : Ok(ToResponse(newsResult.Value));
     }
+
+    private NewsletterSubscriptionResponseDto ToResponse(NewsletterSubscription news) =>
+        news.ToResponse(newsletterOptions.Value.GetTimeZone(), timeProvider.GetUtcNow().UtcDateTime);
 
     /// <summary>
     /// Registers a new newsletter configuration for the specified user.

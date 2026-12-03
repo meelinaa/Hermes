@@ -10,7 +10,7 @@
 
 <section class="news-sub">
     <div>
-        <a class="hermes-button" href="/news-settings">← Zurück zur Übersicht</a>
+        <a class="hermes-button" href="@ReturnPath">@(ReturnToHome ? "← Zurück zur Startseite" : "← Zurück zur Übersicht")</a>
     </div>
     <h2 class="news-sub-title">@Model.EditingLabel</h2>
 
@@ -107,6 +107,12 @@
     [Parameter]
     public int? Id { get; set; }
 
+    /// <summary>Whether going back and saving lead to the home page instead of the list of newsletters.</summary>
+    [Parameter]
+    public bool ReturnToHome { get; set; }
+
+    private string ReturnPath => ReturnToHome ? "/home" : "/news-settings";
+
     // Only once. Otherwise, the inputs would be lost whenever the page is rendered.
     protected override async Task OnInitializedAsync()
     {
@@ -124,6 +130,6 @@
     private async Task SaveAsync()
     {
         if (await Model.SaveAsync())
-            Navigation.NavigateTo("/news-settings", replace: true);
+            Navigation.NavigateTo(ReturnPath, replace: true);
     }
 }

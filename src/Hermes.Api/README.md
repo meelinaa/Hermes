@@ -273,7 +273,7 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 
 **Turn on or off** (`PATCH /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): `{ "isEnabled": false }` pauses a subscription, and `true` turns it on again. Nothing else changes. `isEnabled` is required (**400** otherwise).
 
-**List / get**: each subscription is a [`NewsletterSubscriptionResponseDto`](../Hermes.Application/DTOs/NewsletterSubscription/NewsletterSubscriptionResponseDto.cs).
+**List / get**: each subscription is a [`NewsletterSubscriptionResponseDto`](../Hermes.Application/DTOs/NewsletterSubscription/NewsletterSubscriptionResponseDto.cs). **`nextDeliveryUtc`** says when the next newsletter is due, in UTC (e.g. `"2026-12-07T08:00:00Z"`), and is `null` while the subscription is paused. The send times apply in the time zone `Newsletter:TimeZoneId` (default `Europe/Berlin`), also when summer time begins or ends.
 
 **Rules:**
 

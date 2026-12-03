@@ -676,13 +676,13 @@
     <li><b>Typografie:</b> Inter (lud nicht <span class="done">✓ behoben</span>), 72/48/32/24 und 18/16/14 px.</li>
     <li><b>Raster:</b> 8/16/24/48/72/96 px, Navigation 80 px hoch, max. 1440 px.</li>
     <li><b>Technik:</b> Bootstrap 5 vollständig geladen und mit eigenen Tokens vermischt; rund 1.270 Zeilen globales CSS <span class="done">✓ ungenutzte Styles entfernt (F26)</span>; einige Dark-Mode-Overrides in mehreren Dateien; Token <code>--primary-black</code> ist im Dark Mode weiß.</li>
-    <li><b>Navigation:</b> Top-Bar, Breakpoints bei 1150 und 820 px, kein Mobile-Menü, auf dem Handy zwei Zeilen <span class="done">✓ verdeckt nichts mehr (F27)</span>.</li>
+    <li><b>Navigation:</b> Top-Bar, Breakpoints bei 1150 und 820 px, kein Mobile-Menü, auf dem Handy zwei Zeilen <span class="done">✓ verdeckt nichts mehr (F27)</span> <span class="done">✓ Burger-Menü auf dem Handy</span>.</li>
   </ul>
 </div>
 <div>
   <h3>UX-Probleme</h3>
   <ul class="tight">
-    <li><b>Home ist Marketingtext</b> ohne Daten – kein nächster Versand, kein Status.</li>
+    <li class="is-done"><b>Home ist Marketingtext</b> ohne Daten – kein nächster Versand, kein Status. <span class="done">✓ ein Poster pro Newsletter mit nächster Zustellung und Status</span></li>
     <li>Ohne <code>&lt;form&gt;</code> schickte Enter die Anmeldung nicht ab <span class="done">✓ A11Y-2 erledigt</span>.</li>
     <li>Leerer Bildschirm während des WASM-Downloads <span class="done">✓ F16 erledigt, einfacher Startbildschirm</span>.</li>
     <li>Löschen ohne Rückfrage <span class="done">✓ F12 erledigt</span> und ohne Undo; ungespeicherte Änderungen gingen verloren <span class="done">✓ F17 erledigt</span>.</li>
@@ -860,6 +860,7 @@
       <li><b>Schrift:</b> Hanken Grotesk oder Inter Tight, selbst gehostet; große Ziffern als Gestaltungselement.</li>
       <li><b>Geringster Aufwand</b> – Komponenten bleiben, Tokens und Layouts werden neu.</li>
       <li><b>Passt zu:</b> allen Seiten; ideal, wenn der bestehende Stil Markenkern bleiben soll.</li>
+      <li class="is-done"><b>Umgesetzt auf der Startseite:</b> ein Poster pro Newsletter mit großen Ziffern für die nächste Zustellung und der 24-Stunden-Uhr. <span class="done">✓ 3.12.2026</span></li>
     </ul>
   </div>
 </section>
@@ -874,7 +875,7 @@
   <li><b>Semantische Tokens</b> (<code>--surface</code>, <code>--text</code>, <code>--accent</code>) statt <code>--primary-black</code> – Dark Mode wird ein reiner Token-Tausch.</li>
   <li class="is-done"><b>Schriften selbst hosten</b> (CSP, Datenschutz, keine Google-Abhängigkeit) <span class="done">✓ für Inter erledigt</span>.</li>
   <li><b>4-px-Raster</b>, ein Breakpoint-Set (480/768/1024/1280), Container-Queries für Karten.</li>
-  <li><b>Mobile:</b> Bottom-Navigation mit vier Zielen statt geschrumpfter Top-Bar.</li>
+  <li><b>Mobile:</b> Bottom-Navigation mit vier Zielen statt geschrumpfter Top-Bar. <span class="done">✓ stattdessen ein Burger-Menü, wie gewünscht</span></li>
 </ul>
 <ul class="tight">
   <li><b>Zustände gestalten:</b> Skeleton = echtes Layout, Leerzustände mit Aktion („Erstes Abo anlegen“), Fehler mit Wiederholen.</li>
@@ -936,7 +937,7 @@
 <table>
   <thead><tr><th>Funktion</th><th>Nutzen</th><th>Aufwand</th><th>Showcase</th></tr></thead>
   <tbody>
-    <tr><td><b>Dashboard</b> statt Marketing-Startseite</td><td>Nächste Zustellungen, Status, Schnellaktionen.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr class="is-done"><td><b>Dashboard</b> statt Marketing-Startseite <span class="done">✓ Poster pro Newsletter</span></td><td>Nächste Zustellungen, Status, Schnellaktionen.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
     <tr><td><b>Onboarding-Assistent</b> (3 Schritte: Themen → Zeiten → Vorschau)</td><td>Erster Erfolg in unter einer Minute.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
     <tr><td><b>Befehlspalette</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) und Tastenkürzel</td><td>Schnelle Navigation, zeigt Liebe zum Detail.</td><td class="effort">S</td><td class="stars">★★★</td></tr>
     <tr><td><b>Undo</b> statt Bestätigungsdialog beim Löschen</td><td>Moderne Interaktion. F12 ist inzwischen mit einer Rückfrage behoben.</td><td class="effort">S</td><td class="stars">★★</td></tr>
@@ -1010,7 +1011,7 @@
     <h4>Design &amp; Features</h4>
     <ul class="tight">
       <li>Neues Design (Richtung B + A), Barrierefreiheit AA</li>
-      <li>Dashboard, Versandhistorie, Digest-Vorschau</li>
+      <li>Dashboard, Versandhistorie, Digest-Vorschau <span class="done">✓ Startseite mit Postern</span></li>
       <li>Passwort-Reset, Sitzungen, Passkeys</li>
       <li>Seed-Daten und öffentliche Live-Demo <span class="done">✓ Demo-Artikel ohne API-Key erledigt</span></li>
     </ul>

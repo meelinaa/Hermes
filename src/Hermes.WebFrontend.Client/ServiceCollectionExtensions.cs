@@ -1,5 +1,6 @@
 using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
+using Hermes.WebFrontend.Client.Services.Navigation;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Services.Theme;
 using Hermes.WebFrontend.Client.Services.User;
@@ -41,6 +42,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<NewsSettingsViewModel>();
         services.AddScoped<HomeViewModel>();
         services.AddScoped<LiveFeedViewModel>();
+        services.AddScoped<NavigationMenu>();
 
         // Must be a singleton, because IHttpClientFactory creates message handlers in their own scope. Otherwise, they would
         // have another session, and the app would not notice when it ends.

@@ -204,6 +204,7 @@ public sealed class KeyboardTests(BrowserFixture fixture) : BrowserTest(fixture)
         await Page.GotoAsync("/user-settings");
         await Expect(Button("Profil aktualisieren")).ToBeVisibleAsync();
         await Page.RouteAsync("**/session", route => route.Request.Method == "DELETE" ? route.AbortAsync() : route.ContinueAsync());
+        await OpenMenuIfFoldedAsync(Page);
         await Button("Abmelden").ClickAsync();
         await Expect(Page.GetByText("Das Abmelden hat nicht geklappt.")).ToBeVisibleAsync();
         await CheckFocusAsync("profile with an error on a phone");

@@ -8,11 +8,15 @@
 
 <div class="home-content">
     <h1 class="home-welcome">News</h1>
-    <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" />
+    <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" ReturnToHome="@(From == "home")" />
 </div>
 
 @code {
     /// <summary>The newsletter to change, or <see langword="null"/> for a new one.</summary>
     [Parameter]
     public int? Id { get; set; }
+
+    /// <summary>"home" if the user came from the home page. Other values are ignored, so the link cannot lead elsewhere.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
 }

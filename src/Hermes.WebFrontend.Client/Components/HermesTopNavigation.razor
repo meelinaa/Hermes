@@ -1,41 +1,81 @@
 @using Hermes.WebFrontend.Client.Components.UI
 @using Hermes.WebFrontend.Client.Services.Auth
+@using Hermes.WebFrontend.Client.Services.Navigation
 @using Hermes.WebFrontend.Client.Services.Notifications
+@using Microsoft.AspNetCore.Components.Routing
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@implements IDisposable
 @inject NavigationManager Navigation
 @inject UserSession Session
 @inject IToastNotificationService Toasts
+@inject NavigationMenu Menu
 
-<header class="hermes-top-nav">
+<header class="hermes-top-nav @(Menu.IsOpen ? "hermes-top-nav--open" : null)" @onkeydown="OnKeyDownAsync">
     <NavLink href="/home" class="hermes-top-nav__brand" Match="NavLinkMatch.All" aria-label="Hermes – zur Startseite">
         <HermesBrand />
     </NavLink>
 
-    <nav class="hermes-top-nav__menu" aria-label="Hauptmenü">
-        <NavLink href="/home" class="hermes-top-nav__item" Match="NavLinkMatch.All">
-            Home
-        </NavLink>
-        <NavLink href="/feed" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
-            Feed
-        </NavLink>
-        <NavLink href="/news-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
-            News
-        </NavLink>
-        <NavLink href="/user-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
-            Benutzer
-        </NavLink>
-    </nav>
+    @* Only visible on small screens. There, the menu opens below the bar. *@
+    <button type="button" class="hermes-top-nav__burger" @ref="burger" @onclick="Menu.Toggle"
+            aria-expanded="@(Menu.IsOpen ? "true" : "false")" aria-controls="hermes-top-nav-panel"
+            aria-label="@(Menu.IsOpen ? "Menü schließen" : "Menü öffnen")">
+        <span class="hermes-top-nav__burger-bars" aria-hidden="true"></span>
+    </button>
 
-    <div class="hermes-top-nav__actions">
-        <ThemeToggle />
-        <button type="button" class="hermes-top-nav__logout" @onclick="OnLogoutAsync" disabled="@logoutBusy">
-            @(logoutBusy ? "…" : "Abmelden")
-        </button>
+    <div id="hermes-top-nav-panel" class="hermes-top-nav__panel">
+        <nav class="hermes-top-nav__menu" aria-label="Hauptmenü">
+            <NavLink href="/home" class="hermes-top-nav__item" Match="NavLinkMatch.All">
+                Home
+            </NavLink>
+            <NavLink href="/feed" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+                Feed
+            </NavLink>
+            <NavLink href="/news-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+                News
+            </NavLink>
+            <NavLink href="/user-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+                Benutzer
+            </NavLink>
+        </nav>
+
+        <div class="hermes-top-nav__actions">
+            <ThemeToggle />
+            <button type="button" class="hermes-top-nav__logout" @onclick="OnLogoutAsync" disabled="@logoutBusy">
+                @(logoutBusy ? "…" : "Abmelden")
+            </button>
+        </div>
     </div>
 </header>
 
 @code {
     private bool logoutBusy;
+    private ElementReference burger;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        Menu.Changed += OnMenuChanged;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Menu.Changed -= OnMenuChanged;
+    }
+
+    // A link was chosen, so the menu would only cover the new page.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Menu.Close();
+
+    private void OnMenuChanged() => InvokeAsync(StateHasChanged);
+
+    // Like a dialog: Escape closes the menu, and the keyboard continues at the button that opened it.
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || !Menu.IsOpen)
+            return;
+        Menu.Close();
+        await burger.FocusAsync();
+    }
 
     /// <summary>
     /// Signs the user out on this device. <see cref="SessionMonitor"/> then loads the login page.

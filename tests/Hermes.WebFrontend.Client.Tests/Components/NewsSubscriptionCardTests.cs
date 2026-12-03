@@ -131,4 +131,52 @@ public sealed class NewsSubscriptionCardTests : BunitContext, IAsyncLifetime
         Assert.Equal("http://localhost/news-settings", await nextPage.Task.WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.Equal("/news-settings", Assert.Single(navigation.History).Uri);
     }
+
+    /// <summary>
+    /// Tests that a newsletter opened from its poster on the home page leads back there: with the link and after saving.
+    /// </summary>
+    [Fact]
+    public async Task Home_Should_Open_When_NewsletterFromHomeIsSaved()
+    {
+        // Arrange
+        BunitNavigationManager navigation = (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/news-settings/7?from=home");
+        _website.Answer("""{ "id": 7, "keywords": ["Wetter"], "sendOnWeekdays": ["Monday"], "sendAtTimes": ["09:00:00"] }""");
+        IRenderedComponent<NewsletterPage> page = Render<NewsletterPage>(parameters => parameters.Add(form => form.Id, 7));
+        page.WaitForElement(KEYWORDS).Input("Klima");
+        AngleSharp.Dom.IElement back = page.Find("a.hermes-button");
+        Assert.Equal(("/home", "← Zurück zur Startseite"), (back.GetAttribute("href"), back.TextContent));
+
+        // Act
+        TaskCompletionSource<string> nextPage = new();
+        navigation.LocationChanged += (_, change) => nextPage.TrySetResult(change.Location);
+        _website.Answer("", System.Net.HttpStatusCode.NoContent);
+        page.Find(".user-profile-submit").Click();
+
+        // Assert
+        Assert.Equal("http://localhost/home", await nextPage.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal("/home", Assert.Single(navigation.History).Uri);
+    }
+
+    /// <summary>
+    /// Tests that only the home page can be chosen as the way back. Other values lead to the list, so a link cannot send the
+    /// user to another website after saving.
+    /// </summary>
+    [Theory]
+    [InlineData("/news-settings/7")]
+    [InlineData("/news-settings/7?from=https://example.com")]
+    [InlineData("/news-settings/7?from=HOME")]
+    public void List_Should_BeWayBack_When_NewsletterWasNotOpenedFromHome(string address)
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+        _website.Answer("""{ "id": 7, "keywords": ["Wetter"] }""");
+
+        // Act
+        IRenderedComponent<NewsletterPage> page = Render<NewsletterPage>(parameters => parameters.Add(form => form.Id, 7));
+
+        // Assert
+        AngleSharp.Dom.IElement back = page.Find("a.hermes-button");
+        Assert.Equal(("/news-settings", "← Zurück zur Übersicht"), (back.GetAttribute("href"), back.TextContent));
+    }
 }

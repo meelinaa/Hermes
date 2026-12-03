@@ -1,5 +1,6 @@
 using Hermes.Application.DTOs.NewsletterSubscription;
 using Hermes.Domain.Entities;
+using Hermes.Domain.Services;
 using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Api.Mapping.Newsletter;
@@ -54,8 +55,10 @@ internal static class NewsletterSubscriptionHttpMapper
     /// Converts a <see cref="NewsletterSubscription"/> domain entity to a response DTO.
     /// </summary>
     /// <param name="entity">The subscription domain entity.</param>
+    /// <param name="timeZone">The time zone of the send times (<c>Newsletter:TimeZoneId</c>).</param>
+    /// <param name="nowUtc">The current time.</param>
     /// <returns>The mapped <see cref="NewsletterSubscriptionResponseDto"/>.</returns>
-    public static NewsletterSubscriptionResponseDto ToResponse(this NewsletterSubscription entity) =>
+    public static NewsletterSubscriptionResponseDto ToResponse(this NewsletterSubscription entity, TimeZoneInfo timeZone, DateTime nowUtc) =>
         new()
         {
             Id = entity.Id.Value,
@@ -67,6 +70,11 @@ internal static class NewsletterSubscriptionHttpMapper
             SendOnWeekdays = entity.SendOnWeekdays ?? [],
             SendAtTimes = entity.SendAtTimes ?? [],
             IsEnabled = entity.IsEnabled,
+            // Computed from the schedule, like the worker does after each newsletter. The stored slot can be outdated, e.g.
+            // while the subscription was paused.
+            NextDeliveryUtc = entity.IsEnabled && entity.SendOnWeekdays is { Count: > 0 } && entity.SendAtTimes is { Count: > 0 }
+                ? NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(entity.SendOnWeekdays, entity.SendAtTimes, timeZone, nowUtc)
+                : null,
         };
 
     private static void SetEnabled(this NewsletterSubscription subscription, bool isEnabled)

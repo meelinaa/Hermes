@@ -2171,6 +2171,13 @@
           },
           "isEnabled": {
             "type": "boolean"
+          },
+          "nextDeliveryUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

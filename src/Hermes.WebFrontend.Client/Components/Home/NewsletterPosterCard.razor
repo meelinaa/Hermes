@@ -1,0 +1,49 @@
+@using Hermes.WebFrontend.Client.ViewModels
+
+@* Swiss Poster 2.0: the next delivery in large digits, the settings, and a 24-hour clock with a mark for each send time.
+   Only the title is a link, so its name is its visible text (WCAG 2.5.3). It still covers the whole poster. *@
+<article class="newsletter-poster @(Poster.IsEnabled ? null : "newsletter-poster--paused")">
+    <div class="newsletter-poster__layout">
+        <div class="newsletter-poster__info">
+            <p class="newsletter-poster__kicker">
+                <span>Newsletter @Poster.Number</span>
+                <span class="newsletter-poster__status">@(Poster.IsEnabled ? "aktiv" : "pausiert")</span>
+            </p>
+            <p class="newsletter-poster__next">
+                <span class="newsletter-poster__time">@Poster.BigText<span class="newsletter-poster__dot">.</span></span>
+                <span class="newsletter-poster__day">@Poster.Caption</span>
+            </p>
+            <h3 class="newsletter-poster__title">
+                <a class="newsletter-poster__link" href="@Poster.Href">@Poster.Title<span class="hermes-visually-hidden"> bearbeiten</span></a>
+            </h3>
+            <dl class="newsletter-poster__facts">
+                <div><dt>Tage</dt><dd>@Poster.Days</dd></div>
+                <div><dt>Zeiten</dt><dd>@Poster.Times</dd></div>
+                <div><dt>Themen</dt><dd>@Poster.Topics</dd></div>
+            </dl>
+        </div>
+        <svg class="newsletter-poster__clock" viewBox="-60 -60 120 120" aria-hidden="true" focusable="false">
+            <circle class="newsletter-poster__ring" r="50" />
+            @for (int hour = 0; hour < 24; hour++)
+            {
+                <line class="@(hour % 6 == 0 ? "newsletter-poster__tick newsletter-poster__tick--major" : "newsletter-poster__tick")"
+                      x1="0" y1="-50" x2="0" y2="@(hour % 6 == 0 ? "-42" : "-46")" transform="rotate(@(hour * 15))" />
+            }
+            @foreach (string mark in Poster.Marks)
+            {
+                <line class="newsletter-poster__mark" x1="0" y1="-36" x2="0" y2="-50" transform="rotate(@mark)" />
+            }
+            <circle class="newsletter-poster__hub" r="3.5" />
+            <text class="newsletter-poster__label" x="0" y="-27">0</text>
+            <text class="newsletter-poster__label" x="27" y="0">6</text>
+            <text class="newsletter-poster__label" x="0" y="28">12</text>
+            <text class="newsletter-poster__label" x="-27" y="0">18</text>
+        </svg>
+    </div>
+</article>
+
+@code {
+    /// <summary>The newsletter to show.</summary>
+    [Parameter, EditorRequired]
+    public NewsletterPoster Poster { get; set; } = null!;
+}

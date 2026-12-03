@@ -38,6 +38,48 @@ public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixtur
     }
 
     /// <summary>
+    /// Tests that phones show a burger button instead of the links. It opens the menu, and choosing a page closes it again.
+    /// Like in a dialog, Escape closes it as well, and the keyboard continues at the button.
+    /// </summary>
+    [Fact]
+    public async Task Burger_menu_leads_to_the_pages_on_a_phone()
+    {
+        // Arrange
+        await Page.SetViewportSizeAsync(390, 844);
+        await RegisterAsync();
+        ILocator menu = Page.GetByLabel("Hauptmenü");
+        ILocator burger = Page.Locator(".hermes-top-nav__burger");
+        await Expect(menu).ToBeHiddenAsync();
+
+        // Act & Assert: choose a page
+        await Button("Menü öffnen").ClickAsync();
+        await Expect(burger).ToHaveAttributeAsync("aria-expanded", "true");
+        await menu.GetByRole(AriaRole.Link, new() { Name = "News" }).ClickAsync();
+        await Expect(Page).ToHaveURLAsync("/news-settings");
+        await Expect(menu).ToBeHiddenAsync();
+
+        // Act & Assert: Escape
+        await Button("Menü öffnen").ClickAsync();
+        await menu.GetByRole(AriaRole.Link, new() { Name = "Feed" }).FocusAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(menu).ToBeHiddenAsync();
+        await Expect(Button("Menü öffnen")).ToBeFocusedAsync();
+    }
+
+    /// <summary>
+    /// Tests that computers show the links of the navigation and no burger button.
+    /// </summary>
+    [Fact]
+    public async Task Links_are_shown_on_a_computer()
+    {
+        await Page.SetViewportSizeAsync(1280, 720);
+        await RegisterAsync();
+
+        await Expect(Page.GetByLabel("Hauptmenü")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".hermes-top-nav__burger")).ToBeHiddenAsync();
+    }
+
+    /// <summary>
     /// Tests that each page has its own title (F28), and that opening it moves the focus to its heading (A11Y-3), so screen
     /// readers read it. The titles used to be empty, so tabs and bookmarks only showed the address.
     /// </summary>

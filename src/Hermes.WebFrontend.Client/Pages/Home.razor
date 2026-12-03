@@ -2,6 +2,9 @@
 @layout AppHomeLayout
 @attribute [Authorize]
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@using System.Globalization
+@using Hermes.WebFrontend.Client.Components.Home
+@using Hermes.WebFrontend.Client.Components.UI
 @using Hermes.WebFrontend.Client.ViewModels
 @implements IDisposable
 @inject HomeViewModel Model
@@ -9,6 +12,7 @@
 <PageTitle>Home — Hermes</PageTitle>
 
 <div class="poster-home">
+    @* Only on wide screens. Otherwise, the posters get the space. *@
     <div class="poster-home__rail" aria-hidden="true">
         <div class="poster-home__vertical-wrapper">
             <span class="poster-home__vertical poster-home__vertical--part1">hermes</span>
@@ -22,25 +26,76 @@
 
         <h1 class="poster-home__title">@Model.WelcomeLine</h1>
 
-        <p class="poster-home__subtitle">Eigenes Fullstack-Projekt zur Personalisierung von News-Inhalten</p>
+        <section class="home-posters" aria-labelledby="home-posters-title" aria-busy="@(Model.PostersLoading ? "true" : "false")">
+            <div class="home-posters__head">
+                <h2 id="home-posters-title" class="home-posters__title">Deine Newsletter</h2>
+                @if (!Model.PostersLoading && Model.PostersError is null)
+                {
+                    <p class="home-posters__count" aria-hidden="true">@Model.Posters.Count.ToString("00", CultureInfo.InvariantCulture)<span>.</span></p>
+                }
+            </div>
 
-        <p class="poster-home__body">
-            Hermes aggregiert und filtert Nachrichten basierend auf individuellen Präferenzen.
-            Themen, Kategorien, Sprachen und Regionen lassen sich gezielt konfigurieren.
-            Die Zustellung erfolgt zeitgesteuert als kompakter, strukturierter News-Feed per E-Mail.
-        </p>
+            @if (Model.PostersLoading)
+            {
+                <p class="hermes-visually-hidden" role="status">Newsletter werden geladen …</p>
+                <ul class="home-posters__grid" aria-hidden="true">
+                    <li class="home-posters__skeleton"></li>
+                    <li class="home-posters__skeleton"></li>
+                </ul>
+            }
+            else if (Model.PostersError is not null)
+            {
+                <LoadError Message="@Model.PostersError" OnRetry="() => Model.LoadNewslettersAsync()" />
+            }
+            else if (Model.Posters.Count == 0)
+            {
+                <div class="home-posters__empty">
+                    <p>Noch kein Newsletter. Lege fest, welche Nachrichten du an welchen Tagen und zu welcher Uhrzeit per E-Mail bekommst.</p>
+                    <a class="home-posters__cta" href="/news-settings/new?from=home">Ersten Newsletter anlegen</a>
+                </div>
+            }
+            else
+            {
+                <ul class="home-posters__grid">
+                    @foreach (NewsletterPoster poster in Model.Posters)
+                    {
+                        <li @key="poster.Id"><NewsletterPosterCard Poster="poster" /></li>
+                    }
+                    <li>
+                        <a class="home-posters__add" href="/news-settings/new?from=home">
+                            <span class="home-posters__plus" aria-hidden="true">+</span>
+                            Neuer Newsletter
+                        </a>
+                    </li>
+                </ul>
+                @if (Model.HasMoreNewsletters)
+                {
+                    <a class="home-posters__more" href="/news-settings">Alle Newsletter anzeigen</a>
+                }
+            }
+        </section>
 
-        <p class="poster-home__body">
-            Technisch basiert die Anwendung auf einem Blazor WebAssembly-Frontend mit Authentifizierung sowie einer ASP.NET Web API.
-            Die Architektur folgt einer klaren Trennung von Domain, Application und Infrastructure (inkl. Entity Framework Core) und ist auf Erweiterbarkeit ausgelegt.
-        </p>
+        <section class="poster-home__about" aria-labelledby="home-about-title">
+            <h2 id="home-about-title" class="poster-home__subtitle">Eigenes Fullstack-Projekt zur Personalisierung von News-Inhalten</h2>
 
-        <div class="poster-home__hairline" aria-hidden="true"></div>
+            <p class="poster-home__body">
+                Hermes aggregiert und filtert Nachrichten basierend auf individuellen Präferenzen.
+                Themen, Kategorien, Sprachen und Regionen lassen sich gezielt konfigurieren.
+                Die Zustellung erfolgt zeitgesteuert als kompakter, strukturierter News-Feed per E-Mail.
+            </p>
 
-        <footer class="poster-home__footer">
-            <a class="poster-home__footer-link" href="https://www.linkedin.com/in/melina-kiefer-079370239/" target="_blank" rel="noopener noreferrer">linkedin</a>
-            <a class="poster-home__footer-link" href="https://github.com/meelinaa" target="_blank" rel="noopener noreferrer">github</a>
-        </footer>
+            <p class="poster-home__body">
+                Technisch basiert die Anwendung auf einem Blazor WebAssembly-Frontend mit Authentifizierung sowie einer ASP.NET Web API.
+                Die Architektur folgt einer klaren Trennung von Domain, Application und Infrastructure (inkl. Entity Framework Core) und ist auf Erweiterbarkeit ausgelegt.
+            </p>
+
+            <div class="poster-home__hairline" aria-hidden="true"></div>
+
+            <footer class="poster-home__footer">
+                <a class="poster-home__footer-link" href="https://www.linkedin.com/in/melina-kiefer-079370239/" target="_blank" rel="noopener noreferrer">linkedin</a>
+                <a class="poster-home__footer-link" href="https://github.com/meelinaa" target="_blank" rel="noopener noreferrer">github</a>
+            </footer>
+        </section>
     </div>
 </div>
 

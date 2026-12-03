@@ -18,8 +18,8 @@
 
 .poster-home {
     display: grid;
-    grid-template-columns: minmax(10rem, 34%) 1fr;
-    align-items: stretch;
+    grid-template-columns: minmax(14rem, 28%) minmax(0, 1fr);
+    align-items: start;
     min-height: calc(100vh - var(--top-nav-height, 80px));
     margin: 0;
     padding: 0;
@@ -37,9 +37,11 @@
     align-items: stretch;
     justify-content: flex-start;
     padding: clamp(0.35rem, 1.2vh, 0.75rem) clamp(0.5rem, 1.5vw, 1rem);
-    position: relative;
+    /* Stays in view while the posters scroll. */
+    position: sticky;
+    top: var(--top-nav-height, 80px);
+    height: calc(100vh - var(--top-nav-height, 80px));
     overflow: hidden;
-    align-self: stretch;
     min-height: 0;
 }
 
@@ -108,10 +110,10 @@
 
 .poster-home__main {
     background: var(--poster-beige, #f2efe8);
-    padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 4vw, 3.5rem) 3rem;
-    max-width: 52rem;
+    padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3.5rem) 3rem;
+    min-width: 0;
+    max-width: 90rem;
     text-align: left;
-    align-self:center;
     border-left: 1px solid rgba(13, 13, 13, 0.08);
 }
 
@@ -191,51 +193,156 @@
 }
 
 
-@media (max-width: 768px) {
+/* Posters of the newsletters (Swiss Poster 2.0) */
+.home-posters {
+    margin: 2.5rem 0 3.5rem;
+}
+
+.home-posters__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--poster-ink, #0d0d0d);
+}
+
+.home-posters__title {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.home-posters__count {
+    margin: 0;
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+}
+
+.home-posters__count span {
+    color: var(--poster-accent, #e03616);
+}
+
+.home-posters__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-posters__add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 100%;
+    min-height: 12rem;
+    border: 2px dashed var(--poster-ink, #0d0d0d);
+    color: var(--poster-ink, #0d0d0d);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.home-posters__add:link,
+.home-posters__add:visited {
+    color: var(--poster-ink, #0d0d0d);
+}
+
+.home-posters__add:hover,
+.home-posters__add:focus-visible {
+    border-style: solid;
+    background: var(--poster-ink, #0d0d0d);
+    color: var(--poster-beige, #f2efe8);
+}
+
+.home-posters__plus {
+    font-size: 3.5rem;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.home-posters__skeleton {
+    min-height: 16rem;
+    border: 2px solid var(--poster-ink, #0d0d0d);
+    opacity: 0.15;
+    background: var(--poster-ink, #0d0d0d);
+    animation: home-posters-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes home-posters-pulse {
+    50% {
+        opacity: 0.06;
+    }
+}
+
+.home-posters__empty {
+    padding: 1.5rem;
+    border: 2px dashed var(--poster-ink, #0d0d0d);
+    max-width: 40rem;
+}
+
+.home-posters__empty p {
+    margin: 0 0 1rem;
+    line-height: 1.6;
+}
+
+.home-posters__cta,
+.home-posters__more {
+    display: inline-block;
+    padding: 0.7rem 1.1rem;
+    background: var(--poster-ink, #0d0d0d);
+    color: var(--poster-beige, #f2efe8);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.home-posters__cta:link,
+.home-posters__cta:visited,
+.home-posters__more:link,
+.home-posters__more:visited {
+    color: var(--poster-beige, #f2efe8);
+}
+
+.home-posters__more {
+    margin-top: 1.5rem;
+}
+
+.poster-home__about {
+    max-width: 52rem;
+}
+
+/* Without the rail below this width, so the posters have enough space. */
+@media (max-width: 1199px) {
     .poster-home {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .poster-home__rail {
-        container-type: normal;
-        min-height: auto;
-        padding: 1rem 1rem 1.25rem;
-        align-items: center;
-    }
-
-    .poster-home__rail::after {
         display: none;
-    }
-
-    .poster-home__vertical-wrapper {
-        flex: 0 0 auto;
-    }
-
-    .poster-home__vertical {
-        font-size: clamp(2.5rem, 14vw, 4.25rem);
-    }
-
-    .poster-home__vertical--part1 {
-        transform: translate(0.1em, 0.2em);
-    }
-
-    .poster-home__vertical--part2 {
-        transform: translate(0.1em, -0.2em);
-    }
-
-    .poster-home__vertical--part3 {
-        transform: none;
     }
 
     .poster-home__main {
         border-left: none;
-        border-top: 2px solid var(--poster-ink, #0d0d0d);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .poster-home__vertical--part1,
-    .poster-home__vertical--part2 {
+    .poster-home__vertical--part2,
+    .home-posters__skeleton {
         animation: none;
     }
 }

@@ -154,11 +154,17 @@ are internal, so other projects can only use their ports. The website and the ap
 ---
 
 ### 2. Home Dashboard (`/home`)
-- Authenticated dashboard featuring the Swiss Poster typography rail, top navigation with one-click **Light/Dark Mode** theme toggle, and personalized greetings.
+- One **poster for each newsletter** (Swiss Poster 2.0): the next delivery in large digits, its status, the weekdays, times, and topics, and a 24-hour clock with a mark for each send time. A click opens its settings, and going back or saving returns to the home page. Without newsletters, the page offers to create the first one.
+- On wide screens, the vertical "hermes" rail stays on the left. Below 1200 px, it disappears, so the posters get the space.
+- On phones (up to 900 px), a **burger menu** replaces the links of the navigation.
 
 ![Hermes home after sign-in.](docs/assets/screenshots/HomePage.png)
 
 ![Hermes home in the dark design.](docs/assets/screenshots/HomePageDark.png)
+
+![Hermes home on a phone.](docs/assets/screenshots/HomePagePhone.png)
+
+![The open burger menu on a phone.](docs/assets/screenshots/NavigationMenuPhone.png)
 
 ---
 
@@ -470,11 +476,11 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (2,002 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,078 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 489 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 376 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
-- **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
+**Test Suite Coverage (2,049 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,080 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 529 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 377 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Browser Tests (`Hermes.BrowserTests`):** 49 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 
 **Code coverage:** The CI measures the frontend, unit, and integration tests together. They must cover at least **95% of the lines and 86% of the branches**, or the build fails. Currently, it is 97.0% and 89.1%. Migrations and generated code do not count (see `Directory.Build.props`). Each run shows a summary, and the artifact `code-coverage` contains the complete report.
