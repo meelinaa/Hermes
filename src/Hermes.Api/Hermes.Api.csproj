@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Hermes.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Hangfire" />
     <PackageReference Include="Hangfire.MySqlStorage" />
     <PackageReference Include="FluentValidation" />

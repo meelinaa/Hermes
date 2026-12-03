@@ -241,8 +241,8 @@
 <h2 id="fazit"><span class="num">01</span>Fazit &amp; Bewertung</h2>
 
 <div class="callout ok">
-  <p><b>Stand 1.12.2026:</b> Text und Noten in diesem Abschnitt beschreiben Hermes <b>vor</b> dem Review (28.11.2026). Seitdem sind alle Befunde behoben, außer H9: Die veröffentlichten Schlüssel müssen noch ausgetauscht werden. Statt 825 gibt es jetzt 1.956 Tests.</p>
-  <p>Auch die Verbesserungen sind umgesetzt oder begründet. Zu entscheiden sind noch ein Hangfire-Dashboard, signierte Images, das Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
+  <p><b>Stand 3.12.2026:</b> Text und Noten in diesem Abschnitt beschreiben Hermes <b>vor</b> dem Review (28.11.2026). Seitdem sind alle Befunde behoben, außer H9: Die veröffentlichten Schlüssel müssen noch ausgetauscht werden. Statt 825 gibt es jetzt 2.002 Tests.</p>
+  <p>Auch die Verbesserungen sind umgesetzt oder begründet. Dapper ist entfernt, Dependabot bleibt aus, und das Hangfire-Dashboard ist da. Zu entscheiden sind noch signierte Images, das Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
 </div>
 
 <div class="overall">
@@ -470,7 +470,7 @@
   <li class="is-done"><b>Claim-then-enqueue</b> <span class="done">✓ nicht mehr nötig: K4, H6 und M11 sind anders gelöst (siehe L28)</span></li>
   <li class="is-done">Eigene Hangfire-Queue für Newsletter, getrennt von allen anderen Jobs. <span class="done">✓ erledigt (L28)</span></li>
   <li class="is-done"><code>[DisableConcurrentExecution]</code> <span class="done">✓ nicht nötig</span> Die Outbox sperrt ihre Nachrichten selbst (L16). Läuft der Scheduler doppelt, überspringen die zusätzlichen Jobs den Newsletter, weil der Termin reserviert ist.</li>
-  <li>Hangfire-Dashboard gesichert (Admin-Rolle) einbinden – Gold wert für Demos.</li>
+  <li class="is-done">Hangfire-Dashboard gesichert (Admin-Rolle) einbinden – Gold wert für Demos. <span class="done">✓ erledigt</span> Unter <code>/hangfire</code> der API, mit Passwort statt Admin-Rolle, denn Hermes hat keine Rollen. In der Entwicklung nur von diesem Rechner. Aktionen brauchen ein Token der Seite, und auf Wunsch zeigt es die Jobs nur an.</li>
   <li class="is-done">Eingereihte Jobs laufen auch nach einem Update: Ein Test mit echten gespeicherten Jobs bemerkt Umbenennungen, und die Outbox speichert nur den Klassennamen. <span class="done">✓ erledigt</span></li>
 </ul>
 </div>

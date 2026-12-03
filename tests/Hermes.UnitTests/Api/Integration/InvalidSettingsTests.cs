@@ -21,6 +21,9 @@ public sealed class InvalidSettingsTests
     [InlineData("HttpResilience:CircuitBreakerSamplingDurationSeconds", "19", "sampling duration")]
     [InlineData("Pagination:MaxPageSize", "0", "MaxPageSize")]
     [InlineData("Pagination:DefaultPageSize", "101", "DefaultPageSize must not be greater")]
+    [InlineData("HangfireDashboard:Password", "fifteen-chars!!", "at least 16 characters")]
+    [InlineData("HangfireDashboard:UserName", "ad:min", "must not contain a colon")]
+    [InlineData("HangfireDashboard:UserName", "", "UserName")]
     public void Api_Should_NotStart_When_SettingIsInvalid(string setting, string value, string expectedMessage)
     {
         // Arrange

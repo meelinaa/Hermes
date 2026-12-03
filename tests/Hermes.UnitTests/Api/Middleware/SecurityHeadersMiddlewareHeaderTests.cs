@@ -33,6 +33,34 @@ public sealed class SecurityHeadersMiddlewareHeaderTests
     }
 
     /// <summary>
+    /// Only the Hangfire dashboard may show images from <c>data:</c> and add the style of its charts.
+    /// </summary>
+    [Theory]
+    [InlineData("/hangfire", true)]
+    [InlineData("/hangfire/jobs/enqueued", true)]
+    [InlineData("/HANGFIRE/recurring", true)]
+    [InlineData("/hangfirex", false)]
+    [InlineData("/api/v1/users/1", false)]
+    [InlineData("/", false)]
+    public async Task InvokeAsync_Should_OnlyRelaxContentSecurityPolicy_ForTheDashboard(string path, bool isDashboard)
+    {
+        DefaultHttpContext context = new();
+        context.Request.Path = path;
+        SecurityHeadersMiddleware middleware = new(_ => Task.CompletedTask);
+
+        await middleware.InvokeAsync(context);
+
+        string policy = context.Response.Headers.ContentSecurityPolicy.ToString();
+        Assert.Equal(isDashboard, policy == SecurityHeadersMiddleware.DASHBOARD_CSP_POLICY);
+        Assert.Equal(isDashboard, policy.Contains("data:", StringComparison.Ordinal));
+        Assert.Contains("default-src 'self'; ", policy, StringComparison.Ordinal);
+        Assert.Contains("frame-ancestors 'none'", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsafe-inline", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsafe-eval", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("script-src", policy, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Tests that Strict-Transport-Security header is attached when the request is served over HTTPS.
     /// </summary>
     [Fact]

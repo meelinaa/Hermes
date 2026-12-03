@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Net.Http.Headers;
+using MySqlConnector;
 using Serilog;
 using Serilog.Enrichers.Span;
 
@@ -77,6 +78,7 @@ public static class ApiServiceCollectionExtensions
             .UseFilter(new CorrelationIdClientFilter(sp.GetRequiredService<IHttpContextAccessor>()))
             .UseFilter(new HangfireTraceContextClientFilter()));
         Log.Information("Registered Hangfire JobStorage (MySQL) for newsletter scheduler triggers (same DB as Hermes.Worker).");
+        services.AddHermesHangfireDashboard();
 
         services.AddControllers(options =>
             {
@@ -202,13 +204,17 @@ public static class ApiServiceCollectionExtensions
 
                 options.AddPolicy("NewsPreviewPolicy", httpContext =>
                     CreateAuthPartition(httpContext, permitLimit: 30, window: TimeSpan.FromMinutes(1)));
+
+                // Also limits attempts to guess the password of the dashboard.
+                options.AddPolicy(HangfireDashboardExtensions.RATE_LIMIT_POLICY, httpContext =>
+                    CreateAuthPartition(httpContext, permitLimit: 120, window: TimeSpan.FromMinutes(1)));
             }
             else
             {
                 foreach (string policyName in new[]
                          {
                              "AuthLoginPolicy", "AuthRegisterPolicy", "AuthRefreshPolicy", "VerifyCodePolicy", "VerifyMailPolicy", "PasswordCheckPolicy",
-                             "SensitiveWritePolicy", "NewsPreviewPolicy",
+                             "SensitiveWritePolicy", "NewsPreviewPolicy", HangfireDashboardExtensions.RATE_LIMIT_POLICY,
                          })
                 {
                     options.AddPolicy(policyName, _ => RateLimitPartition.GetNoLimiter("testing-" + policyName));
@@ -306,6 +312,8 @@ public static class ApiServiceCollectionExtensions
         string? hangfireConnection = string.IsNullOrWhiteSpace(hangfireConnectionRaw)
             ? connectionString
             : hangfireConnectionRaw;
+        // Most pages of the dashboard use variables in SQL, e.g. @rownum. Without this, they fail with an error.
+        hangfireConnection = new MySqlConnectionStringBuilder(hangfireConnection) { AllowUserVariables = true }.ConnectionString;
         return new MySqlStorage(hangfireConnection, new MySqlStorageOptions
         {
             TablesPrefix = "Hangfire"

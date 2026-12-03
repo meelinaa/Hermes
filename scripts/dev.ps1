@@ -186,6 +186,7 @@ Write-Host "   SERVICE OVERVIEW & DASHBOARDS                        " -Foregroun
 Write-Host " ========================================================" -ForegroundColor White
 Write-Host "   Frontend Web App : https://localhost:7016" -ForegroundColor Green
 Write-Host "   Backend API      : http://localhost:5165" -ForegroundColor Cyan
+Write-Host "   Hangfire Jobs    : http://localhost:5165/hangfire" -ForegroundColor Cyan
 Write-Host "   MailHog Inbox    : http://localhost:8025" -ForegroundColor Yellow
 Write-Host "   Jaeger Traces    : http://localhost:16686" -ForegroundColor Magenta
 Write-Host "   MySQL Database   : localhost:3308 (Database: hermes)" -ForegroundColor Gray

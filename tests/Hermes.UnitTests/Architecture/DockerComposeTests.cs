@@ -96,6 +96,7 @@ public sealed class DockerComposeTests
         string compose = ReadComposeFile("docker-compose.yml");
 
         Assert.Equal(["hermes-api"], GetServices(compose).Where(service => service.Settings.Contains("JWT_SIGNING_KEY")).Select(service => service.Name));
+        Assert.Equal(["hermes-api"], GetServices(compose).Where(service => service.Settings.Contains("HANGFIRE_DASHBOARD_PASSWORD")).Select(service => service.Name));
         Assert.DoesNotContain("env_file", compose);
         Assert.DoesNotContain("env_file", ReadComposeFile("docker-compose.infra.yml"));
     }

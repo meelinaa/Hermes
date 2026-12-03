@@ -351,6 +351,21 @@ The XML comments of the [controllers](Controllers) describe each endpoint.
 
 ---
 
+## Hangfire dashboard
+
+The dashboard at **`/hangfire`** shows the jobs of the API and the worker, because both use the same storage: scheduled, running, failed, and recurring jobs, and the running workers. It can also start, delete, or repeat jobs, unless `HangfireDashboard:ReadOnly` is on.
+
+![The recurring jobs of the worker in the Hangfire dashboard.](../../docs/assets/screenshots/HangfireDashboard.png)
+
+- In the **Development** environment, it is available from this computer without a password.
+- Everywhere else, it is **off** until `HangfireDashboard:Password` is set (at least 16 characters, or the API does not start). Then the browser asks for the user name (`HangfireDashboard:UserName`, default `admin`) and the password (HTTP Basic authentication). Use HTTPS, because the browser sends the password with every request.
+- Each action needs a token from the page. Otherwise, another website could start or delete jobs, because browsers send the password automatically (CSRF).
+- The dashboard does not show the address of the database. Like the sign-in, it has a rate limit: **120 requests per minute and IP address**, which also slows down guessing the password.
+
+Tests: `HangfireDashboardIntegrationTests` (real storage in MySQL) and `HangfireDashboardAccessTests`.
+
+---
+
 ## Related configuration files
 
 

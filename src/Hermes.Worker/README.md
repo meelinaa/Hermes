@@ -50,6 +50,8 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 5. **Shared storage with the API**  
    Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. The API uses them to queue verification e-mails. Changed subscriptions do **not** start the scheduler, because it runs every minute anyway. The storage does not tell the worker about new jobs, so each thread checks for them every 2 seconds.
 
+   The API shows these jobs in the **Hangfire dashboard** at `/hangfire`: scheduled, running, failed, and recurring jobs, and the running workers (see [the API README](../Hermes.Api/README.md#hangfire-dashboard)).
+
    On startup, the worker changes the column `HangfireSet.Score` from `FLOAT` to `DOUBLE` if necessary (`HangfireScoreColumn`), so the database user needs the `ALTER` permission. The column contains when jobs are due, and `FLOAT` rounds these times to 128 seconds. Jobs would start late or be left out ([Hangfire.MySqlStorage #31](https://github.com/arnoldasgudas/Hangfire.MySqlStorage/issues/31)).
 
 ### How a newsletter is delivered

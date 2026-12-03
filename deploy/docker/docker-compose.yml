@@ -75,6 +75,9 @@ services:
       - ForwardedHeaders__KnownNetworks__1=192.168.0.0/16
       - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
       - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in deploy/docker/.env, see .env.example}
+      # Optional: turns on the Hangfire dashboard at http://localhost:5165/hangfire (user name "admin").
+      - HangfireDashboard__Password=${HANGFIRE_DASHBOARD_PASSWORD:-}
+      - HangfireDashboard__ReadOnly=${HANGFIRE_DASHBOARD_READ_ONLY:-false}
       - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
       - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
       - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}

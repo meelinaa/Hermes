@@ -388,6 +388,7 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 | **Website** | `https://localhost:7016` (Option A) or `http://localhost:7016` (Option B) | Blazor WASM app. It also forwards requests to `/api/…` to the API |
 | **Backend REST API** | `http://localhost:5165` | Direct access for tools like Postman, only from this computer in Option B |
 | **API description (OpenAPI)** | `http://localhost:5165/openapi/v1.json` | For import into tools like Postman. Only in development (Option A), otherwise see `OpenApi__MapInProduction`. [`docs/api/openapi.json`](docs/api/openapi.json) contains the same description. |
+| **Hangfire dashboard** | `http://localhost:5165/hangfire` | Jobs of the API and the worker: scheduled, running, failed, and recurring. In development (Option A) only from this computer, otherwise only with `HangfireDashboard__Password` |
 | **MailHog Inbox** | `http://localhost:8025` | Local SMTP Email Viewer |
 | **MySQL Database** | `localhost:3308` | Database: `hermes` |
 | **Redis Cache** | `localhost:6379` (Option A only) | Shared rate limits of the workers |
@@ -425,6 +426,9 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `Email__DefaultReplyToAddress` | Email | `"noreply@example.com"` | **[Required in production]** | Where replies to mails go. |
 | `OpenApi__MapInProduction` | Boolean | `false` | Optional | Also offers the API description outside of development. This requires `OpenApi__DocumentationApiKey`, otherwise the API does not start. |
 | `OpenApi__DocumentationApiKey` | String | `""` | Required with `OpenApi__MapInProduction` | Secret key for the API description. Clients must send it in the `X-Hermes-Documentation-Key` header. |
+| `HangfireDashboard__Password` | String | `""` | Optional | API only: turns on the Hangfire dashboard at `/hangfire` outside of development. The browser asks for the user name and this password. At least 16 characters, e.g. from `openssl rand -base64 24`. Use HTTPS in production, because the browser sends the password with every request. |
+| `HangfireDashboard__UserName` | String | `"admin"` | Optional | User name for the Hangfire dashboard. |
+| `HangfireDashboard__ReadOnly` | Boolean | `false` | Optional | The dashboard only shows the jobs. Nobody can start, delete, or repeat them there, e.g. in a demo. |
 | `ApiBaseUrl` | URL | `"http://localhost:5165"` | **Website only** | Where the website reaches the API. Browsers do not need this address. The website does not start if it is invalid. |
 | `Session__IdleTimeoutDays` | Integer | `7` | Optional | Website only: after this many days without any activity, users have to sign in again (1 to 365). |
 | `ForwardedHeaders__KnownNetworks__0` | CIDR | none | Optional | Network of a proxy in front of the API or website, e.g. one that handles HTTPS. Only its information about the visitor's address and HTTPS is trusted. Use `ForwardedHeaders__KnownProxies__0` for single IP addresses. **Never trust networks from which visitors connect directly**, or they could bypass the rate limits. |
@@ -466,10 +470,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,956 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,056 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (2,002 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,078 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 489 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 352 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 376 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 

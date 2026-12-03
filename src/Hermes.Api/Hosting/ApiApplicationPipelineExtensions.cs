@@ -89,6 +89,7 @@ public static class ApiApplicationPipelineExtensions
             }
         });
 
+        app.MapHermesHangfireDashboard();
         app.MapControllers();
     }
 
