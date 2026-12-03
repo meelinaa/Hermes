@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using FluentResults;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
@@ -416,9 +417,9 @@ public sealed class NewsletterDigestLoggingDecoratorTests
 {
     private static readonly DateTime _slotUtc = new(2026, 11, 30, 8, 0, 0, DateTimeKind.Utc);
 
-    private static INewsletterSubscriptionRepository CreateDefaultNewsStore()
+    private static INewsletterPorts CreateDefaultNewsStore()
     {
-        Mock<INewsletterSubscriptionRepository> mock = new();
+        Mock<INewsletterPorts> mock = new();
         mock.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(NewsletterSubscription.CreateForUser(new UserId(1)));
         mock.Setup(s => s.AdvanceNextDigestSlotAsync(
@@ -461,10 +462,11 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         logs.Setup(store => store.TryReserveSlotAsync(It.IsAny<NotificationLog>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(reservation);
         Mock<INewsletterDigestService> inner = new();
-        INewsletterSubscriptionRepository newsletters = CreateDefaultNewsStore();
+        INewsletterPorts newsletters = CreateDefaultNewsStore();
         NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             logs.Object,
+            newsletters,
             newsletters,
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
@@ -492,7 +494,8 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             logs.Object,
-            Mock.Of<INewsletterSubscriptionRepository>(),
+            Mock.Of<INewsletterPorts>(),
+            Mock.Of<INewsletterPorts>(),
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
@@ -521,6 +524,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             logs.Object,
+            CreateDefaultNewsStore(),
             CreateDefaultNewsStore(),
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
@@ -556,6 +560,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             CreateLogStore(log).Object,
+            CreateDefaultNewsStore(),
             CreateDefaultNewsStore(),
             Options.Create(new NewsletterOptions()),
             new FakeTimeProvider(),
@@ -598,6 +603,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             inner.Object,
             logs.Object,
             CreateDefaultNewsStore(),
+            CreateDefaultNewsStore(),
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
@@ -637,6 +643,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             inner.Object,
             logs.Object,
             CreateDefaultNewsStore(),
+            CreateDefaultNewsStore(),
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
             Mock.Of<ILogger<NewsletterDigestLoggingDecorator>>());
@@ -666,7 +673,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         logs.Setup(s => s.UpdateNotificationLogAsync(It.IsAny<NotificationLog>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        Mock<INewsletterSubscriptionRepository> newsStore = new();
+        Mock<INewsletterPorts> newsStore = new();
         newsStore.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(NewsletterSubscription.CreateForUser(new UserId(1)));
         newsStore.Setup(s => s.AdvanceNextDigestSlotAsync(
@@ -684,6 +691,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         var sut = new NewsletterDigestLoggingDecorator(
             inner.Object,
             logs.Object,
+            newsStore.Object,
             newsStore.Object,
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
@@ -716,10 +724,11 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Callback(workerStops.Cancel)
             .ReturnsAsync(Result.Ok(true));
-        Mock<INewsletterSubscriptionRepository> newsletters = Mock.Get(CreateDefaultNewsStore());
+        Mock<INewsletterPorts> newsletters = Mock.Get(CreateDefaultNewsStore());
         NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             logs.Object,
+            newsletters.Object,
             newsletters.Object,
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,
@@ -756,6 +765,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         NewsletterDigestLoggingDecorator sut = new(
             inner.Object,
             CreateLogStore(log).Object,
+            CreateDefaultNewsStore(),
             CreateDefaultNewsStore(),
             Options.Create(new NewsletterOptions()),
             time,
@@ -810,6 +820,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
         var sut = new NewsletterDigestLoggingDecorator(
             inner.Object,
             logs.Object,
+            CreateDefaultNewsStore(),
             CreateDefaultNewsStore(),
             Options.Create(new NewsletterOptions()),
             TimeProvider.System,

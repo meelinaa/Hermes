@@ -119,7 +119,7 @@ Hermes.Api / Hermes.Worker  Driving adapters + composition roots; they only call
 These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest + DI composition checks): the core has no framework
 dependencies, controllers only use inbound ports, inbound ports are implemented only by Application use cases, and hosts do not
 reference each other. Only the job adapter, the filters of the worker, and the setup of both hosts use Hangfire. Repositories
-are internal, so other projects can only use their ports. The website and the app never reference the backend.
+are internal, so other projects can only use their ports. Each repository implements exactly one small port, e.g. `IUserStore` or `IUserVerificationStore`, so each use case only depends on what it needs. The website and the app never reference the backend.
 
 ### Project Structure
 - **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `EmailAddress`), and enums.

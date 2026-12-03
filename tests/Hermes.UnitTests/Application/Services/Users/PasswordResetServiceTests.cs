@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using FluentResults;
 using Hermes.Application.DTOs.User;
 using Hermes.Application.Errors;
@@ -22,7 +23,7 @@ public sealed class PasswordResetServiceTests
     private static readonly DateTime Now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
     private const string TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde";
 
-    private readonly Mock<IUserRepository> _users = new();
+    private readonly Mock<IUserPorts> _users = new();
     private readonly Mock<IPasswordResetMailJobService> _jobs = new();
     private readonly Mock<IPasswordHasher> _passwords = new();
 
@@ -31,7 +32,7 @@ public sealed class PasswordResetServiceTests
         Mock<IPasswordResetTokenHasher> hasher = new();
         hasher.Setup(h => h.Hash(It.IsAny<UserId>(), It.IsAny<string>())).Returns((UserId user, string token) => $"{user.Value}:{token}".ToUpperInvariant());
         _passwords.Setup(p => p.HashPassword(It.IsAny<string>())).Returns((string password) => $"bcrypt({password})");
-        return new PasswordResetService(_users.Object, _jobs.Object, hasher.Object, _passwords.Object, new FakeTimeProvider(Now));
+        return new PasswordResetService(_users.Object, _users.Object, _jobs.Object, hasher.Object, _passwords.Object, new FakeTimeProvider(Now));
     }
 
     [Fact]

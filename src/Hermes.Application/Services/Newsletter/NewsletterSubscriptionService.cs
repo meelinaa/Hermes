@@ -19,7 +19,7 @@ namespace Hermes.Application.Services.Newsletter;
 /// Protects against abuse: active subscriptions require a verified email address, and the number of subscriptions per user is limited.
 /// </summary>
 public sealed class NewsletterSubscriptionService(
-    INewsletterSubscriptionRepository db,
+    INewsletterSubscriptionStore db,
     IUserStore users,
     INewsArticleProvider newsArticleProvider,
     IOptions<NewsletterOptions> newsletterOptions,

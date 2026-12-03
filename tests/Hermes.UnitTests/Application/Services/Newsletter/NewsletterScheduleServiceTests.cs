@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
@@ -30,7 +31,7 @@ public sealed class NewsletterScheduleServiceTests
     public async Task GetDueItemsAsync_Should_ReturnEmpty_WhenStoreHasNoDueRowsForSlot()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> store = new();
+        Mock<INewsletterPorts> store = new();
         store.Setup(dataStore => dataStore.GetDueNewsScheduleForSlotAsync(
                 Weekdays.Monday,
                 9,
@@ -57,7 +58,7 @@ public sealed class NewsletterScheduleServiceTests
     public async Task GetDueItemsAsync_Should_ReturnPairs_FromStore()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> store = new();
+        Mock<INewsletterPorts> store = new();
         store.Setup(dataStore => dataStore.GetDueNewsScheduleForSlotAsync(
                 Weekdays.Monday,
                 9,
@@ -87,7 +88,7 @@ public sealed class NewsletterScheduleServiceTests
     {
         // Arrange
         DateTime slot = new(2026, 1, 6, 14, 5, 0, DateTimeKind.Local);
-        Mock<INewsletterSubscriptionRepository> store = new();
+        Mock<INewsletterPorts> store = new();
         store.Setup(dataStore => dataStore.GetDueNewsScheduleForSlotAsync(
                 Weekdays.Tuesday,
                 14,
@@ -118,7 +119,7 @@ public sealed class NewsletterScheduleServiceTests
     public async Task GetDueItemsAsync_Should_ForwardCancellation_ToDueSlotQuery()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> store = new();
+        Mock<INewsletterPorts> store = new();
         store.Setup(dataStore => dataStore.GetDueNewsScheduleForSlotAsync(
                 It.IsAny<Weekdays>(),
                 It.IsAny<int>(),

@@ -132,7 +132,7 @@ public sealed class NewsletterUnsubscribeIntegrationTests(MySqlApiFixture fixtur
         using HttpClient client = fixture.Factory.CreateClient();
         NewsletterSubscription news = await CreateSubscriptionAsync();
         using (IServiceScope scope = fixture.Factory.Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>().DeleteAllNewsByUserAsync(news.UserId);
+            await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>().DeleteAllNewsByUserAsync(news.UserId);
 
         // Act
         using HttpResponseMessage response = await client.PostAsync(UnsubscribeUrl(news.UserId, news.Id), null);
@@ -191,7 +191,7 @@ public sealed class NewsletterUnsubscribeIntegrationTests(MySqlApiFixture fixtur
         news.SetNextDigestSlot(_storedSlotUtc);
 
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        INewsletterSubscriptionRepository repository = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>();
+        INewsletterSubscriptionStore repository = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>();
         Assert.True(await repository.TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
         return news;
     }

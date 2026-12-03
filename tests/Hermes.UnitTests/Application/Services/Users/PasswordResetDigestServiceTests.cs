@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using System.Text.RegularExpressions;
 using FluentResults;
 using Hermes.Application.DTOs.Email;
@@ -25,7 +26,7 @@ public sealed partial class PasswordResetDigestServiceTests
     private static readonly DateTime Now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
     private static readonly User Erika = new() { Id = new UserId(42), Email = Email.Parse("erika@example.test"), Name = "Erika" };
 
-    private readonly Mock<IUserRepository> _users = new();
+    private readonly Mock<IUserPorts> _users = new();
     private readonly Mock<IEmailProvider> _mails = new();
     private PasswordResetRenderRequest? _rendered;
     private string? _storedHash;
@@ -160,6 +161,7 @@ public sealed partial class PasswordResetDigestServiceTests
         Mock<IPasswordResetTokenHasher> hasher = new();
         hasher.Setup(h => h.Hash(It.IsAny<UserId>(), It.IsAny<string>())).Returns((UserId user, string token) => $"hash of {token} for {user.Value}");
         return new PasswordResetDigestService(
+            _users.Object,
             _users.Object,
             _mails.Object,
             renderer.Object,

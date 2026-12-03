@@ -181,7 +181,7 @@ public sealed class UserTimeZoneIntegrationTests(MySqlApiFixture fixture)
     /// </summary>
     private static async Task<(UserId UserId, NewsletterSubscription News)> CreateUserWithNewsletterAsync(IServiceScope scope, string? timeZoneId)
     {
-        IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
         User user = new() { Name = "Erika", Email = $"tz-{Guid.NewGuid():N}@test.local", PasswordHash = "hash", IsEmailVerified = true };
         if (timeZoneId is not null)
             user.ChangeTimeZone(timeZoneId);
@@ -189,7 +189,7 @@ public sealed class UserTimeZoneIntegrationTests(MySqlApiFixture fixture)
 
         NewsletterSubscription news = NewsletterSubscription.CreateForUser(user.Id);
         news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0)]));
-        Assert.True(await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>()
+        Assert.True(await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>()
             .TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
         return (user.Id, news);
     }

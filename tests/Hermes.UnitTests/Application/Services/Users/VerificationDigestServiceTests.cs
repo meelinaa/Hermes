@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using System.Text.RegularExpressions;
 using FluentResults;
 using Hermes.Application.DTOs.Email;
@@ -27,9 +28,9 @@ public sealed class VerificationDigestServiceTests
 {
     private const long MAIL_ID = 77;
 
-    private static Mock<IUserRepository> CreateRepository(User user, VerificationMailReservation reservation)
+    private static Mock<IUserPorts> CreateRepository(User user, VerificationMailReservation reservation)
     {
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(store => store.GetUserEntityByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
         db.Setup(store => store.TryReserveVerificationMailAsync(
                 user.Id, user.Email, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -38,7 +39,7 @@ public sealed class VerificationDigestServiceTests
     }
 
     private static VerificationDigestService CreateSut(
-        IUserRepository db,
+        IUserPorts db,
         IEmailProvider? emailSender = null,
         IVerificationRenderer? verificationRenderer = null,
         HermesSiteUrlsOptions? siteUrls = null,
@@ -65,6 +66,7 @@ public sealed class VerificationDigestServiceTests
             .Returns((UserId userId, string code) => $"hash of {code} for {userId.Value}");
         return new VerificationDigestService(
             db,
+            db,
             emailSender ?? Mock.Of<IEmailProvider>(),
             verificationRenderer,
             site,
@@ -81,7 +83,7 @@ public sealed class VerificationDigestServiceTests
     public void Constructor_Should_ThrowArgumentNullException_WhenRequiredDependenciesNull()
     {
         // Arrange
-        var dummyUsers = Mock.Of<IUserRepository>();
+        var dummyUsers = Mock.Of<IUserPorts>();
         var dummyMail = Mock.Of<IEmailProvider>();
         var dummyHtml = Mock.Of<IVerificationRenderer>();
         var dummySite = Options.Create(new HermesSiteUrlsOptions());
@@ -91,11 +93,12 @@ public sealed class VerificationDigestServiceTests
         var dummyLogger = NullLogger<VerificationDigestService>.Instance;
 
         // Act & Assert
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyMail, dummyHtml, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, null!, dummyHtml, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, null!, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, null!, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
-        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyMail, dummyHtml, dummySite, null!, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyUsers, dummyMail, dummyHtml, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, null!, dummyMail, dummyHtml, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyUsers, null!, dummyHtml, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyUsers, dummyMail, null!, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyUsers, dummyMail, dummyHtml, null!, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
+        Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(dummyUsers, dummyUsers, dummyMail, dummyHtml, dummySite, null!, dummyNewsletter, dummyTime, dummyLogger));
     }
 
     /// <summary>
@@ -107,7 +110,7 @@ public sealed class VerificationDigestServiceTests
     public async Task SendAsync_Should_Fail_WhenUserIdNotPositive(int invalidId)
     {
         // Arrange
-        var sut = CreateSut(Mock.Of<IUserRepository>());
+        var sut = CreateSut(Mock.Of<IUserPorts>());
 
         // Act
         var result = await sut.SendAsync(new UserId(invalidId));
@@ -124,7 +127,7 @@ public sealed class VerificationDigestServiceTests
     public async Task SendAsync_Should_ReturnFalse_WhenUserMissing()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(3), It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
         Mock<IEmailProvider> mail = new();
         var sut = CreateSut(db.Object, mail.Object);
@@ -146,7 +149,7 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User userWithEmptyEmail = new() { Id = new UserId(4), Name = "NoEmail" };
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(4), It.IsAny<CancellationToken>())).ReturnsAsync(userWithEmptyEmail);
         Mock<IEmailProvider> mail = new();
         var sut = CreateSut(db.Object, mail.Object);
@@ -168,7 +171,7 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User user = new() { Id = new UserId(5), Name = "Pat", Email = Email.Parse("pat@test.dev"), IsEmailVerified = true };
-        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IUserPorts> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
         Mock<IEmailProvider> mail = new();
 
         // Act
@@ -191,7 +194,7 @@ public sealed class VerificationDigestServiceTests
         // Arrange
         User user = new() { Id = new UserId(10), Name = "Pat", Email = Email.Parse("pat@test.dev") };
         DateTimeOffset now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(10), It.IsAny<CancellationToken>())).ReturnsAsync(user);
         string? capturedCode = null;
         db.Setup(dataStore => dataStore.TryReserveVerificationMailAsync(
@@ -236,7 +239,7 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User user = new() { Id = new UserId(12), Name = "Pat", Email = Email.Parse("old@test.dev") };
-        Mock<IUserRepository> db = CreateRepository(user, status == VerificationMailReservationStatus.LimitReached
+        Mock<IUserPorts> db = CreateRepository(user, status == VerificationMailReservationStatus.LimitReached
             ? VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(30))
             : VerificationMailReservation.AddressChanged());
         Mock<IEmailProvider> mail = new();
@@ -262,7 +265,7 @@ public sealed class VerificationDigestServiceTests
         // Arrange
         using CancellationTokenSource cts = new();
         User user = new() { Id = new UserId(13), Name = "Pat", Email = Email.Parse("pat@test.dev") };
-        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IUserPorts> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
         Mock<IEmailProvider> mail = new();
         mail.Setup(sender => sender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()))
             .Callback(cts.Cancel)
@@ -283,7 +286,7 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User user = new() { Id = new UserId(14), Name = "Pat", Email = Email.Parse("pat@test.dev") };
-        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IUserPorts> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
         Mock<IVerificationRenderer> renderer = new();
         renderer.Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))
             .Throws(new InvalidOperationException("template missing"));
@@ -328,7 +331,7 @@ public sealed class VerificationDigestServiceTests
     {
         // Arrange
         User user = new() { Id = new UserId(15), Name = "Pat", Email = Email.Parse("pat@test.dev") };
-        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IUserPorts> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
 
         VerificationRenderRequest? capturedRequest = null;
         Mock<IVerificationRenderer> renderer = new();
@@ -359,7 +362,7 @@ public sealed class VerificationDigestServiceTests
         // Arrange
         User user = new() { Id = new UserId(15), Name = "Pat", Email = Email.Parse("pat@test.dev") };
         user.ChangeTimeZone("America/New_York");
-        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        Mock<IUserPorts> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
         VerificationRenderRequest? capturedRequest = null;
         Mock<IVerificationRenderer> renderer = new();
         renderer.Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))

@@ -142,7 +142,7 @@ public sealed partial class PasswordResetIntegrationTests(MySqlApiFixture fixtur
         bool completed;
         using (IServiceScope scope = fixture.Factory.Services.CreateScope())
         {
-            completed = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            completed = await scope.ServiceProvider.GetRequiredService<IUserVerificationStore>()
                 .TryCompletePasswordResetAsync(new UserId(userId), checkedHash, "not-a-real-hash", DateTime.UtcNow);
         }
 
@@ -261,7 +261,8 @@ public sealed partial class PasswordResetIntegrationTests(MySqlApiFixture fixtur
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
         PasswordResetDigestService service = new(
-            scope.ServiceProvider.GetRequiredService<IUserRepository>(),
+            scope.ServiceProvider.GetRequiredService<IUserStore>(),
+            scope.ServiceProvider.GetRequiredService<IUserVerificationStore>(),
             _mailHog.CreateSmtpClient(),
             new PasswordResetRenderer(),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),

@@ -49,7 +49,7 @@ public sealed class NewsletterNextSlotIntegrationTests(MySqlApiFixture fixture)
         {
             // Act
             using IServiceScope scope = fixture.Factory.Services.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>()
+            await scope.ServiceProvider.GetRequiredService<INewsletterSchedulerStore>()
                 .AdvanceNextDigestSlotAsync(id, new UserId(isOwner ? userId : userId + 1), TimeZoneInfo.Utc, _monday);
 
             // Assert

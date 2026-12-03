@@ -368,6 +368,28 @@ public sealed class HexagonalArchitectureTests
             references.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// Each repository implements exactly one port, and no port combines others. So every use case only depends on what it
+    /// needs, and repositories stay small. Before, one class served four ports with 400 lines.
+    /// </summary>
+    [Fact]
+    public void Persistence_ports_Should_EachHaveOneSmallRepository()
+    {
+        // Arrange
+        const string PORTS = "Hermes.Application.Ports.Outbound.Persistence";
+        Type[] ports = [.. GetLoadableTypes(ApplicationAssembly).Where(type => type.IsInterface && type.Namespace == PORTS)];
+        Type[] repositories =
+        [
+            .. GetLoadableTypes(InfrastructureAssembly)
+                .Where(type => type.IsClass && !type.IsAbstract && type.GetInterfaces().Any(port => ports.Contains(port)))
+        ];
+
+        // Assert
+        Assert.All(ports, port => Assert.DoesNotContain(port.GetInterfaces(), ports.Contains));
+        Assert.All(repositories, repository => Assert.Single(repository.GetInterfaces(), ports.Contains));
+        Assert.All(ports, port => Assert.Single(repositories, repository => repository.GetInterfaces().Contains(port)));
+    }
+
     private static bool IsInNamespace(Type type, string ns) =>
         type.Namespace is not null && (type.Namespace == ns || type.Namespace.StartsWith(ns + ".", StringComparison.Ordinal));
 

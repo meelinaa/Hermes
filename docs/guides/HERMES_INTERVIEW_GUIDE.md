@@ -97,7 +97,7 @@ flowchart TD
     subgraph ApplicationCore ["Application Core (Ports & Use Cases)"]
         InPorts["Inbound Ports\n(IUserService, INewsletterSubscriptionService, etc.)"]
         AppServices["Application Services & Use Cases"]
-        OutPorts["Outbound Ports\n(IUserRepository, INewsArticleProvider, IEmailProvider)"]
+        OutPorts["Outbound Ports\n(IUserStore, INewsArticleProvider, IEmailProvider)"]
     end
 
     subgraph DomainCore ["Domain Core (Pure DDD)"]
@@ -129,7 +129,7 @@ flowchart TD
    - Methoden schützen Domäneninvarianten (z. B. `User.Rename()`, `NewsletterSubscription.UpdateFilters()`).
 2. **`Hermes.Application` (Orchestrierung & Schnittstellen)**:
    - Definiert **Inbound Ports** (Interfaces, die von außen aufgerufen werden, z. B. `IUserAuthenticationService`).
-   - Definiert **Outbound Ports** (Interfaces für externe Systeme, z. B. `IUserRepository`, `IEmailProvider`, `INewsArticleProvider`).
+   - Definiert **Outbound Ports** (Interfaces für externe Systeme, z. B. `IUserStore`, `IEmailProvider`, `INewsArticleProvider`). Jede Schnittstelle ist klein und hat genau eine Klasse, die sie umsetzt.
    - Beinhaltet Use-Case-Logik, DTOs, Event-Handler und Fehlerdefinitionen (`DomainError`).
 3. **`Hermes.Infrastructure` & `Hermes.Api` (Die Adapter im äußeren Ring)**:
    - Implementieren die Outbound-Ports (`UserRepository`, `NewsApiClient`, `NotificationLogRepository`).
@@ -193,7 +193,7 @@ Hermes liest und schreibt über **EF Core**. Lesen und Schreiben haben unterschi
 - Wo LINQ nicht reicht, nutzt Hermes SQL über EF Core (`FromSql`, `SqlQuery`). Die eingesetzten Werte werden dabei zu Parametern, SQL-Injection ist so ausgeschlossen.
 
 ```csharp
-// UserRepository.cs: sperrt die Zeile des Nutzers bis zum Ende der Transaktion
+// UserVerificationRepository.cs: sperrt die Zeile des Nutzers bis zum Ende der Transaktion
 List<string> lockedEmails = await db.Database
     .SqlQuery<string>($"SELECT Email FROM users WHERE Id = {userId.Value} FOR UPDATE")
     .ToListAsync(cancellationToken);
@@ -434,7 +434,7 @@ Im Codebase finden sich modernste Sprach- und Framework-Features:
 
 1. **Primary Constructors**:
    ```csharp
-   internal sealed class UserRepository(HermesDbContext db) : IUserRepository
+   internal sealed class UserRepository(HermesDbContext db) : IUserStore
    public sealed class RouteUserMatchesClaimHandler(IHttpContextAccessor httpContextAccessor) : ...
    ```
    Reduziert Boilerplate drastisch, da private Readonly-Felder und Zuweisungen entfallen.
@@ -527,7 +527,7 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
   > 
   > In Hermes habe ich die **Hexagonale Architektur** gewählt, um den Domänenkern (`Hermes.Domain`) absolut rein zu halten – er hat **0 externe Abhängigkeiten**, nicht einmal zu ASP.NET Core oder Entity Framework Core. 
   > 
-  > Die Steuerung erfolgt über **Inbound Ports** (wie `IUserService` oder `IUserAuthenticationService`), die von Controllern oder Background-Workern aufgerufen werden, und **Outbound Ports** (wie `IUserRepository`, `INewsArticleProvider` oder `IEmailProvider`), die Schnittstellen zur Außenwelt darstellen. 
+  > Die Steuerung erfolgt über **Inbound Ports** (wie `IUserService` oder `IUserAuthenticationService`), die von Controllern oder Background-Workern aufgerufen werden, und **Outbound Ports** (wie `IUserStore`, `INewsArticleProvider` oder `IEmailProvider`), die Schnittstellen zur Außenwelt darstellen. 
   > 
   > Das bietet zwei entscheidende Vorteile:
   > 1. **Maximale Austauschbarkeit**: Ich kann den E-Mail-Provider von SMTP/MailHog auf SendGrid oder AWS SES umstellen, ohne eine einzige Zeile Geschäftslogik anzufassen.
@@ -790,7 +790,7 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
 - **Die perfekte Senior-Antwort**:
   > „Die EF Core In-Memory-Datenbank (`Microsoft.EntityFrameworkCore.InMemory`) ist trügerisch:
   > 1. Sie ist keine relationale Datenbank: Sie ignoriert Foreign-Key-Constraints, kaskadierendes Löschen und Transaktionen (`BeginTransactionAsync`).
-  > 2. Sie unterstützt kein SQL: Abfragen mit `FromSql` und `SqlQuery`, z. B. die Zeilensperre in `UserRepository`, scheitern dort sofort.
+  > 2. Sie unterstützt kein SQL: Abfragen mit `FromSql` und `SqlQuery`, z. B. die Zeilensperre in `UserVerificationRepository`, scheitern dort sofort.
   > 3. Sie validiert keine datenbankspezifischen Constraints wie unseren zusammengesetzten Unique Index `UX_notification_logs_slot_reservation`.
   > 
   > Mit **Testcontainers** starten wir im Testlauf automatisch einen echten **MySQL 8.4** Docker-Container über `MySqlApiFixture` (`IAsyncLifetime`). Wir lassen echte EF-Core-Migrationen laufen und testen exakt gegen die Engine, die auch in Produktion läuft. Ein Test, der hier grün ist, funktioniert garantiert auch in Staging und Production.“

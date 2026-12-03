@@ -33,7 +33,8 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
 
     private readonly INewsletterDigestService _inner;
     private readonly INotificationLogRepository _notificationLogs;
-    private readonly INewsletterSubscriptionRepository _newsletterSubscriptions;
+    private readonly INewsletterSubscriptionStore _newsletterSubscriptions;
+    private readonly INewsletterSchedulerStore _scheduler;
     private readonly IOptions<NewsletterOptions> _newsletterOptions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<NewsletterDigestLoggingDecorator> _logger;
@@ -43,14 +44,16 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     /// </summary>
     /// <param name="inner">The inner newsletter digest service implementation.</param>
     /// <param name="notificationLogs">The notification audit log repository.</param>
-    /// <param name="newsletterSubscriptions">The newsletter subscription repository.</param>
+    /// <param name="newsletterSubscriptions">The newsletter subscriptions.</param>
+    /// <param name="scheduler">Plans the next newsletter.</param>
     /// <param name="newsletterOptions">Configured newsletter scheduling options.</param>
     /// <param name="timeProvider">The system time provider.</param>
     /// <param name="logger">The structured logger.</param>
     public NewsletterDigestLoggingDecorator(
         INewsletterDigestService inner,
         INotificationLogRepository notificationLogs,
-        INewsletterSubscriptionRepository newsletterSubscriptions,
+        INewsletterSubscriptionStore newsletterSubscriptions,
+        INewsletterSchedulerStore scheduler,
         IOptions<NewsletterOptions> newsletterOptions,
         TimeProvider timeProvider,
         ILogger<NewsletterDigestLoggingDecorator> logger)
@@ -58,6 +61,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         _inner = inner;
         _notificationLogs = notificationLogs;
         _newsletterSubscriptions = newsletterSubscriptions;
+        _scheduler = scheduler;
         _newsletterOptions = newsletterOptions;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -201,7 +205,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     {
         DateTime beforeCurrentSlot = NewsletterSlot.Containing(_timeProvider.GetUtcNow().UtcDateTime).AddTicks(-1);
         DateTime reference = slot > beforeCurrentSlot ? slot : beforeCurrentSlot;
-        return _newsletterSubscriptions.AdvanceNextDigestSlotAsync(
+        return _scheduler.AdvanceNextDigestSlotAsync(
             newsId, userId, _newsletterOptions.Value.GetTimeZone(), reference, cancellationToken);
     }
 }

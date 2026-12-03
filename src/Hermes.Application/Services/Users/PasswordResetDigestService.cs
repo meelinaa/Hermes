@@ -24,7 +24,8 @@ namespace Hermes.Application.Services.Users;
 /// the worker and in the mail. The database and the job queue never contain it.
 /// </summary>
 public sealed class PasswordResetDigestService(
-    IUserRepository users,
+    IUserStore users,
+    IUserVerificationStore verification,
     IEmailProvider emailSender,
     IPasswordResetRenderer renderer,
     IOptions<HermesSiteUrlsOptions> siteUrlsOptions,
@@ -60,7 +61,7 @@ public sealed class PasswordResetDigestService(
         // one works.
         string token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TOKEN_BYTES));
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
-        VerificationMailReservation reservation = await users.TryReservePasswordResetMailAsync(
+        VerificationMailReservation reservation = await verification.TryReservePasswordResetMailAsync(
             userId, user.Email, tokenHasher.Hash(userId, token), nowUtc.AddMinutes(LINK_VALIDITY_MINUTES), nowUtc, cancellationToken);
         if (reservation.MailId is not { } mailId)
         {
@@ -76,7 +77,7 @@ public sealed class PasswordResetDigestService(
         catch
         {
             // The mail failed, so it must not count. Otherwise the cooldown would also block the job's retry.
-            await users.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
+            await verification.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
             throw;
         }
 

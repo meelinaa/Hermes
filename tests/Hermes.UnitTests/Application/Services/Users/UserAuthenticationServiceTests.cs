@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using FluentResults;
 using Hermes.Application.DTOs.Login;
 using Hermes.Application.DTOs.User;
@@ -18,7 +19,7 @@ namespace Hermes.UnitTests.Application.Services.Users;
 /// </summary>
 public sealed class UserAuthenticationServiceTests
 {
-    private static UserAuthenticationService CreateService(IUserRepository db, IPasswordHasher? passwordHasher = null) =>
+    private static UserAuthenticationService CreateService(IUserPorts db, IPasswordHasher? passwordHasher = null) =>
         new(db, db, passwordHasher ?? new Hermes.Infrastructure.Adapters.Outbound.Security.BCryptPasswordHasher(workFactor: 4));
 
     /// <summary>
@@ -26,13 +27,13 @@ public sealed class UserAuthenticationServiceTests
     /// </summary>
     /// <param name="passwordHash">The hash of the user's password.</param>
     /// <param name="canSave">Whether changes can be saved, because the password is still the same.</param>
-    private static Mock<IUserRepository> CreateDatabase(string passwordHash, bool canSave = true)
+    private static Mock<IUserPorts> CreateDatabase(string passwordHash, bool canSave = true)
     {
         User CreateUser() => new()
         {
             Id = new UserId(5), Email = Email.Parse("user@test.dev"), Name = "User", PasswordHash = passwordHash, PasswordVersion = 3
         };
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(store => store.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>())).ReturnsAsync(CreateUser);
         db.Setup(store => store.GetUserForUpdateAsync(new UserId(5), It.IsAny<CancellationToken>())).ReturnsAsync(CreateUser);
         db.Setup(store => store.TryUpdateUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).ReturnsAsync(canSave);
@@ -48,7 +49,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task RegisterUserAsync_Should_NormalizeEmail_AndStoreOnlyBcryptHashOfPassword()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.SetUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
             .Callback<User, CancellationToken>((u, _) => u.Id = new UserId(100))
             .Returns(ValueTask.CompletedTask);
@@ -103,7 +104,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task RegisterUserAsync_Should_Fail_WhenRequestIsNull()
     {
         // Arrange
-        UserAuthenticationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserAuthenticationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result<UserScopeDto> result = await sut.RegisterUserAsync(null!);
@@ -120,7 +121,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task RegisterUserAsync_Should_RejectWhitespaceOnlyDisplayName()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         UserAuthenticationService sut = CreateService(db.Object);
         RegisterUserRequestDto user = new() { Name = "   ", Email = "ok@test.dev", Password = "pw" };
 
@@ -143,7 +144,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task RegisterUserAsync_Should_Fail_WhenEmailIsNullOrWhitespace(string? email)
     {
         // Arrange
-        UserAuthenticationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserAuthenticationService sut = CreateService(Mock.Of<IUserPorts>());
         RegisterUserRequestDto user = new() { Name = "Max", Email = email!, Password = "pw" };
 
         // Act
@@ -162,7 +163,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task RegisterUserAsync_Should_Fail_WhenEmailAlreadyExists()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(repo => repo.GetUserByEmailAsync("existing@hermes.de", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UserScopeDto { UserId = 5, Email = "existing@hermes.de", Name = "Existing" });
 
@@ -184,7 +185,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task RegisterUserAsync_Should_Fail_WhenDatabaseLeavesIdAtZero()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.SetUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
 
         UserAuthenticationService sut = CreateService(db.Object);
@@ -205,7 +206,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_Fail_WhenIdentifierBlank()
     {
         // Arrange
-        UserAuthenticationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserAuthenticationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result<LoginResultDto> result = await sut.LoginAsync("   ", "pw");
@@ -222,7 +223,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_Fail_WhenPasswordBlank()
     {
         // Arrange
-        UserAuthenticationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserAuthenticationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result<LoginResultDto> result = await sut.LoginAsync("user", "");
@@ -241,7 +242,7 @@ public sealed class UserAuthenticationServiceTests
     {
         // Arrange
         string hash = BCrypt.Net.BCrypt.HashPassword("good");
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("me@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -269,7 +270,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_ReplaceOlderHash(string password, bool isOlderHash, bool isReplaced)
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(store => store.GetUserEntityForAuthenticationByEmailAsync("me@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -300,7 +301,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_NotRevealWhetherAccountExists(bool accountExists)
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(accountExists ? new User { Id = new UserId(1), PasswordHash = "hash", Name = "bob", Email = Email.Parse("bob@test.dev") } : null);
         Mock<IPasswordHasher> hasher = new();
@@ -322,7 +323,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_NotAcceptName()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("alice", It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
         UserAuthenticationService sut = CreateService(db.Object);
@@ -332,7 +333,7 @@ public sealed class UserAuthenticationServiceTests
 
         // Assert
         Assert.IsType<InvalidCredentialsError>(Assert.Single(result.Errors));
-        Assert.Equal(nameof(IUserRepository.GetUserEntityForAuthenticationByEmailAsync), Assert.Single(db.Invocations).Method.Name);
+        Assert.Equal(nameof(IUserPorts.GetUserEntityForAuthenticationByEmailAsync), Assert.Single(db.Invocations).Method.Name);
     }
 
     /// <summary>
@@ -342,7 +343,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_Fail_WhenStoredPasswordHashIsEmpty()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(1), Name = "bob", Email = Email.Parse("b@c.d"), PasswordHash = "" });
         UserAuthenticationService sut = CreateService(db.Object);
@@ -363,7 +364,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task LoginAsync_Should_Fail_WhenBCryptThrowsExceptionForCorruptHash()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("bob@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(1), Name = "bob", Email = Email.Parse("b@c.d"), PasswordHash = "invalid_hash_format" });
         UserAuthenticationService sut = CreateService(db.Object);
@@ -384,7 +385,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_HashNewPassword_WhenCurrentPasswordVerified()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("oldpw"));
+        Mock<IUserPorts> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("oldpw"));
 
         // Act
         Result result = await CreateService(db.Object).UpdateUserAsync(
@@ -411,7 +412,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_Fail_WhenNameIsNullOrWhitespace(string? name)
     {
         // Arrange
-        UserAuthenticationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserAuthenticationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result result = await sut.UpdateUserAsync(userId: 1, name: name!, email: "a@b.c", newPasswordPlain: null);
@@ -431,7 +432,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_Fail_WhenEmailIsNullOrWhitespace(string? email)
     {
         // Arrange
-        UserAuthenticationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserAuthenticationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result result = await sut.UpdateUserAsync(userId: 1, name: "Max", email: email!, newPasswordPlain: null);
@@ -451,8 +452,8 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_NeedCurrentPassword_WhenChangingEmailOrPassword(string email, string? newPassword)
     {
         // Arrange
-        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"));
-        Mock<IUserRepository> invalidDb = CreateDatabase("invalid hash");
+        Mock<IUserPorts> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"));
+        Mock<IUserPorts> invalidDb = CreateDatabase("invalid hash");
         UserAuthenticationService sut = CreateService(db.Object);
 
         // Act
@@ -482,7 +483,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_OnlyChangeName_When_EverythingElseIsTheSame(string email, string? newPassword)
     {
         // Arrange
-        Mock<IUserRepository> db = CreateDatabase("hash");
+        Mock<IUserPorts> db = CreateDatabase("hash");
 
         // Act
         Result result = await CreateService(db.Object).UpdateUserAsync(5, " New Name ", email, newPassword);
@@ -502,7 +503,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task Changes_Should_Fail_When_PasswordIsNoLongerValid(bool userExists, Type expectedError)
     {
         // Arrange
-        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"), canSave: false);
+        Mock<IUserPorts> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"), canSave: false);
         db.Setup(store => store.GetUserByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
             .ReturnsAsync(userExists ? new UserScopeDto { UserId = 5 } : null);
         UserAuthenticationService sut = CreateService(db.Object);
@@ -525,7 +526,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task DeleteUserAsync_Should_NeedCurrentPassword(string password, Type? expectedError)
     {
         // Arrange
-        Mock<IUserRepository> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"));
+        Mock<IUserPorts> db = CreateDatabase(BCrypt.Net.BCrypt.HashPassword("secret"));
 
         // Act
         Result result = await CreateService(db.Object).DeleteUserAsync(5, password);
@@ -544,7 +545,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task DeleteUserAsync_Should_Fail_WhenUserIsMissing()
     {
         // Act
-        Result result = await CreateService(new Mock<IUserRepository>().Object).DeleteUserAsync(404, "secret");
+        Result result = await CreateService(new Mock<IUserPorts>().Object).DeleteUserAsync(404, "secret");
 
         // Assert
         Assert.IsType<UserNotFoundError>(Assert.Single(result.Errors));
@@ -557,7 +558,7 @@ public sealed class UserAuthenticationServiceTests
     public async Task UpdateUserAsync_Should_Fail_WhenChangingPassword_AndUserMissing()
     {
         // Arrange
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(store => store.GetUserForUpdateAsync(new UserId(404), It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
 

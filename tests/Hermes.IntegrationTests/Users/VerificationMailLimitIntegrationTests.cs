@@ -390,7 +390,8 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
         VerificationDigestService service = new(
-            scope.ServiceProvider.GetRequiredService<IUserRepository>(),
+            scope.ServiceProvider.GetRequiredService<IUserStore>(),
+            scope.ServiceProvider.GetRequiredService<IUserVerificationStore>(),
             smtpClient ?? _mailHog.CreateSmtpClient(),
             new VerificationRenderer(),
             scope.ServiceProvider.GetRequiredService<IOptions<HermesSiteUrlsOptions>>(),

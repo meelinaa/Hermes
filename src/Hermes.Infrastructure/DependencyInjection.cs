@@ -41,17 +41,14 @@ public static class DependencyInjection
         services.AddDbContext<HermesDbContext>(
             options => options.UseMySql(connectionString, HermesMySqlServerVersionConstants.PinnedMysql84));
 
-        services.TryAddScoped<UserRepository>();
-        services.TryAddScoped<IUserRepository>(sp => sp.GetRequiredService<UserRepository>());
-        services.TryAddScoped<IUserStore>(sp => sp.GetRequiredService<UserRepository>());
-        services.TryAddScoped<IUserAuthStore>(sp => sp.GetRequiredService<UserRepository>());
-        services.TryAddScoped<IUserVerificationStore>(sp => sp.GetRequiredService<UserRepository>());
-        services.TryAddScoped<IUserTimeZoneStore>(sp => sp.GetRequiredService<UserRepository>());
+        // One class per port, so each one stays small and only does one thing.
+        services.TryAddScoped<IUserStore, UserRepository>();
+        services.TryAddScoped<IUserAuthStore, UserAuthRepository>();
+        services.TryAddScoped<IUserVerificationStore, UserVerificationRepository>();
+        services.TryAddScoped<IUserTimeZoneStore, UserTimeZoneRepository>();
 
-        services.TryAddScoped<NewsletterSubscriptionRepository>();
-        services.TryAddScoped<INewsletterSubscriptionRepository>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
-        services.TryAddScoped<INewsletterSubscriptionStore>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
-        services.TryAddScoped<INewsletterSchedulerStore>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());
+        services.TryAddScoped<INewsletterSubscriptionStore, NewsletterSubscriptionRepository>();
+        services.TryAddScoped<INewsletterSchedulerStore, NewsletterScheduleRepository>();
 
         services.TryAddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.TryAddScoped<INotificationLogRepository, NotificationLogRepository>();

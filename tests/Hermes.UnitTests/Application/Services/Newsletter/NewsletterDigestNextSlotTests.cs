@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using FluentResults;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
@@ -24,7 +25,7 @@ public sealed class NewsletterDigestNextSlotTests
     private static readonly DateTime _slot = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
 
     private readonly Mock<INotificationLogRepository> _logs = new();
-    private readonly Mock<INewsletterSubscriptionRepository> _subscriptions = new();
+    private readonly Mock<INewsletterPorts> _subscriptions = new();
     private readonly NotificationLog _log = NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slot, new NewsletterId(2), DateTime.UtcNow);
 
     private async Task SendAsync(string now, bool isSent)
@@ -39,6 +40,7 @@ public sealed class NewsletterDigestNextSlotTests
         NewsletterDigestLoggingDecorator sut = new(
             digest.Object,
             _logs.Object,
+            _subscriptions.Object,
             _subscriptions.Object,
             Options.Create(new NewsletterOptions { TimeZoneId = "UTC" }),
             new FakeTimeProvider(DateTimeOffset.Parse($"2026-12-01T{now}Z")),

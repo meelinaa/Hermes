@@ -19,7 +19,8 @@ using Hermes.Domain.Services;
 namespace Hermes.Application.Services.Users;
 
 public sealed class VerificationDigestService(
-    IUserRepository users,
+    IUserStore users,
+    IUserVerificationStore verification,
     IEmailProvider emailSender,
     IVerificationRenderer verificationRenderer,
     IOptions<HermesSiteUrlsOptions> siteUrlsOptions,
@@ -37,7 +38,8 @@ public sealed class VerificationDigestService(
     private readonly IEmailProvider _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
     private readonly IVerificationCodeHasher _codeHasher = codeHasher ?? throw new ArgumentNullException(nameof(codeHasher));
     private readonly IOptions<HermesSiteUrlsOptions> _siteUrlsOptions = siteUrlsOptions ?? throw new ArgumentNullException(nameof(siteUrlsOptions));
-    private readonly IUserRepository _users = users ?? throw new ArgumentNullException(nameof(users));
+    private readonly IUserStore _users = users ?? throw new ArgumentNullException(nameof(users));
+    private readonly IUserVerificationStore _verification = verification ?? throw new ArgumentNullException(nameof(verification));
     private readonly IVerificationRenderer _verificationRenderer = verificationRenderer ?? throw new ArgumentNullException(nameof(verificationRenderer));
 
     public async Task<Result<bool>> SendAsync(UserId userId, CancellationToken cancellationToken = default)
@@ -56,7 +58,7 @@ public sealed class VerificationDigestService(
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         DateTime expiresAt = nowUtc.AddMinutes(VERIFICATION_CODE_VALIDITY_MINUTES);
 
-        VerificationMailReservation reservation = await _users
+        VerificationMailReservation reservation = await _verification
             .TryReserveVerificationMailAsync(
                 userId, user.Email, _codeHasher.Hash(userId, code), expiresAt, nowUtc, cancellationToken);
         if (reservation.MailId is not { } mailId)
@@ -74,7 +76,7 @@ public sealed class VerificationDigestService(
         catch
         {
             // The mail failed, so it must not count. Otherwise the cooldown would also block the job's retry.
-            await _users.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
+            await _verification.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
             throw;
         }
 

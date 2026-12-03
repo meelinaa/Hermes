@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Application.Ports.Outbound.External;
 using FluentResults;
@@ -35,7 +36,7 @@ public sealed class NewsletterSubscriptionServiceTests
     /// Creates the service. By default, the subscription owner is verified and the news API supports all filters.
     /// </summary>
     private static NewsletterSubscriptionService CreateSut(
-        INewsletterSubscriptionRepository db,
+        INewsletterPorts db,
         IUserStore? users = null,
         NewsQuerySupport support = NewsQuerySupport.Supported) =>
         new(
@@ -64,9 +65,9 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>Creates a store with this subscription. Like the real one, it only saves successful changes.</summary>
-    private INewsletterSubscriptionRepository CreateStore(NewsletterSubscription news)
+    private INewsletterPorts CreateStore(NewsletterSubscription news)
     {
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         db.Setup(store => store.TryChangeNewsAsync(
                 news.UserId, news.Id, It.IsAny<Func<NewsletterSubscription, ValueTask<bool>>>(), It.IsAny<CancellationToken>()))
             .Returns(async (UserId _, NewsletterId _, Func<NewsletterSubscription, ValueTask<bool>> change, CancellationToken _) =>
@@ -89,7 +90,7 @@ public sealed class NewsletterSubscriptionServiceTests
         // Arrange
         NewsletterSubscription news = CreateNews(id: 5);
         NewsletterSubscriptionService sut = CreateSut(CreateStore(news), support: support);
-        Mock<INewsletterSubscriptionRepository> emptyStore = new();
+        Mock<INewsletterPorts> emptyStore = new();
 
         // Act & Assert 1: active
         Assert.IsType(
@@ -106,7 +107,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [Fact]
     public async Task SetNewsAsync_Should_Fail_WhenNewsNull()
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterPorts>());
 
         Result<NewsletterId> result = await sut.SetNewsAsync(null!);
 
@@ -118,7 +119,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-4)]
     public async Task SetNewsAsync_Should_Fail_WhenOwningUserIdNonPositive(int invalidUserId)
     {
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         NewsletterSubscriptionService sut = CreateSut(db.Object);
         NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
         news.SetUserId(new UserId(invalidUserId));
@@ -138,7 +139,7 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task SetNewsAsync_Should_StoreFirstNewsletter_And_ReturnNewId()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         DateTime? storedSlot = null;
         db.Setup(store => store.TrySetNewsAsync(
                 It.IsAny<NewsletterSubscription>(), NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER, It.IsAny<CancellationToken>()))
@@ -164,7 +165,7 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task SetNewsAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         NewsletterSubscriptionService sut = CreateSut(db.Object, CreateUserStore(isEmailVerified: false));
 
         // Act
@@ -183,7 +184,7 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task SetNewsAsync_Should_Succeed_When_SubscriptionIsPausedAndEmailNotVerified()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         db.Setup(store => store.TrySetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         NewsletterSubscriptionService sut = CreateSut(
@@ -204,7 +205,7 @@ public sealed class NewsletterSubscriptionServiceTests
     {
         // Arrange (a mock without setup returns no user)
         NewsletterSubscriptionService sut = CreateSut(
-            Mock.Of<INewsletterSubscriptionRepository>(), Mock.Of<IUserStore>());
+            Mock.Of<INewsletterPorts>(), Mock.Of<IUserStore>());
 
         // Act
         Result<NewsletterId> result = await sut.SetNewsAsync(CreateNews());
@@ -220,7 +221,7 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task SetNewsAsync_Should_FailWithLimitReached_When_StoreRejectsTheSubscription()
     {
         // Arrange
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         db.Setup(store => store.TrySetNewsAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         NewsletterSubscriptionService sut = CreateSut(db.Object);
@@ -344,7 +345,7 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task ChangeAndDelete_Should_FailWithNotFound_When_StoreDoesNotFindTheSubscription()
     {
         // Arrange (a mock without setup finds nothing)
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterPorts>());
 
         // Act
         Result changed = await sut.ChangeNewsAsync(new UserId(1), new NewsletterId(5), _ => { });
@@ -358,7 +359,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [Fact]
     public async Task DeleteNewsAsync_Should_Succeed_When_StoreDeletesTheSubscription()
     {
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         db.Setup(store => store.TryDeleteNewsAsync(new UserId(4), new NewsletterId(5), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         Result result = await CreateSut(db.Object).DeleteNewsAsync(new UserId(4), new NewsletterId(5));
@@ -372,7 +373,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-2, 5)]
     public async Task GetNewsByIdAsync_Should_Fail_WhenIdentifiersNonPositive(int userId, int newsId)
     {
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
 
         Result<NewsletterSubscription> result = await CreateSut(db.Object).GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId));
 
@@ -384,7 +385,7 @@ public sealed class NewsletterSubscriptionServiceTests
     public async Task GetNewsByIdAsync_Should_ReturnSubscription()
     {
         NewsletterSubscription news = CreateNews(id: 1);
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
         db.Setup(store => store.GetNewsByIdAsync(news.UserId, news.Id, It.IsAny<CancellationToken>())).ReturnsAsync(news);
 
         Result<NewsletterSubscription> result = await CreateSut(db.Object).GetNewsByIdAsync(news.UserId, news.Id);
@@ -406,7 +407,7 @@ public sealed class NewsletterSubscriptionServiceTests
         int userId, int page, int pageSize, int? afterId, bool sortDescending, bool isValid)
     {
         NewsletterSubscriptionListQueryDto query = new(userId, page, pageSize, afterId, sortDescending, Search: null, Category: null);
-        Mock<INewsletterSubscriptionRepository> db = new();
+        Mock<INewsletterPorts> db = new();
 
         Result<NewsletterSubscriptionListResultDto> result = await CreateSut(db.Object).GetNewsListAsync(query);
 
@@ -419,7 +420,7 @@ public sealed class NewsletterSubscriptionServiceTests
     [InlineData(-7)]
     public async Task DeleteAllNewsByUserAsync_Should_Fail_WhenUserIdNonPositive(int invalidUserId)
     {
-        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterSubscriptionRepository>());
+        NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterPorts>());
 
         Result<int> result = await sut.DeleteAllNewsByUserAsync(new UserId(invalidUserId));
 

@@ -105,7 +105,7 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
         news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(9, 0)]));
 
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        INewsletterSubscriptionRepository repository = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>();
+        INewsletterSubscriptionStore repository = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>();
         Assert.True(await repository.TrySetNewsAsync(news, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
         return news.Id;
     }

@@ -17,7 +17,8 @@ namespace Hermes.Application.Services.Users;
 /// "Forgot password" in the API. The worker creates and sends the link (see <see cref="PasswordResetDigestService"/>).
 /// </summary>
 public sealed class PasswordResetService(
-    IUserRepository users,
+    IUserStore users,
+    IUserVerificationStore verification,
     IPasswordResetMailJobService mailJobs,
     IPasswordResetTokenHasher tokenHasher,
     IPasswordHasher passwordHasher,
@@ -52,7 +53,7 @@ public sealed class PasswordResetService(
 
         // Only succeeds while this link is still the latest one, so the same link cannot be used twice.
         string passwordHash = passwordHasher.HashPassword(newPassword);
-        return await users.TryCompletePasswordResetAsync(userId, storedHash, passwordHash, nowUtc, cancellationToken)
+        return await verification.TryCompletePasswordResetAsync(userId, storedHash, passwordHash, nowUtc, cancellationToken)
             ? Result.Ok()
             : Result.Fail(new InvalidPasswordResetLinkError());
     }

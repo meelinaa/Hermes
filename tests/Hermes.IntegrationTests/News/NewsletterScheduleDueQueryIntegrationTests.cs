@@ -20,8 +20,9 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
     public async Task GetDueNewsScheduleForSlotAsync_returns_only_rows_matching_weekday_and_time()
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-        INewsletterSubscriptionRepository newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        INewsletterSubscriptionStore newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>();
+        INewsletterSchedulerStore scheduler = scope.ServiceProvider.GetRequiredService<INewsletterSchedulerStore>();
 
         User user = new()
         {
@@ -46,12 +47,12 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
         wrongTime.AssignDigestSchedule(Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(14, 0)]));
         Assert.True(await newsStore.TrySetNewsAsync(wrongTime, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
 
-        // Direct INewsletterSubscriptionRepository inserts leave NextDigestSlotUtc null, so matching uses the JSON_SEARCH path only;
+        // Direct INewsletterSubscriptionStore inserts leave NextDigestSlotUtc null, so matching uses the JSON_SEARCH path only;
         // slot UTC bounds still apply to materialized rows and must be supplied.
         DateTime slotStartUtc = new(2026, 5, 4, 7, 0, 0, DateTimeKind.Utc);
         DateTime slotEndUtc = slotStartUtc.AddMinutes(1);
 
-        var due = await newsStore.GetDueNewsScheduleForSlotAsync(
+        var due = await scheduler.GetDueNewsScheduleForSlotAsync(
             Weekdays.Monday,
             9,
             30,
@@ -71,8 +72,9 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
     public async Task GetDueNewsScheduleForSlotAsync_excludes_rows_with_IsEnabled_false()
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-        INewsletterSubscriptionRepository newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        INewsletterSubscriptionStore newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>();
+        INewsletterSchedulerStore scheduler = scope.ServiceProvider.GetRequiredService<INewsletterSchedulerStore>();
 
         User user = new()
         {
@@ -98,7 +100,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
         DateTime slotStartUtc = new(2026, 5, 4, 7, 0, 0, DateTimeKind.Utc);
         DateTime slotEndUtc = slotStartUtc.AddMinutes(1);
 
-        var due = await newsStore.GetDueNewsScheduleForSlotAsync(
+        var due = await scheduler.GetDueNewsScheduleForSlotAsync(
             Weekdays.Monday,
             9,
             30,
@@ -118,8 +120,9 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
     public async Task GetDueNewsScheduleForSlotAsync_excludes_users_with_unverified_email()
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-        INewsletterSubscriptionRepository newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        INewsletterSubscriptionStore newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>();
+        INewsletterSchedulerStore scheduler = scope.ServiceProvider.GetRequiredService<INewsletterSchedulerStore>();
 
         User user = new()
         {
@@ -146,7 +149,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
 
         async Task<int[]> GetDueIdsOfUserAsync()
         {
-            var due = await newsStore.GetDueNewsScheduleForSlotAsync(Weekdays.Monday, 9, 0, slotStartUtc, slotStartUtc.AddMinutes(1));
+            var due = await scheduler.GetDueNewsScheduleForSlotAsync(Weekdays.Monday, 9, 0, slotStartUtc, slotStartUtc.AddMinutes(1));
             return due.Where(d => d.UserId == user.Id).Select(d => d.NewsId.Value).Order().ToArray();
         }
 
@@ -165,8 +168,9 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
     public async Task GetDueNewsScheduleForSlotAsync_returns_overdue_rows_with_their_stored_slot()
     {
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        IUserRepository users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-        INewsletterSubscriptionRepository newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionRepository>();
+        IUserStore users = scope.ServiceProvider.GetRequiredService<IUserStore>();
+        INewsletterSubscriptionStore newsStore = scope.ServiceProvider.GetRequiredService<INewsletterSubscriptionStore>();
+        INewsletterSchedulerStore scheduler = scope.ServiceProvider.GetRequiredService<INewsletterSchedulerStore>();
 
         User user = new()
         {
@@ -191,7 +195,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
         future.SetNextDigestSlot(slotStartUtc.AddMinutes(5));
         Assert.True(await newsStore.TrySetNewsAsync(future, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
 
-        var due = await newsStore.GetDueNewsScheduleForSlotAsync(
+        var due = await scheduler.GetDueNewsScheduleForSlotAsync(
             Weekdays.Monday,
             9,
             0,

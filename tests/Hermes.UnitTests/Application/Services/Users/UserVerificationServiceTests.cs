@@ -1,3 +1,4 @@
+using Hermes.UnitTests.TestHelpers;
 using FluentResults;
 using Hermes.Application.Errors;
 using Hermes.Application.Services.Users;
@@ -20,16 +21,16 @@ namespace Hermes.UnitTests.Application.Services.Users;
 public sealed class UserVerificationServiceTests
 {
     /// <summary>Repository mock that grants verification attempts unless a test overrides it.</summary>
-    private static Mock<IUserRepository> CreateRepositoryMock()
+    private static Mock<IUserPorts> CreateRepositoryMock()
     {
-        Mock<IUserRepository> db = new();
+        Mock<IUserPorts> db = new();
         db.Setup(store => store.TryConsumeVerificationAttemptAsync(It.IsAny<UserId>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         return db;
     }
 
     private static UserVerificationService CreateService(
-        IUserRepository db,
+        IUserPorts db,
         IVerificationMailJobService? trigger = null,
         TimeProvider? timeProvider = null)
     {
@@ -50,7 +51,7 @@ public sealed class UserVerificationServiceTests
     public async Task SendVerificationMailAsync_Should_EnqueueJob_WhenUserExists()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("u@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(42), Email = Email.Parse("u@test.dev") });
 
@@ -74,7 +75,7 @@ public sealed class UserVerificationServiceTests
     public async Task SendVerificationMailAsync_Should_Fail_When_EmailIsAlreadyVerified()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(store => store.GetUserEntityForAuthenticationByEmailAsync("u@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(42), Email = Email.Parse("u@test.dev"), IsEmailVerified = true });
         Mock<IVerificationMailJobService> trigger = new();
@@ -96,7 +97,7 @@ public sealed class UserVerificationServiceTests
         // Arrange
         DateTimeOffset now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
         Email email = Email.Parse("u@test.dev");
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(store => store.GetUserEntityForAuthenticationByEmailAsync("u@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(42), Email = email });
         db.Setup(store => store.GetVerificationMailWaitTimeAsync(new UserId(42), email, now.UtcDateTime, It.IsAny<CancellationToken>()))
@@ -121,7 +122,7 @@ public sealed class UserVerificationServiceTests
     public async Task SendVerificationMailAsync_Should_ReturnUserNotFound_WhenEmailUnknown()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
 
@@ -146,7 +147,7 @@ public sealed class UserVerificationServiceTests
     public async Task SendVerificationMailAsync_Should_RejectBlankEmail(string? blankEmail)
     {
         // Arrange
-        UserVerificationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserVerificationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result result = await sut.SendVerificationMailAsync(blankEmail!, CancellationToken.None);
@@ -166,7 +167,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_RejectInvalidCode(int invalidCode)
     {
         // Arrange
-        UserVerificationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserVerificationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result result = await sut.CheckVerificationCodeAsync(new UserId(1), invalidCode);
@@ -185,7 +186,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_RejectInvalidUserId(int invalidUserId)
     {
         // Arrange
-        UserVerificationService sut = CreateService(Mock.Of<IUserRepository>());
+        UserVerificationService sut = CreateService(Mock.Of<IUserPorts>());
 
         // Act
         Result result = await sut.CheckVerificationCodeAsync(new UserId(invalidUserId), 123456);
@@ -203,7 +204,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_ReturnUserNotFound_WhenUserMissing()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
 
@@ -230,7 +231,7 @@ public sealed class UserVerificationServiceTests
     {
         // Arrange
         DateTime? expiry = expiryIso != null ? DateTime.Parse(expiryIso) : null;
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = new UserId(1), TwoFactorCode = code, TwoFactorExpiry = expiry });
 
@@ -257,7 +258,7 @@ public sealed class UserVerificationServiceTests
         var now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
         var timeProvider = new FakeTimeProvider(now);
 
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -285,7 +286,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_ReturnVerificationCodeMismatch_WhenCodeWrong()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -312,7 +313,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_RejectEvenCorrectCode_When_AttemptLimitReached()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(store => store.GetUserEntityForAuthenticationByIdAsync(new UserId(4), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -342,7 +343,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_ConsumeAttempt_When_CodeIsWrong()
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(store => store.GetUserEntityForAuthenticationByIdAsync(new UserId(5), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -372,7 +373,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_CompleteVerification_WhenCodeAndExpiryValid(int code, string formattedCode)
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByIdAsync(new UserId(8), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -401,7 +402,7 @@ public sealed class UserVerificationServiceTests
     {
         // Arrange
         string storedCode = Hash(9, "123456");
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(store => store.GetUserEntityForAuthenticationByIdAsync(new UserId(9), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
@@ -434,7 +435,7 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_Fail_When_StoredCodeIsNotTheHashForThisUser(string storedCode)
     {
         // Arrange
-        Mock<IUserRepository> db = CreateRepositoryMock();
+        Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(store => store.GetUserEntityForAuthenticationByIdAsync(new UserId(2), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
