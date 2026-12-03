@@ -98,19 +98,22 @@ function Show-HermesStatus {
 
 function Invoke-Migrations {
     Write-Host " Applying EF Core database migrations..." -ForegroundColor Cyan
+    # Uses the connection string from src/Hermes.Api/appsettings.Development.json, like the API.
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    dotnet ef database update --project "$RepoRoot\src\Hermes.Infrastructure" --startup-project "$RepoRoot\src\Hermes.Api" 2>$null
+    dotnet ef database update --project "$RepoRoot\src\Hermes.Infrastructure" --startup-project "$RepoRoot\src\Hermes.Api"
     $efExit = $LASTEXITCODE
     $ErrorActionPreference = $prevEAP
     if ($efExit -ne 0) {
+        # Without the migrations, the API would fail with errors such as "Unknown column".
         Write-Host ""
-        Write-Host " [ERROR] EF Core migrations failed (exit code $efExit). Check the output above." -ForegroundColor Red
+        Write-Host " [ERROR] EF Core migrations failed (exit code $efExit). See the message above." -ForegroundColor Red
+        Write-Host "         The Hermes services were not started. Docker keeps running." -ForegroundColor Yellow
         Write-Host "         Make sure 'dotnet-ef' is installed: dotnet tool install --global dotnet-ef" -ForegroundColor Yellow
         Write-Host ""
-    } else {
-        Write-Host " [OK] Database schema is up to date." -ForegroundColor Green
+        exit 1
     }
+    Write-Host " [OK] Database schema is up to date." -ForegroundColor Green
 }
 
 if ($Stop) {

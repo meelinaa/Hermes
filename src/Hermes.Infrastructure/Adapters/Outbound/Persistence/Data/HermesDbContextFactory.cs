@@ -1,6 +1,6 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.Configuration;
 
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 
@@ -16,7 +16,11 @@ public sealed class HermesDbContextFactory : IDesignTimeDbContextFactory<HermesD
     /// <returns>A new <see cref="HermesDbContext"/> instance.</returns>
     public HermesDbContext CreateDbContext(string[] args)
     {
-        string connectionString = ResolveConnectionString();
+        // dotnet ef starts in the folder of the startup project, for example src/Hermes.Api.
+        string connectionString = FindConnectionString(Directory.GetCurrentDirectory(), Environment.GetEnvironmentVariable)
+            ?? throw new InvalidOperationException(
+                "No database connection string for migrations. Add ConnectionStrings:DefaultConnection to appsettings.Development.json " +
+                "of the startup project (for example src/Hermes.Api), or set ConnectionStrings__DefaultConnection or HERMES_CONNECTION_STRING.");
 
         ServerVersion serverVersion = HermesMySqlServerVersionConstants.PinnedMysql84;
 
@@ -26,58 +30,39 @@ public sealed class HermesDbContextFactory : IDesignTimeDbContextFactory<HermesD
     }
 
     /// <summary>
-    /// Resolves the design-time connection string from environment variables or appsettings files.
+    /// Finds the connection string in the same order as the API and the worker: environment variables first, then
+    /// <c>appsettings.{environment}.json</c>, then <c>appsettings.json</c>. Searches the folder and then its parents.
     /// </summary>
-    /// <returns>The resolved connection string.</returns>
-    private static string ResolveConnectionString()
+    /// <param name="folder">The folder to search first.</param>
+    /// <param name="getVariable">Reads an environment variable.</param>
+    /// <returns>The connection string, or <see langword="null"/> if none is set.</returns>
+    internal static string? FindConnectionString(string folder, Func<string, string?> getVariable)
     {
-        string? fromEnv = Environment.GetEnvironmentVariable("HERMES_CONNECTION_STRING")
-            ?? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
-        if (!string.IsNullOrWhiteSpace(fromEnv))
+        foreach (string variable in new[] { "HERMES_CONNECTION_STRING", "ConnectionStrings__DefaultConnection" })
         {
-            return fromEnv;
-        }
-
-        foreach (string path in EnumerateAppsettingsPaths())
-        {
-            if (!File.Exists(path))
+            string? fromVariable = getVariable(variable);
+            if (!string.IsNullOrWhiteSpace(fromVariable))
             {
-                continue;
-            }
-
-            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
-            if (doc.RootElement.TryGetProperty("ConnectionStrings", out JsonElement cs)
-                && cs.TryGetProperty("DefaultConnection", out JsonElement el))
-            {
-                string? connectionString = el.GetString();
-                if (!string.IsNullOrWhiteSpace(connectionString))
-                {
-                    return connectionString;
-                }
+                return fromVariable;
             }
         }
 
-        throw new InvalidOperationException(
-            "No database connection string for migrations. Set HERMES_CONNECTION_STRING or ConnectionStrings__DefaultConnection, " +
-            "or add ConnectionStrings:DefaultConnection to Hermes/appsettings.json.");
-    }
-
-    /// <summary>
-    /// Enumerates likely appsettings file locations for design-time connection string discovery.
-    /// </summary>
-    /// <returns>An enumerable of candidate file paths.</returns>
-    private static IEnumerable<string> EnumerateAppsettingsPaths()
-    {
-        string cwd = Directory.GetCurrentDirectory();
-        yield return Path.Combine(cwd, "appsettings.json");
-        yield return Path.Combine(cwd, "Hermes", "appsettings.json");
-
-        DirectoryInfo? dir = new(cwd);
-        while (dir?.Parent != null)
+        // Like dotnet ef, use Development if no environment is set. The development settings contain the local database.
+        string environment = getVariable("ASPNETCORE_ENVIRONMENT") ?? getVariable("DOTNET_ENVIRONMENT") ?? "Development";
+        for (DirectoryInfo? current = new(folder); current is not null; current = current.Parent)
         {
-            dir = dir.Parent;
-            yield return Path.Combine(dir.FullName, "appsettings.json");
-            yield return Path.Combine(dir.FullName, "Hermes", "appsettings.json");
+            IConfigurationRoot settings = new ConfigurationBuilder()
+                .SetBasePath(current.FullName)
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddJsonFile($"appsettings.{environment}.json", optional: true)
+                .Build();
+            string? fromFile = settings.GetConnectionString("DefaultConnection");
+            if (!string.IsNullOrWhiteSpace(fromFile))
+            {
+                return fromFile;
+            }
         }
+
+        return null;
     }
 }
