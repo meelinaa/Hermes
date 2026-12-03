@@ -124,6 +124,34 @@ public sealed partial class PasswordResetIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
+    /// The API checks the link before it hashes the new password, which takes a while. If a newer mail replaced the link in
+    /// the meantime, saving must fail. Otherwise, a link could still be used after a newer one was sent.
+    /// </summary>
+    [Fact]
+    public async Task Link_replaced_after_checking_does_not_work()
+    {
+        // Arrange: the API has checked the link, then a newer mail replaces it
+        using HttpClient client = fixture.Factory.CreateClient();
+        (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
+        Assert.True(await SendMailLikeWorkerAsync(new UserId(userId)));
+        string checkedHash = (await LoadUserAsync(userId)).PasswordResetTokenHash!;
+        await ExecuteAsync($"UPDATE verification_mails SET SentAtUtc = SentAtUtc - INTERVAL 2 MINUTE WHERE UserId = {userId}");
+        Assert.True(await SendMailLikeWorkerAsync(new UserId(userId)));
+
+        // Act
+        bool completed;
+        using (IServiceScope scope = fixture.Factory.Services.CreateScope())
+        {
+            completed = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+                .TryCompletePasswordResetAsync(new UserId(userId), checkedHash, "not-a-real-hash", DateTime.UtcNow);
+        }
+
+        // Assert
+        Assert.False(completed);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD)).StatusCode);
+    }
+
+    /// <summary>
     /// A wrong secret, or the secret of another user, does not work.
     /// </summary>
     [Fact]
