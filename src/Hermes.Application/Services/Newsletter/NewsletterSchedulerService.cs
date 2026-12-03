@@ -1,4 +1,5 @@
 using Hermes.Application.Logging;
+using Hermes.Application.Observability;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Ports.Outbound.Messaging;
@@ -23,11 +24,14 @@ public sealed class NewsletterSchedulerService(
     INewsDigestJobService digestJobs,
     ILogger<NewsletterSchedulerService> logger,
     IOptions<NewsletterOptions> newsletterOptions,
-    TimeProvider timeProvider) : INewsletterSchedulerRunner
+    TimeProvider timeProvider,
+    HermesMetrics? metrics = null) : INewsletterSchedulerRunner
 {
     private readonly TimeZoneInfo _newsletterTimeZone = newsletterOptions.Value.GetTimeZone();
 
     private readonly int _maxCatchUpMinutes = newsletterOptions.Value.MaxCatchUpMinutes;
+
+    private readonly HermesMetrics _metrics = metrics ?? HermesMetrics.Shared;
 
     /// <inheritdoc />
     public async Task RunAsync(CancellationToken cancellationToken = default)
@@ -51,6 +55,7 @@ public sealed class NewsletterSchedulerService(
             }
 
             int enqueued = 0;
+            int missed = 0;
             foreach ((NewsletterId newsId, UserId userId, DateTime slotUtc) in due)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -62,6 +67,7 @@ public sealed class NewsletterSchedulerService(
                         // Reference one tick before the current minute so a send time in this very minute is not skipped.
                         await schedulerStore
                             .AdvanceNextDigestSlotAsync(newsId, userId, _newsletterTimeZone, slotStartUtc.AddTicks(-1), cancellationToken);
+                        missed++;
                         continue;
                     }
 
@@ -80,6 +86,7 @@ public sealed class NewsletterSchedulerService(
                 }
             }
 
+            _metrics.RecordSchedulerRun(enqueued, missed);
             logger.LogRunEnd(slotStartUtc, enqueued);
         }
     }

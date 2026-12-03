@@ -1,4 +1,5 @@
 using FluentResults;
+using Hermes.Application.Observability;
 using Hermes.Application.Options.Email;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
@@ -38,6 +39,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     private readonly IOptions<NewsletterOptions> _newsletterOptions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<NewsletterDigestLoggingDecorator> _logger;
+    private readonly HermesMetrics _metrics;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NewsletterDigestLoggingDecorator"/> class.
@@ -49,6 +51,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     /// <param name="newsletterOptions">Configured newsletter scheduling options.</param>
     /// <param name="timeProvider">The system time provider.</param>
     /// <param name="logger">The structured logger.</param>
+    /// <param name="metrics">Counts the results for dashboards and alerts.</param>
     public NewsletterDigestLoggingDecorator(
         INewsletterDigestService inner,
         INotificationLogRepository notificationLogs,
@@ -56,7 +59,8 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         INewsletterSchedulerStore scheduler,
         IOptions<NewsletterOptions> newsletterOptions,
         TimeProvider timeProvider,
-        ILogger<NewsletterDigestLoggingDecorator> logger)
+        ILogger<NewsletterDigestLoggingDecorator> logger,
+        HermesMetrics? metrics = null)
     {
         _inner = inner;
         _notificationLogs = notificationLogs;
@@ -65,6 +69,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         _newsletterOptions = newsletterOptions;
         _timeProvider = timeProvider;
         _logger = logger;
+        _metrics = metrics ?? HermesMetrics.Shared;
     }
 
     /// <summary>
@@ -106,6 +111,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         }
 
         NotificationLog activeLog = reservation.Log;
+        long start = _timeProvider.GetTimestamp();
 
         Result<bool> result;
         try
@@ -150,11 +156,13 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         else
             activeLog.MarkAsSkipped();
 
+        _metrics.RecordNewsletter(result.Value ? HermesMetrics.SENT : HermesMetrics.SKIPPED, _timeProvider.GetElapsedTime(start));
         await SaveAsync();
         return result;
 
         Task SaveFailureAsync(string error)
         {
+            _metrics.RecordNewsletter(HermesMetrics.FAILED, _timeProvider.GetElapsedTime(start));
             activeLog.MarkAsFailed(error, null);
             return SaveAsync();
         }

@@ -99,6 +99,17 @@ jobs:
       - name: Run JavaScript Tests (Node.js)
         run: node --test tests/Hermes.WebFrontend.JsTests/*.test.mjs
 
+      # Checks the settings of Prometheus and Alertmanager and tests each alert with made-up values (alerts.test.yml).
+      # Uses the versions of docker-compose.yml.
+      - name: Check Alerts
+        run: |
+          prometheus="$(grep -oE 'prom/prometheus:v[0-9.]+' deploy/docker/docker-compose.yml)"
+          alertmanager="$(grep -oE 'prom/alertmanager:v[0-9.]+' deploy/docker/docker-compose.yml)"
+          check() { docker run --rm -v "$PWD/deploy/docker/monitoring:/m:ro" -w /m --entrypoint "$@"; }
+          check promtool "$prometheus" check config prometheus.yml
+          check promtool "$prometheus" test rules alerts.test.yml
+          check amtool "$alertmanager" check-config alertmanager.yml
+
       - name: Run WebFrontend Client Tests (bUnit)
         run: |
           dotnet test tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj \

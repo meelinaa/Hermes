@@ -31,7 +31,7 @@ Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the
 - **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling, built on its own design tokens without a CSS framework.
 - **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, 6-digit email ownership verification, and a link by mail to set a new password.
 - **Responsive HTML Email Newsletters:** Structured, beautifully formatted email digests with full deep-link article references delivered via background workers.
-- **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry metrics, and complete notification dispatch audit logs, which users see as the delivery history of each newsletter.
+- **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry traces and metrics, a Grafana dashboard, alerts by mail (Prometheus and Alertmanager), and complete notification dispatch audit logs, which users see as the delivery history of each newsletter.
 
 ---
 
@@ -59,7 +59,7 @@ flowchart TD
 - **Hangfire Scheduler with MySQL Storage:** Background email dispatches are scheduled and processed through Hangfire, backed by MySQL for persistence and automatic retries.
 - **Dynamic News Provider Integration:** The news client chooses the NewsAPI endpoint that supports the filters: `/v2/top-headlines` for English news by category or from the US, and `/v2/everything` for keywords in 14 languages. Live searches and newsletters use the same query, so a newsletter contains what the live search shows (see [supported searches](src/Hermes.Api/README.md#supported-searches)).
 - **Decoupled Blazor WebAssembly Client:** The frontend runs client-side in the browser and uses a dedicated MVVM pattern. Its website forwards all requests to the REST API and keeps the tokens in cookies that scripts cannot read.
-- **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry support.
+- **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry. The API and the worker report what they do (e.g. sent, skipped, and failed newsletters) to Prometheus. Grafana shows it, and Alertmanager sends alerts by mail (see [Monitoring](deploy/docker/monitoring/README.md)).
 
 ### Repository Layout
 
@@ -316,6 +316,8 @@ docker compose -p docker down                              # Option B
 
 After that, start Hermes as usual. Compose may warn that the volume was created for the project `docker`, which is harmless. Containers of Option A and Option B use the same ports, so only run one of them at a time.
 
+**Monitoring:** Option B now also starts Prometheus, Alertmanager, and Grafana, on the ports 9090, 9093, and 3000 of this computer. If one of these ports is already in use, change the first number of the port in `docker-compose.yml`, e.g. `"127.0.0.1:3001:3000"`. See [Monitoring](deploy/docker/monitoring/README.md).
+
 **News settings:** They used to be called `NewsDataIo`, although Hermes uses NewsAPI.org. Now they are called `NewsApi`, e.g. `NewsApi__Key`, and `NEWS_API_KEY` in `.env`. The old names still work, but the new ones take precedence.
 
 **Secrets:** `.env.example` used to contain real values, and anyone can read them in this repository. If you still use them, replace them in your `.env`:
@@ -405,6 +407,10 @@ docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes
 | **API description (OpenAPI)** | `http://localhost:5165/openapi/v1.json` | For import into tools like Postman. Only in development (Option A), otherwise see `OpenApi__MapInProduction`. [`docs/api/openapi.json`](docs/api/openapi.json) contains the same description. |
 | **Hangfire dashboard** | `http://localhost:5165/hangfire` | Jobs of the API and the worker: scheduled, running, failed, and recurring. In development (Option A) only from this computer, otherwise only with `HangfireDashboard__Password` |
 | **MailHog Inbox** | `http://localhost:8025` | Local SMTP Email Viewer |
+| **Grafana** | `http://localhost:3000` (Option B) | Dashboard with newsletters, mails, API, and services (see [Monitoring](deploy/docker/monitoring/README.md)) |
+| **Prometheus** | `http://localhost:9090` (Option B) | Metrics of the API and the worker, and the active alerts at `/alerts` |
+| **Alertmanager** | `http://localhost:9093` (Option B) | Sends alerts as mails (to MailHog), and silences them |
+| **Jaeger** | `http://localhost:16686` | Traces of requests and jobs |
 | **MySQL Database** | `localhost:3308` | Database: `hermes` |
 | **Redis Cache** | `localhost:6379` (Option A only) | Shared rate limits of the workers |
 
@@ -449,6 +455,8 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `ForwardedHeaders__KnownNetworks__0` | CIDR | none | Optional | Network of a proxy in front of the API or website, e.g. one that handles HTTPS. Only its information about the visitor's address and HTTPS is trusted. Use `ForwardedHeaders__KnownProxies__0` for single IP addresses. **Never trust networks from which visitors connect directly**, or they could bypass the rate limits. |
 | `Cors__AllowedOrigins__0` | URL | none | Optional | API only: address of another website that may use the API, e.g. `https://app.example.com`. The Hermes website does not need this. |
 | `Pagination__DefaultPageSize` | Integer | `20` | Optional | Default page size for paginated API responses. |
+| `OpenTelemetry__Enabled`, `OpenTelemetry__OtlpEndpoint` | Boolean, URL | `false`, none | Optional | API and worker: send traces and metrics with OTLP, e.g. to Jaeger (`http://hermes-jaeger:4317`). `OpenTelemetry__Protocol` is `grpc` (default) or `http`. |
+| `OpenTelemetry__MetricsEndpoint` | URL | none | Optional | API and worker: full address for the metrics, with OTLP over HTTP, e.g. `http://hermes-prometheus:9090/api/v1/otlp/v1/metrics`. Without it, the metrics go to `OpenTelemetry__OtlpEndpoint` as well. |
 | `Serilog__WriteTo__0__Name`, `Serilog__WriteTo__0__Args__formatter` | String | none | Optional | API and worker: replace the text in the console. For JSON with all properties, use `Console` and `Serilog.Formatting.Compact.RenderedCompactJsonFormatter, Serilog.Formatting.Compact`. |
 
 ### Local Secrets Setup (.NET User Secrets)
@@ -485,10 +493,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (2,250 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,189 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (2,279 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,215 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 577 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 409 end-to-end API, worker, database, email, and load tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 412 end-to-end API, worker, database, email, monitoring, and load tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, MailHog, and Prometheus test instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
 - **Browser Tests (`Hermes.BrowserTests`):** 54 tests of the most important steps in a real browser: registering, signing in and out, setting a new password with the link from a mail, changing the time zone, the deliveries and the preview of a newsletter, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 21 tests for the service worker, its registration, the offline page, the check for changes in other tabs, restarting the app, and the design tokens (no colors outside `swiss-tokens.css`).
 

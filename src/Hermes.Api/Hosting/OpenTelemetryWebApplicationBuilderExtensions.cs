@@ -4,6 +4,7 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 using Hermes.Api.Options;
+using Hermes.Application.Observability;
 
 namespace Hermes.Api.Hosting;
 
@@ -51,10 +52,27 @@ public static class OpenTelemetryWebApplicationBuilderExtensions
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(ote => ConfigureOtlp(ote, options)))
             .WithMetrics(m => m
+                .AddMeter(HermesMetrics.METER_NAME)
+                .AddAspNetCoreInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddOtlpExporter(ote => ConfigureOtlp(ote, options)));
+                .AddOtlpExporter(ote => ConfigureMetricsOtlp(ote, options)));
 
         return builder;
+    }
+
+    /// <summary>
+    /// Sends the metrics to <see cref="HermesTelemetryOptions.MetricsEndpoint"/> if it is set, otherwise like the traces.
+    /// </summary>
+    /// <param name="exporter">The OTLP exporter options for metrics.</param>
+    /// <param name="options">The configured telemetry options.</param>
+    private static void ConfigureMetricsOtlp(OtlpExporterOptions exporter, HermesTelemetryOptions options)
+    {
+        ConfigureOtlp(exporter, options);
+        if (!string.IsNullOrWhiteSpace(options.MetricsEndpoint) && Uri.TryCreate(options.MetricsEndpoint, UriKind.Absolute, out Uri? endpoint))
+        {
+            exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
+            exporter.Endpoint = endpoint;
+        }
     }
 
     /// <summary>

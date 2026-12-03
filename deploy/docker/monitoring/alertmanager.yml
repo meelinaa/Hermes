@@ -1,0 +1,21 @@
+# Sends the alerts of Prometheus as mails (see README.md in this folder). In this setup, MailHog receives them, so you
+# find them at http://localhost:8025. For real mails, set the mail server, the sender, and the recipient.
+global:
+  smtp_smarthost: hermes-mailhog:1025
+  smtp_from: alerts@hermes.local
+  smtp_require_tls: false
+
+route:
+  receiver: operators
+  group_by: [alertname]
+  # Several alerts at the same moment come in one mail.
+  group_wait: 30s
+  group_interval: 5m
+  # An alert that is still active is sent again after this time.
+  repeat_interval: 4h
+
+receivers:
+  - name: operators
+    email_configs:
+      - to: operators@hermes.local
+        send_resolved: true

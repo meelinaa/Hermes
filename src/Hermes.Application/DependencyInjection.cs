@@ -1,4 +1,5 @@
 using Hermes.Application.EventHandlers;
+using Hermes.Application.Observability;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Services.Maintenance;
 using Hermes.Application.Services.Newsletter;
@@ -83,6 +84,9 @@ public static class DependencyInjection
     public static IServiceCollection AddHermesApplicationCore(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+
+        // One meter for the whole process, so OpenTelemetry does not report the same values twice. It is never disposed.
+        services.TryAddSingleton(HermesMetrics.Shared);
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<UserRegisteredEvent>, UserRegisteredEventHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<UserEmailChangedEvent>, UserEmailChangedEventHandler>());

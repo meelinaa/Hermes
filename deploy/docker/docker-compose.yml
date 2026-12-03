@@ -22,6 +22,62 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
 
+  # Metrics, dashboards, and alerts (see monitoring/README.md). The API and the worker send their metrics to Prometheus.
+  hermes-prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-otlp-receiver
+      # Adds a 0 at the start of each counter, so the first value counts as an increase. Otherwise, alerts would miss
+      # e.g. all newsletters that a restarted worker finds missed in its first run.
+      - --enable-feature=created-timestamp-zero-ingestion
+    ports:
+      - "127.0.0.1:9090:9090" # Web page with all metrics and alerts
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      hermes-alertmanager:
+        condition: service_started
+
+  hermes-alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    ports:
+      - "127.0.0.1:9093:9093" # Web page with active alerts, where they can also be silenced
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      hermes-mailhog:
+        condition: service_started
+
+  hermes-grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000" # Dashboard "Hermes"
+    environment:
+      # Everyone who can open the page sees the dashboards. Only this computer can, see "ports". To change something,
+      # log in as "admin" (password "admin" at the first login).
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/hermes.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      hermes-prometheus:
+        condition: service_started
+
   hermes-mysql:
     image: mysql:8.4
     restart: unless-stopped
@@ -88,12 +144,15 @@ services:
       - OpenTelemetry__Enabled=true
       - OpenTelemetry__OtlpEndpoint=http://hermes-jaeger:4317
       - OpenTelemetry__Protocol=grpc
+      - OpenTelemetry__MetricsEndpoint=http://hermes-prometheus:9090/api/v1/otlp/v1/metrics
     depends_on:
       hermes-mysql:
         condition: service_healthy
       hermes-migrate:
         condition: service_completed_successfully
       hermes-jaeger:
+        condition: service_started
+      hermes-prometheus:
         condition: service_started
     healthcheck:
       # Uses bash because the image has neither curl nor wget.
@@ -132,6 +191,7 @@ services:
       - OpenTelemetry__Enabled=true
       - OpenTelemetry__OtlpEndpoint=http://hermes-jaeger:4317
       - OpenTelemetry__Protocol=grpc
+      - OpenTelemetry__MetricsEndpoint=http://hermes-prometheus:9090/api/v1/otlp/v1/metrics
     depends_on:
       hermes-mysql:
         condition: service_healthy
@@ -142,6 +202,8 @@ services:
       hermes-mailhog:
         condition: service_started
       hermes-jaeger:
+        condition: service_started
+      hermes-prometheus:
         condition: service_started
 
   hermes-web:
@@ -169,3 +231,4 @@ volumes:
   hermes_data:
     # Keep this name. Existing data is stored in this volume, and a new name would start with an empty database.
     name: docker_hermes_data
+  prometheus_data:

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Logging;
+using Hermes.Application.Observability;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
@@ -27,7 +28,8 @@ public sealed class VerificationDigestService(
     IVerificationCodeHasher codeHasher,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider,
-    ILogger<VerificationDigestService> logger) : IVerificationDigestService
+    ILogger<VerificationDigestService> logger,
+    HermesMetrics? metrics = null) : IVerificationDigestService
 {
     public const int VERIFICATION_CODE_VALIDITY_MINUTES = 15;
 
@@ -65,7 +67,11 @@ public sealed class VerificationDigestService(
         {
             // Either the limit is reached, or the address changed after it was loaded (that change queued its own mail).
             if (reservation.RetryAfter is { } retryAfter)
+            {
                 logger.LogVerificationMailLimitReached(userId.Value, retryAfter);
+                Metrics.RecordMail(HermesMetrics.VERIFICATION_MAIL, HermesMetrics.LIMITED);
+            }
+
             return Result.Ok(false);
         }
 
@@ -76,12 +82,16 @@ public sealed class VerificationDigestService(
         catch
         {
             // The mail failed, so it must not count. Otherwise the cooldown would also block the job's retry.
+            Metrics.RecordMail(HermesMetrics.VERIFICATION_MAIL, HermesMetrics.FAILED);
             await _verification.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
             throw;
         }
 
+        Metrics.RecordMail(HermesMetrics.VERIFICATION_MAIL, HermesMetrics.SENT);
         return Result.Ok(true);
     }
+
+    private HermesMetrics Metrics { get; } = metrics ?? HermesMetrics.Shared;
 
     private async Task SendMailAsync(User user, string code, DateTime nowUtc, CancellationToken cancellationToken)
     {

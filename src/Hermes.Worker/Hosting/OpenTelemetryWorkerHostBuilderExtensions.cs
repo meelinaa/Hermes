@@ -1,3 +1,4 @@
+using Hermes.Application.Observability;
 using Hermes.Worker.Options;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
@@ -41,10 +42,27 @@ public static class OpenTelemetryWorkerHostBuilderExtensions
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(ote => ConfigureOtlp(ote, options)))
             .WithMetrics(m => m
+                .AddMeter(HermesMetrics.METER_NAME)
+                .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddOtlpExporter(ote => ConfigureOtlp(ote, options)));
+                .AddOtlpExporter(ote => ConfigureMetricsOtlp(ote, options)));
 
         return builder;
+    }
+
+    /// <summary>
+    /// Sends the metrics to <see cref="HermesWorkerTelemetryOptions.MetricsEndpoint"/> if it is set, otherwise like the traces.
+    /// </summary>
+    /// <param name="exporter">The OTLP exporter options for metrics.</param>
+    /// <param name="options">The configured telemetry options.</param>
+    private static void ConfigureMetricsOtlp(OtlpExporterOptions exporter, HermesWorkerTelemetryOptions options)
+    {
+        ConfigureOtlp(exporter, options);
+        if (!string.IsNullOrWhiteSpace(options.MetricsEndpoint) && Uri.TryCreate(options.MetricsEndpoint, UriKind.Absolute, out Uri? endpoint))
+        {
+            exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
+            exporter.Endpoint = endpoint;
+        }
     }
 
     /// <summary>

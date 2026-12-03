@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.Logging;
+using Hermes.Application.Observability;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
@@ -32,7 +33,8 @@ public sealed class PasswordResetDigestService(
     IPasswordResetTokenHasher tokenHasher,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider,
-    ILogger<PasswordResetDigestService> logger) : IPasswordResetDigestService
+    ILogger<PasswordResetDigestService> logger,
+    HermesMetrics? metrics = null) : IPasswordResetDigestService
 {
     /// <summary>How long a link works.</summary>
     public const int LINK_VALIDITY_MINUTES = 60;
@@ -66,7 +68,11 @@ public sealed class PasswordResetDigestService(
         if (reservation.MailId is not { } mailId)
         {
             if (reservation.RetryAfter is { } retryAfter)
+            {
                 logger.LogPasswordResetMailLimitReached(userId.Value, retryAfter);
+                Metrics.RecordMail(HermesMetrics.PASSWORD_RESET_MAIL, HermesMetrics.LIMITED);
+            }
+
             return Result.Ok(false);
         }
 
@@ -77,12 +83,16 @@ public sealed class PasswordResetDigestService(
         catch
         {
             // The mail failed, so it must not count. Otherwise the cooldown would also block the job's retry.
+            Metrics.RecordMail(HermesMetrics.PASSWORD_RESET_MAIL, HermesMetrics.FAILED);
             await verification.ReleaseVerificationMailAsync(mailId, CancellationToken.None);
             throw;
         }
 
+        Metrics.RecordMail(HermesMetrics.PASSWORD_RESET_MAIL, HermesMetrics.SENT);
         return Result.Ok(true);
     }
+
+    private HermesMetrics Metrics { get; } = metrics ?? HermesMetrics.Shared;
 
     /// <summary>
     /// Returns the link for the mail. The user and the secret are behind "#", so browsers never send them to a server: they

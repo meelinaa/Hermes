@@ -24,6 +24,8 @@ MailHog in Docker and the .NET services on this computer.
 3. Under **News**, create a newsletter: keywords, weekdays, and a time a few minutes from now.
 4. Below the newsletter, **Vorschau laden** shows what it would contain now. Wait for the time, and the mail arrives in MailHog.
    The **Versandhistorie** below it shows each delivery.
+5. Open Grafana at `http://localhost:3000`: the dashboard shows the sent newsletters, the mails, and the API. Alerts arrive
+   in MailHog as well ([Monitoring](deploy/docker/monitoring/README.md)).
 
 ## 3. How it works
 

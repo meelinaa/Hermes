@@ -1,9 +1,11 @@
+using Hermes.Application.Observability;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Application.Ports.Outbound.Messaging;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Services.Newsletter;
 using Hermes.Domain.ValueObjects;
+using Hermes.UnitTests.TestHelpers;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -33,14 +35,16 @@ public sealed class NewsletterSchedulerServiceTests
         INewsletterScheduleService schedule,
         INewsDigestJobService? jobs = null,
         INewsletterSchedulerStore? store = null,
-        int maxCatchUpMinutes = 60) =>
+        int maxCatchUpMinutes = 60,
+        HermesMetrics? metrics = null) =>
         new(
             schedule,
             store ?? Mock.Of<INewsletterSchedulerStore>(),
             jobs ?? Mock.Of<INewsDigestJobService>(),
             NullLogger<NewsletterSchedulerService>.Instance,
             Options.Create(new NewsletterOptions { MaxCatchUpMinutes = maxCatchUpMinutes }),
-            _time);
+            _time,
+            metrics);
 
     private static DateTime CurrentMinuteUtc() => new(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
 
@@ -263,6 +267,36 @@ public sealed class NewsletterSchedulerServiceTests
 
         // Assert
         jobs.Verify(x => x.EnqueueSendNewsDigest(new UserId(2), new NewsletterId(21), slot), Times.Once);
+    }
+
+    /// <summary>
+    /// Tests what each run measures for the dashboard and the alerts: the run itself, also without due newsletters, so an
+    /// alert can tell that the scheduler stopped; the queued newsletters; and those that were due too long ago and are
+    /// planned again without sending. A newsletter that could not be queued counts as neither.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_Should_CountRunsQueuedAndMissedNewsletters()
+    {
+        // Arrange
+        using MetricRecorder recorder = new();
+        DateTime slot = CurrentMinuteUtc();
+        Mock<INewsDigestJobService> jobs = new();
+        jobs.Setup(x => x.EnqueueSendNewsDigest(new UserId(4), It.IsAny<NewsletterId>(), It.IsAny<DateTime>()))
+            .Throws(new InvalidOperationException("Hangfire storage unavailable"));
+        Mock<INewsletterScheduleService> schedule = ScheduleReturning(
+            (new NewsletterId(1), new UserId(1), slot),
+            (new NewsletterId(2), new UserId(2), slot.AddMinutes(-5)),
+            (new NewsletterId(3), new UserId(3), slot.AddMinutes(-61)),
+            (new NewsletterId(4), new UserId(4), slot));
+
+        // Act
+        await CreateSut(schedule.Object, jobs.Object, maxCatchUpMinutes: 60, metrics: recorder.Metrics).RunAsync();
+        await CreateSut(ScheduleReturning().Object, metrics: recorder.Metrics).RunAsync();
+
+        // Assert
+        Assert.Equal(["2"], recorder.Get("hermes.scheduler.runs"));
+        Assert.Equal(["2"], recorder.Get("hermes.scheduler.queued"));
+        Assert.Equal(["1"], recorder.Get("hermes.scheduler.missed"));
     }
 
     /// <summary>

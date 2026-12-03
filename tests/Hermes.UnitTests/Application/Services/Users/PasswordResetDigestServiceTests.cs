@@ -2,6 +2,7 @@ using Hermes.UnitTests.TestHelpers;
 using System.Text.RegularExpressions;
 using FluentResults;
 using Hermes.Application.DTOs.Email;
+using Hermes.Application.Observability;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Outbound.Notifications;
@@ -143,13 +144,44 @@ public sealed partial class PasswordResetDigestServiceTests
         _users.Verify(u => u.ReleaseVerificationMailAsync(7, CancellationToken.None), Times.Once);
     }
 
+    /// <summary>
+    /// Each mail is counted for the dashboard and the alerts, with its result. A changed address is not counted, because
+    /// the change sends its own mail.
+    /// </summary>
+    [Theory]
+    [InlineData("sent", "1 kind=password_reset,result=sent")]
+    [InlineData("limit", "1 kind=password_reset,result=limited")]
+    [InlineData("failure", "1 kind=password_reset,result=failed")]
+    [InlineData("address changed", null)]
+    public async Task SendAsync_Should_CountMail(string situation, string? expected)
+    {
+        // Arrange
+        using MetricRecorder recorder = new();
+        if (situation == "limit")
+            SetReservation(VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(30)));
+        else if (situation == "address changed")
+            SetReservation(VerificationMailReservation.AddressChanged());
+        else if (situation == "failure")
+            _mails.Setup(m => m.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("smtp down"));
+
+        // Act
+        Task send = CreateSut(recorder.Metrics).SendAsync(Erika.Id);
+        if (situation == "failure")
+            await Assert.ThrowsAsync<IOException>(() => send);
+        else
+            await send;
+
+        // Assert
+        Assert.Equal(expected is null ? [] : [expected], recorder.Get("hermes.mails"));
+    }
+
     [Theory]
     [InlineData("https://hermes.example", "https://hermes.example/reset-password#user=42&token=abc")]
     [InlineData("https://hermes.example/", "https://hermes.example/reset-password#user=42&token=abc")]
     public void BuildResetUrl_Should_PutSecretBehindHash(string baseUrl, string expected) =>
         Assert.Equal(expected, PasswordResetDigestService.BuildResetUrl(baseUrl, new UserId(42), "abc"));
 
-    private PasswordResetDigestService CreateSut()
+    private PasswordResetDigestService CreateSut(HermesMetrics? metrics = null)
     {
         Mock<IPasswordResetRenderer> renderer = new();
         renderer.Setup(r => r.Render(It.IsAny<PasswordResetRenderRequest>()))
@@ -169,7 +201,8 @@ public sealed partial class PasswordResetDigestServiceTests
             hasher.Object,
             Options.Create(new NewsletterOptions()),
             new FakeTimeProvider(Now),
-            NullLogger<PasswordResetDigestService>.Instance);
+            NullLogger<PasswordResetDigestService>.Instance,
+            metrics);
     }
 
     private void SetReservation(VerificationMailReservation reservation) =>

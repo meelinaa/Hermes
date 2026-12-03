@@ -26,6 +26,13 @@ public sealed class HermesTelemetryOptions
     public string? OtlpEndpoint { get; set; }
 
     /// <summary>
+    /// Optional: the full address that receives the metrics with OTLP over HTTP, e.g. the OTLP receiver of Prometheus
+    /// (<c>http://hermes-prometheus:9090/api/v1/otlp/v1/metrics</c>). Without it, metrics go to <see cref="OtlpEndpoint"/>
+    /// like the traces.
+    /// </summary>
+    public string? MetricsEndpoint { get; set; }
+
+    /// <summary>
     /// Optional HTTP headers sent with OTLP telemetry exports.
     /// </summary>
     public string? OtlpHeaders { get; set; }

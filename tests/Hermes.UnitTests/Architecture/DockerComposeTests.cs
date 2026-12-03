@@ -203,6 +203,48 @@ public sealed class DockerComposeTests
             $"\n    stop_grace_period: {time}\n",
             GetServices(ReadComposeFile(fileName)).Single(service => service.Name == serviceName).Settings);
 
+    /// <summary>
+    /// Tests that the API and the worker send their metrics to Prometheus, which receives them with OTLP and adds a 0 at
+    /// the start of each counter. Without that 0, the alerts would miss the first failure after a restart. The files that
+    /// Prometheus, Alertmanager, and Grafana read must exist, or they would start without alerts or dashboards.
+    /// </summary>
+    [Fact]
+    public void Monitoring_Should_ReceiveMetricsOfApiAndWorker()
+    {
+        (string Name, string Settings)[] services = GetServices(ReadComposeFile("docker-compose.yml"));
+        string Settings(string name) => services.Single(service => service.Name == name).Settings;
+
+        Assert.All(["hermes-api", "hermes-worker"], name => Assert.Contains(
+            "\n      - OpenTelemetry__MetricsEndpoint=http://hermes-prometheus:9090/api/v1/otlp/v1/metrics\n", Settings(name)));
+        Assert.Contains("\n      - --web.enable-otlp-receiver\n", Settings("hermes-prometheus"));
+        Assert.Contains("\n      - --enable-feature=created-timestamp-zero-ingestion\n", Settings("hermes-prometheus"));
+        Assert.Contains("\n      - --config.file=/etc/alertmanager/alertmanager.yml\n", Settings("hermes-alertmanager"));
+        string[] mounted = [.. services.SelectMany(service => Regex.Matches(service.Settings, @"^      - \./(monitoring/[^:\s]+):", RegexOptions.Multiline))
+            .Select(match => match.Groups[1].Value)];
+        Assert.Equal(
+            ["monitoring/prometheus.yml", "monitoring/alerts.yml", "monitoring/alertmanager.yml", "monitoring/grafana/provisioning", "monitoring/grafana/dashboards"],
+            mounted);
+        Assert.All(mounted, path => Assert.True(RepositoryFiles.Exists($"deploy/docker/{path}"), path));
+    }
+
+    /// <summary>
+    /// Tests that the images of the monitoring have a fixed version. The integration tests start the same Prometheus, and
+    /// a new version could rename metrics. Grafana only shows the dashboards to visitors without an account; it does not
+    /// let them change anything, and it does not report to Grafana Labs.
+    /// </summary>
+    [Fact]
+    public void Monitoring_Should_UseFixedVersions_AndOnlyShowDashboards()
+    {
+        (string Name, string Settings)[] services = GetServices(ReadComposeFile("docker-compose.yml"));
+        string grafana = services.Single(service => service.Name == "hermes-grafana").Settings;
+
+        foreach (string name in new[] { "hermes-prometheus", "hermes-alertmanager", "hermes-grafana" })
+            Assert.Matches(@"\n    image: [a-z/]+:v?\d+\.\d+\.\d+\n", services.Single(service => service.Name == name).Settings);
+        Assert.Contains("\n      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer\n", grafana);
+        Assert.Contains("\n      - GF_ANALYTICS_REPORTING_ENABLED=false\n", grafana);
+        Assert.Contains("\n      - GF_ANALYTICS_CHECK_FOR_UPDATES=false\n", grafana);
+    }
+
     private static (string Name, string Settings)[] GetServices(string compose) =>
         [.. Regex.Matches(compose, @"^  (hermes-[a-z]+):\n((?:(?:    .*)?\n)+)", RegexOptions.Multiline)
             .Select(match => (match.Groups[1].Value, "\n" + match.Groups[2].Value))];

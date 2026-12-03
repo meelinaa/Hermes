@@ -2,6 +2,7 @@ using Hermes.UnitTests.TestHelpers;
 using System.Text.RegularExpressions;
 using FluentResults;
 using Hermes.Application.DTOs.Email;
+using Hermes.Application.Observability;
 using Hermes.Application.Options.External;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
@@ -43,7 +44,8 @@ public sealed class VerificationDigestServiceTests
         IEmailProvider? emailSender = null,
         IVerificationRenderer? verificationRenderer = null,
         HermesSiteUrlsOptions? siteUrls = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        HermesMetrics? metrics = null)
     {
         if (verificationRenderer is null)
         {
@@ -73,7 +75,8 @@ public sealed class VerificationDigestServiceTests
             hasher.Object,
             Options.Create(new NewsletterOptions()),
             timeProvider ?? TimeProvider.System,
-            NullLogger<VerificationDigestService>.Instance);
+            NullLogger<VerificationDigestService>.Instance,
+            metrics);
     }
 
     /// <summary>
@@ -253,6 +256,41 @@ public sealed class VerificationDigestServiceTests
         Assert.False(result.Value);
         mail.Verify(sender => sender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>()), Times.Never);
         db.Verify(store => store.ReleaseVerificationMailAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Tests that each mail is counted for the dashboard and the alerts, with its result. A changed address is not counted,
+    /// because the change sends its own mail.
+    /// </summary>
+    [Theory]
+    [InlineData("sent", "1 kind=verification,result=sent")]
+    [InlineData("limit", "1 kind=verification,result=limited")]
+    [InlineData("failure", "1 kind=verification,result=failed")]
+    [InlineData("address changed", null)]
+    public async Task SendAsync_Should_CountMail(string situation, string? expected)
+    {
+        // Arrange
+        using MetricRecorder recorder = new();
+        User user = new() { Id = new UserId(14), Name = "Pat", Email = Email.Parse("pat@test.dev") };
+        Mock<IUserPorts> db = CreateRepository(user, situation switch
+        {
+            "limit" => VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(30)),
+            "address changed" => VerificationMailReservation.AddressChanged(),
+            _ => VerificationMailReservation.Reserved(MAIL_ID),
+        });
+        Mock<IEmailProvider> mail = new();
+        if (situation == "failure")
+            mail.Setup(sender => sender.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("SMTP down"));
+
+        // Act
+        Task send = CreateSut(db.Object, mail.Object, metrics: recorder.Metrics).SendAsync(user.Id);
+        if (situation == "failure")
+            await Assert.ThrowsAsync<IOException>(() => send);
+        else
+            await send;
+
+        // Assert
+        Assert.Equal(expected is null ? [] : [expected], recorder.Get("hermes.mails"));
     }
 
     /// <summary>

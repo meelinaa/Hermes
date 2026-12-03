@@ -172,7 +172,7 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 - **Secrets:** Do not commit API keys or SMTP passwords; use **user secrets**, environment variables, or a secret manager.
 - **E-mail formats:** Each e-mail contains HTML and plain text with the same content. If you change a text or link in a template, also change the matching `…TextHelper`. `MailTextTests` fails if something is missing in the plain text.
 - **Finding requests:** Log entries of a job end with the correlation ID of the request that started it. With OpenTelemetry (on by default), they also contain its trace ID. Traces contain the database queries and requests to other services, e.g. to the news API, but not what users search for.
-- **Observability:** Structured logs are emitted from `NewsletterSchedulerService` and `NotificationJobService` (Application); notification outcomes are also persisted for auditing.
+- **Observability:** Structured logs are emitted from `NewsletterSchedulerService` and `NotificationJobService` (Application); notification outcomes are also persisted for auditing. The meter `Hermes` counts sent, skipped, and failed newsletters with their duration, mails with codes and links, and the runs, queued, and missed newsletters of the scheduler. With `OpenTelemetry:MetricsEndpoint`, the worker sends them to Prometheus, where a dashboard and alerts use them (see [Monitoring](../../deploy/docker/monitoring/README.md)).
 
 ---
 
