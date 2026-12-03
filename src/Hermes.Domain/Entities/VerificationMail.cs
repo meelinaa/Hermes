@@ -1,12 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
+using Hermes.Domain.Enums;
 using Hermes.Domain.Services;
 using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Domain.Entities;
 
 /// <summary>
-/// Records one verification mail, so <see cref="VerificationMailLimit"/> can be applied per user and per address.
+/// Records one mail with a secret, e.g. a verification code or a link for a new password, so <see cref="VerificationMailLimit"/>
+/// can be applied per user and per address. Each <see cref="VerificationMailKind"/> has its own limits.
 /// </summary>
 /// <remarks>
 /// Deliberately not linked to the user: the limit must survive deleting the account. Otherwise, repeatedly registering and
@@ -33,18 +35,23 @@ public class VerificationMail
     /// <summary>Gets when the mail was sent (UTC).</summary>
     public DateTime SentAtUtc { get; private set; }
 
+    /// <summary>Gets what the mail is for. Each kind has its own limits.</summary>
+    public VerificationMailKind Kind { get; private set; }
+
     /// <summary>
     /// Creates a record for a verification mail.
     /// </summary>
     /// <param name="userId">The user who triggered the mail.</param>
     /// <param name="recipient">The address the mail is sent to. Only its hash is stored.</param>
     /// <param name="sentAtUtc">When the mail is sent (UTC).</param>
+    /// <param name="kind">What the mail is for.</param>
     /// <returns>The new record.</returns>
-    public static VerificationMail Create(UserId userId, Email recipient, DateTime sentAtUtc) => new()
+    public static VerificationMail Create(UserId userId, Email recipient, DateTime sentAtUtc, VerificationMailKind kind = VerificationMailKind.EmailVerification) => new()
     {
         UserId = userId,
         RecipientHash = HashRecipient(recipient),
-        SentAtUtc = sentAtUtc
+        SentAtUtc = sentAtUtc,
+        Kind = kind
     };
 
     /// <summary>

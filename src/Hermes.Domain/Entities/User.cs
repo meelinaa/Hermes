@@ -55,6 +55,15 @@ public class User : AggregateRoot
     /// <summary>Number of verification attempts made against the currently issued code (reset when a new code is issued).</summary>
     public int VerificationFailedAttempts { get; internal set; }
 
+    /// <summary>
+    /// Hash of the secret in the latest link for a new password, or <see langword="null"/>. The secret itself is only in the
+    /// mail. A new link, a new password, and a new address make older links invalid.
+    /// </summary>
+    public string? PasswordResetTokenHash { get; internal set; }
+
+    /// <summary>Until when the latest link for a new password works (UTC).</summary>
+    public DateTime? PasswordResetExpiresAtUtc { get; internal set; }
+
     public IReadOnlyList<NewsletterSubscription> NewsletterSubscriptions => _newsletterSubscriptions.AsReadOnly();
     public IReadOnlyList<NotificationLog> NotificationLogs => _notificationLogs.AsReadOnly();
     public IReadOnlyList<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
@@ -89,6 +98,9 @@ public class User : AggregateRoot
         TwoFactorCode = null;
         TwoFactorExpiry = null;
         VerificationFailedAttempts = 0;
+        // The same applies to a link for a new password.
+        PasswordResetTokenHash = null;
+        PasswordResetExpiresAtUtc = null;
         AddDomainEvent(new UserEmailChangedEvent(Id));
         return true;
     }
@@ -105,5 +117,9 @@ public class User : AggregateRoot
             throw new DomainValidationException("Password hash cannot be empty.");
         PasswordHash = bcryptHash;
         PasswordVersion++;
+
+        // A link for a new password must not replace this one.
+        PasswordResetTokenHash = null;
+        PasswordResetExpiresAtUtc = null;
     }
 }

@@ -33,6 +33,7 @@
                                placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
                         <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
                     </div>
+                    <p class="hermes-auth-forgot"><a href="/forgot-password">Passwort vergessen?</a></p>
                 </div>
 
                 @if (!string.IsNullOrEmpty(Model.LoginError))

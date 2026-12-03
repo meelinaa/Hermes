@@ -1,6 +1,7 @@
 using System.Data;
 using Hermes.Application.DTOs.User;
 using Hermes.Domain.Entities;
+using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
 using Hermes.Domain.Services;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
@@ -163,6 +164,83 @@ internal sealed class UserRepository(HermesDbContext db) : IUserRepository
         string code = verificationCode.Trim();
         DateTime expires = DateTime.SpecifyKind(expiresAtUtc, DateTimeKind.Utc);
 
+        // The new code starts with a fresh number of attempts.
+        return await TryReserveMailAsync(userId, recipient, VerificationMailKind.EmailVerification, nowUtc,
+            token => db.Users
+                .Where(userEntity => userEntity.Id == userId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(userEntity => userEntity.TwoFactorCode, code)
+                    .SetProperty(userEntity => userEntity.TwoFactorExpiry, expires)
+                    .SetProperty(userEntity => userEntity.VerificationFailedAttempts, 0),
+                    token),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<VerificationMailReservation> TryReservePasswordResetMailAsync(
+        UserId userId,
+        EmailAddress recipient,
+        string tokenHash,
+        DateTime expiresAtUtc,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId.Value <= 0)
+            throw new ArgumentOutOfRangeException(nameof(userId), userId.Value, "User id must be greater than zero.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
+
+        DateTime expires = DateTime.SpecifyKind(expiresAtUtc, DateTimeKind.Utc);
+        return await TryReserveMailAsync(userId, recipient, VerificationMailKind.PasswordReset, nowUtc,
+            token => db.Users
+                .Where(userEntity => userEntity.Id == userId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(userEntity => userEntity.PasswordResetTokenHash, tokenHash)
+                    .SetProperty(userEntity => userEntity.PasswordResetExpiresAtUtc, expires),
+                    token),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryCompletePasswordResetAsync(
+        UserId userId,
+        string checkedTokenHash,
+        string passwordHash,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(checkedTokenHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        // Conditional on the link, so it works only once. The new password version ends all sessions. The user could read
+        // the mail, so the address is verified, and a pending verification code is not needed any more.
+        return await db.Users
+            .Where(userEntity => userEntity.Id == userId
+                && userEntity.PasswordResetTokenHash == checkedTokenHash
+                && userEntity.PasswordResetExpiresAtUtc > nowUtc)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(userEntity => userEntity.PasswordHash, passwordHash)
+                .SetProperty(userEntity => userEntity.PasswordVersion, userEntity => userEntity.PasswordVersion + 1)
+                .SetProperty(userEntity => userEntity.PasswordResetTokenHash, (string?)null)
+                .SetProperty(userEntity => userEntity.PasswordResetExpiresAtUtc, (DateTime?)null)
+                .SetProperty(userEntity => userEntity.IsEmailVerified, true)
+                .SetProperty(userEntity => userEntity.TwoFactorCode, (string?)null)
+                .SetProperty(userEntity => userEntity.TwoFactorExpiry, (DateTime?)null)
+                .SetProperty(userEntity => userEntity.VerificationFailedAttempts, 0),
+                cancellationToken) == 1;
+    }
+
+    /// <summary>
+    /// Records a mail with a secret and stores the secret's hash, but only if the user still has the address and the limits
+    /// of this kind allow another mail. Parallel calls for the same user run one after another.
+    /// </summary>
+    private async ValueTask<VerificationMailReservation> TryReserveMailAsync(
+        UserId userId,
+        EmailAddress recipient,
+        VerificationMailKind kind,
+        DateTime nowUtc,
+        Func<CancellationToken, Task> storeSecretAsync,
+        CancellationToken cancellationToken)
+    {
         // READ COMMITTED: after waiting for the lock, the limit check must include mails that were recorded in the meantime.
         await using IDbContextTransaction transaction = await db.Database
             .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
@@ -176,22 +254,15 @@ internal sealed class UserRepository(HermesDbContext db) : IUserRepository
         if (lockedEmails.Count == 0 || EmailAddress.Parse(lockedEmails[0]) != recipient)
             return VerificationMailReservation.AddressChanged();
 
-        TimeSpan? waitTime = await GetVerificationMailWaitTimeAsync(userId, recipient, nowUtc, cancellationToken);
+        TimeSpan? waitTime = await GetVerificationMailWaitTimeAsync(userId, recipient, nowUtc, cancellationToken, kind);
         if (waitTime is { } retryAfter)
             return VerificationMailReservation.LimitReached(retryAfter);
 
-        VerificationMail mail = VerificationMail.Create(userId, recipient, nowUtc);
+        VerificationMail mail = VerificationMail.Create(userId, recipient, nowUtc, kind);
         await db.VerificationMails.AddAsync(mail, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
-        // The new code starts with a fresh number of attempts.
-        await db.Users
-            .Where(userEntity => userEntity.Id == userId)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(userEntity => userEntity.TwoFactorCode, code)
-                .SetProperty(userEntity => userEntity.TwoFactorExpiry, expires)
-                .SetProperty(userEntity => userEntity.VerificationFailedAttempts, 0),
-                cancellationToken);
+        await storeSecretAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return VerificationMailReservation.Reserved(mail.Id);
@@ -208,18 +279,19 @@ internal sealed class UserRepository(HermesDbContext db) : IUserRepository
         UserId userId,
         EmailAddress recipient,
         DateTime nowUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        VerificationMailKind kind = VerificationMailKind.EmailVerification)
     {
         DateTime windowStartUtc = nowUtc - VerificationMailLimit.Window;
         string recipientHash = VerificationMail.HashRecipient(recipient);
 
         // Two queries, so each one can use its own index.
         List<DateTime> sentByUser = await db.VerificationMails
-            .Where(mail => mail.UserId == userId && mail.SentAtUtc > windowStartUtc)
+            .Where(mail => mail.Kind == kind && mail.UserId == userId && mail.SentAtUtc > windowStartUtc)
             .Select(mail => mail.SentAtUtc)
             .ToListAsync(cancellationToken);
         List<DateTime> sentToRecipient = await db.VerificationMails
-            .Where(mail => mail.RecipientHash == recipientHash && mail.SentAtUtc > windowStartUtc)
+            .Where(mail => mail.Kind == kind && mail.RecipientHash == recipientHash && mail.SentAtUtc > windowStartUtc)
             .Select(mail => mail.SentAtUtc)
             .ToListAsync(cancellationToken);
 

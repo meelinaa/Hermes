@@ -43,7 +43,7 @@ public sealed class RoutesTests : BunitContext
     [Fact]
     public void Only_expected_pages_are_public() =>
         Assert.Equal(
-            ["/", "/login", "/not-found", "/register"],
+            ["/", "/forgot-password", "/login", "/not-found", "/register", "/reset-password"],
             WebHostPageTests.GetRoutes(onlyProtected: false)
                 .Except(WebHostPageTests.GetRoutes(onlyProtected: true))
                 .Order(StringComparer.Ordinal));

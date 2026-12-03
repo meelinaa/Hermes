@@ -48,6 +48,19 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await Expect(Page.GetByText("Bitte eine gültige E-Mail-Adresse eingeben.")).ToBeVisibleAsync();
         await CheckAsync("registration");
 
+        await Page.GotoAsync("/forgot-password");
+        await Button("Link senden").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Bitte gib die E-Mail-Adresse deines Kontos ein.");
+        await CheckAsync("forgot password");
+
+        await Page.GotoAsync("/reset-password#user=1&token=" + new string('a', 43));
+        await Page.GetByLabel("Neues Passwort", new() { Exact = true }).FillAsync("Abc");
+        await CheckAsync("new password");
+
+        await Page.GotoAsync("/reset-password");
+        await Expect(Page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Dieser Link ist unvollständig.");
+        await CheckAsync("incomplete link");
+
         Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
     }
 

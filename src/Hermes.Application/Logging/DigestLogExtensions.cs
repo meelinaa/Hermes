@@ -18,4 +18,7 @@ public static partial class DigestLogExtensions
 
     [LoggerMessage(EventId = 6, Level = LogLevel.Information, Message = "Verification e-mail for user {UserId} was not sent because too many were sent recently (next one allowed in {RetryAfter}).")]
     public static partial void LogVerificationMailLimitReached(this ILogger logger, int userId, TimeSpan retryAfter);
+
+    [LoggerMessage(EventId = 7, Level = LogLevel.Information, Message = "Mail with a link for a new password for user {UserId} was not sent because too many were sent recently (next one allowed in {RetryAfter}).")]
+    public static partial void LogPasswordResetMailLimitReached(this ILogger logger, int userId, TimeSpan retryAfter);
 }

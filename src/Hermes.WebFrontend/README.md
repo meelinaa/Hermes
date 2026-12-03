@@ -165,6 +165,8 @@ dotnet run
 |-------|------|----------------|
 | `/` | `RootRedirect` | Opens `/login` or `/home`, depending on whether the user is signed in. |
 | `/login` | Login | **AuthLayout** (split form + `AuthSwissPoster`). After signing in, it opens the page in `returnUrl` or `/home`. |
+| `/forgot-password` | Forgot password | AuthLayout; linked from `/login` (**Passwort vergessen?**). Sends `POST api/v1/auth/password-reset-mails` and says the same for every address, so nobody learns which ones have an account. |
+| `/reset-password` | New password | AuthLayout; opened with the link from the mail (`#user={id}&token={token}`). It reads both values behind `#`, so they never reach a server, and replaces the address with `/reset-password`, so the secret is not in the history. Same password checklist as registration; `POST api/v1/auth/password-resets`. If the link is incomplete, older than 60 minutes, already used, or not from the newest mail, it offers a new one. |
 | `/register` | Register | AuthLayout; password strength checklist (same rules as profile **new password**); `POST api/v1/users`, then automatic sign-in and `/home`. |
 | `/home` | Home | **AppHomeLayout** (top nav + main area); one poster for each newsletter (`HomeViewModel`, `NewsletterPoster`). |
 | `/news-settings` | Newsletters | AppHomeLayout; list in **`NewsSettingsPanel`**. It is **paginated** (default **`20`** rows per page); **Previous / Next** appears when there is more than one page. Change **page size** (**10** / **20** / **50**) via **Pro Seite** in the filter bar alongside category search, text filter, sort, and **Suchen**. Deleting a newsletter needs a confirmation. |

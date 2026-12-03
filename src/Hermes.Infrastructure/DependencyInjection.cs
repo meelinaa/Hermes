@@ -76,6 +76,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IJwtTokenProvider, JwtTokenProvider>();
         services.TryAddSingleton<IUnsubscribeTokenProvider, HmacUnsubscribeTokenProvider>();
         services.TryAddSingleton<IVerificationCodeHasher, HmacVerificationCodeHasher>();
+        services.TryAddSingleton<IPasswordResetTokenHasher, HmacPasswordResetTokenHasher>();
         return services;
     }
 
@@ -88,6 +89,7 @@ public static class DependencyInjection
     public static IServiceCollection AddHermesHangfireJobAdapters(this IServiceCollection services)
     {
         services.TryAddSingleton<IVerificationMailJobService, VerificationMailJobWrapper>();
+        services.TryAddSingleton<IPasswordResetMailJobService, PasswordResetMailJobWrapper>();
         services.TryAddSingleton<INewsDigestJobService, NewsDigestJobWrapper>();
         return services;
     }

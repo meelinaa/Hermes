@@ -13,7 +13,7 @@
 | Due-time logic (weekdays, times, per-profile rows) | `Hermes.Application` (`INewsletterScheduleService`, `INewsletterDigestService`) |
 | Database & EF Core | `Hermes.Infrastructure` (`HermesDbContext`, repositories) |
 | News HTTP client (NewsAPI.org) | `Hermes.Infrastructure` (`INewsArticleProvider`: `NewsApiClient`, or `DemoNewsArticleProvider` in demo mode) |
-| Email content (HTML and plain text) + SMTP abstraction | `Hermes.Notifications` (`NewsletterRenderer`, `VerificationRenderer`, `IEmailProvider` / `SmtpEmailClient`) |
+| Email content (HTML and plain text) + SMTP abstraction | `Hermes.Notifications` (`NewsletterRenderer`, `VerificationRenderer`, `PasswordResetRenderer`, `IEmailProvider` / `SmtpEmailClient`) |
 | Scheduler tick, outbox processing, cleanup jobs | `Hermes.Application` (`INewsletterSchedulerRunner`, `IOutboxMessageProcessor`, `IStaleNotificationReaper`, `IVerificationMailCleanup`, `IOldDataCleanup`) |
 | **When to run** (recurring triggers + Hangfire server) | **This project** (Hangfire + MySQL storage) |
 
@@ -29,7 +29,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
    - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute: handles events that the API could not handle right after saving them, e.g. because it stopped. It skips messages from the last 30 seconds, so the API and the worker do not handle the same event. If several workers run at the same time, each message is locked by one of them.
    - `IOutboxMessageProcessor.DeleteFinishedMessagesAsync` every hour: deletes messages older than 7 days if they have been processed or have failed five times. Messages only contain IDs, no personal data.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
-   - `IVerificationMailCleanup.RunAsync` every hour: deletes the records of verification e-mails older than 24 hours.
+   - `IVerificationMailCleanup.RunAsync` every hour: deletes the records of verification e-mails and e-mails with a link for a new password older than 24 hours.
    - `IOldDataCleanup.RunAsync` every day at 3:00 (UTC): deletes the tokens of ended sessions and the log of deliveries older than 90 days.
 
 2. **Due detection**  
@@ -46,6 +46,8 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 
 4. **Verification e-mails**
    Right before sending, `VerificationDigestService` records each e-mail in `verification_mails` and stores its code in the same transaction. This enforces the limit (60 seconds apart, at most 10 in 24 hours, per user and per address) for **every** trigger, even if jobs run in parallel. If sending fails, the record is removed, so the Hangfire retry is not blocked. The address is only stored as a **hash**. Dots and everything after `+` in front of the `@` are left out, because many providers ignore them (`VerificationMail.HashRecipient`). The records are kept when the account is deleted, because the limit could otherwise be bypassed, and deleted after 24 hours. Newsletters greet users by name. These e-mails do not, because the address may belong to somebody else.
+
+   **E-mails with a link for a new password** work the same way (`PasswordResetDigestService`), with their own limit, so they do not block verification codes. The link contains 32 random bytes behind `#`. Only an HMAC of them is stored (key derived from `Unsubscribe:SigningKey`), with the time when the link expires (60 minutes). Each new mail replaces the previous link. If somebody requests a link for an address without an account, the API queues the job with the id 0, so the answer and its timing do not show whether the address exists. The worker then does nothing.
 
 5. **Shared storage with the API**  
    Hangfire uses **MySQL** (`Hangfire.MySql` / `MySqlStorage`). By default, `ConnectionStrings:Hangfire` falls back to `ConnectionStrings:DefaultConnection`, so the API and worker share the **same** Hangfire tables. The API uses them to queue verification e-mails. Changed subscriptions do **not** start the scheduler, because it runs every minute anyway. The storage does not tell the worker about new jobs, so each thread checks for them every 2 seconds.
@@ -101,7 +103,7 @@ Settings are read from `appsettings.json`, `appsettings.{Environment}.json`, and
 | `NewsApi:DemoMode` | `true`: newsletters contain made-up articles instead of real news. They have `[Demo]` in the subject and "Demo" as the category of each article. No request is sent to the news API, so the daily limit does not apply. Use the **same value for the API** (see [Demo mode](../../README.md#demo-mode-no-api-key-needed)). |
 | `NewsApi:MaxDailyRequests` | Maximum number of requests to the news API per day (UTC, default 100). The worker and the API count their requests together in the `news_api_usage` table, so both need the **same value**. Once the limit is reached, the worker skips the remaining newsletters of that day. |
 | `Email` | Mail server, encryption, account, sender, address for replies, timeout, and the pause before another attempt (see `EmailOptions` and [Sending mails](#sending-mails)). |
-| `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links and protecting verification codes (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links and codes. |
+| `Unsubscribe:SigningKey` | Secret for signing the unsubscribe links and protecting verification codes and links for a new password (required, at least 32 characters). Must be **identical to the API's value**, otherwise the API rejects the links and codes. |
 | `HermesSite` | Public URLs used in mails: `ApiBaseUrl` (unsubscribe link; `https`, except on localhost) and `PublicBaseUrl` (settings link). |
 
 Local development often uses **MailHog** on **SMTP port 1025** and the web UI on **8025** (see `appsettings.json` defaults).

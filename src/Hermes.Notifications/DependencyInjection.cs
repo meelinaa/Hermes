@@ -14,7 +14,8 @@ namespace Hermes.Notifications;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers <see cref="IEmailProvider"/>, <see cref="INewsletterRenderer"/>, and <see cref="IVerificationRenderer"/>.
+    /// Registers <see cref="IEmailProvider"/>, <see cref="INewsletterRenderer"/>, <see cref="IVerificationRenderer"/>, and
+    /// <see cref="IPasswordResetRenderer"/>.
     /// Requires <see cref="EmailOptions"/> to be bound by the host and an <c>"smtp-retry"</c> resilience pipeline to be registered.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IEmailProvider, SmtpEmailClient>();
         services.TryAddSingleton<INewsletterRenderer, NewsletterRenderer>();
         services.TryAddSingleton<IVerificationRenderer, VerificationRenderer>();
+        services.TryAddSingleton<IPasswordResetRenderer, PasswordResetRenderer>();
         return services;
     }
 }

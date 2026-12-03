@@ -100,6 +100,23 @@ public sealed class BrowserFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Saves a link for a new password and returns its user id. Otherwise, the worker creates and sends it.
+    /// </summary>
+    public async Task<int> SavePasswordResetLinkAsync(string email, string token)
+    {
+        using IServiceScope scope = _api.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        Email address = Email.Parse(email);
+        User user = await db.Users.SingleAsync(user => user.Email == address);
+        string hash = scope.ServiceProvider.GetRequiredService<IPasswordResetTokenHasher>().Hash(user.Id, token);
+        DateTime expiry = DateTime.UtcNow.AddMinutes(60);
+        await db.Users.Where(entity => entity.Id == user.Id).ExecuteUpdateAsync(setters => setters
+            .SetProperty(entity => entity.PasswordResetTokenHash, hash)
+            .SetProperty(entity => entity.PasswordResetExpiresAtUtc, expiry));
+        return user.Id.Value;
+    }
+
+    /// <summary>
     /// Starts the app once, because the first time after building takes much longer. Otherwise, the first test could fail.
     /// </summary>
     /// <exception cref="InvalidOperationException">The app did not start. The message contains the problems in the browser.</exception>

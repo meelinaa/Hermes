@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.TryAddScoped<IUserService, UserService>();
         services.TryAddScoped<IUserAuthenticationService, UserAuthenticationService>();
         services.TryAddScoped<IUserVerificationService, UserVerificationService>();
+        services.TryAddScoped<IPasswordResetService, PasswordResetService>();
         services.TryAddScoped<IAuthTokenService, AuthTokenService>();
         services.TryAddScoped<INewsletterSubscriptionService, NewsletterSubscriptionService>();
         services.TryAddScoped<INewsletterUnsubscribeService, NewsletterUnsubscribeService>();
@@ -59,6 +60,7 @@ public static class DependencyInjection
         services.TryAddScoped<VerificationDigestService>();
         services.TryAddScoped<IVerificationDigestService>(provider =>
             ActivatorUtilities.CreateInstance<VerificationDigestLoggingDecorator>(provider, provider.GetRequiredService<VerificationDigestService>()));
+        services.TryAddScoped<IPasswordResetDigestService, PasswordResetDigestService>();
 
         services.TryAddScoped<INewsletterScheduleService, NewsletterScheduleService>();
         services.TryAddScoped<NotificationJobService>();

@@ -34,6 +34,7 @@ public static class ApiProblemResultExtensions
             InvalidCredentialsError unauthorized => controller.UnauthorizedProblem(unauthorized.Message),
             TokenCompromisedError compromised => controller.UnauthorizedProblem(compromised.Message),
             VerificationCodeMismatchError mismatch => controller.BadRequestProblem(mismatch.Message),
+            InvalidPasswordResetLinkError invalidLink => controller.PasswordResetLinkInvalidProblem(invalidLink.Message),
             EmailAlreadyVerifiedError alreadyVerified => controller.EmailAlreadyVerifiedProblem(alreadyVerified.Message),
             EmailNotVerifiedError notVerified => controller.EmailNotVerifiedProblem(notVerified.Message),
             SubscriptionLimitReachedError limitReached => controller.SubscriptionLimitReachedProblem(limitReached.Message),
@@ -123,6 +124,20 @@ public static class ApiProblemResultExtensions
             statusCode: StatusCodes.Status409Conflict,
             title: "Email already exists",
             type: HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS);
+
+    /// <summary>
+    /// Generates an HTTP 400 response for a link for a new password that does not work any more. Not 401, because the website
+    /// would then treat the session as ended.
+    /// </summary>
+    /// <param name="controller">The controller instance.</param>
+    /// <param name="detail">Detailed description.</param>
+    /// <returns>An <see cref="ActionResult"/> configured as HTTP 400 ProblemDetails.</returns>
+    public static ActionResult PasswordResetLinkInvalidProblem(this ControllerBase controller, string detail) =>
+        controller.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "Password reset link invalid",
+            type: HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID);
 
     /// <summary>
     /// Generates an HTTP 409 Conflict ProblemDetails response when a code is requested for an address that is already verified.

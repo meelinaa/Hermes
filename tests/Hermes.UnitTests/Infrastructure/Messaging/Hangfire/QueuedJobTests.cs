@@ -27,6 +27,24 @@ public sealed class QueuedJobTests
         Assert.Equal(new UserId(1), job.Args[0]);
     }
 
+    /// <summary>
+    /// Without an account, the API queues the job with the id 0 (see <see cref="NotificationJobService.SendPasswordResetMailAsync"/>).
+    /// Hangfire leaves out default values, so it is stored as {}.
+    /// </summary>
+    [Fact]
+    public void QueuedPasswordResetMail_Should_StillWork()
+    {
+        // Act
+        Job job = Load(
+            """
+            {"Type":"Hermes.Application.Services.NotificationLogs.NotificationJobService, Hermes.Application","Method":"SendPasswordResetMailAsync","ParameterTypes":"[\"Hermes.Domain.ValueObjects.UserId, Hermes.Domain\",\"System.Threading.CancellationToken, mscorlib\"]","Arguments":"[\"{}\",null]"}
+            """);
+
+        // Assert
+        Assert.Equal((typeof(NotificationJobService), "SendPasswordResetMailAsync"), (job.Type, job.Method.Name));
+        Assert.Equal(new UserId(0), job.Args[0]);
+    }
+
     [Fact]
     public void QueuedNewsletter_Should_StillWork()
     {

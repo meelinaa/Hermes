@@ -113,4 +113,40 @@ public class AuthController(IUserAuthenticationService authService) : Controller
 
         return NoContent();
     }
+
+    /// <summary>
+    /// "Forgot password": sends a link for a new password if an account has this address. The answer is the same for every
+    /// address, so nobody learns which ones have an account. The worker sends at most one mail per minute and 10 per day to
+    /// each account and address.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("password-reset-mails")]
+    [EnableRateLimiting("PasswordResetMailPolicy")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> RequestPasswordReset(
+        [FromBody] PasswordResetMailRequestDto request,
+        [FromServices] IPasswordResetService passwordReset,
+        CancellationToken cancellationToken)
+    {
+        await passwordReset.RequestAsync(Email.Parse(request.Email), cancellationToken);
+        return Accepted();
+    }
+
+    /// <summary>
+    /// Sets a new password with the link from the mail. This ends all sessions of the user. The link works only once, for 60
+    /// minutes, and only if it is the newest one.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("password-resets")]
+    [EnableRateLimiting("PasswordResetPolicy")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The password does not meet the rules, or the link is not valid any more (see `type`).")]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] PasswordResetRequestDto request,
+        [FromServices] IPasswordResetService passwordReset,
+        CancellationToken cancellationToken)
+    {
+        Result result = await passwordReset.ResetAsync(new UserId(request.UserId), request.Token, request.NewPassword, cancellationToken);
+        return result.IsFailed ? this.ToProblemResult(result.Errors.First()) : NoContent();
+    }
 }

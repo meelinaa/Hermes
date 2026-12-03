@@ -29,6 +29,8 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
                 "* /health/ready",
                 "GET /api/v1/newsletter-subscriptions/unsubscribe",
                 "POST /api/v1/auth/login",
+                "POST /api/v1/auth/password-reset-mails",
+                "POST /api/v1/auth/password-resets",
                 "POST /api/v1/auth/refresh",
                 "POST /api/v1/newsletter-subscriptions/unsubscribe",
                 "POST /api/v1/users",

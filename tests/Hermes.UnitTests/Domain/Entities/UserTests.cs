@@ -232,4 +232,44 @@ public sealed class UserTests
         var ex = Assert.Throws<DomainValidationException>(() => sut.ReplacePasswordHash(invalidHash!));
         Assert.Contains("Password hash cannot be empty", ex.Message);
     }
+
+    /// <summary>
+    /// A link for a new password proves access to the address it was sent to. After another address or another password,
+    /// it must not work any more.
+    /// </summary>
+    [Theory]
+    [InlineData("other@example.com", false)]
+    [InlineData("same@example.com", true)]
+    public void ChangePrimaryEmail_Should_DiscardPasswordResetLink_WhenAddressChanges(string address, bool keepsLink)
+    {
+        // Arrange
+        User sut = new()
+        {
+            Email = Email.Parse("same@example.com"),
+            PasswordResetTokenHash = "HASH",
+            PasswordResetExpiresAtUtc = new DateTime(2026, 12, 3, 13, 0, 0, DateTimeKind.Utc),
+        };
+
+        // Act
+        sut.ChangePrimaryEmail(Email.Parse(address));
+
+        // Assert
+        Assert.Equal(keepsLink, sut.PasswordResetTokenHash is not null);
+        Assert.Equal(keepsLink, sut.PasswordResetExpiresAtUtc is not null);
+    }
+
+    [Fact]
+    public void ReplacePasswordHash_Should_DiscardPasswordResetLink()
+    {
+        // Arrange
+        User sut = new() { PasswordResetTokenHash = "HASH", PasswordResetExpiresAtUtc = new DateTime(2026, 12, 3, 13, 0, 0, DateTimeKind.Utc) };
+
+        // Act
+        sut.ReplacePasswordHash("bcrypt");
+
+        // Assert
+        Assert.Null(sut.PasswordResetTokenHash);
+        Assert.Null(sut.PasswordResetExpiresAtUtc);
+        Assert.Equal(1, sut.PasswordVersion);
+    }
 }

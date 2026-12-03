@@ -37,6 +37,8 @@ public static class ServiceCollectionExtensions
         // These are new for each page, so nothing remains that the user entered, e.g. a password.
         services.AddTransient<LoginViewModel>();
         services.AddTransient<RegisterViewModel>();
+        services.AddTransient<ForgotPasswordViewModel>();
+        services.AddTransient<ResetPasswordViewModel>();
         services.AddTransient<NewsSubscriptionCardViewModel>();
         services.AddScoped<UserSettingsViewModel>();
         services.AddScoped<NewsSettingsViewModel>();

@@ -54,4 +54,9 @@ public static class HermesProblemTypeConstants
     /// Type URI for a live news search or an active subscription with languages or countries that are not supported.
     /// </summary>
     public const string UNSUPPORTED_NEWS_FILTER = "https://hermes.dev/problems/unsupported-news-filter";
+
+    /// <summary>
+    /// The link for a new password is wrong, expired, already used, or replaced by a newer one.
+    /// </summary>
+    public const string PASSWORD_RESET_LINK_INVALID = "https://hermes.dev/problems/password-reset-link-invalid";
 }

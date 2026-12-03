@@ -30,7 +30,7 @@ public sealed class NotificationJobServiceTests
         digestMock.Setup(d => d.SendAsync(userId, newsId, slotUtc, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(true));
 
-        NotificationJobService sut = new(digestMock.Object, verificationMock.Object);
+        NotificationJobService sut = new(digestMock.Object, verificationMock.Object, Mock.Of<IPasswordResetDigestService>());
 
         // Act
         await sut.SendNewsDigestAsync(userId, newsId, slotUtc);
@@ -54,7 +54,7 @@ public sealed class NotificationJobServiceTests
         verificationMock.Setup(v => v.SendAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok(true));
 
-        NotificationJobService sut = new(digestMock.Object, verificationMock.Object);
+        NotificationJobService sut = new(digestMock.Object, verificationMock.Object, Mock.Of<IPasswordResetDigestService>());
 
         // Act
         await sut.SendVerificationMailAsync(userId);
@@ -78,7 +78,7 @@ public sealed class NotificationJobServiceTests
         Mock<IVerificationDigestService> verificationMock = new();
         verificationMock.Setup(v => v.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Fail<bool>("Other reason."));
-        NotificationJobService sut = new(digestMock.Object, verificationMock.Object);
+        NotificationJobService sut = new(digestMock.Object, verificationMock.Object, Mock.Of<IPasswordResetDigestService>());
 
         // Act
         Exception digest = await Assert.ThrowsAsync<PermanentJobFailureException>(
@@ -106,9 +106,44 @@ public sealed class NotificationJobServiceTests
         digestMock.Setup(d => d.SendAsync(userId, newsId, slotUtc, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("SMTP connection timeout"));
 
-        NotificationJobService sut = new(digestMock.Object, verificationMock.Object);
+        NotificationJobService sut = new(digestMock.Object, verificationMock.Object, Mock.Of<IPasswordResetDigestService>());
 
         // Act & Assert
         await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SendNewsDigestAsync(userId, newsId, slotUtc));
+    }
+
+    /// <summary>
+    /// Without an account, the API queues the job with the id 0, so its answer does not show whether an address has one. Then
+    /// the job does nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(42, true)]
+    public async Task SendPasswordResetMailAsync_Should_OnlySend_When_ThereIsAUser(int id, bool sends)
+    {
+        // Arrange
+        Mock<IPasswordResetDigestService> resetMock = new();
+        resetMock.Setup(r => r.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok(true));
+        NotificationJobService sut = new(Mock.Of<INewsletterDigestService>(), Mock.Of<IVerificationDigestService>(), resetMock.Object);
+
+        // Act
+        await sut.SendPasswordResetMailAsync(new UserId(id));
+
+        // Assert
+        resetMock.Verify(r => r.SendAsync(new UserId(id), It.IsAny<CancellationToken>()), sends ? Times.Once : Times.Never);
+    }
+
+    [Fact]
+    public async Task SendPasswordResetMailAsync_Should_FailPermanently_When_ServiceFails()
+    {
+        // Arrange
+        Mock<IPasswordResetDigestService> resetMock = new();
+        resetMock.Setup(r => r.SendAsync(new UserId(7), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Fail<bool>("broken"));
+        NotificationJobService sut = new(Mock.Of<INewsletterDigestService>(), Mock.Of<IVerificationDigestService>(), resetMock.Object);
+
+        // Act & Assert
+        PermanentJobFailureException exception = await Assert.ThrowsAsync<PermanentJobFailureException>(
+            () => sut.SendPasswordResetMailAsync(new UserId(7)));
+        Assert.Equal("broken", exception.Message);
     }
 }

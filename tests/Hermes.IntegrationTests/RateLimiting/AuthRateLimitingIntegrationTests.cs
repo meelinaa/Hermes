@@ -47,6 +47,8 @@ public sealed class AuthRateLimitingIntegrationTests(MySqlApiFixture fixture)
     [Theory]
     [InlineData("POST", "/api/v1/users", 10)]
     [InlineData("POST", "/api/v1/auth/refresh", 30)]
+    [InlineData("POST", "/api/v1/auth/password-reset-mails", 5)]
+    [InlineData("POST", "/api/v1/auth/password-resets", 10)]
     [InlineData("PUT", "/api/v1/users/1", 8)]
     [InlineData("POST", "/api/v1/users/1/deletions", 8)]
     [InlineData("POST", "/api/v1/users/1/email-verifications", 8)]

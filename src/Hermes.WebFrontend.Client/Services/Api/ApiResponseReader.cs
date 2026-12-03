@@ -75,6 +75,8 @@ public static partial class ApiResponseReader
             "Die Live-Suche ist gerade nicht verfügbar. Bitte versuche es später noch einmal.",
         HermesApiProblemTypeConstants.NEWS_KEYWORD_REQUIRED =>
             "Gib mindestens einen Suchbegriff ein. Ohne Suchbegriff gibt es nur englische Nachrichten nach Kategorie oder aus den USA.",
+        HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID =>
+            "Dieser Link funktioniert nicht mehr. Er gilt 60 Minuten, nur einmal und nur, wenn er aus der neuesten Mail stammt. Fordere bitte einen neuen an.",
         HermesApiProblemTypeConstants.UNSUPPORTED_NEWS_FILTER =>
             "Diese Sprache oder dieses Land wird leider nicht unterstützt. Wähle bitte etwas anderes aus.",
         _ => null

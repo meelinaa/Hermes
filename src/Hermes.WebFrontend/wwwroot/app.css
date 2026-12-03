@@ -338,6 +338,26 @@ h1:focus {
     border-color: var(--poster-ink, #0d0d0d);
 }
 
+/* A link that looks like the button, e.g. "Zur Anmeldung" after a new password */
+a.hermes-auth-submit--link {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* "Passwort vergessen?" right below the password field */
+.hermes-auth-forgot {
+    margin: 0.5rem 0 0;
+    text-align: right;
+    font-size: var(--body-s, 0.9rem);
+}
+
+.hermes-auth-forgot a {
+    color: var(--text-dark, #1a1a1a);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .hermes-auth-footer {
     text-align: center;
     margin-top: 1.5rem;

@@ -31,6 +31,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `POST`   | `/api/v1/auth/login`                                 | No   | Login with the email address; returns access + refresh tokens                                                                |
 | `POST`   | `/api/v1/auth/refresh`                               | No   | Rotate refresh token for new access + refresh                                                         |
 | `POST`   | `/api/v1/auth/logout`                                | Yes  | End one session (with its refresh token) or the sessions on all devices (without a token)             |
+| `POST`   | `/api/v1/auth/password-reset-mails`                  | No   | "Forgot password": queue a mail with a link for a new password; **202** for every address             |
+| `POST`   | `/api/v1/auth/password-resets`                       | No   | Set a new password with `userId` and `token` from the link; ends all sessions                         |
 | `POST`   | `/api/v1/users`                                      | No   | Register a new user                                                                                   |
 | `PUT`    | `/api/v1/users/{id}`                                 | Yes  | Update user; a new email address or password needs `currentPassword`                                  |
 | `POST`   | `/api/v1/users/{id}/email-verifications`             | Yes  | Queue verification e-mail for the authenticated user id (ownership checked, limited)                   |
@@ -80,6 +82,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Live search or active subscription that needs a keyword (see [supported searches](#supported-searches)) | **400** | `https://hermes.dev/problems/news-keyword-required` |
 | Live search or active subscription with unsupported languages or countries | **400** | `https://hermes.dev/problems/unsupported-news-filter` |
 | Starting a live search while the news API does not work or its key is missing | **503** | `https://hermes.dev/problems/news-search-unavailable` |
+| A link for a new password that is wrong, expired, already used, or replaced by a newer one | **400** | `https://hermes.dev/problems/password-reset-link-invalid` |
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
@@ -173,7 +176,7 @@ Registering, getting a user, updating a profile, and confirming a code return [`
 
 **Email addresses** can have up to 254 characters, because longer ones cannot receive mails. For new accounts and changed addresses, it must also be possible to send mails to the address, and they must arrive at exactly this address (`Email.CanBeUsed`). Otherwise, the response is **400**. For example, `max muster@example.com` is a typo, and mails to `max@example.com (text)` or `max@example.com.` arrive at `max@example.com`. Letters of all languages are allowed. Accounts that already use a rejected address still work. Capital letters make no difference, but accents do: `info@muller.example` and `info@müller.example` can belong to different users.
 
-**Rules for new passwords** (when registering and changing them): at least 8 characters, not only spaces, and at most **72 bytes** in UTF-8. An umlaut has two bytes, most emojis have four. BCrypt would ignore everything after that, so any ending would be accepted when signing in. Passwords are always used exactly as entered, including spaces at the start and end. Existing passwords keep working.
+**Rules for new passwords** (when registering, changing them, and with a link from a mail): at least 8 characters, not only spaces, and at most **72 bytes** in UTF-8. An umlaut has two bytes, most emojis have four. BCrypt would ignore everything after that, so any ending would be accepted when signing in. Passwords are always used exactly as entered, including spaces at the start and end. Existing passwords keep working.
 
 **Update** (`PUT /api/v1/users/{id}`): request [`UserProfileUpdateRequestDto`](../Hermes.Application/DTOs/User/UserProfileUpdateRequestDto.cs). The response contains the saved profile. Omit `newPassword` (or send empty) to keep the existing password. **A new email address or password needs `currentPassword`**, because both are needed to sign in. Otherwise, somebody else, e.g. at an unlocked computer, could lock the user out. The same address with other capital letters is not a new one. At most **8 requests per minute** and IP address are possible, as when signing in.
 
@@ -238,6 +241,13 @@ Confirm code (`POST /api/v1/users/1/email-verifications/confirmations`): request
 ```
 
 → **200** when the code matches and is not expired (includes updated `isEmailVerified`). **400** when the code is wrong or expired (problem body without a stable `type`).
+
+
+**Forgot password**: request a link for a new password without signing in:
+
+`POST /api/v1/auth/password-reset-mails` with `{ "email": "max@example.com" }` → **202** for every valid address, with or without an account, so nobody learns which ones exist. The API queues the same job in both cases. If there is an account, the worker sends a mail with a link to `/reset-password#user={id}&token={token}`. The token has 32 random bytes in Base64Url (43 characters). It is behind `#`, so browsers never send it to a server. Only an HMAC is stored (key derived from `Unsubscribe:SigningKey`). The link works once, for 60 minutes, and only from the newest mail. These mails have their own limit (one every 60 seconds and 10 in 24 hours, per user and per address), so they do not block verification codes. If it is reached, no mail is sent, but the answer stays **202**. The endpoint allows 5 requests per minute and IP address.
+
+`POST /api/v1/auth/password-resets` with [`PasswordResetRequestDto`](../Hermes.Application/DTOs/Login/PasswordResetRequestDto.cs) `{ "userId": 1, "token": "…", "newPassword": "…" }` → **204**. The password must follow the rules below. It ends all sessions, and the address counts as verified, because the link arrived there. If the link is wrong, expired, already used, or replaced by a newer one, the answer is **400** with the type `password-reset-link-invalid`. Two requests with the same link cannot both succeed. The endpoint allows 10 requests per minute and IP address.
 
 ---
 

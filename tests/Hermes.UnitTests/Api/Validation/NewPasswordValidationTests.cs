@@ -1,5 +1,6 @@
 using Hermes.Api.Validators.Auth;
 using Hermes.Api.Validators.Users;
+using Hermes.Application.DTOs.Login;
 using Hermes.Application.DTOs.User;
 using Hermes.Infrastructure.Adapters.Outbound.Security;
 using Xunit;
@@ -44,6 +45,8 @@ public sealed class NewPasswordValidationTests
 
         Assert.Equal(isValid, new RegisterUserRequestValidator().Validate(registration).IsValid);
         Assert.Equal(isValid, new UserProfileUpdateRequestValidator().Validate(update).IsValid);
+        Assert.Equal(isValid, new PasswordResetRequestValidator().Validate(
+            new PasswordResetRequestDto { UserId = 1, Token = new string('a', 43), NewPassword = password }).IsValid);
     }
 
     /// <summary>

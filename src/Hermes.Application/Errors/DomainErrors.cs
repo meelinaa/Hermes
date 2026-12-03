@@ -135,6 +135,22 @@ public sealed class EmailAlreadyVerifiedError : DomainError
 }
 
 /// <summary>
+/// Error representing a link for a new password that is wrong, expired, already used, or replaced by a newer one.
+/// Maps to HTTP 400 with custom Problem Type (https://hermes.dev/problems/password-reset-link-invalid). Not 401, because the
+/// website would then treat the session as ended.
+/// </summary>
+public sealed class InvalidPasswordResetLinkError : DomainError
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InvalidPasswordResetLinkError"/> class.
+    /// </summary>
+    public InvalidPasswordResetLinkError()
+        : base("The link for a new password is not valid any more. Request a new one.")
+    {
+    }
+}
+
+/// <summary>
 /// Error representing an action that requires a verified email address, such as activating a newsletter subscription.
 /// Maps to HTTP 403 Forbidden with custom Problem Type (https://hermes.dev/problems/email-not-verified).
 /// </summary>

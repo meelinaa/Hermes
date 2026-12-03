@@ -195,6 +195,13 @@ public static class ApiServiceCollectionExtensions
                 options.AddPolicy("VerifyMailPolicy", httpContext =>
                     CreateAuthPartition(httpContext, permitLimit: 8, window: TimeSpan.FromMinutes(1)));
 
+                // The worker also limits the mails per account and address. This only slows down sending many requests.
+                options.AddPolicy("PasswordResetMailPolicy", httpContext =>
+                    CreateAuthPartition(httpContext, permitLimit: 5, window: TimeSpan.FromMinutes(1)));
+
+                options.AddPolicy("PasswordResetPolicy", httpContext =>
+                    CreateAuthPartition(httpContext, permitLimit: 10, window: TimeSpan.FromMinutes(1)));
+
                 // As strict as signing in. Otherwise, somebody could guess the password faster with an open session.
                 options.AddPolicy("PasswordCheckPolicy", httpContext =>
                     CreateAuthPartition(httpContext, permitLimit: 8, window: TimeSpan.FromMinutes(1)));
@@ -214,6 +221,7 @@ public static class ApiServiceCollectionExtensions
                 foreach (string policyName in new[]
                          {
                              "AuthLoginPolicy", "AuthRegisterPolicy", "AuthRefreshPolicy", "VerifyCodePolicy", "VerifyMailPolicy", "PasswordCheckPolicy",
+                             "PasswordResetMailPolicy", "PasswordResetPolicy",
                              "SensitiveWritePolicy", "NewsPreviewPolicy", HangfireDashboardExtensions.RATE_LIMIT_POLICY,
                          })
                 {

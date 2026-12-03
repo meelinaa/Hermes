@@ -42,6 +42,7 @@ public sealed class ApiResponseReaderTests
     [InlineData(HttpStatusCode.ServiceUnavailable, HermesApiProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE, "Live-Suche ist gerade nicht verfügbar")]
     [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.NEWS_KEYWORD_REQUIRED, "Gib mindestens einen Suchbegriff ein")]
     [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.UNSUPPORTED_NEWS_FILTER, "wird leider nicht unterstützt")]
+    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID, "Dieser Link funktioniert nicht mehr.")]
     public async Task ReadErrorAsync_Should_ReturnGermanMessage_When_ProblemTypeIsKnown(
         HttpStatusCode statusCode, string problemType, string expectedText)
     {

@@ -11,6 +11,7 @@
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItemLink.html" />
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterFooter.html" />
     <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\Verification.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\PasswordReset.html" />
   </ItemGroup>
 
   <ItemGroup>

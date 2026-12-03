@@ -250,6 +250,13 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("PasswordResetExpiresAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("PasswordResetTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<int>("PasswordVersion")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
@@ -279,6 +286,9 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
                     b.Property<string>("RecipientHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -295,10 +305,10 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
                     b.HasIndex("SentAtUtc")
                         .HasDatabaseName("IX_verification_mails_cleanup");
 
-                    b.HasIndex("RecipientHash", "SentAtUtc")
+                    b.HasIndex("Kind", "RecipientHash", "SentAtUtc")
                         .HasDatabaseName("IX_verification_mails_recipient");
 
-                    b.HasIndex("UserId", "SentAtUtc")
+                    b.HasIndex("Kind", "UserId", "SentAtUtc")
                         .HasDatabaseName("IX_verification_mails_user");
 
                     b.ToTable("verification_mails", (string)null);

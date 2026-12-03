@@ -1,10 +1,12 @@
+using Hermes.Domain.Enums;
 using Hermes.Domain.Services;
 using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
 /// <summary>
-/// Outbound port for email verification codes, their completion state, and the limit for verification mails.
+/// Outbound port for email verification codes, links for a new password, their completion state, and the limits for
+/// these mails.
 /// </summary>
 public interface IUserVerificationStore
 {
@@ -43,10 +45,50 @@ public interface IUserVerificationStore
     /// <param name="recipient">The address the mail would be sent to.</param>
     /// <param name="nowUtc">The current time (UTC).</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <param name="kind">What the mail is for. Each kind has its own limits.</param>
     /// <returns>The remaining wait time, or <see langword="null"/> if a mail may be sent now.</returns>
     ValueTask<TimeSpan?> GetVerificationMailWaitTimeAsync(
         UserId userId,
         Email recipient,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default,
+        VerificationMailKind kind = VerificationMailKind.EmailVerification);
+
+    /// <summary>
+    /// Stores the hash of a new link for a new password and records its mail, like
+    /// <see cref="TryReserveVerificationMailAsync"/>, but with the limits of <see cref="VerificationMailKind.PasswordReset"/>.
+    /// The new link replaces older ones.
+    /// </summary>
+    /// <param name="userId">The user who gets the link.</param>
+    /// <param name="recipient">The address the link is sent to.</param>
+    /// <param name="tokenHash">The hash of the secret in the link.</param>
+    /// <param name="expiresAtUtc">Until when the link works (UTC).</param>
+    /// <param name="nowUtc">The current time (UTC).</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <returns>Whether the mail may be sent. If not, nothing was stored.</returns>
+    ValueTask<VerificationMailReservation> TryReservePasswordResetMailAsync(
+        UserId userId,
+        Email recipient,
+        string tokenHash,
+        DateTime expiresAtUtc,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the new password, but only while the checked link is still the latest one and has not expired. This increases
+    /// the password version, so all sessions end, discards the link and a pending verification code, and marks the address
+    /// as verified. Two requests with the same link cannot both succeed.
+    /// </summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="checkedTokenHash">The stored hash that the secret from the link was compared with.</param>
+    /// <param name="passwordHash">The BCrypt hash of the new password.</param>
+    /// <param name="nowUtc">The current time (UTC).</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <returns><see langword="true"/> if the password was set.</returns>
+    ValueTask<bool> TryCompletePasswordResetAsync(
+        UserId userId,
+        string checkedTokenHash,
+        string passwordHash,
         DateTime nowUtc,
         CancellationToken cancellationToken = default);
 

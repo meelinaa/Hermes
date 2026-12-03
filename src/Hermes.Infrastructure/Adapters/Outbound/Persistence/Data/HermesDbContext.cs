@@ -72,6 +72,7 @@ public class HermesDbContext(
 
             // Changes are only saved if there has been no new password since the user was loaded.
             entity.Property(userEntity => userEntity.PasswordVersion).IsConcurrencyToken();
+            entity.Property(userEntity => userEntity.PasswordResetTokenHash).HasMaxLength(64);
 
             entity.Navigation(e => e.NewsletterSubscriptions).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(e => e.NotificationLogs).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -203,9 +204,10 @@ public class HermesDbContext(
             entity.Property(mail => mail.UserId).HasConversion(id => id.Value, val => new UserId(val));
             entity.Property(mail => mail.RecipientHash).HasMaxLength(64);
 
-            entity.HasIndex(mail => new { mail.UserId, mail.SentAtUtc })
+            // Each kind has its own limits, so the limit queries start with it.
+            entity.HasIndex(mail => new { mail.Kind, mail.UserId, mail.SentAtUtc })
                 .HasDatabaseName("IX_verification_mails_user");
-            entity.HasIndex(mail => new { mail.RecipientHash, mail.SentAtUtc })
+            entity.HasIndex(mail => new { mail.Kind, mail.RecipientHash, mail.SentAtUtc })
                 .HasDatabaseName("IX_verification_mails_recipient");
             entity.HasIndex(mail => mail.SentAtUtc)
                 .HasDatabaseName("IX_verification_mails_cleanup");

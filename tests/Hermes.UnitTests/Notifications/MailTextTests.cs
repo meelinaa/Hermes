@@ -31,6 +31,11 @@ public sealed class MailTextTests
         AssertSameContent(new VerificationRenderer().Render(new VerificationRenderRequest(
             _time, "max&erika@example.test", "481516", "support@example.test", "https://hermes.test/user-settings")));
 
+    [Fact]
+    public void PasswordResetMail_Should_HaveSameContentAsText() =>
+        AssertSameContent(new PasswordResetRenderer().Render(new PasswordResetRenderRequest(
+            _time, "max&erika@example.test", "https://hermes.test/reset-password#user=1&token=abc", 60, "support@example.test")));
+
     private static void AssertSameContent(EmailBodyDto mail)
     {
         string body = Regex.Replace(mail.Html[mail.Html.IndexOf("<body", StringComparison.Ordinal)..], "<!--.*?-->", "", RegexOptions.Singleline);

@@ -141,6 +141,17 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
         Assert.Contains(path, GetRoutes(onlyProtected: true));
 
     /// <summary>
+    /// Tests that the page for a new password exists and works without signing in, because the user cannot sign in. The mail
+    /// links to it (<c>PasswordResetDigestService.RESET_PATH</c>).
+    /// </summary>
+    [Fact]
+    public void Page_for_new_password_linked_in_mails_is_public()
+    {
+        Assert.Contains("/reset-password", GetRoutes(onlyProtected: false));
+        Assert.DoesNotContain("/reset-password", GetRoutes(onlyProtected: true));
+    }
+
+    /// <summary>
     /// Tests that all files of the page exist. The styles of the app's components are in a generated file, which is only
     /// included by another generated file.
     /// </summary>

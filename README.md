@@ -27,7 +27,7 @@ Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the
 - **Personalized Digest Profiles (`/news-settings`):** Subscribe to unlimited customized topics (e.g., "AI and Cloud Computing", "Economy in Europe") and tailor your news streams to your exact interests.
 - **Granular Dispatch Schedules:** Define exact delivery days of the week and multiple daily delivery times per subscription profile.
 - **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling.
-- **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, and 6-digit email ownership verification.
+- **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, 6-digit email ownership verification, and a link by mail to set a new password.
 - **Responsive HTML Email Newsletters:** Structured, beautifully formatted email digests with full deep-link article references delivered via background workers.
 - **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry metrics, and complete notification dispatch audit logs.
 
@@ -138,6 +138,7 @@ are internal, so other projects can only use their ports. The website and the ap
 ### 1. Authentication & User Management
 - **Registration & Login:** Secure authentication with short-lived JWT tokens and opaque refresh token rotation, styled in both light and dark poster layouts. The website keeps the tokens in cookies that no script can read ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
 - **Email Verification:** Six-digit security codes with automated verification emails. To prevent spam, these emails are limited per user and per address (at least 60 seconds apart, at most 10 in 24 hours).
+- **Forgot Password (`/forgot-password`):** Sends a link to set a new password. It works once, for 60 minutes, and only from the newest mail. The page gives the same answer for every address, so nobody learns which ones have an account. The secret is behind `#` in the link, so it never reaches a server log, and the page removes it from the address bar. A new password ends the sessions on all devices, and the address counts as verified, because the link arrived there. These mails have their own limits (at least 60 seconds apart, at most 10 in 24 hours).
 - **Sign-Out:** Ends the session on this device only. The profile page can also end the sessions on all devices.
 - **Profile Security:** Changing the email address or password and deleting the account need the current password. As when signing in, 8 attempts per minute are possible.
 
@@ -349,6 +350,8 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 
 **Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
 
+**Forgot password:** Update the API and the worker together. Otherwise the old worker cannot send the mails with the link, and these jobs fail.
+
 **Jobs:** On its first start, the worker corrects a column in Hangfire's tables so that jobs start on time. The database user needs the `ALTER` permission for this.
 
 **Stopping:** MySQL now gets up to one minute to save its data when you stop it. Docker's default can be too short. This applies as soon as Compose recreates the container, e.g. with `docker compose up -d` (Option B) or `./scripts/dev.ps1` (Option A).
@@ -410,10 +413,10 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `ConnectionStrings__DefaultConnection` | String | `""` | **[Required]** | MySQL connection string for application and Hangfire storage. |
 | `ConnectionStrings__Redis` | String | `"localhost:6379"` | **Worker only** | Address of Redis, which limits all workers together to five mails and five news searches per second. Without Redis, each worker applies these limits on its own and logs a warning. |
 | `Jwt__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing access tokens. Only the API needs it. Anyone who knows it can log in as any user. |
-| `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. It also protects the verification codes in the database. **Must be identical for the API and the worker.** Changing it breaks the links and codes in mails that were already sent. |
+| `Unsubscribe__SigningKey` | String | `""` | **[Required]** | Secret (min. 32 characters) for signing the unsubscribe links in newsletters. It also protects the verification codes and the links for a new password in the database. **Must be identical for the API and the worker.** Changing it breaks the links and codes in mails that were already sent. |
 | `HermesSite__ApiBaseUrl` | URL | `"http://localhost:5165"` | **[Required in production]** | Public address for the unsubscribe link: either the website, because it forwards API requests, or the API itself. Must be `https`, except on localhost (RFC 8058). |
-| `HermesSite__PublicBaseUrl` | URL | `"https://localhost:7016"` | **[Required in production]** | Public address of the website, used for the links to the settings. |
-| `HermesSite__SupportEmail` | Email | `"support@example.com"` | **[Required in production]** | Contact address in verification mails and on the unsubscribe page. Set **the same value for the API and the worker**. |
+| `HermesSite__PublicBaseUrl` | URL | `"https://localhost:7016"` | **[Required in production]** | Public address of the website, used for the links to the settings and to set a new password. |
+| `HermesSite__SupportEmail` | Email | `"support@example.com"` | **[Required in production]** | Contact address in verification mails, mails with a link for a new password, and on the unsubscribe page. Set **the same value for the API and the worker**. |
 | `NewsApi__Key` | String | `""` | **[Required]**, except in demo mode | API key from NewsAPI.org. Without it, the worker does not start, and live searches show an error message. |
 | `NewsApi__DemoMode` | Boolean | `false` | Optional | Uses made-up articles instead of real news (see [Demo mode](#demo-mode-no-api-key-needed)). Use **the same value for the API and the worker**. |
 | `NewsApi__MaxDailyRequests` | Integer | `100` | Optional | Maximum number of requests to the news API per day (UTC). Newsletters and live searches share this limit, so use **the same value for the API and the worker**. |
