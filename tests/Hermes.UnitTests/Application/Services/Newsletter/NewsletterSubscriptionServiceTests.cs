@@ -300,6 +300,27 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
+    /// The send times mean the local time of the owner. Monday, 10:00 in New York is 15:00 UTC in winter.
+    /// </summary>
+    [Fact]
+    public async Task ChangeNewsAsync_Should_PlanInTimeZoneOfOwner()
+    {
+        // Arrange
+        Mock<IUserStore> users = new();
+        users.Setup(store => store.GetUserByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserScopeDto { UserId = 1, IsEmailVerified = true, TimeZoneId = "America/New_York" });
+        NewsletterSubscription news = CreateNews(id: 1);
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news), users.Object);
+
+        // Act
+        Result result = await sut.ChangeNewsAsync(news.UserId, news.Id, subscription => subscription.UpdateFilters(["climate"], null, null, null));
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new DateTime(2026, 12, 7, 15, 0, 0, DateTimeKind.Utc), news.NextDigestSlotUtc);
+    }
+
+    /// <summary>
     /// Tests that the API returns 400 for an old subscription without a schedule. Its next newsletter cannot be planned, which
     /// would otherwise be an unexpected error.
     /// </summary>

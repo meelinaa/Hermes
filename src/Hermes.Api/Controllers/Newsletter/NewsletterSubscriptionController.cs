@@ -14,6 +14,8 @@ using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
+using Hermes.Application.DTOs.User;
+using Hermes.Domain.Services;
 
 namespace Hermes.Api.Controllers.Newsletter;
 
@@ -26,6 +28,7 @@ namespace Hermes.Api.Controllers.Newsletter;
 [Route("api/v1/users")]
 public class NewsletterSubscriptionController(
     INewsletterSubscriptionService newsService,
+    IUserService userService,
     IOptions<PaginationOptions> paginationOptions,
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : ControllerBase
@@ -101,8 +104,9 @@ public class NewsletterSubscriptionController(
         if (result.IsFailed)
             return this.BadRequestProblem(result.Errors.First().Message);
 
+        TimeZoneInfo timeZone = await GetTimeZoneAsync(userId, cancellationToken);
         return Ok(new PagedNewsletterSubscriptionListResponseDto(
-            result.Value.Items.Select(ToResponse).ToList(),
+            result.Value.Items.Select(news => ToResponse(news, timeZone)).ToList(),
             result.Value.Page,
             result.Value.PageSize,
             result.Value.TotalCount,
@@ -143,11 +147,22 @@ public class NewsletterSubscriptionController(
     public async Task<ActionResult<NewsletterSubscriptionResponseDto>> GetNewsById(int userId, int newsId, CancellationToken cancellationToken)
     {
         Result<NewsletterSubscription> newsResult = await newsService.GetNewsByIdAsync(new UserId(userId), new NewsletterId(newsId), cancellationToken);
-        return newsResult.IsFailed ? this.NotFoundProblem() : Ok(ToResponse(newsResult.Value));
+        return newsResult.IsFailed
+            ? this.NotFoundProblem()
+            : Ok(ToResponse(newsResult.Value, await GetTimeZoneAsync(userId, cancellationToken)));
     }
 
-    private NewsletterSubscriptionResponseDto ToResponse(NewsletterSubscription news) =>
-        news.ToResponse(newsletterOptions.Value.GetTimeZone(), timeProvider.GetUtcNow().UtcDateTime);
+    /// <summary>
+    /// The send times apply in the time zone of the user, so the next delivery does, too.
+    /// </summary>
+    private async Task<TimeZoneInfo> GetTimeZoneAsync(int userId, CancellationToken cancellationToken)
+    {
+        Result<UserScopeDto> user = await userService.GetUserByIdAsync(new UserId(userId), cancellationToken);
+        return UserTimeZone.Resolve(user.IsSuccess ? user.Value.TimeZoneId : null, newsletterOptions.Value.GetTimeZone());
+    }
+
+    private NewsletterSubscriptionResponseDto ToResponse(NewsletterSubscription news, TimeZoneInfo timeZone) =>
+        news.ToResponse(timeZone, timeProvider.GetUtcNow().UtcDateTime);
 
     /// <summary>
     /// Registers a new newsletter configuration for the specified user.

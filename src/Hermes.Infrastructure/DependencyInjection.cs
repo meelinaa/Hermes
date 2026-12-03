@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.TryAddScoped<IUserStore>(sp => sp.GetRequiredService<UserRepository>());
         services.TryAddScoped<IUserAuthStore>(sp => sp.GetRequiredService<UserRepository>());
         services.TryAddScoped<IUserVerificationStore>(sp => sp.GetRequiredService<UserRepository>());
+        services.TryAddScoped<IUserTimeZoneStore>(sp => sp.GetRequiredService<UserRepository>());
 
         services.TryAddScoped<NewsletterSubscriptionRepository>();
         services.TryAddScoped<INewsletterSubscriptionRepository>(sp => sp.GetRequiredService<NewsletterSubscriptionRepository>());

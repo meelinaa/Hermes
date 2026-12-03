@@ -8,6 +8,7 @@ using Hermes.Domain.Exceptions;
 using Hermes.Domain.ValueObjects;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Security;
+using Hermes.Domain.Services;
 
 namespace Hermes.Application.Services.Users;
 
@@ -55,6 +56,13 @@ public sealed class UserAuthenticationService(
         string passwordHash = passwordHasher.HashPassword(request.Password);
 
         User user = User.Create(request.Name, email, passwordHash);
+        if (request.TimeZone is not null)
+        {
+            if (!UserTimeZone.TryFind(request.TimeZone, out _))
+                return Result.Fail(new ValidationError($"Unknown time zone '{request.TimeZone}'."));
+            user.ChangeTimeZone(request.TimeZone);
+        }
+
         await userStore.SetUserAsync(user, cancellationToken);
         if (user.Id.Value <= 0)
             return Result.Fail(new ValidationError("Failed to create user."));
@@ -64,7 +72,8 @@ public sealed class UserAuthenticationService(
             Name = user.Name,
             Email = user.Email.Value,
             UserId = user.Id.Value,
-            IsEmailVerified = false
+            IsEmailVerified = false,
+            TimeZoneId = user.TimeZoneId,
         };
         return Result.Ok(userScope);
     }

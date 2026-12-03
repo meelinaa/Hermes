@@ -4,7 +4,8 @@
   "body": {
     "name": "Max Mustermann",
     "email": "max@example.com",
-    "password": "plain-password-here"
+    "password": "plain-password-here",
+    "timeZone": "Europe/Berlin"
   },
   "note": "No Bearer header required. Sends a verification code."
 }

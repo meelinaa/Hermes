@@ -24,4 +24,9 @@ public class UserScopeDto
     /// Gets or sets a value indicating whether the user's email is verified.
     /// </summary>
     public bool IsEmailVerified { get; set; }
+
+    /// <summary>
+    /// Gets or sets the time zone that the user has chosen (IANA), or <see langword="null"/> for the one of the server.
+    /// </summary>
+    public string? TimeZoneId { get; set; }
 }

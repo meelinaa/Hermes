@@ -9,6 +9,8 @@ using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
+using Hermes.Application.DTOs.User;
+using Hermes.Domain.Services;
 
 namespace Hermes.Application.Services.Newsletter;
 
@@ -18,6 +20,7 @@ namespace Hermes.Application.Services.Newsletter;
 /// </summary>
 public sealed class NewsletterActivityService(
     INewsletterSubscriptionStore subscriptions,
+    IUserStore users,
     INotificationLogRepository notificationLogs,
     IArticleFetchingService articleFetching,
     IOptions<NewsletterOptions> newsletterOptions,
@@ -68,7 +71,9 @@ public sealed class NewsletterActivityService(
             return articles.ToResult();
 
         NewsletterSelection selection = NewsletterDigestService.SelectArticles(articles.Value);
-        DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, newsletterOptions.Value.GetTimeZone());
+        UserScopeDto? owner = await users.GetUserByIdAsync(userId, cancellationToken);
+        TimeZoneInfo timeZone = UserTimeZone.Resolve(owner?.TimeZoneId, newsletterOptions.Value.GetTimeZone());
+        DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, timeZone);
         return new NewsletterPreviewResponseDto(
             NewsletterDigestService.CreateSubject(newsId, localTime, selection.HasMadeUpArticles),
             selection.Articles);

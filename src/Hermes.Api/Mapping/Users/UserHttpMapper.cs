@@ -1,4 +1,5 @@
 using Hermes.Application.DTOs.User;
+using Hermes.Domain.Services;
 
 namespace Hermes.Api.Mapping.Users;
 
@@ -12,12 +13,18 @@ internal static class UserHttpMapper
     /// </summary>
     /// <param name="scope">The user scope DTO containing core user profile details.</param>
     /// <returns>The mapped <see cref="UserResponseDto"/>.</returns>
-    public static UserResponseDto ToUserResponse(this UserScopeDto scope) =>
+    /// <summary>
+    /// Creates the answer of the API for a user.
+    /// </summary>
+    /// <param name="scope">The user.</param>
+    /// <param name="serverTimeZone">The time zone for users without their own.</param>
+    public static UserResponseDto ToUserResponse(this UserScopeDto scope, TimeZoneInfo serverTimeZone) =>
         new()
         {
             UserId = scope.UserId,
             Name = scope.Name,
             Email = scope.Email,
             IsEmailVerified = scope.IsEmailVerified,
+            TimeZone = UserTimeZone.Resolve(scope.TimeZoneId, serverTimeZone).Id,
         };
 }

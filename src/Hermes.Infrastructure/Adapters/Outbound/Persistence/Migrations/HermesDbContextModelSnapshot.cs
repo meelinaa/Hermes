@@ -261,6 +261,10 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("int");
 
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("TwoFactorCode")
                         .HasColumnType("longtext");
 

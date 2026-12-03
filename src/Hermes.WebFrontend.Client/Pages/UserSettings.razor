@@ -47,6 +47,11 @@
         }
     </section>
 
+    @if (Model.IsLoaded && Model.ProfileUserId is { } userId)
+    {
+        <TimeZoneSection UserId="userId" SavedTimeZone="@Model.ProfileTimeZone" />
+    }
+
     <SessionsSection Model="Model" />
 
     <div class="user-profile-delete-account">

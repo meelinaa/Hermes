@@ -9,6 +9,7 @@
     { "method": "POST", "path": "/api/v1/auth/password-resets", "example": "auth-password-reset.example.json" },
     { "method": "POST", "path": "/api/v1/users", "example": "users-post-register.example.json" },
     { "method": "PUT", "path": "/api/v1/users/{id}", "example": "users-put-update.example.json" },
+    { "method": "PUT", "path": "/api/v1/users/{id}/time-zone", "example": "users-put-time-zone.example.json" },
     { "method": "POST", "path": "/api/v1/users/{id}/deletions", "example": "users-delete.example.json" },
     { "method": "GET", "path": "/api/v1/users/{id}", "example": "users-get-by-id.example.json" },
     { "method": "GET", "path": "/api/v1/users", "example": "users-get-by-email.example.json" },

@@ -272,4 +272,25 @@ public sealed class UserTests
         Assert.Null(sut.PasswordResetExpiresAtUtc);
         Assert.Equal(1, sut.PasswordVersion);
     }
+    [Fact]
+    public void ChangeTimeZone_Should_StoreIanaName()
+    {
+        User user = User.Create("Erika", Email.Parse("erika@example.com"), "hash");
+
+        user.ChangeTimeZone("America/New_York");
+
+        Assert.Equal("America/New_York", user.TimeZoneId);
+    }
+
+    [Theory]
+    [InlineData("W. Europe Standard Time")]
+    [InlineData("Europe/Atlantis")]
+    [InlineData("")]
+    public void ChangeTimeZone_Should_Throw_When_TimeZoneIsUnknown(string timeZoneId)
+    {
+        User user = User.Create("Erika", Email.Parse("erika@example.com"), "hash");
+
+        Assert.Throws<DomainValidationException>(() => user.ChangeTimeZone(timeZoneId));
+        Assert.Null(user.TimeZoneId);
+    }
 }

@@ -15,6 +15,7 @@ using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Notifications;
 using Hermes.Application.Ports.Outbound.Security;
 using Microsoft.Extensions.Options;
+using Hermes.Domain.Services;
 
 namespace Hermes.Application.Services.Newsletter;
 
@@ -85,7 +86,8 @@ public sealed class NewsletterDigestService(
             return Result.Ok(false);
 
         NewsletterSelection selection = SelectArticles(articles);
-        DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, newsletterOptions.Value.GetTimeZone());
+        DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(
+            timeProvider.GetUtcNow().UtcDateTime, UserTimeZone.Resolve(user.TimeZoneId, newsletterOptions.Value.GetTimeZone()));
         string subject = CreateSubject(newsId, localTime, selection.HasMadeUpArticles);
         IReadOnlyList<NewsletterArticleItemDto> articleItems = selection.Articles;
 
@@ -131,7 +133,7 @@ public sealed class NewsletterDigestService(
     /// Creates the subject. Made-up articles are marked in the subject and in each article.
     /// </summary>
     /// <param name="newsId">The newsletter.</param>
-    /// <param name="localTime">The time of sending in the time zone of the newsletters.</param>
+    /// <param name="localTime">The time of sending in the time zone of the user.</param>
     /// <param name="hasMadeUpArticles">Whether the newsletter contains made-up articles.</param>
     /// <returns>The subject.</returns>
     public static string CreateSubject(NewsletterId newsId, DateTime localTime, bool hasMadeUpArticles) =>

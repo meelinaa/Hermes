@@ -375,6 +375,37 @@ public sealed class NewsletterDigestServiceTests
         email.Verify(e => e.SendAsync(
             It.Is<EmailMessageDto>(mail => mail.Subject == expectedSubject), It.IsAny<CancellationToken>()));
     }
+
+    /// <summary>
+    /// Users with their own time zone get the date and the time in it. At 23:30 UTC, it is still the same day in New York.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_UseTimeZoneOfUser()
+    {
+        // Arrange
+        Mock<IUserStore> users = new();
+        User user = new() { Id = new UserId(2), Email = Email.Parse("digest@test.example"), Name = "Dieter", IsEmailVerified = true };
+        user.ChangeTimeZone("America/New_York");
+        users.Setup(store => store.GetUserEntityByIdAsync(new UserId(2), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        Mock<INewsletterSubscriptionStore> newsletters = new();
+        newsletters.Setup(store => store.GetNewsByIdAsync(new UserId(2), new NewsletterId(12), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateNews(new NewsletterId(12), new UserId(2), ["Berlin"]));
+        Mock<IArticleFetchingService> articles = new();
+        articles.Setup(service => service.FetchArticlesForSubscriptionAsync(It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new NewsArticle("1", null, "Title", "Description", ["technology"], null)]);
+        Mock<INewsletterRenderer> renderer = new();
+        Mock<IEmailProvider> email = new();
+        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero));
+        NewsletterDigestService sut = CreateSut(users.Object, newsletters.Object, articles.Object, email.Object, renderer.Object, time);
+
+        // Act
+        await sut.SendAsync(new UserId(2), new NewsletterId(12), time.GetUtcNow().UtcDateTime);
+
+        // Assert
+        renderer.Verify(r => r.Render(It.Is<NewsletterRenderRequestDto>(request => request.LocalTime == new DateTime(2026, 12, 1, 18, 30, 0))));
+        email.Verify(e => e.SendAsync(
+            It.Is<EmailMessageDto>(mail => mail.Subject == "Hermes Newsletter (#12) — 01.12.2026"), It.IsAny<CancellationToken>()));
+    }
 }
 
 /// <summary>

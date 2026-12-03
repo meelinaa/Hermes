@@ -25,11 +25,12 @@ public sealed class UserSettingsPageTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         _api.Setup(api => api.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de" }));
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de", TimeZone = "Asia/Tokyo" }));
         _api.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Failure("Not sent"));
         Services.AddSingleton(new UserSettingsViewModel(
             _api.Object, new FakeWebsite(FakeWebsite.Erika).Session, new UserProfileRefreshStore(), Mock.Of<IToastNotificationService>(), TimeProvider.System));
+        Services.AddTransient(_ => new TimeZoneSettingsViewModel(_api.Object, TimeProvider.System));
     }
 
     private IRenderedComponent<ProfilePage> RenderLoadedPage()
@@ -37,6 +38,17 @@ public sealed class UserSettingsPageTests : BunitContext
         IRenderedComponent<ProfilePage> page = Render<ProfilePage>();
         page.WaitForElement("#pf-email");
         return page;
+    }
+
+    /// <summary>
+    /// The time zone appears once the profile is loaded, with the one that the API uses.
+    /// </summary>
+    [Fact]
+    public void TimeZone_Should_BeShown_When_ProfileIsLoaded()
+    {
+        IRenderedComponent<ProfilePage> page = RenderLoadedPage();
+
+        Assert.Equal("Asia/Tokyo", page.Find("#pf-time-zone").GetAttribute("value"));
     }
 
     /// <summary>

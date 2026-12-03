@@ -2,6 +2,7 @@ using FluentResults;
 using Hermes.Application.DTOs.Email;
 using Hermes.Application.DTOs.NewsArticle;
 using Hermes.Application.DTOs.NewsletterSubscription;
+using Hermes.Application.DTOs.User;
 using Hermes.Application.Errors;
 using Hermes.Application.Options.Newsletter;
 using Hermes.Application.Ports.Inbound;
@@ -26,6 +27,7 @@ public sealed class NewsletterActivityServiceTests
     private static readonly NewsletterId _newsletter = new(3);
 
     private readonly Mock<INewsletterSubscriptionStore> _subscriptions = new();
+    private readonly Mock<IUserStore> _users = new();
     private readonly Mock<INotificationLogRepository> _logs = new();
     private readonly Mock<IArticleFetchingService> _articles = new();
 
@@ -42,6 +44,7 @@ public sealed class NewsletterActivityServiceTests
 
     private NewsletterActivityService CreateSut() => new(
         _subscriptions.Object,
+        _users.Object,
         _logs.Object,
         _articles.Object,
         Options.Create(new NewsletterOptions { TimeZoneId = "Europe/Berlin" }),
@@ -195,6 +198,25 @@ public sealed class NewsletterActivityServiceTests
         Assert.Equal(new string('x', 147) + "...", preview.Articles[0].Content);
         Assert.Equal(("science", "https://img.test/1.jpg", "News", ""),
             (preview.Articles[0].Category, preview.Articles[0].ImageUrl, preview.Articles[1].Category, preview.Articles[1].ImageUrl));
+    }
+
+    /// <summary>
+    /// The date in the subject is in the time zone of the owner. At 23:30 UTC, it is still Monday in New York.
+    /// </summary>
+    [Fact]
+    public async Task GetPreviewAsync_Should_UseTimeZoneOfOwner()
+    {
+        // Arrange
+        _users.Setup(store => store.GetUserByIdAsync(_user, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserScopeDto { UserId = _user.Value, TimeZoneId = "America/New_York" });
+        _articles.Setup(articles => articles.FetchNewsletterPreviewArticlesAsync(_user, It.IsAny<NewsletterSubscription>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<NewsArticle>>([new NewsArticle("1", "https://news.test/1", "Titel", "Text", null, null)]));
+
+        // Act
+        Result<NewsletterPreviewResponseDto> result = await CreateSut().GetPreviewAsync(_user, _newsletter);
+
+        // Assert
+        Assert.Equal("Hermes Newsletter (#3) — 07.12.2026", result.Value.Subject);
     }
 
     [Fact]

@@ -118,6 +118,9 @@ public sealed class UserSettingsViewModel(
         && (!NeedsCurrentPassword || CurrentPassword.Length > 0)
         && (!IsAttemptingPasswordChange || PasswordRules.AreMet(NewPassword));
 
+    /// <summary>Gets the time zone in which the newsletters arrive.</summary>
+    public string ProfileTimeZone { get; private set; } = string.Empty;
+
     /// <summary>Gets whether submit button should visually appear inactive.</summary>
     public bool ProfileSubmitLooksInactive => !CanSaveProfile && !ProfileBusy;
 
@@ -473,6 +476,7 @@ public sealed class UserSettingsViewModel(
         ProfileName = user.Name ?? ProfileName;
         ProfileEmail = user.Email ?? ProfileEmail;
         ProfileEmailVerified = user.IsEmailVerified;
+        ProfileTimeZone = user.TimeZone;
         _savedName = ProfileName;
         SavedEmail = ProfileEmail;
     }

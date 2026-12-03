@@ -3,6 +3,7 @@ using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Auth;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Microsoft.AspNetCore.Components;
+using Hermes.WebFrontend.Client.Services.TimeZones;
 
 namespace Hermes.WebFrontend.Client.ViewModels;
 
@@ -13,7 +14,8 @@ public sealed class RegisterViewModel(
     IAuthApiClient authApi,
     UserSession session,
     NavigationManager navigation,
-    IToastNotificationService toastService)
+    IToastNotificationService toastService,
+    TimeProvider timeProvider)
 {
     /// <summary>Gets or sets the desired username.</summary>
     public string Username { get; set; } = string.Empty;
@@ -65,6 +67,8 @@ public sealed class RegisterViewModel(
                 Name = Username.Trim(),
                 Email = Email.Trim(),
                 Password = Password,
+                // The newsletters arrive at their times in the time zone of the browser. The profile can change it.
+                TimeZone = IanaTimeZones.GetId(timeProvider.LocalTimeZone),
             };
 
             ApiResult<UserScopeDto> regResult = await authApi.RegisterAsync(regBody, cancellationToken).ConfigureAwait(false);

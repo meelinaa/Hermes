@@ -5,6 +5,9 @@ public sealed class UserScopeDto
 {
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the time zone in which the send times apply, e.g. "Europe/Berlin".</summary>
+    public string TimeZone { get; set; } = string.Empty;
+
     public string Email { get; set; } = string.Empty;
 
     public int UserId { get; set; }

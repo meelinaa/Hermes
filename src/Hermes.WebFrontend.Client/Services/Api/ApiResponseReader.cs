@@ -26,7 +26,8 @@ public static partial class ApiResponseReader
         ["Languages"] = "Sprachen",
         ["Countries"] = "Länder",
         ["SendOnWeekdays"] = "Sende-Tage",
-        ["SendAtTimes"] = "Sende-Zeiten"
+        ["SendAtTimes"] = "Sende-Zeiten",
+        ["TimeZone"] = "Zeitzone"
     };
 
     /// <summary>

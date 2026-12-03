@@ -74,13 +74,15 @@ public sealed class NewsletterSubscriptionService(
     {
         news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes));
 
-        Result activationCheck = await EnsureActivationAllowedAsync(news, cancellationToken);
+        UserScopeDto? owner = await users.GetUserByIdAsync(news.UserId, cancellationToken);
+        Result activationCheck = EnsureActivationAllowed(news, owner);
         if (activationCheck.IsSuccess && news.NextDigestSlotUtc is null)
         {
+            // In the time zone of the owner, because the send times mean their local time.
             news.SetNextDigestSlot(NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
                 news.SendOnWeekdays,
                 news.SendAtTimes,
-                newsletterOptions.Value.GetTimeZone(),
+                UserTimeZone.Resolve(owner?.TimeZoneId, newsletterOptions.Value.GetTimeZone()),
                 timeProvider.GetUtcNow().UtcDateTime));
         }
 
@@ -92,14 +94,13 @@ public sealed class NewsletterSubscriptionService(
     /// Paused subscriptions can always be saved, so users can prepare one before verifying, and pausing never fails.
     /// </summary>
     /// <param name="news">The subscription about to be saved.</param>
-    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <param name="owner">The owner, or <see langword="null"/> if the account does not exist.</param>
     /// <returns>Success, or a <see cref="UserNotFoundError"/> or <see cref="EmailNotVerifiedError"/>.</returns>
-    private async ValueTask<Result> EnsureActivationAllowedAsync(NewsletterSubscription news, CancellationToken cancellationToken)
+    private Result EnsureActivationAllowed(NewsletterSubscription news, UserScopeDto? owner)
     {
         if (!news.IsEnabled)
             return Result.Ok();
 
-        UserScopeDto? owner = await users.GetUserByIdAsync(news.UserId, cancellationToken);
         if (owner is null)
             return Result.Fail(new UserNotFoundError(news.UserId.Value));
 

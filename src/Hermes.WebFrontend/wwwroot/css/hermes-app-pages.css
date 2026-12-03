@@ -39,6 +39,10 @@
     margin-top: 1rem;
 }
 
+.user-profile-time-zone {
+    margin-top: 1rem;
+}
+
 .user-profile-sessions__text {
     margin: 0;
     font-size: var(--body-s);
@@ -479,6 +483,11 @@ body:has(.hermes-dialog[open]) {
 /* Above the controls that it explains */
 .news-sub-hint--before {
     margin: 0 0 0.5rem;
+}
+
+/* Links in a hint have the color of the text, so they need the line to be seen. */
+.news-sub-hint a {
+    text-decoration: underline;
 }
 
 /* News settings: pill toggle switch (list + detail). */

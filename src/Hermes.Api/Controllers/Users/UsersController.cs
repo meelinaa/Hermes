@@ -9,6 +9,8 @@ using Hermes.Application.DTOs.User;
 using Hermes.Application.Ports.Inbound;
 using Hermes.Domain.ValueObjects;
 using FluentResults;
+using Microsoft.Extensions.Options;
+using Hermes.Application.Options.Newsletter;
 
 namespace Hermes.Api.Controllers.Users;
 
@@ -22,8 +24,13 @@ namespace Hermes.Api.Controllers.Users;
 public class UsersController(
     IUserService userService,
     IUserAuthenticationService authService,
-    IUserVerificationService verificationService) : ControllerBase
+    IUserVerificationService verificationService,
+    IUserTimeZoneService timeZoneService,
+    IOptions<NewsletterOptions> newsletterOptions) : ControllerBase
 {
+    /// <summary>The time zone for users without their own.</summary>
+    private TimeZoneInfo ServerTimeZone => newsletterOptions.Value.GetTimeZone();
+
     /// <summary>
     /// Creates a new user identity and provisions their initial data structures.
     /// Acts as the public entry point for new customers to join the platform.
@@ -44,7 +51,7 @@ public class UsersController(
         if (registerResult.IsFailed)
             return this.ToProblemResult(registerResult.Errors.First());
 
-        UserResponseDto response = registerResult.Value.ToUserResponse();
+        UserResponseDto response = registerResult.Value.ToUserResponse(ServerTimeZone);
         return CreatedAtAction(nameof(GetUserById), new { id = registerResult.Value.UserId }, response);
     }
 
@@ -76,7 +83,33 @@ public class UsersController(
             return this.ToProblemResult(updateResult.Errors.First());
 
         Result<UserScopeDto> updatedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
-        return updatedResult.IsFailed ? this.ToProblemResult(updatedResult.Errors.First()) : Ok(updatedResult.Value.ToUserResponse());
+        return updatedResult.IsFailed ? this.ToProblemResult(updatedResult.Errors.First()) : Ok(updatedResult.Value.ToUserResponse(ServerTimeZone));
+    }
+
+    /// <summary>
+    /// Changes the time zone in which the send times of the user's newsletters apply, and plans them again. A newsletter that
+    /// is already due is still sent. The dates in the mails of the user use it, too.
+    /// </summary>
+    /// <param name="id">The target user ID in the URL path.</param>
+    /// <param name="request">The IANA name of the time zone.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The user profile with the new time zone, or 400 for an unknown time zone.</returns>
+    [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
+    [EnableRateLimiting("SensitiveWritePolicy")]
+    [HttpPut("{id:int}/time-zone")]
+    [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
+    public async Task<ActionResult<UserResponseDto>> ChangeTimeZone(int id, [FromBody] UserTimeZoneRequestDto request, CancellationToken cancellationToken)
+    {
+        if (this.WhenCannotAccessUser(id) is { } denied)
+            return denied;
+
+        Result changeResult = await timeZoneService.ChangeAsync(new UserId(id), request.TimeZone, cancellationToken);
+        if (changeResult.IsFailed)
+            return this.ToProblemResult(changeResult.Errors.First());
+
+        Result<UserScopeDto> updatedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
+        return updatedResult.IsFailed ? this.ToProblemResult(updatedResult.Errors.First()) : Ok(updatedResult.Value.ToUserResponse(ServerTimeZone));
     }
 
     /// <summary>
@@ -113,7 +146,7 @@ public class UsersController(
     public async Task<ActionResult<UserResponseDto>> GetUserById(int id, CancellationToken cancellationToken)
     {
         Result<UserScopeDto> userResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
-        return userResult.IsFailed ? this.ToProblemResult(userResult.Errors.First()) : Ok(userResult.Value.ToUserResponse());
+        return userResult.IsFailed ? this.ToProblemResult(userResult.Errors.First()) : Ok(userResult.Value.ToUserResponse(ServerTimeZone));
     }
 
     /// <summary>
@@ -140,7 +173,7 @@ public class UsersController(
         if (userResult.IsFailed || userResult.Value.UserId != currentUserId)
             return this.NotFoundProblem();
 
-        return Ok(userResult.Value.ToUserResponse());
+        return Ok(userResult.Value.ToUserResponse(ServerTimeZone));
     }
 
     /// <summary>
@@ -198,6 +231,6 @@ public class UsersController(
             return this.ToProblemResult(checkResult.Errors.First());
 
         Result<UserScopeDto> refreshedResult = await userService.GetUserByIdAsync(new UserId(id), cancellationToken);
-        return refreshedResult.IsFailed ? this.ToProblemResult(refreshedResult.Errors.First()) : Ok(refreshedResult.Value.ToUserResponse());
+        return refreshedResult.IsFailed ? this.ToProblemResult(refreshedResult.Errors.First()) : Ok(refreshedResult.Value.ToUserResponse(ServerTimeZone));
     }
 }

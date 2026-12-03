@@ -15,6 +15,7 @@ using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Security;
 using Hermes.Domain.Entities;
 using Hermes.Domain.ValueObjects;
+using Hermes.Domain.Services;
 
 namespace Hermes.Application.Services.Users;
 
@@ -98,7 +99,7 @@ public sealed class PasswordResetDigestService(
         HermesSiteUrlsOptions site = siteUrlsOptions.Value;
         string recipient = user.Email.Value.Trim();
         EmailBodyDto body = renderer.Render(new PasswordResetRenderRequest(
-            LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, newsletterOptions.Value.GetTimeZone()),
+            LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, UserTimeZone.Resolve(user.TimeZoneId, newsletterOptions.Value.GetTimeZone())),
             RecipientEmail: recipient,
             ResetUrl: BuildResetUrl(site.PublicBaseUrl, user.Id, token),
             ValidMinutes: LINK_VALIDITY_MINUTES,

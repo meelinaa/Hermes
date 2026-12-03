@@ -349,6 +349,31 @@ public sealed class VerificationDigestServiceTests
         Assert.Equal(new DateTime(2026, 11, 30, 0, 30, 0), capturedRequest!.LocalTime);
         Assert.Equal("https://test.example/user-settings", capturedRequest.SettingsUrl);
     }
+
+    /// <summary>
+    /// Users with their own time zone get the date in it. At 23:30 UTC, it is still the same day in New York.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_UseTimeZoneOfUser()
+    {
+        // Arrange
+        User user = new() { Id = new UserId(15), Name = "Pat", Email = Email.Parse("pat@test.dev") };
+        user.ChangeTimeZone("America/New_York");
+        Mock<IUserRepository> db = CreateRepository(user, VerificationMailReservation.Reserved(MAIL_ID));
+        VerificationRenderRequest? capturedRequest = null;
+        Mock<IVerificationRenderer> renderer = new();
+        renderer.Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))
+            .Callback<VerificationRenderRequest>(request => capturedRequest = request)
+            .Returns(new EmailBodyDto("<html>rendered</html>", "rendered"));
+        var sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object,
+            timeProvider: new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 23, 30, 0, TimeSpan.Zero)));
+
+        // Act
+        await sut.SendAsync(new UserId(15));
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 11, 29, 18, 30, 0), capturedRequest!.LocalTime);
+    }
 }
 
 /// <summary>

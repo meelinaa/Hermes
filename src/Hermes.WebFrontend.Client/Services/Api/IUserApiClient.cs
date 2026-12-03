@@ -24,6 +24,15 @@ public interface IUserApiClient
     Task<ApiResult<UserScopeDto>> UpdateUserAsync(UserProfileUpdateRequestDto request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Changes the time zone in which the newsletters of the user arrive.
+    /// </summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="timeZone">The IANA name, e.g. "Europe/Berlin".</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The profile with the new time zone.</returns>
+    Task<ApiResult<UserScopeDto>> ChangeTimeZoneAsync(int userId, string timeZone, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Requests dispatch of a verification OTP email.
     /// </summary>
     /// <param name="userId">The ID of the user requesting verification.</param>

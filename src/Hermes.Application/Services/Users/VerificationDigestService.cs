@@ -14,6 +14,7 @@ using Hermes.Domain.ValueObjects;
 using Hermes.Application.Ports.Outbound.Persistence;
 using Hermes.Application.Ports.Outbound.Notifications;
 using Hermes.Application.Ports.Outbound.Security;
+using Hermes.Domain.Services;
 
 namespace Hermes.Application.Services.Users;
 
@@ -84,7 +85,7 @@ public sealed class VerificationDigestService(
     {
         HermesSiteUrlsOptions site = _siteUrlsOptions.Value;
         VerificationRenderRequest renderRequest = new(
-            LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, newsletterOptions.Value.GetTimeZone()),
+            LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, UserTimeZone.Resolve(user.TimeZoneId, newsletterOptions.Value.GetTimeZone())),
             RecipientEmail: user.Email!.Value.Trim(),
             VerificationCode: code,
             SupportEmail: site.SupportEmail.Trim(),

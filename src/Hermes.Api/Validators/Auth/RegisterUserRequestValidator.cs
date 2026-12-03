@@ -1,6 +1,7 @@
 using FluentValidation;
 using Hermes.Application.DTOs.User;
 using Hermes.Domain.ValueObjects;
+using Hermes.Api.Validators.Users;
 
 namespace Hermes.Api.Validators.Auth;
 
@@ -24,5 +25,7 @@ public sealed class RegisterUserRequestValidator : AbstractValidator<RegisterUse
             .MaximumLength(Email.MAX_LENGTH).WithMessage($"Email cannot exceed {Email.MAX_LENGTH} characters.");
 
         RuleFor(request => request.Password).MustBeValidNewPassword("Password");
+
+        When(request => request.TimeZone is not null, () => RuleFor(request => request.TimeZone).MustBeTimeZone());
     }
 }

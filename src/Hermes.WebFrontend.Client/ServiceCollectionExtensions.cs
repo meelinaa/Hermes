@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ResetPasswordViewModel>();
         services.AddTransient<NewsSubscriptionCardViewModel>();
         services.AddTransient<NewsletterActivityViewModel>();
+        services.AddTransient<TimeZoneSettingsViewModel>();
         services.AddScoped<UserSettingsViewModel>();
         services.AddScoped<NewsSettingsViewModel>();
         services.AddScoped<HomeViewModel>();

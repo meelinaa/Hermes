@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Xunit;
+using Microsoft.Extensions.Options;
+using Hermes.Application.Options.Newsletter;
 
 namespace Hermes.UnitTests.Api.Controllers;
 
@@ -27,7 +29,9 @@ public sealed class UsersControllerTests
         var controller = new UsersController(
             userService ?? Mock.Of<IUserService>(),
             authService ?? Mock.Of<IUserAuthenticationService>(),
-            verificationService ?? Mock.Of<IUserVerificationService>());
+            verificationService ?? Mock.Of<IUserVerificationService>(),
+            Mock.Of<IUserTimeZoneService>(),
+            Options.Create(new NewsletterOptions()));
 
         DefaultHttpContext httpContext = new();
         if (authenticatedUserId.HasValue)

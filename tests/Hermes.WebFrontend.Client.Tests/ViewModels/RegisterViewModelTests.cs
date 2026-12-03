@@ -3,6 +3,7 @@ using Hermes.WebFrontend.Client.Services.Api;
 using Hermes.WebFrontend.Client.Services.Notifications;
 using Hermes.WebFrontend.Client.Tests.Infrastructure;
 using Hermes.WebFrontend.Client.ViewModels;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 
@@ -18,7 +19,16 @@ public sealed class RegisterViewModelTests
     private readonly TestNavigationManager _navManager = new();
     private readonly Mock<IToastNotificationService> _toastMock = new();
 
-    private RegisterViewModel CreateSut() => new(_authApiMock.Object, _website.Session, _navManager, _toastMock.Object);
+    private readonly FakeTimeProvider _time = CreateTimeIn("Europe/Berlin");
+
+    private RegisterViewModel CreateSut() => new(_authApiMock.Object, _website.Session, _navManager, _toastMock.Object, _time);
+
+    private static FakeTimeProvider CreateTimeIn(string timeZone)
+    {
+        FakeTimeProvider time = new();
+        time.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById(timeZone));
+        return time;
+    }
 
     [Theory]
     [InlineData(true, "http://localhost/home")]
@@ -147,6 +157,9 @@ public sealed class RegisterViewModelTests
         // Assert
         Assert.True(success);
         Assert.Null(sut.RegisterError);
+        _authApiMock.Verify(a => a.RegisterAsync(
+            It.Is<RegisterRequestDto>(request => request.Email == "new@domain.com" && request.TimeZone == "Europe/Berlin"),
+            It.IsAny<CancellationToken>()));
         Assert.Equal(("/home", true), (_navManager.LastNavigatedUri, _navManager.LastReplace));
         Assert.Equal(["""POST /session {"email":"new@domain.com","password":"StrongPassword123!"}"""], _website.Requests);
         _toastMock.Verify(t => t.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung"), Times.Once);

@@ -25,7 +25,7 @@ The worker is a thin **driving adapter**: it composes the adapter modules (`AddH
 
 1. **Recurring jobs**  
    On startup, `Program.cs` calls `AddHermesRecurringJobs`, which registers recurring Hangfire jobs against **Application inbound ports**:
-   - `INewsletterSchedulerRunner.RunAsync` every minute (`newsletter-scheduler`), using the newsletter time zone.
+   - `INewsletterSchedulerRunner.RunAsync` every minute (`newsletter-scheduler`). Each subscription stores its next slot in UTC, planned in the time zone of its owner.
    - `IOutboxMessageProcessor.ProcessPendingMessagesAsync` every minute: handles events that the API could not handle right after saving them, e.g. because it stopped. It skips messages from the last 30 seconds, so the API and the worker do not handle the same event. If several workers run at the same time, each message is locked by one of them.
    - `IOutboxMessageProcessor.DeleteFinishedMessagesAsync` every hour: deletes messages older than 7 days if they have been processed or have failed five times. Messages only contain IDs, no personal data.
    - `IStaleNotificationReaper.RunAsync` every five minutes.
@@ -168,7 +168,7 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 ## Operations and production notes
 
 - **Tick frequency:** The scheduler runs **every minute**, because send times are set to the minute. Hangfire checks every 15 seconds which recurring jobs are due, so newsletters start up to about 20 seconds after their send time.
-- **Time zones:** The scheduler uses `Newsletter:TimeZoneId`. If the host does not know this time zone, it does **not start**. Use the same valid ID for the API and the worker.
+- **Time zones:** Send times apply in the time zone of each user (`users.TimeZoneId`, an IANA name), or in `Newsletter:TimeZoneId` for users without one. After each newsletter, the next slot is planned in the owner's time zone, which is read in the same query. Changing the time zone plans all subscriptions of the user again (`PUT /api/v1/users/{id}/time-zone`). Old subscriptions without a planned slot are only matched by the weekday and time of the server for users without their own time zone. If the host does not know `Newsletter:TimeZoneId`, it does **not start**. Use the same valid ID for the API and the worker.
 - **Secrets:** Do not commit API keys or SMTP passwords; use **user secrets**, environment variables, or a secret manager.
 - **E-mail formats:** Each e-mail contains HTML and plain text with the same content. If you change a text or link in a template, also change the matching `…TextHelper`. `MailTextTests` fails if something is missing in the plain text.
 - **Finding requests:** Log entries of a job end with the correlation ID of the request that started it. With OpenTelemetry (on by default), they also contain its trace ID. Traces contain the database queries and requests to other services, e.g. to the news API, but not what users search for.

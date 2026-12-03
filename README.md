@@ -25,7 +25,7 @@ Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the
 
 - **Interactive Live Feed Explorer (`/feed`):** Search and filter real-time global news across multiple categories, languages, and countries with instant previews and direct one-click conversion into automated email digests.
 - **Personalized Digest Profiles (`/news-settings`):** Subscribe to unlimited customized topics (e.g., "AI and Cloud Computing", "Economy in Europe") and tailor your news streams to your exact interests.
-- **Granular Dispatch Schedules:** Define exact delivery days of the week and multiple daily delivery times per subscription profile.
+- **Granular Dispatch Schedules:** Define exact delivery days of the week and multiple daily delivery times per subscription profile, in each user's own time zone.
 - **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling, built on its own design tokens without a CSS framework.
 - **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, 6-digit email ownership verification, and a link by mail to set a new password.
 - **Responsive HTML Email Newsletters:** Structured, beautifully formatted email digests with full deep-link article references delivered via background workers.
@@ -352,6 +352,8 @@ After that, start Hermes as usual. Compose may warn that the volume was created 
 
 **Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
 
+**Time zones:** Existing accounts keep the time zone of the server (`Newsletter:TimeZoneId`) until their users choose another one in the profile. New accounts get the one of the browser. Update the API and the worker together, because both plan newsletters.
+
 **Forgot password:** Update the API and the worker together. Otherwise the old worker cannot send the mails with the link, and these jobs fail.
 
 **Jobs:** On its first start, the worker corrects a column in Hangfire's tables so that jobs start on time. The database user needs the `ALTER` permission for this.
@@ -426,7 +428,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `NewsApi__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
 | `NewsApi__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
 | `HttpResilience__TotalRequestTimeoutSeconds` | Integer | API: `20`, worker: `30` | Optional | Longest wait for the news API in seconds, including retries. Use **at most 25 for the API**, which cancels its own requests after 30 seconds. Otherwise, live searches return a general timeout error (504) instead of their own message. |
-| `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for the send times and for the date and greeting in mails. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
+| `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for users who have not chosen their own: for their send times and for the date and greeting in their mails. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
 | `Email__Host` | String | `"localhost"` | Optional | Address of the mail server (`localhost` for MailHog). The worker sends all mails. |
 | `Email__Port` | Integer | `1025` | Optional | Port of the mail server (`1025` for MailHog). |
 | `Email__EnableSsl` | Boolean | `false` | **[Required in production]** | `true`: the connection must be encrypted, from the start for port 465 and with STARTTLS for all other ports. If the server does not support this, sending fails. `false`: the password and all mails are sent without encryption, so the worker logs a warning if there is a user name. |

@@ -35,6 +35,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `POST`   | `/api/v1/auth/password-resets`                       | No   | Set a new password with `userId` and `token` from the link; ends all sessions                         |
 | `POST`   | `/api/v1/users`                                      | No   | Register a new user                                                                                   |
 | `PUT`    | `/api/v1/users/{id}`                                 | Yes  | Update user; a new email address or password needs `currentPassword`                                  |
+| `PUT`    | `/api/v1/users/{id}/time-zone`                       | Yes  | Change the time zone of the send times (`timeZone`, IANA name) and plan the newsletters again          |
 | `POST`   | `/api/v1/users/{id}/email-verifications`             | Yes  | Queue verification e-mail for the authenticated user id (ownership checked, limited)                   |
 | `POST`   | `/api/v1/users/{id}/email-verifications/confirmations` | Yes | Submit six-digit e-mail verification code (`userId` + `code` in body)                                |
 | `GET`    | `/api/v1/users/{id}`                                 | Yes  | Get user by id                                                                                        |
@@ -172,9 +173,12 @@ Registering, getting a user, updating a profile, and confirming a code return [`
 {
   "name": "Max Mustermann",
   "email": "max@example.com",
-  "password": "plain-password-here"
+  "password": "plain-password-here",
+  "timeZone": "Europe/Berlin"
 }
 ```
+
+**Time zone:** the send times of the newsletters and the dates in mails apply in the time zone of the user. `timeZone` is an IANA name, e.g. `Europe/Berlin` or `America/New_York` (**400** for unknown names and Windows names such as `W. Europe Standard Time`). It is optional when registering; the website sends the one of the browser. Users without one, e.g. older accounts, get the time zone of the server (`Newsletter:TimeZoneId`), and responses always contain the time zone that applies. `PUT /api/v1/users/{id}/time-zone` with `{ "timeZone": "America/New_York" }` changes it and plans the next newsletter of each subscription again, in the same transaction. A newsletter that is already due is still sent. The response contains the profile.
 
 **Email addresses** can have up to 254 characters, because longer ones cannot receive mails. For new accounts and changed addresses, it must also be possible to send mails to the address, and they must arrive at exactly this address (`Email.CanBeUsed`). Otherwise, the response is **400**. For example, `max muster@example.com` is a typo, and mails to `max@example.com (text)` or `max@example.com.` arrive at `max@example.com`. Letters of all languages are allowed. Accounts that already use a rejected address still work. Capital letters make no difference, but accents do: `info@muller.example` and `info@müller.example` can belong to different users.
 

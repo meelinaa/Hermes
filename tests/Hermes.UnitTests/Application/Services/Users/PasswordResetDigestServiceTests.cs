@@ -60,6 +60,24 @@ public sealed partial class PasswordResetDigestServiceTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>
+    /// The date in the mail is in the time zone of the user: 12:00 UTC is 07:00 in New York.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_Should_UseTimeZoneOfUser()
+    {
+        // Arrange
+        User user = new() { Id = Erika.Id, Email = Erika.Email, Name = Erika.Name };
+        user.ChangeTimeZone("America/New_York");
+        _users.Setup(u => u.GetUserEntityByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        // Act
+        await CreateSut().SendAsync(user.Id);
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 12, 3, 7, 0, 0), _rendered!.LocalTime);
+    }
+
     [Fact]
     public async Task SendAsync_Should_CreateNewSecretEachTime()
     {

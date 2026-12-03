@@ -109,6 +109,7 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
         Dictionary<string, object> bodies = new()
         {
             ["PUT /api/v1/users/{id:int}"] = new { id = userId, name = "Erika", email },
+            ["PUT /api/v1/users/{id:int}/time-zone"] = new { timeZone = "Europe/Berlin" },
             ["POST /api/v1/users/{id:int}/deletions"] = password,
             ["POST /api/v1/users/{id:int}/email-verifications/confirmations"] = new { userId, code = 123456 },
             ["POST /api/v1/users/{userId:int}/newsletter-subscriptions"] = newsletter,

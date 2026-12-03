@@ -1,6 +1,7 @@
 using Hermes.Domain.Exceptions;
 using System.Collections.Generic;
 using Hermes.Domain.Events;
+using Hermes.Domain.Services;
 using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Domain.Entities;
@@ -64,6 +65,12 @@ public class User : AggregateRoot
     /// <summary>Until when the latest link for a new password works (UTC).</summary>
     public DateTime? PasswordResetExpiresAtUtc { get; internal set; }
 
+    /// <summary>
+    /// The time zone of the user as an IANA name, e.g. "Europe/Berlin", or <see langword="null"/> for the one of the server.
+    /// The send times of the newsletters and the dates in mails use it.
+    /// </summary>
+    public string? TimeZoneId { get; internal set; }
+
     public IReadOnlyList<NewsletterSubscription> NewsletterSubscriptions => _newsletterSubscriptions.AsReadOnly();
     public IReadOnlyList<NotificationLog> NotificationLogs => _notificationLogs.AsReadOnly();
     public IReadOnlyList<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
@@ -103,6 +110,18 @@ public class User : AggregateRoot
         PasswordResetExpiresAtUtc = null;
         AddDomainEvent(new UserEmailChangedEvent(Id));
         return true;
+    }
+
+    /// <summary>
+    /// Sets the time zone of the user. The caller must plan the newsletters again, because their times now mean other moments.
+    /// </summary>
+    /// <param name="timeZoneId">A known IANA name, e.g. "Europe/Berlin".</param>
+    /// <exception cref="DomainValidationException">Thrown when the system does not know the time zone.</exception>
+    public void ChangeTimeZone(string timeZoneId)
+    {
+        if (!UserTimeZone.TryFind(timeZoneId, out _))
+            throw new DomainValidationException($"Unknown time zone '{timeZoneId}'.");
+        TimeZoneId = timeZoneId;
     }
 
     /// <summary>

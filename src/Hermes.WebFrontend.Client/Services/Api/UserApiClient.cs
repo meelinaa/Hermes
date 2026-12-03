@@ -16,6 +16,10 @@ public sealed class UserApiClient(HermesApiClient api) : IUserApiClient
         api.SendAsync<UserScopeDto>(HttpMethod.Put, $"users/{request.Id}", request, cancellationToken);
 
     /// <inheritdoc />
+    public Task<ApiResult<UserScopeDto>> ChangeTimeZoneAsync(int userId, string timeZone, CancellationToken cancellationToken = default) =>
+        api.SendAsync<UserScopeDto>(HttpMethod.Put, $"users/{userId}/time-zone", new UserTimeZoneRequestDto { TimeZone = timeZone }, cancellationToken);
+
+    /// <inheritdoc />
     public Task<ApiResult<SendVerificationMailResponseDto>> SendEmailVerificationCodeAsync(int userId, CancellationToken cancellationToken = default) =>
         api.SendAsync<SendVerificationMailResponseDto>(HttpMethod.Post, $"users/{userId}/email-verifications", cancellationToken: cancellationToken);
 

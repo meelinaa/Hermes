@@ -230,7 +230,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
                 """
                 SELECT n.Id AS Id, n.UserId AS UserId
                 FROM news n
-                INNER JOIN users u ON u.Id = n.UserId AND u.IsEmailVerified = 1
+                INNER JOIN users u ON u.Id = n.UserId AND u.IsEmailVerified = 1 AND u.TimeZoneId IS NULL
                 WHERE n.Id > 0 AND n.UserId > 0
                   AND n.IsEnabled = 1
                   AND n.NextDigestSlotUtc IS NULL
@@ -286,7 +286,13 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
 
         var schedule = await db.NewsletterSubscriptions.AsNoTracking()
             .Where(n => n.Id == newsId && n.UserId == userId)
-            .Select(n => new { n.SendOnWeekdays, n.SendAtTimes, n.NextDigestSlotUtc })
+            .Select(n => new
+            {
+                n.SendOnWeekdays,
+                n.SendAtTimes,
+                n.NextDigestSlotUtc,
+                TimeZoneId = db.Users.Where(u => u.Id == n.UserId).Select(u => u.TimeZoneId).FirstOrDefault(),
+            })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (schedule is null || schedule.SendOnWeekdays.Count == 0 || schedule.SendAtTimes.Count == 0)
@@ -298,7 +304,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
         DateTime? next = NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(
             schedule.SendOnWeekdays,
             schedule.SendAtTimes,
-            newsletterTimeZone,
+            UserTimeZone.Resolve(schedule.TimeZoneId, newsletterTimeZone),
             referenceUtcExclusive);
 
         if (!next.HasValue)

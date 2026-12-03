@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
+using Hermes.Application.DTOs.User;
 
 namespace Hermes.UnitTests.Api.Controllers;
 
@@ -37,6 +38,7 @@ public sealed class NewsletterSubscriptionControllerTests
 
         var controller = new NewsletterSubscriptionController(
             newsService ?? Mock.Of<INewsletterSubscriptionService>(),
+            UsersWithoutTimeZone(),
             paginationMock,
             Options.Create(new NewsletterOptions()),
             timeProvider ?? TimeProvider.System);
@@ -75,6 +77,15 @@ public sealed class NewsletterSubscriptionControllerTests
         // Assert
         Assert.NotNull(result.Result);
         Assert.IsType<ActionResult<PagedNewsletterSubscriptionListResponseDto>>(result);
+    }
+
+    /// <summary>A user without their own time zone, so the one of the server applies.</summary>
+    private static IUserService UsersWithoutTimeZone()
+    {
+        Mock<IUserService> users = new();
+        users.Setup(service => service.GetUserByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new UserScopeDto()));
+        return users.Object;
     }
 
     /// <summary>

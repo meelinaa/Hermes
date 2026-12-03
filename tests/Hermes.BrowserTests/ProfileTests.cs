@@ -37,6 +37,31 @@ public sealed class ProfileTests(BrowserFixture fixture) : BrowserTest(fixture)
     }
 
     /// <summary>
+    /// Tests that registering stores the time zone of the browser (Berlin in these tests), and that the profile can change it.
+    /// A real browser is needed, because only there .NET knows the IANA name of the local time zone.
+    /// </summary>
+    [Fact]
+    public async Task Time_zone_comes_from_the_browser_and_can_be_changed()
+    {
+        // Arrange
+        await RegisterAsync();
+        await Page.GotoAsync("/user-settings");
+        ILocator timeZone = Page.GetByRole(AriaRole.Combobox, new() { Name = "Zeitzone" });
+        await Expect(timeZone).ToHaveValueAsync("Europe/Berlin");
+
+        // Act
+        await timeZone.SelectOptionAsync("America/New_York");
+        await Button("Zeitzone speichern").ClickAsync();
+
+        // Assert
+        await Expect(Page.GetByRole(AriaRole.Region, new() { Name = "Zeitzone" }).GetByRole(AriaRole.Status))
+            .ToHaveTextAsync("Gespeichert. Deine Newsletter kommen jetzt zu ihren Uhrzeiten in America/New_York.");
+        await Page.ReloadAsync();
+        await Expect(timeZone).ToHaveValueAsync("America/New_York");
+        await Expect(Page.GetByText("Dein Browser ist in der Zeitzone Europe/Berlin.")).ToBeVisibleAsync();
+    }
+
+    /// <summary>
     /// Tests that the profile shows why it could not be loaded, and that users can try again.
     /// </summary>
     [Fact]

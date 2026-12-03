@@ -1,0 +1,61 @@
+@using Hermes.WebFrontend.Client.ViewModels
+@inject TimeZoneSettingsViewModel Model
+
+<section class="home-panel user-profile-panel user-profile-sessions" aria-labelledby="time-zone-title">
+    <h2 id="time-zone-title" class="user-profile-title">Zeitzone</h2>
+
+    <p class="user-profile-sessions__text">
+        Die Uhrzeiten deiner Newsletter gelten in dieser Zeitzone, und die Daten in deinen Mails richten sich danach.
+    </p>
+
+    <form class="user-profile-time-zone" novalidate @onsubmit="() => Model.SaveAsync()">
+        <div class="user-profile-field">
+            <label class="user-profile-label" for="pf-time-zone">Zeitzone</label>
+            <select id="pf-time-zone" class="hermes-input hermes-select" @bind="Model.SelectedTimeZone">
+                @foreach (string timeZone in Model.TimeZones)
+                {
+                    <option value="@timeZone">@timeZone</option>
+                }
+            </select>
+        </div>
+
+        @if (Model.OtherBrowserTimeZone is { } browserTimeZone)
+        {
+            <p class="user-profile-field-hint">
+                Dein Browser ist in der Zeitzone @browserTimeZone.
+                <button type="button" class="hermes-button" @onclick="Model.UseBrowserTimeZone">Übernehmen</button>
+            </p>
+        }
+
+        @if (Model.Error is not null)
+        {
+            <p class="hermes-error" role="alert">@Model.Error</p>
+        }
+
+        @if (Model.SavedMessage is not null)
+        {
+            <p class="user-profile-field-hint" role="status">@Model.SavedMessage</p>
+        }
+
+        <div class="user-profile-actions">
+            @* Stays usable, so keyboard users keep their place. The view model ignores it while there is nothing to save. *@
+            <button type="submit"
+                    class="user-profile-submit@(Model.CanSave || Model.IsSaving ? string.Empty : " user-profile-submit--inactive")"
+                    aria-busy="@(Model.IsSaving ? "true" : "false")">
+                @(Model.IsSaving ? "Speichern…" : "Zeitzone speichern")
+            </button>
+        </div>
+    </form>
+</section>
+
+@code {
+    /// <summary>The user.</summary>
+    [Parameter, EditorRequired]
+    public int UserId { get; set; }
+
+    /// <summary>The time zone that the API uses now.</summary>
+    [Parameter, EditorRequired]
+    public string SavedTimeZone { get; set; } = string.Empty;
+
+    protected override void OnInitialized() => Model.Initialize(UserId, SavedTimeZone);
+}

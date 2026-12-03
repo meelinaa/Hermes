@@ -2,6 +2,7 @@ using System.Text.Json;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.Events;
+using Hermes.Domain.Services;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Mappers;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +74,7 @@ public class HermesDbContext(
             // Changes are only saved if there has been no new password since the user was loaded.
             entity.Property(userEntity => userEntity.PasswordVersion).IsConcurrencyToken();
             entity.Property(userEntity => userEntity.PasswordResetTokenHash).HasMaxLength(64);
+            entity.Property(userEntity => userEntity.TimeZoneId).HasMaxLength(UserTimeZone.MAX_ID_LENGTH);
 
             entity.Navigation(e => e.NewsletterSubscriptions).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(e => e.NotificationLogs).UsePropertyAccessMode(PropertyAccessMode.Field);
