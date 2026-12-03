@@ -340,6 +340,67 @@ public sealed class ArticleFetchingServiceTests
     }
 
     /// <summary>
+    /// The preview of a newsletter searches with its filters, like the mail. But somebody asks for it, so it counts as a live
+    /// search: it has the limits of live searches and shares their cache.
+    /// </summary>
+    [Fact]
+    public async Task FetchNewsletterPreviewArticlesAsync_Should_SearchWithFiltersOfNewsletter_AsLiveSearch()
+    {
+        // Arrange
+        Mock<INewsArticleProvider> provider = CreateProvider();
+        NewsArticleQueryDto? query = null;
+        provider.Setup(p => p.GetLatestAsync(It.IsAny<NewsArticleQueryDto>(), It.IsAny<CancellationToken>()))
+            .Callback<NewsArticleQueryDto, CancellationToken>((q, _) => query = q)
+            .ReturnsAsync([new NewsArticle("live-1", "https://news", "Live Title", "Live Desc", ["sports"], null)]);
+        ArticleFetchingService sut = CreateSut(provider.Object);
+        NewsletterSubscription subscription = NewsletterSubscription.CreateForUser(_userId);
+        subscription.UpdateFilters(["ai", "dotnet"], [NewsCategory.Technology], [Language.German], [Country.Germany]);
+
+        // Act
+        Result<IReadOnlyList<NewsArticle>> result = await sut.FetchNewsletterPreviewArticlesAsync(_userId, subscription);
+
+        // Assert
+        Assert.Equal("live-1", Assert.Single(result.Value).ArticleId);
+        Assert.Equal(["ai", "dotnet"], query!.Keywords);
+        Assert.Equal(["technology"], query.Categories);
+        Assert.Equal(["de"], query.Languages);
+        Assert.Equal(["de"], query.Countries);
+        VerifyReserved(
+            Times.Once(),
+            NewsApiUsageLimit.PreviewsOfUser(_userId, 10),
+            NewsApiUsageLimit.Previews(30),
+            NewsApiUsageLimit.Total(100));
+
+        // Act & Assert: the same live search uses the stored result
+        RejectRequests();
+        NewsPreviewRequestDto sameSearch = new()
+        {
+            Keywords = "ai, dotnet",
+            Categories = [NewsCategory.Technology],
+            Languages = [Language.German],
+            Countries = [Country.Germany],
+        };
+        Assert.True((await sut.FetchPreviewArticlesAsync(_userId, sameSearch)).IsSuccess);
+        VerifyRequests(provider, 1);
+    }
+
+    [Fact]
+    public async Task FetchNewsletterPreviewArticlesAsync_Should_Fail_When_LimitIsReached()
+    {
+        // Arrange
+        RejectRequests();
+        Mock<INewsArticleProvider> provider = CreateProvider();
+
+        // Act
+        Result<IReadOnlyList<NewsArticle>> result = await CreateSut(provider.Object)
+            .FetchNewsletterPreviewArticlesAsync(_userId, CreateSubscription());
+
+        // Assert
+        Assert.IsType<NewsPreviewLimitReachedError>(Assert.Single(result.Errors));
+        VerifyRequests(provider, 0);
+    }
+
+    /// <summary>
     /// Tests that a newsletter only counts towards the total limit, so it can use requests that live searches cannot.
     /// </summary>
     [Fact]

@@ -96,6 +96,12 @@
     }
 </section>
 
+@* Only below a newsletter that could be loaded. Otherwise, the page would show a second error. *@
+@if (!Model.IsLoading && Model.LoadError is null)
+{
+    @AfterLoading
+}
+
 <UnsavedChanges HasChanges="() => Model.HasChanges" />
 
 @code {
@@ -106,6 +112,10 @@
     /// <summary>The newsletter to change, or <see langword="null"/> for a new one. Use a new component for another one.</summary>
     [Parameter]
     public int? Id { get; set; }
+
+    /// <summary>Shown below the form once the newsletter has been loaded, e.g. its preview and deliveries.</summary>
+    [Parameter]
+    public RenderFragment? AfterLoading { get; set; }
 
     /// <summary>Whether going back and saving lead to the home page instead of the list of newsletters.</summary>
     [Parameter]

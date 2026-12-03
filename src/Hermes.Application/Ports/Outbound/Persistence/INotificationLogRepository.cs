@@ -1,4 +1,5 @@
 using Hermes.Domain.Entities;
+using Hermes.Domain.ValueObjects;
 
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
@@ -39,4 +40,20 @@ public interface INotificationLogRepository
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The number of deleted entries.</returns>
     ValueTask<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the deliveries of a newsletter, the latest planned time first. The entries are not tracked.
+    /// </summary>
+    /// <param name="userId">The owner of the newsletter.</param>
+    /// <param name="newsId">The newsletter.</param>
+    /// <param name="skip">How many of the latest deliveries to leave out.</param>
+    /// <param name="take">The most deliveries to return.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The deliveries.</returns>
+    ValueTask<IReadOnlyList<NotificationLog>> GetNewsletterDeliveriesAsync(
+        UserId userId,
+        NewsletterId newsId,
+        int skip,
+        int take,
+        CancellationToken cancellationToken = default);
 }

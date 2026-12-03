@@ -256,6 +256,46 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Klima, Energie, Wasser bearbeiten", Exact = true })).ToBeVisibleAsync();
     }
 
+    /// <summary>
+    /// Tests that the page of a newsletter shows its deliveries and, on request, what it would send now. On phones, nothing
+    /// is wider than the screen.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(390, 844)]
+    public async Task Newsletter_shows_its_deliveries_and_a_preview(int width, int height)
+    {
+        // Arrange
+        await Page.SetViewportSizeAsync(width, height);
+        string email = await RegisterAsync();
+        await _fixture.VerifyEmailAsync(email);
+        await Page.GotoAsync("/news-settings/new");
+        await Keywords.FillAsync("Klima, Energie");
+        await Button("Mo").ClickAsync();
+        await Button("News-Konfiguration speichern").ClickAsync();
+        await Expect(Page).ToHaveURLAsync("/news-settings");
+        await _fixture.AddDeliveryAsync(email, new DateTime(2026, 11, 30, 7, 0, 0, DateTimeKind.Utc), sent: true);
+        await _fixture.AddDeliveryAsync(email, new DateTime(2026, 12, 7, 7, 0, 0, DateTimeKind.Utc), sent: false);
+        await FakeNewsletterPreviewAsync();
+
+        // Act
+        await EditLink.ClickAsync();
+
+        // Assert: the deliveries, newest first, in the time zone of the browser (Berlin)
+        ILocator deliveries = Page.Locator(".nl-history__item");
+        await Expect(deliveries).ToHaveCountAsync(2);
+        await Expect(deliveries.First).ToContainTextAsync("Mo, 07.12.2026, 08:00");
+        await Expect(deliveries.First).ToContainTextAsync("Fehlgeschlagen");
+        await Expect(deliveries.Nth(1)).ToContainTextAsync("Mo, 30.11.2026, 08:00");
+        await Expect(deliveries.Nth(1)).ToContainTextAsync("Um 08:00 verschickt.");
+
+        // Act & Assert: the preview
+        await Button("Vorschau laden").ClickAsync();
+        await Expect(Page.Locator(".nl-preview__item")).ToHaveCountAsync(2);
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Neue Züge" })).ToHaveAttributeAsync("href", "https://news.test/1");
+        Assert.Equal(width, await Page.EvaluateAsync<int>("document.documentElement.scrollWidth"));
+    }
+
     private ILocator Keywords => Page.GetByLabel("Schlagworte");
 
     private ILocator EditLink => Page.GetByRole(AriaRole.Link, new() { Name = "„Klima, Energie“ bearbeiten" });

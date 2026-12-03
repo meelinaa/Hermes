@@ -34,9 +34,14 @@ public sealed class NewsletterDigestService(
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterDigestService
 {
-    private const int MAX_ARTICLES_IN_NEWSLETTER = 5;
+    /// <summary>The most articles in one newsletter.</summary>
+    public const int MAX_ARTICLES_IN_NEWSLETTER = 5;
+
+    /// <summary>The longest text of an article, including "...".</summary>
+    public const int MAX_ARTICLE_TEXT_LENGTH = 150;
+
     private const int MIN_TITLE_LENGTH_FOR_DEDUP = 25;
-    private readonly CultureInfo _digestCulture = new("de-DE");
+    private static readonly CultureInfo DigestCulture = new("de-DE");
 
     private static readonly HashSet<string> IgnoredQueryParams = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -79,23 +84,10 @@ public sealed class NewsletterDigestService(
         if (articles.Count == 0)
             return Result.Ok(false);
 
-        IReadOnlyList<NewsArticle> deduplicatedArticles = DeduplicateArticles(articles);
-
+        NewsletterSelection selection = SelectArticles(articles);
         DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, newsletterOptions.Value.GetTimeZone());
-
-        // Made-up articles are marked in the subject and in each article.
-        string demoPrefix = deduplicatedArticles.Any(a => a.IsDemo) ? "[Demo] " : string.Empty;
-        string? subject = $"{demoPrefix}Hermes Newsletter (#{newsId.Value}) — {localTime.ToString("d", _digestCulture)}";
-
-        List<NewsletterArticleItemDto> articleItems = deduplicatedArticles
-            .Take(MAX_ARTICLES_IN_NEWSLETTER)
-            .Select(a => new NewsletterArticleItemDto(
-                Category: a.IsDemo ? "Demo" : a.Category?.FirstOrDefault() ?? "News",
-                Title: a.Title ?? string.Empty,
-                Content: TruncatePlainText(a.Description, 150),
-                Url: a.Link ?? string.Empty,
-                ImageUrl: a.ImageUrl ?? string.Empty))
-            .ToList();
+        string subject = CreateSubject(newsId, localTime, selection.HasMadeUpArticles);
+        IReadOnlyList<NewsletterArticleItemDto> articleItems = selection.Articles;
 
         string unsubscribeUrl = BuildUnsubscribeUrl(userId, newsId);
         string settingsUrl = $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.SETTINGS_PATH}";
@@ -113,6 +105,37 @@ public sealed class NewsletterDigestService(
 
         return Result.Ok(true);
     }
+
+    /// <summary>
+    /// Chooses the articles of a newsletter: without duplicates, at most <see cref="MAX_ARTICLES_IN_NEWSLETTER"/>, and with
+    /// shortened texts. The preview uses this, too, so it shows exactly what would be sent.
+    /// </summary>
+    /// <param name="articles">All articles from the news API, newest first.</param>
+    /// <returns>The articles of the newsletter.</returns>
+    public static NewsletterSelection SelectArticles(IEnumerable<NewsArticle> articles)
+    {
+        List<NewsArticle> chosen = [.. DeduplicateArticles(articles).Take(MAX_ARTICLES_IN_NEWSLETTER)];
+        return new NewsletterSelection(
+            [
+                .. chosen.Select(article => new NewsletterArticleItemDto(
+                    Category: article.IsDemo ? "Demo" : article.Category?.FirstOrDefault() ?? "News",
+                    Title: article.Title ?? string.Empty,
+                    Content: TruncatePlainText(article.Description, MAX_ARTICLE_TEXT_LENGTH),
+                    Url: article.Link ?? string.Empty,
+                    ImageUrl: article.ImageUrl ?? string.Empty))
+            ],
+            chosen.Any(article => article.IsDemo));
+    }
+
+    /// <summary>
+    /// Creates the subject. Made-up articles are marked in the subject and in each article.
+    /// </summary>
+    /// <param name="newsId">The newsletter.</param>
+    /// <param name="localTime">The time of sending in the time zone of the newsletters.</param>
+    /// <param name="hasMadeUpArticles">Whether the newsletter contains made-up articles.</param>
+    /// <returns>The subject.</returns>
+    public static string CreateSubject(NewsletterId newsId, DateTime localTime, bool hasMadeUpArticles) =>
+        $"{(hasMadeUpArticles ? "[Demo] " : string.Empty)}Hermes Newsletter (#{newsId.Value}) — {localTime.ToString("d", DigestCulture)}";
 
     /// <summary>
     /// Builds the signed link that unsubscribes exactly this user from exactly this newsletter.

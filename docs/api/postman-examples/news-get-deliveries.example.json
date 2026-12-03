@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions/5/deliveries?page=1&pageSize=20",
+  "note": "Delivery history of news id 5, latest first: page and pageSize (<= MaxPageSize). Entries are kept for 90 days."
+}

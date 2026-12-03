@@ -55,12 +55,24 @@ public sealed class ArticleFetchingService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<NewsArticle>>> FetchPreviewArticlesAsync(
+    public Task<Result<IReadOnlyList<NewsArticle>>> FetchPreviewArticlesAsync(
         UserId userId,
         NewsPreviewRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        FetchPreviewArticlesAsync(userId, NewsArticleQueryMapper.FromRequest(request), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result<IReadOnlyList<NewsArticle>>> FetchNewsletterPreviewArticlesAsync(
+        UserId userId,
+        NewsletterSubscription subscription,
+        CancellationToken cancellationToken = default) =>
+        FetchPreviewArticlesAsync(userId, NewsArticleQueryMapper.FromSubscription(subscription), cancellationToken);
+
+    private async Task<Result<IReadOnlyList<NewsArticle>>> FetchPreviewArticlesAsync(
+        UserId userId,
+        NewsArticleQueryDto query,
+        CancellationToken cancellationToken)
     {
-        NewsArticleQueryDto query = NewsArticleQueryMapper.FromRequest(request);
         if (newsArticleProvider.GetSupport(query).ToError() is { } error)
             return Result.Fail(error);
 

@@ -34,4 +34,17 @@ public interface IArticleFetchingService
         UserId userId,
         NewsPreviewRequestDto request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Fetches the articles for the preview of a newsletter: with its filters, like
+    /// <see cref="FetchArticlesForSubscriptionAsync"/>, but with the limits and the cache of live searches.
+    /// </summary>
+    /// <param name="userId">The user who wants to see the preview.</param>
+    /// <param name="subscription">The newsletter.</param>
+    /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
+    /// <returns>The articles, which may be an empty list, or the same errors as <see cref="FetchPreviewArticlesAsync(UserId, NewsPreviewRequestDto, CancellationToken)"/>.</returns>
+    Task<Result<IReadOnlyList<NewsArticle>>> FetchNewsletterPreviewArticlesAsync(
+        UserId userId,
+        NewsletterSubscription subscription,
+        CancellationToken cancellationToken = default);
 }

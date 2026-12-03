@@ -80,6 +80,34 @@ public sealed class NewsSubscriptionCardTests : BunitContext, IAsyncLifetime
     }
 
     /// <summary>
+    /// The preview and the deliveries only appear below a newsletter that could be loaded. Otherwise, the page would show a
+    /// second error for the same problem.
+    /// </summary>
+    [Fact]
+    public void Page_Should_ShowActivityOnlyBelowLoadedNewsletter()
+    {
+        // Arrange
+        _website.Fail("offline");
+        IRenderedComponent<NewsletterPage> page = Render<NewsletterPage>(parameters => parameters.Add(form => form.Id, 7));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[role=alert]")));
+        Assert.Empty(page.FindAll(".nl-activity"));
+
+        // Act
+        _website.Respond = () => Task.FromResult(new HttpResponseMessage
+        {
+            Content = new StringContent(_website.Requests[^1].Contains("/deliveries", StringComparison.Ordinal)
+                ? """{ "items": [], "page": 1, "pageSize": 10, "hasNextPage": false }"""
+                : """{ "id": 7, "keywords": ["Wetter"] }"""),
+        });
+        page.Find("[role=alert] button").Click();
+
+        // Assert
+        page.WaitForAssertion(() => Assert.Contains("Noch keine Zustellungen.", page.Find("[aria-labelledby=nl-history-title]").TextContent));
+        Assert.Equal(2, page.FindAll(".nl-activity").Count);
+        Assert.Contains("GET /api/v1/users/42/newsletter-subscriptions/7/deliveries?page=1&pageSize=10", _website.Requests);
+    }
+
+    /// <summary>
     /// Tests that the user can try again if the newsletter could not be loaded. Meanwhile, there is no form that could
     /// replace the newsletter with empty values.
     /// </summary>

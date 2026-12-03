@@ -111,7 +111,10 @@ public sealed record NewsletterPoster(
             : $"{string.Join(" · ", sorted.Take(MAX_TIMES_SHOWN - 1))} und {(sorted.Count - MAX_TIMES_SHOWN + 1).ToString(CultureInfo.InvariantCulture)} weitere";
     }
 
-    private static string ShortDay(DayOfWeek day) => day switch
+    /// <summary>
+    /// Returns the German short name of a weekday. The app does not rely on the culture data of the browser.
+    /// </summary>
+    internal static string ShortDay(DayOfWeek day) => day switch
     {
         DayOfWeek.Monday => "Mo",
         DayOfWeek.Tuesday => "Di",

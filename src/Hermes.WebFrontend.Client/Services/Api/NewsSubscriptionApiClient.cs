@@ -68,6 +68,26 @@ public sealed class NewsSubscriptionApiClient(HermesApiClient api)
     public Task<ApiResult> DeleteAsync(int userId, int newsletterId, CancellationToken cancellationToken = default) =>
         api.SendAsync(HttpMethod.Delete, GetPath(userId, newsletterId), cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// Loads one page of the deliveries of a newsletter, newest first.
+    /// </summary>
+    public Task<ApiResult<NewsletterDeliveryPageDto>> GetDeliveriesAsync(
+        int userId,
+        int newsletterId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default) =>
+        api.SendAsync<NewsletterDeliveryPageDto>(
+            HttpMethod.Get,
+            GetPath(userId, newsletterId) + string.Create(CultureInfo.InvariantCulture, $"/deliveries?page={page}&pageSize={pageSize}"),
+            cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Loads what the saved newsletter would contain if it were sent now. Counts as a live search for the daily limits.
+    /// </summary>
+    public Task<ApiResult<NewsletterPreviewDto>> GetPreviewAsync(int userId, int newsletterId, CancellationToken cancellationToken = default) =>
+        api.SendAsync<NewsletterPreviewDto>(HttpMethod.Get, GetPath(userId, newsletterId) + "/preview", cancellationToken: cancellationToken);
+
     private static string GetPath(int userId) => $"users/{userId}/newsletter-subscriptions";
 
     private static string GetPath(int userId, int newsletterId) => $"{GetPath(userId)}/{newsletterId}";

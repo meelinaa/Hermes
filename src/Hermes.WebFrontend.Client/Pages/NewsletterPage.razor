@@ -3,12 +3,20 @@
 @layout AppHomeLayout
 @attribute [Authorize]
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@using Hermes.WebFrontend.Client.Components.Newsletter
 
 <PageTitle>@(Id is null ? "Neue News-Einstellung" : "News-Einstellungen bearbeiten") — Hermes</PageTitle>
 
 <div class="home-content">
     <h1 class="home-welcome">News</h1>
-    <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" ReturnToHome="@(From == "home")" />
+    <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" ReturnToHome="@(From == "home")">
+        <AfterLoading>
+            @if (Id is { } newsletterId)
+            {
+                <NewsletterActivity NewsletterId="newsletterId" />
+            }
+        </AfterLoading>
+    </NewsSubscriptionCard>
 </div>
 
 @code {

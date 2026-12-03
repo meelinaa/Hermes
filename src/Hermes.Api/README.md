@@ -47,6 +47,8 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | `PATCH`  | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Turn a subscription on or off |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}` | Yes | Delete one subscription                                                                          |
 | `DELETE` | `/api/v1/users/{userId}/newsletter-subscriptions`    | Yes  | Delete all subscriptions of the user                                                                  |
+| `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}/deliveries` | Yes | Delivery history of a subscription (`page`, `pageSize`), latest first, see notes below |
+| `GET`    | `/api/v1/users/{userId}/newsletter-subscriptions/{newsId}/preview` | Yes | What the newsletter would contain now; same daily limit as the live search |
 | `POST`   | `/api/v1/news/preview`                               | Yes  | Live search with a daily limit (`keywords`, `categories`, `languages`, `countries`), see notes below |
 | `GET`    | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | HTML confirmation page for the unsubscribe link (`token`); changes nothing                            |
 | `POST`   | `/api/v1/newsletter-subscriptions/unsubscribe`       | No   | Unsubscribes (`token`), also as one-click request from mail clients (RFC 8058)                        |
@@ -284,6 +286,10 @@ The API uses `System.Text.Json` with **string enums** (`JsonStringEnumConverter`
 **Turn on or off** (`PATCH /api/v1/users/{userId}/newsletter-subscriptions/{newsId}`): `{ "isEnabled": false }` pauses a subscription, and `true` turns it on again. Nothing else changes. `isEnabled` is required (**400** otherwise).
 
 **List / get**: each subscription is a [`NewsletterSubscriptionResponseDto`](../Hermes.Application/DTOs/NewsletterSubscription/NewsletterSubscriptionResponseDto.cs). **`nextDeliveryUtc`** says when the next newsletter is due, in UTC (e.g. `"2026-12-07T08:00:00Z"`), and is `null` while the subscription is paused. The send times apply in the time zone `Newsletter:TimeZoneId` (default `Europe/Berlin`), also when summer time begins or ends.
+
+**Delivery history** (`GET /api/v1/users/{userId}/newsletter-subscriptions/{newsId}/deliveries?page=1&pageSize=20`): one [`NewsletterDeliveryResponseDto`](../Hermes.Application/DTOs/NewsletterSubscription/NewsletterDeliveryResponseDto.cs) per planned delivery, the latest first, with `hasNextPage` for older ones. `status` is `Sent`, `Skipped` (nothing to send: no matching articles, the subscription was paused, or the address was not verified), `Failed` (after all attempts), or `Pending` (running, or waiting for another attempt). `failedAttempts` counts the attempts that failed. The reasons of failures are not shown, because they can contain details of the mail server. The worker deletes entries after 90 days. Times are in UTC.
+
+**Preview** (`GET /api/v1/users/{userId}/newsletter-subscriptions/{newsId}/preview`): returns the `subject` and the `articles` that the newsletter would contain if it were sent now. The articles are chosen in exactly the same way: with the filters of the subscription, without duplicates, at most 5, with texts of at most 150 characters. If `articles` is empty, no mail would be sent. It also works for paused subscriptions. Each preview counts as a live search, so it has the same limits and problems as `POST /api/v1/news/preview` (**400** for filters the news API cannot answer, **429**, **503**), and the same cache.
 
 **Rules:**
 

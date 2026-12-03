@@ -21,6 +21,8 @@
     { "method": "PATCH", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-patch-state.example.json" },
     { "method": "DELETE", "path": "/api/v1/users/{userId}/newsletter-subscriptions", "example": "news-delete-all.example.json" },
     { "method": "DELETE", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}", "example": "news-delete-one.example.json" },
+    { "method": "GET", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}/deliveries", "example": "news-get-deliveries.example.json" },
+    { "method": "GET", "path": "/api/v1/users/{userId}/newsletter-subscriptions/{newsId}/preview", "example": "news-get-preview.example.json" },
     { "method": "GET", "path": "/api/v1/newsletter-subscriptions/unsubscribe", "example": "unsubscribe-get.example.json" },
     { "method": "POST", "path": "/api/v1/newsletter-subscriptions/unsubscribe", "example": "unsubscribe-post.example.json" },
     { "method": "POST", "path": "/api/v1/news/preview", "example": "news-preview.example.json" }

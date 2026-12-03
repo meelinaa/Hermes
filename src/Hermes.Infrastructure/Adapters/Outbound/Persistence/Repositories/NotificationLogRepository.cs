@@ -1,6 +1,7 @@
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.Exceptions;
+using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Validators;
 using Microsoft.EntityFrameworkCore;
@@ -127,6 +128,28 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
         await db.NotificationLogs
             .Where(log => log.CreatedAtUtc <= cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<NotificationLog>> GetNewsletterDeliveriesAsync(
+        UserId userId,
+        NewsletterId newsId,
+        int skip,
+        int take,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(skip);
+        ArgumentOutOfRangeException.ThrowIfLessThan(take, 1);
+
+        NewsletterId? newsletter = newsId;
+        return await db.NotificationLogs
+            .AsNoTracking()
+            .Where(log => log.UserId == userId && log.NewsId == newsletter)
+            .OrderByDescending(log => log.ScheduledSlotUtc)
+            .ThenByDescending(log => log.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
 
     /// <summary>
     /// Marks deliveries as failed that have not ended, e.g. because the worker crashed. As in

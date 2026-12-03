@@ -29,7 +29,7 @@ Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the
 - **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling.
 - **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, 6-digit email ownership verification, and a link by mail to set a new password.
 - **Responsive HTML Email Newsletters:** Structured, beautifully formatted email digests with full deep-link article references delivered via background workers.
-- **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry metrics, and complete notification dispatch audit logs.
+- **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry metrics, and complete notification dispatch audit logs, which users see as the delivery history of each newsletter.
 
 ---
 
@@ -183,6 +183,8 @@ are internal, so other projects can only use their ports. The website and the ap
 ### 4. Personalized News Settings (`/news-settings`)
 - Overview of all active and inactive subscription profiles with pagination (10/20/50 items per page), keyword search, category sorting, and dark mode styling.
 - Form on its own page for choosing the topics and delivery schedules (weekdays and daily timeslots). It asks before unsaved changes are lost.
+- **Delivery history:** below each saved newsletter, its deliveries of the last 90 days: sent (with the time), nothing to send, failed, or running, with the number of failed attempts.
+- **Preview:** on request, the subject and the articles that the newsletter would contain if it were sent now, chosen exactly like in the mail. It counts as a live search.
 
 ![Empty /news-settings state before the first profile exists.](docs/assets/screenshots/EmptyNewsSettings.png)
 

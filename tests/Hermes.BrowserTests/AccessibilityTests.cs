@@ -117,6 +117,15 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
         await OpenAsync("/home", "Willkommen Erika.");
         await Expect(Page.Locator(".newsletter-poster__link")).ToHaveCountAsync(1);
         await CheckAsync("home with a poster");
+        await _fixture.AddDeliveryAsync(email, new DateTime(2026, 11, 30, 7, 0, 0, DateTimeKind.Utc), sent: true);
+        await _fixture.AddDeliveryAsync(email, new DateTime(2026, 12, 7, 7, 0, 0, DateTimeKind.Utc), sent: false);
+        await FakeNewsletterPreviewAsync();
+        await Page.Locator(".newsletter-poster__link").ClickAsync();
+        await Expect(Page.Locator(".nl-history__item")).ToHaveCountAsync(2);
+        await Button("Vorschau laden").ClickAsync();
+        await Expect(Page.Locator(".nl-preview__item")).ToHaveCountAsync(2);
+        await CheckAsync("newsletter with preview and deliveries");
+        await OpenAsync("/home", "Willkommen Erika.");
         await Page.SetViewportSizeAsync(390, 844);
         await Button("Menü öffnen").ClickAsync();
         await CheckAsync("open menu on a phone");

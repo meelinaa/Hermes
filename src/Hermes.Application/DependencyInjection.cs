@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.TryAddScoped<INewsletterSubscriptionService, NewsletterSubscriptionService>();
         services.TryAddScoped<INewsletterUnsubscribeService, NewsletterUnsubscribeService>();
         services.TryAddScoped<IArticleFetchingService, ArticleFetchingService>();
+        services.TryAddScoped<INewsletterActivityService, NewsletterActivityService>();
 
         return services;
     }

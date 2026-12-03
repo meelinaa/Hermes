@@ -92,6 +92,21 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     }
 
     /// <summary>
+    /// Replaces the answer of the API for the preview of a newsletter. These tests have no source for news.
+    /// </summary>
+    protected Task FakeNewsletterPreviewAsync()
+    {
+        const string PREVIEW =
+            """
+            { "subject": "Hermes Newsletter (#1) — 07.12.2026", "articles": [
+                { "category": "science", "title": "Neue Züge", "content": "Sie sind schneller.", "url": "https://news.test/1", "imageUrl": "" },
+                { "category": "Demo", "title": "Demo: Klima", "content": "Das ist erfunden.", "url": "", "imageUrl": "" }
+              ] }
+            """;
+        return Page.RouteAsync("**/newsletter-subscriptions/*/preview", route => route.FulfillAsync(new() { ContentType = "application/json", Body = PREVIEW }));
+    }
+
+    /// <summary>
     /// Opens a page while the API cannot be reached, which must show an error. Then loads its data again.
     /// </summary>
     protected async Task OpenAfterErrorAsync(string path)

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Hermes.Application.Ports.Outbound.Security;
 using Hermes.Domain.Entities;
+using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.IntegrationTests.Infrastructure;
@@ -67,13 +68,14 @@ public sealed class BrowserFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Opens a browser without any cookies or stored data, like a new visitor.
+    /// Opens a browser without any cookies or stored data, like a new visitor. It is in Berlin, so times are the same on every
+    /// computer.
     /// </summary>
     /// <param name="language">The language of the browser.</param>
     public async Task<IBrowserContext> OpenBrowserAsync(string language = "de-DE")
     {
         IBrowserContext context = await _browser.NewContextAsync(
-            new BrowserNewContextOptions { BaseURL = _websiteAddress, Locale = language });
+            new BrowserNewContextOptions { BaseURL = _websiteAddress, Locale = language, TimezoneId = "Europe/Berlin" });
         context.SetDefaultTimeout(TIMEOUT_IN_MILLISECONDS);
         return context;
     }
@@ -114,6 +116,26 @@ public sealed class BrowserFixture : IAsyncLifetime
             .SetProperty(entity => entity.PasswordResetTokenHash, hash)
             .SetProperty(entity => entity.PasswordResetExpiresAtUtc, expiry));
         return user.Id.Value;
+    }
+
+    /// <summary>
+    /// Adds a delivery of the only newsletter of a user, as the worker would after sending it or after the last failed
+    /// attempt.
+    /// </summary>
+    public async Task AddDeliveryAsync(string email, DateTime slotUtc, bool sent)
+    {
+        using IServiceScope scope = _api.Services.CreateScope();
+        HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
+        Email address = Email.Parse(email);
+        User user = await db.Users.SingleAsync(user => user.Email == address);
+        NewsletterSubscription newsletter = await db.NewsletterSubscriptions.SingleAsync(newsletter => newsletter.UserId == user.Id);
+        NotificationLog delivery = NotificationLog.Create(user.Id, DeliveryChannel.Email, slotUtc, newsletter.Id, slotUtc);
+        if (sent)
+            delivery.MarkAsSent(slotUtc.AddSeconds(5));
+        else
+            delivery.MarkAsFailed("Test");
+        db.NotificationLogs.Add(delivery);
+        await db.SaveChangesAsync();
     }
 
     /// <summary>
