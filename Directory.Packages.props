@@ -45,7 +45,6 @@
 
   <!-- Database -->
   <ItemGroup>
-    <PackageVersion Include="Dapper" Version="2.1.66" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
@@ -60,6 +59,8 @@
     <PackageVersion Include="Hangfire" Version="1.8.24" />
     <PackageVersion Include="Hangfire.Core" Version="1.8.24" />
     <PackageVersion Include="Hangfire.MySqlStorage" Version="2.0.3" />
+    <!-- Hermes does not use Dapper itself. Hangfire.MySqlStorage needs it and would otherwise get version 1.50.5 from 2018. -->
+    <PackageVersion Include="Dapper" Version="2.1.66" />
     <PackageVersion Include="MailKit" Version="4.17.0" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Polly" Version="8.7.0" />

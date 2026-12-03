@@ -8,7 +8,6 @@ using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
 using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging;
 using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Dapper;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
@@ -30,8 +29,8 @@ namespace Hermes.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers MySQL persistence: EF Core <see cref="HermesDbContext"/>, Dapper read queries, repositories (one instance
-    /// per scope exposed through all of its store interfaces), the transactional outbox, and the domain event dispatcher.
+    /// Registers MySQL persistence: EF Core <see cref="HermesDbContext"/>, repositories (one instance per scope
+    /// exposed through all of its store interfaces), the transactional outbox, and the domain event dispatcher.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">The MySQL connection string.</param>
@@ -41,10 +40,6 @@ public static class DependencyInjection
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         services.AddDbContext<HermesDbContext>(
             options => options.UseMySql(connectionString, HermesMySqlServerVersionConstants.PinnedMysql84));
-
-        services.TryAddSingleton<ISqlConnectionFactory>(new MySqlConnectionFactory(connectionString));
-        services.TryAddScoped<IUserReadQueries, UserDapperQueries>();
-        services.TryAddScoped<INewsletterReadQueries, NewsletterDapperQueries>();
 
         services.TryAddScoped<UserRepository>();
         services.TryAddScoped<IUserRepository>(sp => sp.GetRequiredService<UserRepository>());

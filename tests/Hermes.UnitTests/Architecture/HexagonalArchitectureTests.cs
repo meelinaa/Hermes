@@ -29,7 +29,6 @@ public sealed class HexagonalArchitectureTests
         "Microsoft.EntityFrameworkCore",
         "Microsoft.AspNetCore",
         "Hangfire",
-        "Dapper",
         "MySqlConnector",
         "StackExchange.Redis",
         "Serilog",

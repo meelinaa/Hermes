@@ -242,7 +242,7 @@
 
 <div class="callout ok">
   <p><b>Stand 1.12.2026:</b> Text und Noten in diesem Abschnitt beschreiben Hermes <b>vor</b> dem Review (28.11.2026). Seitdem sind alle Befunde behoben, außer H9: Die veröffentlichten Schlüssel müssen noch ausgetauscht werden. Statt 825 gibt es jetzt 1.951 Tests.</p>
-  <p>Auch die Verbesserungen sind umgesetzt oder begründet. Zu entscheiden sind noch Dapper, Dependabot, ein Hangfire-Dashboard, signierte Images, das Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
+  <p>Auch die Verbesserungen sind umgesetzt oder begründet. Zu entscheiden sind noch Dependabot, ein Hangfire-Dashboard, signierte Images, das Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
 </div>
 
 <div class="overall">
@@ -462,7 +462,7 @@
   <li class="is-done">Überall MySQL 8.4 statt <code>AutoDetect</code> beim Start. <span class="done">✓ erledigt</span> <code>EnableRetryOnFailure</code> bewusst nicht: Es passt nicht zu den eigenen Transaktionen (43 von 52 Tests schlugen damit fehl).</li>
   <li class="is-done">JSON-Listen bleiben unverändert. <span class="done">✓ geprüft</span> Für Primitive Collections erzeugt EF <code>JSON_TABLE</code> in einer Unterabfrage. Damit meldete MySQL 8.4.11 einen Fehler oder fand keine Treffer (siehe auch M12).</li>
   <li class="is-done">Aufräum-Jobs: Tokens beendeter Sitzungen, Versandprotokoll nach 90 Tagen, Outbox nach 7 Tagen. <span class="done">✓ erledigt (Outbox mit L16)</span></li>
-  <li>Ungenutzte Dapper-Queries: nutzen oder entfernen (der Interview-Leitfaden beschreibt sie) <span class="done">✓ weiterer toter Code entfernt</span></li>
+  <li class="is-done">Ungenutzte Dapper-Queries: nutzen oder entfernen (der Interview-Leitfaden beschreibt sie) <span class="done">✓ entfernt, Leitfaden angepasst</span></li>
 </ul>
 
 <h3>Scheduling &amp; Jobs</h3>

@@ -23,7 +23,6 @@
     <PackageReference Include="MySqlConnector" />
     <PackageReference Include="Polly" />
     <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
-    <PackageReference Include="Dapper" />
     <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
 

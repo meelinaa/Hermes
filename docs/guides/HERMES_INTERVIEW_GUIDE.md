@@ -13,7 +13,7 @@
 - [Teil 2: Architektur, Entwurfsmuster & C#-Praxis](#teil-2-architektur-entwurfsmuster--c-praxis)
   - [2.1 Hexagonale Architektur (Ports & Adapters)](#21-hexagonale-architektur-ports--adapters)
   - [2.2 NetArchTest: Architektur als Unit Test im CI/CD](#22-netarchtest-architektur-als-unit-test-im-cicd)
-  - [2.3 CQRS-Lite: EF Core für Writes, Dapper für Reads](#23-cqrs-lite-ef-core-für-writes-dapper-für-reads)
+  - [2.3 Lesen und Schreiben mit EF Core (warum kein Dapper)](#23-lesen-und-schreiben-mit-ef-core-warum-kein-dapper)
   - [2.4 Domain-Driven Design (DDD) Tactical Patterns](#24-domain-driven-design-ddd-tactical-patterns)
   - [2.5 Transactional Outbox Pattern](#25-transactional-outbox-pattern)
   - [2.6 Verteilte Nebenläufigkeit: Two-Phase Slot Reservation & Leases (ADR-002)](#26-verteilte-nebenläufigkeit-two-phase-slot-reservation--leases-adr-002)
@@ -26,7 +26,7 @@
   - [Kategorie A: Architektur & System Design](#kategorie-a-architektur--system-design)
   - [Kategorie B: Concurrency, Verteilte Systeme & Idempotenz](#kategorie-b-concurrency-verteilte-systeme--idempotenz)
   - [Kategorie C: C# & .NET 10 Deep Dive](#kategorie-c-c--net-10-deep-dive)
-  - [Kategorie D: Datenbanken, EF Core & Dapper](#kategorie-d-datenbanken-ef-core--dapper)
+  - [Kategorie D: Datenbanken & EF Core](#kategorie-d-datenbanken--ef-core)
   - [Kategorie E: Security, Authentifizierung & API Protection](#kategorie-e-security-authentifizierung--api-protection)
   - [Kategorie F: Blazor WASM & Frontend-Architektur](#kategorie-f-blazor-wasm--frontend-architektur)
   - [Kategorie G: Testing & Qualitätssicherung](#kategorie-g-testing--qualitätssicherung)
@@ -36,7 +36,7 @@
 # Teil 1: Der „Elevator Pitch“ & Systemüberblick
 
 ### 1.1 30-Sekunden-Pitch
-> „**Hermes** ist eine hochgradig entkoppelte, ausfallsichere Notification- und News-Digest-Plattform auf Basis von **.NET 10** und **Blazor WebAssembly**. Das System löst das Problem des Information Overload, indem Benutzer hochspezifische Filter für globale Nachrichtenquellen definieren können. Ein autonomer Hintergrund-Worker holt diese Daten über externe APIs ab, rendert responsive HTML-Mails und versendet sie über SMTP. Das System setzt auf **Hexagonale Architektur**, **CQRS-Lite**, das **Transactional Outbox Pattern** sowie ein **optimistisches Leasing-Protokoll** mit MySQL-Constraints für strikte Idempotenz und Exactly-Once-Delivery im Multi-Instanz-Betrieb.“
+> „**Hermes** ist eine hochgradig entkoppelte, ausfallsichere Notification- und News-Digest-Plattform auf Basis von **.NET 10** und **Blazor WebAssembly**. Das System löst das Problem des Information Overload, indem Benutzer hochspezifische Filter für globale Nachrichtenquellen definieren können. Ein autonomer Hintergrund-Worker holt diese Daten über externe APIs ab, rendert responsive HTML-Mails und versendet sie über SMTP. Das System setzt auf **Hexagonale Architektur**, das **Transactional Outbox Pattern** sowie ein **optimistisches Leasing-Protokoll** mit MySQL-Constraints für strikte Idempotenz und Exactly-Once-Delivery im Multi-Instanz-Betrieb.“
 
 ### 1.2 2-Minuten-Architekturüberblick
 Wenn der Interviewer nach Details fragt:
@@ -46,7 +46,7 @@ Wenn der Interviewer nach Details fragt:
    - In `Hermes.Application` liegen die Use Cases und die Ports (Inbound für Controller/Worker, Outbound für Repositories/Externe APIs).
 2. **Die Infrastruktur (Adapters)**:
    - **Writes**: Entity Framework Core (MySQL via Pomelo) steuert Aggregatzustände, Invarianten und das Transactional Outbox Pattern.
-   - **Reads**: Dapper mit rohen, parametrisierten SQL-Queries für maximale Lese-Performance ohne Change-Tracking-Overhead (CQRS-Lite).
+   - **Reads**: ebenfalls EF Core, ohne Change Tracking (`AsNoTracking`) und mit Projektionen. Wo LINQ nicht reicht, nutzt Hermes parametrisiertes SQL über `FromSql` und `SqlQuery`.
    - **Background Processing**: Hangfire mit persistentem MySQL-Storage und autonomem Reaper-Worker für ausfallsichere Lease-Erneuerung.
    - **Caching & Rate Limiting**: Redis zur Überwachung von täglichen API-Quotas externer News-Dienste und für verteiltes Rate Limiting.
 3. **Frontend**:
@@ -64,8 +64,7 @@ Wenn der Interviewer nach Details fragt:
 |---|---|---|
 | **Runtime & SDK** | .NET 10 (C# 13/14) | Neueste Performance-Optimierungen, Primary Constructors, Collection Expressions |
 | **Architekturstil** | Hexagonal (Ports & Adapters) | Maximale Testbarkeit, Austauschbarkeit von Infrastruktur, Schutz des Domain-Kerns |
-| **ORM / Writes** | EF Core (Pomelo MySQL) | Aggregat-Konsistenz, Change Tracking, Value Converters, Outbox Transaction |
-| **Queries / Reads** | Dapper | Minimaler Overhead, direkte Ausführung parametrisierter SQL-Projektionen |
+| **ORM / Datenzugriff** | EF Core (Pomelo MySQL) | Aggregat-Konsistenz, Change Tracking, Value Converters, Outbox Transaction, Lesen ohne Tracking |
 | **Scheduler / Jobs** | Hangfire | Robuste Wiederholungslogik, persistenter MySQL-State, Dashboard-Monitoring |
 | **Cache & Quota** | Redis (StackExchange.Redis) | Atomare Zähler für externe API-Limits (NewsAPI.org), Rate Limiting |
 | **Frontend** | Blazor WebAssembly | Single Page Application im Browser, C# Fullstack, MVVM-Entkopplung |
@@ -98,7 +97,7 @@ flowchart TD
     subgraph ApplicationCore ["Application Core (Ports & Use Cases)"]
         InPorts["Inbound Ports\n(IUserService, INewsletterSubscriptionService, etc.)"]
         AppServices["Application Services & Use Cases"]
-        OutPorts["Outbound Ports\n(IUserRepository, INewsArticleProvider, IUserReadQueries)"]
+        OutPorts["Outbound Ports\n(IUserRepository, INewsArticleProvider, IEmailProvider)"]
     end
 
     subgraph DomainCore ["Domain Core (Pure DDD)"]
@@ -109,7 +108,6 @@ flowchart TD
 
     subgraph DrivenAdapters ["Driven / Outbound Adapters"]
         RepoEF["Hermes.Infrastructure\n(EF Core HermesDbContext, Repositories)"]
-        DapperQueries["Hermes.Infrastructure\n(Dapper Read Queries, Raw SQL)"]
         ExtAPI["NewsAPI.org Adapter"]
         Mailer["Hermes.Notifications\n(SmtpEmailClient, HtmlComposers)"]
     end
@@ -120,7 +118,6 @@ flowchart TD
     AppServices --> Entities
     AppServices --> OutPorts
     OutPorts --> RepoEF
-    OutPorts --> DapperQueries
     OutPorts --> ExtAPI
     OutPorts --> Mailer
 ```
@@ -135,7 +132,7 @@ flowchart TD
    - Definiert **Outbound Ports** (Interfaces für externe Systeme, z. B. `IUserRepository`, `IEmailProvider`, `INewsArticleProvider`).
    - Beinhaltet Use-Case-Logik, DTOs, Event-Handler und Fehlerdefinitionen (`DomainError`).
 3. **`Hermes.Infrastructure` & `Hermes.Api` (Die Adapter im äußeren Ring)**:
-   - Implementieren die Outbound-Ports (`UserRepository`, `NewsApiClient`, `UserDapperQueries`).
+   - Implementieren die Outbound-Ports (`UserRepository`, `NewsApiClient`, `NotificationLogRepository`).
    - `Hermes.Api` fungiert als Inbound-Adapter: Empfängt HTTP-Requests, validiert mit FluentValidation und delegiert an Inbound-Ports.
 
 ---
@@ -180,62 +177,33 @@ public void Controllers_Should_Not_Depend_On_Infrastructure_Persistence_Directly
 
 ---
 
-## 2.3 CQRS-Lite: EF Core für Writes, Dapper für Reads
+## 2.3 Lesen und Schreiben mit EF Core (warum kein Dapper)
 
-Hermes implementiert eine pragmatische Trennung von Lese- und Schreiboperationen (**Command Query Responsibility Segregation - Lite**):
+Hermes liest und schreibt über **EF Core**. Lesen und Schreiben haben unterschiedliche Anforderungen, und EF Core deckt beide ab:
 
-```
-┌────────────────────────────────────────────────────────┐
-│                   Hermes.Application                   │
-└───────────┬────────────────────────────────┬───────────┘
-            │ Writes (Commands)              │ Reads (Queries)
-            ▼                                ▼
-┌───────────────────────┐        ┌───────────────────────┐
-│     IUserStore /      │        │   IUserReadQueries /  │
-│  IUserRepository      │        │ INewsletterReadQueries│
-└───────────┬───────────┘        └───────────┬───────────┘
-            │                                │
-            ▼                                ▼
-┌───────────────────────┐        ┌───────────────────────┐
-│  EF Core (Pomelo)     │        │  Dapper (Raw SQL)     │
-│  - Change Tracking    │        │  - Zero Allocation    │
-│  - Business Invariants│        │  - Direct Projections │
-│  - Atomic Outbox      │        │  - Bypasses Context   │
-└───────────┬───────────┘        └───────────┬───────────┘
-            │                                │
-            └───────────────┬────────────────┘
-                            ▼
-                    MySQL 8.4 Database
-```
-
-### 1. Schreibseite (Writes / Commands via EF Core):
+### 1. Schreiben
 - Volle DDD-Unterstützung: Aggregat-Wurzeln werden vollständig aus der Datenbank geladen.
 - Validierung aller Invarianten über Kapselung und State Changes.
 - Atomare Persistierung über `HermesDbContext.SaveChangesAsync` inklusive Transactional Outbox.
+- Änderungen an vielen Zeilen ohne Laden der Entities mit `ExecuteUpdateAsync` und `ExecuteDeleteAsync`.
 
-### 2. Leseseite (Reads / Queries via Dapper):
-- Kein Change-Tracking-Overhead, keine ungenutzten Navigation-Properties.
-- Direkte Ausführung indizierter, parametrisierter SQL-Abfragen über `ISqlConnectionFactory` (`MySqlConnectionFactory`).
-- Abbildung direkt auf DTOs (z. B. `UserScopeDto` oder paginierte Übersichten).
+### 2. Lesen
+- `AsNoTracking()` für reine Leseabfragen: kein Change-Tracking-Overhead.
+- Projektionen mit `Select(...)` laden nur die benötigten Spalten.
+- Wo LINQ nicht reicht, nutzt Hermes SQL über EF Core (`FromSql`, `SqlQuery`). Die eingesetzten Werte werden dabei zu Parametern, SQL-Injection ist so ausgeschlossen.
 
 ```csharp
-// UserDapperQueries.cs
-public async Task<UserScopeDto?> GetUserScopeByIdAsync(int userId, CancellationToken cancellationToken = default)
-{
-    const string sql = @"
-        SELECT Id AS UserId, Name, Email, IsEmailVerified
-        FROM users
-        WHERE Id = @UserId
-        LIMIT 1;";
-
-    using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-    var command = new CommandDefinition(sql, new { UserId = userId }, cancellationToken: cancellationToken);
-    return await connection.QueryFirstOrDefaultAsync<UserScopeDto>(command).ConfigureAwait(false);
-}
+// UserRepository.cs: sperrt die Zeile des Nutzers bis zum Ende der Transaktion
+List<string> lockedEmails = await db.Database
+    .SqlQuery<string>($"SELECT Email FROM users WHERE Id = {userId.Value} FOR UPDATE")
+    .ToListAsync(cancellationToken);
 ```
 
+**Warum kein Dapper?**
+> „Früher gab es zusätzlich Dapper-Abfragen für die Leseseite. Sie waren registriert, wurden aber nirgends benutzt, denn die Repositories lasen schon mit EF Core ohne Tracking. Ein zweiter Weg zu denselben Daten bedeutet doppeltes Mapping, doppelte Tests und eine zweite Stelle, die bei jeder Schemaänderung angepasst werden muss. Deshalb habe ich Dapper entfernt. Zeigt eine Messung, dass eine Abfrage mit LINQ zu langsam ist, schreibe ich sie gezielt mit SQL über `SqlQuery`, ohne eine zweite Bibliothek.“
+
 **Warum kein volles CQRS mit Event Sourcing oder separater Read-DB?**
-> „Volles CQRS mit separaten Event Stores und synchronisierten Read-Datenbanken bringt enorme operationelle Komplexität mit sich (Eventual Consistency, Data Sync Latency, Dead Letter Queues). Für Hermes genügt CQRS-Lite auf derselben relationalen Datenbank: Die Konsistenz von Schreiboperationen ist garantiert, während Read-Queries blitzschnell und ohne Tracking-Overhead direkt über Dapper laufen.“
+> „Volles CQRS mit separaten Event Stores und synchronisierten Read-Datenbanken bringt enorme operationelle Komplexität mit sich (Eventual Consistency, Data Sync Latency, Dead Letter Queues). Für Hermes genügt eine relationale Datenbank: Schreiboperationen bleiben konsistent, und Leseabfragen laufen ohne Tracking-Overhead.“
 
 ---
 
@@ -466,7 +434,7 @@ Im Codebase finden sich modernste Sprach- und Framework-Features:
 
 1. **Primary Constructors**:
    ```csharp
-   public sealed class UserDapperQueries(ISqlConnectionFactory connectionFactory) : IUserReadQueries
+   internal sealed class UserRepository(HermesDbContext db) : IUserRepository
    public sealed class RouteUserMatchesClaimHandler(IHttpContextAccessor httpContextAccessor) : ...
    ```
    Reduziert Boilerplate drastisch, da private Readonly-Felder und Zuweisungen entfallen.
@@ -536,7 +504,7 @@ public async Task InitializeAsync()
     Factory = new HermesApiWebApplicationFactory(_container.GetConnectionString());
 }
 ```
-**Vorteil**: Echte SQL-Constraints (wie `UX_notification_logs_slot_reservation`), Foreign Keys, JSON-Spalten und Dapper-Queries werden exakt wie in Produktion validiert.
+**Vorteil**: Echte SQL-Constraints (wie `UX_notification_logs_slot_reservation`), Foreign Keys, JSON-Spalten und SQL-Abfragen (`FromSql`, `SqlQuery`) werden exakt wie in Produktion validiert.
 
 ### 2. bUnit:
 Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, Formulareingaben und prüfen, ob die CSS-Klassen des Swiss Poster Design Systems korrekt gerendert werden.
@@ -589,19 +557,20 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
 
 ---
 
-### Frage 3: „Warum haben Sie CQRS-Lite gewählt (EF Core für Writes, Dapper für Reads) statt vollem CQRS mit Event Sourcing?“
+### Frage 3: „Warum nutzen Sie EF Core auch zum Lesen und kein Dapper oder volles CQRS?“
 
 - **Warum diese Frage gestellt wird**: Bewertet deine Fähigkeit zu pragmatischen Architekturentscheidungen vs. Overengineering.
 - **Die perfekte Senior-Antwort**:
   > „Volles CQRS mit Event Sourcing und getrennten Read- und Write-Datenbanken bringt massive operationelle Komplexität: Eventual Consistency, Synchronisationslatenzen, Replay-Mechanismen und Schemamigrationen von Events. Für ein System wie Hermes wäre das klares Overengineering gewesen.
-  > 
-  > Dennoch haben Lese- und Schreibpfade fundamental unterschiedliche Anforderungen:
-  > - **Write-Pfad**: Hier brauche ich Domain-Driven Design, Kapselung von Invarianten, Change Tracking und transaktionale Sicherheit (Outbox). Dafür ist Entity Framework Core ideal.
-  > - **Read-Pfad**: Hier brauche ich maximale Performance, Pagination und flache DTO-Projektionen ohne Change-Tracking-Overhead oder komplexe Navigation-Property-Joins.
-  > 
-  > Mit **CQRS-Lite** nutzen beide Seiten dieselbe MySQL-Datenbank: Writes laufen über EF-Core-Repositories, während Reads (`IUserReadQueries`, `INewsletterReadQueries`) über Dapper mit optimierten, parametrisierten SQL-Statements direkt auf DTOs projiziert werden. Das liefert 90 % der Performance-Vorteile von CQRS bei 10 % der Komplexität.“
+  >
+  > Lesen und Schreiben haben trotzdem unterschiedliche Anforderungen:
+  > - **Schreiben**: Hier brauche ich Domain-Driven Design, Kapselung von Invarianten, Change Tracking und transaktionale Sicherheit (Outbox). Dafür ist Entity Framework Core ideal.
+  > - **Lesen**: Hier brauche ich flache Ergebnisse ohne Change-Tracking-Overhead. Das liefert EF Core mit `AsNoTracking()` und Projektionen, und wo nötig mit SQL über `SqlQuery`.
+  >
+  > Ursprünglich gab es dafür zusätzlich Dapper. Diese Abfragen wurden aber nie benutzt. Ich habe sie entfernt, weil ein zweiter Weg zu denselben Daten doppeltes Mapping und doppelte Tests bedeutet, ohne gemessenen Nutzen.“
 - **Red Flags**:
-  - Dapper als „veraltet“ bezeichnen oder EF Core pauschal als „zu langsam“ abstempeln, ohne Nuancen (Change Tracking, Compiled Queries) zu kennen.
+  - Dapper als „veraltet“ bezeichnen oder EF Core pauschal als „zu langsam“ abstempeln, ohne Nuancen (Change Tracking, Projektionen, Compiled Queries) zu kennen.
+  - Eine zweite Bibliothek für den Datenzugriff einführen, ohne gemessen zu haben, dass die erste nicht reicht.
 
 ---
 
@@ -697,7 +666,7 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
 - **Die perfekte Senior-Antwort**:
   > „Im Projekt nutzen wir gezielt moderne C#-Features:
   > 1. **Primary Constructors**:
-  >    Klassen wie `UserDapperQueries(ISqlConnectionFactory connectionFactory)` deklarieren Abhängigkeiten direkt in der Klassensignatur. Das spart redundante private readonly Felder und Zuweisungen.
+  >    Klassen wie `UserRepository(HermesDbContext db)` deklarieren Abhängigkeiten direkt in der Klassensignatur. Das spart redundante private readonly Felder und Zuweisungen.
   > 2. **Collection Expressions (`[]`)**:
   >    Einheitliche Syntax für Initialisierungen (`private readonly List<User> _users = [];`). Der Compiler generiert intern je nach Szenario die performanteste Speicherrepräsentation (z. B. `Array.Empty<T>()` oder optimale Kapazitätsreservierung).
   > 3. **Pattern Matching Switch Expressions**:
@@ -715,13 +684,13 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
 - **Die perfekte Senior-Antwort**:
   > „Dafür gibt es zwei Gründe:
   > 1. **JIT-Optimierung (Devirtualisierung)**:
-  >    Wenn eine Klasse `sealed` ist (z. B. `NotificationLogRepository` oder `UserDapperQueries`), weiß die .NET Core JIT (RyuJIT), dass es keine abgeleiteten Klassen geben kann. Virtuelle Interface-Aufrufe können 'devirtualisiert' und direkt als non-virtual Aufruf (`call` statt `callvirt`) compiliert oder sogar geinlinet werden. Das spart CPU-Zyklen in hochfrequentierten Pfaden.
+  >    Wenn eine Klasse `sealed` ist (z. B. `NotificationLogRepository` oder `UserRepository`), weiß die .NET Core JIT (RyuJIT), dass es keine abgeleiteten Klassen geben kann. Virtuelle Interface-Aufrufe können 'devirtualisiert' und direkt als non-virtual Aufruf (`call` statt `callvirt`) compiliert oder sogar geinlinet werden. Das spart CPU-Zyklen in hochfrequentierten Pfaden.
   > 2. **Design-Prinzip: Composition over Inheritance**:
   >    Klassen sollten explizit für Vererbung entworfen sein oder sie verbieten (*Design for extension or prohibit it*). Das verhindert unkontrolliertes Subclassing und unerwartete Seiteneffekte.“
 
 ---
 
-## Kategorie D: Datenbanken, EF Core & Dapper
+## Kategorie D: Datenbanken & EF Core
 
 ### Frage 11: „Wie mappen Sie DDD Value Objects in EF Core, ohne Domänenklassen mit ORM-Attributen zu verschmutzen?“
 
@@ -821,7 +790,7 @@ Frontend-Komponenten werden headless gerendert. Tests simulieren Mausklicks, For
 - **Die perfekte Senior-Antwort**:
   > „Die EF Core In-Memory-Datenbank (`Microsoft.EntityFrameworkCore.InMemory`) ist trügerisch:
   > 1. Sie ist keine relationale Datenbank: Sie ignoriert Foreign-Key-Constraints, kaskadierendes Löschen und Transaktionen (`BeginTransactionAsync`).
-  > 2. Sie unterstützt keine rohen SQL-Queries: Unsere Dapper-Queries (`IUserReadQueries`) stürzen auf In-Memory sofort ab.
+  > 2. Sie unterstützt kein SQL: Abfragen mit `FromSql` und `SqlQuery`, z. B. die Zeilensperre in `UserRepository`, scheitern dort sofort.
   > 3. Sie validiert keine datenbankspezifischen Constraints wie unseren zusammengesetzten Unique Index `UX_notification_logs_slot_reservation`.
   > 
   > Mit **Testcontainers** starten wir im Testlauf automatisch einen echten **MySQL 8.4** Docker-Container über `MySqlApiFixture` (`IAsyncLifetime`). Wir lassen echte EF-Core-Migrationen laufen und testen exakt gegen die Engine, die auch in Produktion läuft. Ein Test, der hier grün ist, funktioniert garantiert auch in Staging und Production.“

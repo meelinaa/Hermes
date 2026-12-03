@@ -66,7 +66,7 @@ Hermes/
 ├── src/                          Production code (one folder per deployable / library)
 │   ├── Hermes.Domain/            Entities, value objects, domain events (no dependencies)
 │   ├── Hermes.Application/       Use cases, ports (inbound/outbound), DTOs
-│   ├── Hermes.Infrastructure/    EF Core, Dapper, repositories, external API adapters
+│   ├── Hermes.Infrastructure/    EF Core, repositories, external API adapters
 │   ├── Hermes.Notifications/     E-mail rendering (HTML and plain text) and SMTP delivery
 │   ├── Hermes.Api/               REST API host (composition root)
 │   ├── Hermes.Worker/            Hangfire background worker host
@@ -106,7 +106,7 @@ Hermes.Application/
 ├── Services/             Use cases implementing the inbound ports
 └── DependencyInjection   AddHermesInteractiveUseCases() / AddHermesBackgroundUseCases()
 Hermes.Infrastructure/
-├── Adapters/Outbound/    Persistence/ (EF Core, Dapper, Outbox, Repositories) Messaging/ (Hangfire, events) External/ Security/ RateLimiting/
+├── Adapters/Outbound/    Persistence/ (EF Core, Outbox, Repositories) Messaging/ (Hangfire, events) External/ Security/ RateLimiting/
 └── DependencyInjection   AddHermesPersistence() / AddHermesSecurityAdapters() / AddHermesHangfireJobAdapters() / AddHermesNewsApiClient()
 Hermes.Notifications/
 ├── Adapters/Outbound/    Email/ (SMTP) Rendering/ (HTML templates, plain text)
@@ -466,10 +466,10 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (1,961 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,058 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
+**Test Suite Coverage (1,956 Tests Total):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,056 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, the documentation of the API (compared with the real endpoints), and automated Hexagonal Architecture dependency boundaries (NetArchTest).
 - **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 489 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 355 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
+- **Integration Tests (`Hermes.IntegrationTests`):** 352 end-to-end API, worker, database, and email tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, and MailHog test instances.
 - **Browser Tests (`Hermes.BrowserTests`):** 45 tests of the most important steps in a real browser: registering, signing in and out, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 14 tests for the service worker, its registration, the offline page, the check for changes in other tabs, and restarting the app.
 
