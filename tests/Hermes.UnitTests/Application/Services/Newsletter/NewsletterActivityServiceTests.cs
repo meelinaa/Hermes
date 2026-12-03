@@ -113,6 +113,29 @@ public sealed class NewsletterActivityServiceTests
     }
 
     /// <summary>
+    /// If the last page is exactly full, there is no next one. Otherwise, the app would offer to load an empty page.
+    /// </summary>
+    [Fact]
+    public async Task GetDeliveriesAsync_Should_HaveNoNextPage_When_LastPageIsFull()
+    {
+        // Arrange
+        DateTime slot = new(2026, 12, 7, 7, 0, 0);
+        _logs.Setup(logs => logs.GetNewsletterDeliveriesAsync(_user, _newsletter, 0, 3, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                NotificationLog.Create(_user, DeliveryChannel.Email, slot, _newsletter, slot),
+                NotificationLog.Create(_user, DeliveryChannel.Email, slot.AddDays(-1), _newsletter, slot.AddDays(-1)),
+            ]);
+
+        // Act
+        Result<PagedNewsletterDeliveryListResponseDto> result = await CreateSut().GetDeliveriesAsync(_user, _newsletter, page: 1, pageSize: 2);
+
+        // Assert
+        Assert.Equal(2, result.Value.Items.Count);
+        Assert.False(result.Value.HasNextPage);
+    }
+
+    /// <summary>
     /// Pages beyond the largest number would make the database skip more than it can.
     /// </summary>
     [Fact]

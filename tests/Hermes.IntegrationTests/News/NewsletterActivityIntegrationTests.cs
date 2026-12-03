@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Hermes.Api;
+using Hermes.Application.Options.Common;
 using Hermes.Domain.Entities;
 using Hermes.Domain.Enums;
 using Hermes.Domain.ValueObjects;
@@ -12,6 +13,7 @@ using Hermes.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Hermes.IntegrationTests.News;
 
@@ -53,12 +55,15 @@ public sealed class NewsletterActivityIntegrationTests(MySqlApiFixture fixture) 
         (HttpClient client, int userId) = await SignInAsync();
         int newsletterId = await CreateNewsletterAsync(client, userId);
         int otherNewsletterId = await CreateNewsletterAsync(client, userId);
+        (_, int otherUserId) = await SignInAsync();
         DateTime monday = new(2026, 11, 30, 7, 0, 0, DateTimeKind.Utc);
         await AddDeliveriesAsync(
             Delivery(userId, newsletterId, monday, log => log.MarkAsSent(monday.AddSeconds(12))),
             Delivery(userId, newsletterId, monday.AddDays(2), log => log.MarkAsSkipped()),
             Delivery(userId, newsletterId, monday.AddDays(1), log => log.MarkAsFailed("smtp: 550 secret details")),
-            Delivery(userId, otherNewsletterId, monday.AddDays(3), log => log.MarkAsSent(monday.AddDays(3))));
+            Delivery(userId, otherNewsletterId, monday.AddDays(3), log => log.MarkAsSent(monday.AddDays(3))),
+            // Cannot happen, but the history must not show it: the newsletter belongs to somebody else.
+            Delivery(otherUserId, newsletterId, monday.AddDays(4), log => log.MarkAsSent(monday.AddDays(4))));
 
         // Act
         JsonElement first = await GetJsonAsync(client, $"/api/v1/users/{userId}/newsletter-subscriptions/{newsletterId}/deliveries?page=1&pageSize=2");
@@ -111,6 +116,21 @@ public sealed class NewsletterActivityIntegrationTests(MySqlApiFixture fixture) 
         }
 
         Assert.Equal(0, _newsApi.RequestCount);
+    }
+
+    /// <summary>
+    /// Larger pages are reduced to the largest allowed size, like the list of newsletters.
+    /// </summary>
+    [Fact]
+    public async Task History_Should_LimitPageSize()
+    {
+        (HttpClient client, int userId) = await SignInAsync();
+        int newsletterId = await CreateNewsletterAsync(client, userId);
+        int largest = _api.Services.GetRequiredService<IOptions<PaginationOptions>>().Value.MaxPageSize;
+
+        JsonElement page = await GetJsonAsync(client, $"/api/v1/users/{userId}/newsletter-subscriptions/{newsletterId}/deliveries?pageSize={largest + 1}");
+
+        Assert.Equal(largest, page.GetProperty("pageSize").GetInt32());
     }
 
     [Theory]

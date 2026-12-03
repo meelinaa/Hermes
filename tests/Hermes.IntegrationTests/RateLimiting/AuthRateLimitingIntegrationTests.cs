@@ -54,6 +54,7 @@ public sealed class AuthRateLimitingIntegrationTests(MySqlApiFixture fixture)
     [InlineData("POST", "/api/v1/users/1/email-verifications", 8)]
     [InlineData("POST", "/api/v1/users/1/email-verifications/confirmations", 10)]
     [InlineData("POST", "/api/v1/news/preview", 30)]
+    [InlineData("GET", "/api/v1/users/1/newsletter-subscriptions/1/preview", 30)]
     [InlineData("DELETE", "/api/v1/users/1/newsletter-subscriptions", 120)]
     public async Task Endpoint_Should_Return429WithRetryAfter_When_LimitIsReached(string method, string path, int limit)
     {
