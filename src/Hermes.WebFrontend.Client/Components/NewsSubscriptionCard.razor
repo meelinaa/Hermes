@@ -27,7 +27,7 @@
         <form class="news-sub-form" novalidate @onsubmit="SaveAsync">
             <div>
                 <label class="news-sub-label" for="ns-keywords">Schlagworte</label>
-                <input id="ns-keywords" class="form-control news-sub-input" type="text"
+                <input id="ns-keywords" class="hermes-input news-sub-input" type="text"
                        placeholder="Mit Komma getrennt, z. B. Klima, Deutsche Bahn" @bind="Model.KeywordsRaw" @bind:event="oninput" />
                 <p class="news-sub-hint">Mehrere Begriffe durch <strong>Komma</strong> trennen.</p>
             </div>

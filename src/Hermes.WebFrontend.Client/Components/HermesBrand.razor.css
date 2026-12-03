@@ -2,8 +2,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    color: var(--swiss-red, #f00);
-    font-weight: var(--weight-bold, 700);
+    color: var(--brand-red);
+    font-weight: var(--weight-bold);
     font-size: 1.25rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -16,6 +16,6 @@
 }
 
 .hermes-brand-text {
-    color: var(--text-dark, #1a1a1a);
-    font-weight: var(--weight-bold, 700);
+    color: var(--text);
+    font-weight: var(--weight-bold);
 }

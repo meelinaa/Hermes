@@ -4,15 +4,15 @@
 }
 
 .news-settings-muted {
-    color: var(--text-medium);
+    color: var(--text-muted);
     font-size: 0.95rem;
     margin: 0;
 }
 
 .news-settings-card-title {
-    font-size: var(--body-m, 1.05rem);
-    font-weight: var(--weight-bold, 700);
-    color: var(--poster-ink, #0d0d0d);
+    font-size: var(--body-m);
+    font-weight: var(--weight-bold);
+    color: var(--ink);
     margin: 0;
     line-height: 1.35;
     flex: 1;
@@ -20,25 +20,25 @@
     word-break: break-word;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
 }
 
 .news-settings-icon {
     width: 36px;
     height: 36px;
     border-radius: 0;
-    border: 2px solid var(--border-color, #000);
-    background: var(--primary-white, #fff);
+    border: 2px solid var(--border-strong);
+    background: var(--surface);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-dark, #1a1a1a);
+    color: var(--text);
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .news-settings-icon:hover:not(:disabled) {
-    background: var(--grid-gray, #e5e5e5);
+    background: var(--divider);
 }
 
 .news-settings-icon:disabled {
@@ -47,25 +47,25 @@
 }
 
 .news-settings-icon--danger {
-    background: var(--primary-white, #fff);
-    border-color: var(--poster-accent, #e03616);
-    color: var(--poster-accent, #e03616);
+    background: var(--surface);
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 .news-settings-icon--danger:hover:not(:disabled) {
-    background: var(--poster-accent, #e03616);
-    color: var(--primary-white, #fff);
+    background: var(--accent);
+    color: var(--surface);
 }
 
 .news-settings-icon--primary {
-    background: var(--primary-white, #fff);
-    border-color: var(--poster-accent, #e03616);
-    color: var(--poster-accent, #e03616);
+    background: var(--surface);
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 .news-settings-icon--primary:hover {
-    background: var(--poster-accent, #e03616);
-    color: var(--primary-white, #fff);
+    background: var(--accent);
+    color: var(--surface);
 }
 
 .news-settings-pagination {
@@ -79,5 +79,5 @@
 
 .news-settings-pageinfo {
     font-size: 0.9rem;
-    color: var(--text-medium);
+    color: var(--text-muted);
 }

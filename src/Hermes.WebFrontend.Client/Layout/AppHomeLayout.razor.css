@@ -1,6 +1,6 @@
 .app-home-root {
     min-height: 100vh;
-    background: var(--poster-beige, #f2efe8);
+    background: var(--paper);
 }
 
 .app-home-shell {

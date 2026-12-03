@@ -7,22 +7,22 @@
     height: 42px;
     min-width: 42px;
     padding: 0 0.65rem;
-    border: 2px solid var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--ink);
     border-radius: 0;
     background: transparent;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     cursor: pointer;
-    font-size: var(--body-s, 14px);
-    font-weight: var(--weight-semibold, 600);
-    font-family: var(--font-primary, inherit);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-primary);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .hermes-theme-toggle:hover {
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--poster-beige, #f2efe8);
+    background: var(--ink);
+    color: var(--paper);
 }
 
 .hermes-theme-toggle__icon {

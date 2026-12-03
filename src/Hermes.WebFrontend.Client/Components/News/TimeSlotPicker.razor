@@ -2,12 +2,12 @@
 
 <div>
     <span class="news-sub-label">Uhrzeiten</span>
-    <p class="news-sub-hint mt-0 mb-2">Die folgenden Zeiten gelten für <strong>alle aktiven</strong> Sende-Tage. Du kannst mehrere Uhrzeiten hinzufügen.</p>
+    <p class="news-sub-hint news-sub-hint--before">Die folgenden Zeiten gelten für <strong>alle aktiven</strong> Sende-Tage. Du kannst mehrere Uhrzeiten hinzufügen.</p>
     @for (int i = 0; i < SharedTimes.Count; i++)
     {
         int index = i;
         <div class="news-time-row">
-            <input class="form-control news-sub-time" type="time" step="60" aria-label="Uhrzeit @(index + 1)"
+            <input class="hermes-input news-sub-time" type="time" step="60" aria-label="Uhrzeit @(index + 1)"
                    value="@SharedTimes[index]"
                    @onchange="e => OnSetTime(index, e.Value?.ToString())" />
             @if (SharedTimes.Count > 1)
@@ -25,7 +25,7 @@
     }
     else
     {
-        <p class="news-sub-hint mt-1" role="status">Mehr als @NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES Zeiten pro Abo sind nicht möglich.</p>
+        <p class="news-sub-hint" role="status">Mehr als @NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES Zeiten pro Abo sind nicht möglich.</p>
     }
 </div>
 

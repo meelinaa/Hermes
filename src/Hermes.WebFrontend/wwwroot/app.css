@@ -13,29 +13,25 @@ html:has(.toast-item) .app-home-main {
 }
 
 html, body {
-    font-family: var(--font-primary, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif);
+    font-family: var(--font-primary);
 }
 
+/* Lighter in the dark design, where the usual blue is hard to read. Links with their own class keep their colors. */
 a {
-    color: #006bb7;
+    color: var(--link);
 }
 
-/* The blue above is hard to read on a dark background. ":where" keeps the colors of links with their own class. */
-:where([data-theme="dark"]) a {
-    color: #7cc4ff;
-}
-
-/* Always shows which element has the focus (A11Y-8). Bootstrap hides the outline of its inputs, so they need their own
+/* Always shows which element has the focus (A11Y-8). Text fields hide the outline after a click, so they need their own
    rule. If the focus is on the clock in a time field, only ":focus-within" matches the field. */
 :focus-visible,
-.form-control:focus-visible,
-.form-control[type="time"]:focus-within {
+.hermes-input:focus-visible,
+.hermes-input[type="time"]:focus-within {
     outline: var(--focus-outline);
     outline-offset: 2px;
 }
 
-.form-control:focus {
-    border-color: var(--poster-ink);
+.hermes-input:focus {
+    border-color: var(--ink);
     box-shadow: none;
 }
 
@@ -77,9 +73,9 @@ h1:focus {
 .hermes-button {
     display: inline-block;
     padding: 0.5rem 0.85rem;
-    border: 2px solid var(--poster-ink, #0d0d0d);
-    background: var(--primary-white, #fff);
-    color: var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     font-size: 0.9rem;
     font-weight: 600;
@@ -90,8 +86,8 @@ h1:focus {
 }
 
 .hermes-button:hover:not(:disabled) {
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--poster-beige, #f2efe8);
+    background: var(--ink);
+    color: var(--paper);
 }
 
 .hermes-button:disabled {
@@ -115,7 +111,7 @@ h1:focus {
     place-content: center;
     min-height: 100dvh;
     padding: 1.5rem;
-    color: var(--text-dark);
+    color: var(--text);
     text-align: center;
     visibility: hidden;
     animation: hermes-appear 0s 0.5s forwards;
@@ -144,9 +140,9 @@ h1:focus {
     inset: auto 0 0;
     z-index: 10001;
     padding: 1rem 3.5rem 1rem 1rem;
-    border-top: 4px solid #b32121;
-    background: var(--primary-white);
-    color: var(--text-dark);
+    border-top: 4px solid var(--danger);
+    background: var(--surface);
+    color: var(--text);
     text-align: center;
 }
 
@@ -171,8 +167,8 @@ h1:focus {
 .hermes-auth-card {
     width: 100%;
     max-width: 440px;
-    background: var(--primary-white, #fff);
-    border: 2px solid var(--border-color, #000);
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
     border-radius: 0;
     box-shadow: none;
     padding: 2.25rem 2rem 2rem;
@@ -185,10 +181,10 @@ h1:focus {
 }
 
 .hermes-auth-title {
-    font-size: clamp(1.5rem, 4vw, var(--heading-s, 1.5rem));
-    font-weight: var(--weight-bold, 700);
+    font-size: clamp(1.5rem, 4vw, var(--heading-s));
+    font-weight: var(--weight-bold);
     text-align: left;
-    color: var(--text-dark, #1a1a1a);
+    color: var(--text);
     margin: 0 0 0.35rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -196,9 +192,9 @@ h1:focus {
 }
 
 .hermes-auth-subtitle {
-    font-size: var(--body-s, 0.875rem);
-    font-weight: var(--weight-regular, 400);
-    color: var(--text-medium, #666);
+    font-size: var(--body-s);
+    font-weight: var(--weight-regular);
+    color: var(--text-muted);
     margin: 0 0 1.75rem;
     text-align: left;
 }
@@ -216,9 +212,9 @@ h1:focus {
 }
 
 .hermes-auth-label {
-    font-size: var(--body-s, 0.8125rem);
-    font-weight: var(--weight-semibold, 600);
-    color: var(--text-dark, #1a1a1a);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
+    color: var(--text);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -251,7 +247,7 @@ h1:focus {
     margin: 0.55rem 0 0;
     font-size: 0.78rem;
     line-height: 1.55;
-    color: var(--text-medium);
+    color: var(--text-muted);
 }
 
 .hermes-reg-rule {
@@ -276,34 +272,34 @@ h1:focus {
 }
 
 .hermes-auth-submit:disabled {
-    color: var(--text-medium);
-    border-color: var(--text-medium);
+    color: var(--text-muted);
+    border-color: var(--text-muted);
     cursor: not-allowed;
 }
 
 .hermes-auth-input {
     width: 100%;
-    padding: var(--space-s, 1rem);
-    border: 1px solid var(--border-color, #000);
+    padding: var(--space-s);
+    border: 1px solid var(--border-strong);
     border-radius: 0;
-    font-size: var(--body-m, 1rem);
-    font-family: var(--font-primary, inherit);
-    background: var(--primary-white, #fff);
-    color: var(--text-dark, #1a1a1a);
+    font-size: var(--body-m);
+    font-family: var(--font-primary);
+    background: var(--surface);
+    color: var(--text);
 }
 
 .hermes-auth-input::placeholder {
-    color: var(--text-medium, #666);
+    color: var(--text-muted);
     opacity: 1;
 }
 
 .hermes-auth-input-wrap {
     display: flex;
     align-items: stretch;
-    border: 1px solid var(--border-color, #000);
+    border: 1px solid var(--border-strong);
     border-radius: 0;
     overflow: hidden;
-    background: var(--primary-white, #fff);
+    background: var(--surface);
 }
 
 .hermes-auth-input.hermes-auth-input--in-wrap {
@@ -319,13 +315,13 @@ h1:focus {
     width: 100%;
     margin-top: 1.35rem;
     padding: 0.85rem 1rem;
-    border: 2px solid var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--ink);
     border-radius: 0;
     background: transparent;
-    color: var(--poster-ink, #0d0d0d);
-    font-size: var(--body-m, 1rem);
-    font-weight: var(--weight-semibold, 600);
-    font-family: var(--font-primary, inherit);
+    color: var(--ink);
+    font-size: var(--body-m);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-primary);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     cursor: pointer;
@@ -333,9 +329,9 @@ h1:focus {
 }
 
 .hermes-auth-submit:hover:not(:disabled) {
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--primary-white, #fff);
-    border-color: var(--poster-ink, #0d0d0d);
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
 }
 
 /* A link that looks like the button, e.g. "Zur Anmeldung" after a new password */
@@ -349,11 +345,11 @@ a.hermes-auth-submit--link {
 .hermes-auth-forgot {
     margin: 0.5rem 0 0;
     text-align: right;
-    font-size: var(--body-s, 0.9rem);
+    font-size: var(--body-s);
 }
 
 .hermes-auth-forgot a {
-    color: var(--text-dark, #1a1a1a);
+    color: var(--text);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -362,20 +358,20 @@ a.hermes-auth-submit--link {
     text-align: center;
     margin-top: 1.5rem;
     margin-bottom: 0;
-    font-size: var(--body-s, 0.9rem);
-    color: var(--text-dark, #1a1a1a);
+    font-size: var(--body-s);
+    color: var(--text);
 }
 
 .hermes-auth-footer a {
-    color: var(--text-dark, #1a1a1a);
-    font-weight: var(--weight-semibold, 600);
+    color: var(--text);
+    font-weight: var(--weight-semibold);
     text-decoration: none;
-    border-bottom: 2px solid var(--accent-orange, #ff6b00);
+    border-bottom: 2px solid var(--highlight);
     transition: opacity 0.15s ease, border-color 0.15s ease;
 }
 
 .hermes-auth-footer a:hover {
-    border-bottom-color: var(--swiss-red, #f00);
+    border-bottom-color: var(--brand-red);
     opacity: 0.92;
 }
 

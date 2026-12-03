@@ -12,21 +12,21 @@
 }
 
 .home-welcome {
-    font-size: clamp(1.25rem, 3vw, var(--heading-s, 1.5rem));
-    font-weight: var(--weight-bold, 700);
-    color: var(--poster-ink, #0d0d0d);
+    font-size: clamp(1.25rem, 3vw, var(--heading-s));
+    font-weight: var(--weight-bold);
+    color: var(--ink);
     margin: 0 0 1.5rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
 }
 
 .home-panel {
-    background: var(--primary-white, #fff);
+    background: var(--surface);
     border-radius: 0;
     box-shadow: none;
     padding: 1.5rem 1.5rem 1.25rem;
-    border: 2px solid var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--panel-border);
 }
 
 .user-profile-panel {
@@ -41,7 +41,7 @@
 
 .user-profile-sessions__text {
     margin: 0;
-    font-size: var(--body-s, 0.9rem);
+    font-size: var(--body-s);
     line-height: 1.5;
 }
 
@@ -58,19 +58,19 @@
     padding: 0.55rem 1rem;
     border: none;
     border-radius: 0;
-    background: #dc2626;
-    color: #fff;
-    font-size: var(--body-s, 0.85rem);
-    font-weight: var(--weight-semibold, 600);
+    background: var(--danger);
+    color: var(--on-danger);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
     transition: background 0.15s ease, opacity 0.15s ease;
 }
 
 .user-profile-delete-account__btn:hover:not(:disabled) {
-    background: #b91c1c;
+    background: var(--danger-hover);
 }
 
 .user-profile-delete-account__btn:disabled {
@@ -79,13 +79,13 @@
 }
 
 .user-profile-title {
-    font-size: var(--body-l, 1.15rem);
-    font-weight: var(--weight-bold, 700);
-    color: var(--poster-ink, #0d0d0d);
+    font-size: var(--body-l);
+    font-weight: var(--weight-bold);
+    color: var(--ink);
     margin: 0 0 1.5rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
 }
 
 .user-profile-field {
@@ -98,9 +98,9 @@
 
 .user-profile-label {
     display: block;
-    font-size: var(--body-s, 0.875rem);
-    font-weight: var(--weight-semibold, 600);
-    color: var(--poster-ink, #0d0d0d);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
+    color: var(--ink);
     margin-bottom: 0.4rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -109,10 +109,10 @@
 .user-profile-input-wrap {
     display: flex;
     align-items: stretch;
-    border: 1px solid var(--poster-ink, #0d0d0d);
+    border: 1px solid var(--ink);
     border-radius: 0;
     overflow: hidden;
-    background: var(--primary-white, #fff);
+    background: var(--surface);
 }
 
 .user-profile-input-icon {
@@ -121,8 +121,8 @@
     justify-content: center;
     width: 2.75rem;
     flex-shrink: 0;
-    background: var(--grid-gray, #e5e5e5);
-    color: var(--poster-ink, #0d0d0d);
+    background: var(--divider);
+    color: var(--ink);
 }
 
 .user-profile-input {
@@ -131,17 +131,17 @@
     border: none;
     padding: 0.65rem 0.85rem;
     font-size: 0.95rem;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     background: transparent;
 }
 
 .user-profile-input::placeholder {
-    color: var(--text-medium);
+    color: var(--text-muted);
 }
 
 .user-profile-field-hint {
     font-size: 0.82rem;
-    color: var(--text-medium, #666);
+    color: var(--text-muted);
     margin: 0.45rem 0 0;
     line-height: 1.35;
 }
@@ -164,14 +164,14 @@
     padding: 0.6rem 1.5rem;
     border: none;
     border-radius: 0;
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--primary-white, #fff);
-    font-size: var(--body-s, 0.9rem);
-    font-weight: var(--weight-semibold, 600);
+    background: var(--ink);
+    color: var(--surface);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.07em;
     text-transform: uppercase;
     cursor: pointer;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
     transition: background 0.2s ease;
 }
 
@@ -188,8 +188,8 @@
 .user-profile-submit--inactive,
 .user-profile-submit--inactive:hover {
     cursor: not-allowed;
-    background: var(--grid-gray);
-    color: var(--text-medium);
+    background: var(--divider);
+    color: var(--text-muted);
 }
 
 /* --- E-Mail verification status + modal --- */
@@ -220,15 +220,15 @@
 }
 
 .user-profile-email-badge--unverified {
-    background: #fde8e8;
-    color: #c41e1e;
-    border: 1px solid #f0b4b4;
+    background: var(--badge-error-background);
+    color: var(--badge-error-text);
+    border: 1px solid var(--badge-error-border);
 }
 
 .user-profile-email-badge--verified {
-    background: #e6f7ed;
-    color: #0d7a3e;
-    border: 1px solid #9dd4b0;
+    background: var(--badge-success-background);
+    color: var(--badge-success-text);
+    border: 1px solid var(--badge-success-border);
 }
 
 .user-profile-verify-warning {
@@ -237,9 +237,9 @@
     gap: 0.65rem;
     margin: 0.85rem 0 0.9rem;
     padding: 0.75rem 0.85rem;
-    background: #fff8e6;
-    border: 1px solid #ecc063;
-    color: #5c4a1a;
+    background: var(--notice-background);
+    border: 1px solid var(--notice-border);
+    color: var(--notice-text);
     font-size: 0.85rem;
     line-height: 1.45;
 }
@@ -247,7 +247,7 @@
 .user-profile-verify-warning svg {
     flex-shrink: 0;
     margin-top: 0.1rem;
-    color: #c9a227;
+    color: var(--notice-icon);
 }
 
 .user-profile-verify-btn--cta {
@@ -256,19 +256,19 @@
     padding: 0.72rem 1rem;
     border: none;
     border-radius: 0;
-    background: #2563eb;
-    color: #fff;
-    font-size: var(--body-s, 0.9rem);
-    font-weight: var(--weight-semibold, 600);
+    background: var(--action);
+    color: var(--on-action);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
     transition: background 0.15s ease, opacity 0.15s ease;
 }
 
 .user-profile-verify-btn--cta:hover:not(:disabled) {
-    background: #1d4ed8;
+    background: var(--action-hover);
 }
 
 .user-profile-verify-btn--cta:disabled {
@@ -283,14 +283,14 @@
     max-height: calc(100dvh - 2.5rem);
     overflow: auto;
     padding: 1.5rem 1.5rem 1.35rem;
-    background: var(--primary-white, #fff);
-    color: var(--poster-ink, #0d0d0d);
-    border: 1px solid var(--grid-gray, #e5e5e5);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--divider);
+    box-shadow: var(--shadow-dialog);
 }
 
 .hermes-dialog::backdrop {
-    background: rgba(20, 22, 28, 0.42);
+    background: var(--backdrop);
     backdrop-filter: blur(10px);
 }
 
@@ -329,14 +329,14 @@ body:has(.hermes-dialog[open]) {
     padding: 0;
     border: none;
     background: transparent;
-    color: var(--text-medium, #666);
+    color: var(--text-muted);
     cursor: pointer;
     transition: color 0.15s ease, background 0.15s ease;
 }
 
 .hermes-dialog__close:hover:not(:disabled) {
-    color: var(--poster-ink, #0d0d0d);
-    background: var(--grid-gray, #e5e5e5);
+    color: var(--ink);
+    background: var(--divider);
 }
 
 .hermes-dialog__text {
@@ -362,14 +362,14 @@ body:has(.hermes-dialog[open]) {
 .hermes-dialog__button {
     padding: 0.65rem 1.1rem;
     border: none;
-    background: var(--grid-gray, #e5e5e5);
-    color: var(--poster-ink, #0d0d0d);
+    background: var(--divider);
+    color: var(--ink);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
     transition: filter 0.15s ease;
 }
 
@@ -378,13 +378,13 @@ body:has(.hermes-dialog[open]) {
 }
 
 .hermes-dialog__button--primary {
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--primary-white, #fff);
+    background: var(--ink);
+    color: var(--surface);
 }
 
 .hermes-dialog__button--danger {
-    background: #dc2626;
-    color: #fff;
+    background: var(--danger);
+    color: var(--on-danger);
 }
 
 .hermes-dialog__close:disabled,
@@ -404,8 +404,8 @@ body:has(.hermes-dialog[open]) {
 }
 
 .news-settings-card {
-    background: var(--primary-white, #fff);
-    border: 2px solid var(--border-color, #000);
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
     padding: 1.1rem 1.25rem 1rem;
 }
 
@@ -416,7 +416,7 @@ body:has(.hermes-dialog[open]) {
     gap: 0.75rem;
     margin-bottom: 0.85rem;
     padding-bottom: 0.65rem;
-    border-bottom: 2px solid var(--grid-gray, #e5e5e5);
+    border-bottom: 2px solid var(--divider);
 }
 
 .news-settings-card-actions {
@@ -443,12 +443,12 @@ body:has(.hermes-dialog[open]) {
 .news-settings-dl dt {
     margin: 0;
     font-weight: 600;
-    color: var(--text-medium);
+    color: var(--text-muted);
 }
 
 .news-settings-dl dd {
     margin: 0;
-    color: var(--text-dark);
+    color: var(--text);
     word-break: break-word;
 }
 
@@ -464,7 +464,7 @@ body:has(.hermes-dialog[open]) {
     display: block;
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     margin-bottom: 0.4rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -472,8 +472,13 @@ body:has(.hermes-dialog[open]) {
 
 .news-sub-hint {
     font-size: 0.8rem;
-    color: var(--text-medium);
+    color: var(--text-muted);
     margin: 0.35rem 0 0;
+}
+
+/* Above the controls that it explains */
+.news-sub-hint--before {
+    margin: 0 0 0.5rem;
 }
 
 /* News settings: pill toggle switch (list + detail). */
@@ -508,7 +513,7 @@ body:has(.hermes-dialog[open]) {
     display: block;
     width: 2.75rem;
     height: 1.5rem;
-    background: #bdb8b0;
+    background: var(--switch-off);
     border-radius: 999px;
     position: relative;
     transition: background 0.2s ease;
@@ -522,14 +527,14 @@ body:has(.hermes-dialog[open]) {
     height: 1.2rem;
     left: 0.15rem;
     top: 0.15rem;
-    background: var(--primary-white, #fff);
+    background: var(--surface);
     border-radius: 50%;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-knob);
     transition: transform 0.2s ease;
 }
 
 .hermes-toggle-switch__input:checked + .hermes-toggle-switch__track {
-    background: var(--poster-ink, #0d0d0d);
+    background: var(--ink);
 }
 
 .hermes-toggle-switch__input:checked + .hermes-toggle-switch__track::after {
@@ -552,35 +557,6 @@ body:has(.hermes-dialog[open]) {
 
 .hermes-toggle-switch-caption {
     font-size: 0.92rem;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     line-height: 1.35;
-}
-
-/* ==========================================================================
-   Dark Theme Enhancements for Hermes App Pages & Controls
-   ========================================================================== */
-
-[data-theme="dark"] .form-control {
-    background-color: #1a1a22;
-    color: var(--poster-ink, #f4f4f5);
-    border-color: var(--border-color, #3f3f46);
-}
-
-[data-theme="dark"] .form-control:focus {
-    background-color: #1e1e28;
-    color: var(--poster-ink, #f4f4f5);
-}
-
-[data-theme="dark"] .form-control::placeholder {
-    color: var(--text-medium);
-}
-
-[data-theme="dark"] .home-panel,
-[data-theme="dark"] .user-profile-panel {
-    background: var(--primary-white, #16161c);
-    border-color: var(--border-color, #3f3f46);
-}
-
-[data-theme="dark"] .hermes-toggle-switch__track {
-    background: #3f3f46;
 }

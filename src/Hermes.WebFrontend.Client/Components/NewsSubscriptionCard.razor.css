@@ -9,23 +9,23 @@
     max-width: 640px;
     margin: 0 auto;
     padding: 1.75rem 1.75rem 1.5rem;
-    background: var(--primary-white, #fff);
+    background: var(--surface);
     border-radius: 0;
     box-shadow: none;
-    border: 2px solid var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--ink);
 }
 
 .news-sub-title {
-    font-size: var(--body-l, 1.15rem);
-    font-weight: var(--weight-bold, 700);
-    color: var(--text-dark, #1a1a1a);
+    font-size: var(--body-l);
+    font-weight: var(--weight-bold);
+    color: var(--text);
     margin: 0;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    font-family: var(--font-primary, inherit);
+    font-family: var(--font-primary);
 }
 
 .news-sub-input {
     border-radius: 0;
-    border: 1px solid var(--poster-ink, #0d0d0d);
+    border: 1px solid var(--ink);
 }

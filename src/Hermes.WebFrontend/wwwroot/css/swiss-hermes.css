@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-l);
-  background: var(--primary-white);
+  background: var(--surface);
 }
 
 .auth-split__right {

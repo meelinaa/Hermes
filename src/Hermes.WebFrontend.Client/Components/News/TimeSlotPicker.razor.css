@@ -10,14 +10,8 @@
     height: 38px;
     font-size: 0.9rem;
     font-weight: 600;
-    background: #ffffff;
-    border: 1px solid #d4d0c7;
+    background: var(--surface-field);
+    border: 1px solid var(--border-subtle);
     border-radius: 6px;
-    color: #0d0d0d;
-}
-
-[data-theme="dark"] .news-sub-time {
-    background: #1e1e26;
-    border-color: #3f3f46;
-    color: #f4f4f5;
+    color: var(--ink);
 }

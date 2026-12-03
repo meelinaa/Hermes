@@ -1,19 +1,14 @@
 /* Swiss Poster 2.0: grid, radius 0, type as image, one red accent. The poster is a container, so its layout follows its
    own width and not the width of the window. */
 .newsletter-poster {
-    --newsletter-poster-paper: #ffffff;
     container-type: inline-size;
     position: relative;
     height: 100%;
-    border: 2px solid var(--poster-ink, #0d0d0d);
-    background: var(--newsletter-poster-paper);
-    color: var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--ink);
+    background: var(--poster-card);
+    color: var(--ink);
     text-decoration: none;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-[data-theme="dark"] .newsletter-poster {
-    --newsletter-poster-paper: #18181f;
 }
 
 /* The link of the title covers the whole poster, so a click anywhere opens the settings. */
@@ -33,7 +28,7 @@
 .newsletter-poster:hover,
 .newsletter-poster:focus-within {
     transform: translate(-3px, -3px);
-    box-shadow: 6px 6px 0 var(--poster-ink, #0d0d0d);
+    box-shadow: 6px 6px 0 var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -73,15 +68,15 @@
 
 .newsletter-poster__status {
     padding: 0.1rem 0.45rem;
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--newsletter-poster-paper);
+    background: var(--ink);
+    color: var(--poster-card);
     letter-spacing: 0.08em;
 }
 
 .newsletter-poster--paused .newsletter-poster__status {
     background: transparent;
-    color: var(--poster-ink, #0d0d0d);
-    outline: 2px solid var(--poster-ink, #0d0d0d);
+    color: var(--ink);
+    outline: 2px solid var(--ink);
     outline-offset: -2px;
 }
 
@@ -100,7 +95,7 @@
 }
 
 .newsletter-poster__dot {
-    color: var(--poster-accent, #e03616);
+    color: var(--accent);
 }
 
 .newsletter-poster--paused .newsletter-poster__time {
@@ -125,7 +120,7 @@
 
 .newsletter-poster__facts {
     margin: 0;
-    border-top: 2px solid var(--poster-ink, #0d0d0d);
+    border-top: 2px solid var(--ink);
 }
 
 .newsletter-poster__facts div {
@@ -133,7 +128,7 @@
     grid-template-columns: 4.5rem minmax(0, 1fr);
     gap: 0.5rem;
     padding: 0.4rem 0;
-    border-bottom: 1px solid var(--poster-ink, #0d0d0d);
+    border-bottom: 1px solid var(--ink);
     font-size: 0.85rem;
 }
 
@@ -159,12 +154,12 @@
 
 .newsletter-poster__ring {
     fill: none;
-    stroke: var(--poster-ink, #0d0d0d);
+    stroke: var(--ink);
     stroke-width: 2;
 }
 
 .newsletter-poster__tick {
-    stroke: var(--poster-ink, #0d0d0d);
+    stroke: var(--ink);
     stroke-width: 1.25;
 }
 
@@ -173,20 +168,20 @@
 }
 
 .newsletter-poster__mark {
-    stroke: var(--poster-accent, #e03616);
+    stroke: var(--accent);
     stroke-width: 5;
 }
 
 .newsletter-poster--paused .newsletter-poster__mark {
-    stroke: #8c8c8c;
+    stroke: var(--mark-paused);
 }
 
 .newsletter-poster__hub {
-    fill: var(--poster-ink, #0d0d0d);
+    fill: var(--ink);
 }
 
 .newsletter-poster__label {
-    fill: var(--poster-ink, #0d0d0d);
+    fill: var(--ink);
     font-size: 9px;
     font-weight: 700;
     text-anchor: middle;

@@ -26,7 +26,7 @@ Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the
 - **Interactive Live Feed Explorer (`/feed`):** Search and filter real-time global news across multiple categories, languages, and countries with instant previews and direct one-click conversion into automated email digests.
 - **Personalized Digest Profiles (`/news-settings`):** Subscribe to unlimited customized topics (e.g., "AI and Cloud Computing", "Economy in Europe") and tailor your news streams to your exact interests.
 - **Granular Dispatch Schedules:** Define exact delivery days of the week and multiple daily delivery times per subscription profile.
-- **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling.
+- **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling, built on its own design tokens without a CSS framework.
 - **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, 6-digit email ownership verification, and a link by mail to set a new password.
 - **Responsive HTML Email Newsletters:** Structured, beautifully formatted email digests with full deep-link article references delivered via background workers.
 - **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry metrics, and complete notification dispatch audit logs, which users see as the delivery history of each newsletter.

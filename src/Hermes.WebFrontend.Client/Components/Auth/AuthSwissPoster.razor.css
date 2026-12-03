@@ -4,16 +4,16 @@
 @keyframes auth-poster-bg-accent-cycle {
     0%,
     100% {
-        background-color: var(--poster-accent, #e03616);
+        background-color: var(--accent);
     }
     25% {
-        background-color: var(--accent-orange, #ff6b00);
+        background-color: var(--highlight);
     }
     50% {
-        background-color: var(--auth-poster-sun, #f3a81e);
+        background-color: var(--auth-poster-sun);
     }
     75% {
-        background-color: var(--accent-orange, #ff6b00);
+        background-color: var(--highlight);
     }
 }
 
@@ -21,10 +21,10 @@
     position: relative;
     min-height: 100vh;
     height: 100%;
-    background-color: var(--poster-accent, #e03616);
+    background-color: var(--accent);
     animation: auth-poster-bg-accent-cycle 7s ease-in-out infinite;
-    color: var(--auth-poster-ink, #000);
-    font-family: var(--font-primary, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif);
+    color: var(--auth-poster-ink);
+    font-family: var(--font-primary);
 /*    text-transform: lowercase;
 */    overflow: hidden;
 }
@@ -37,7 +37,7 @@
     max-width: 7.5rem;
     align-self:center;
     height: 72%;
-    background: var(--auth-poster-stone, #e1e4d8);
+    background: var(--auth-poster-stone);
 }
 
 .auth-poster__bar--corner {
@@ -47,7 +47,7 @@
     width: 14%;
     max-width: 5.5rem;
     height: 32%;
-    background: var(--auth-poster-stone, #e1e4d8);
+    background: var(--auth-poster-stone);
 }
 
 .auth-poster__content {
@@ -64,7 +64,7 @@
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.02em;
-    color: var(--auth-poster-ink, #000);
+    color: var(--auth-poster-ink);
 }
 
 .auth-poster__subtitle {
@@ -72,7 +72,7 @@
     font-size: clamp(0.5rem, 2vw, 1.2rem);
     font-weight: 500;
     line-height: 1.45;
-    color: var(--auth-poster-ink, #000);
+    color: var(--auth-poster-ink);
 }
 
 .auth-poster__date {
@@ -80,7 +80,7 @@
     font-size: clamp(1rem, 2vw, 1.15rem);
     font-weight: 400;
     line-height: 1.4;
-    color: var(--auth-poster-ink, #000);
+    color: var(--auth-poster-ink);
 }
 
 .auth-poster__body {
@@ -89,7 +89,7 @@
     font-weight: 400;
     line-height: 1.65;
     max-width: 36rem;
-    color: var(--auth-poster-ink, #000);
+    color: var(--auth-poster-ink);
 }
 
 .auth-poster__meta {
@@ -97,7 +97,7 @@
     font-size: clamp(0.88rem, 1.5vw, 1rem);
     font-weight: 400;
     line-height: 1.5;
-    color: var(--auth-poster-ink, #000);
+    color: var(--auth-poster-ink);
 }
 
 .auth-poster__meta:last-child {
@@ -110,8 +110,8 @@
 }
 
 .auth-poster__link {
-    color: var(--auth-poster-ink, #000);
-    outline-color: var(--auth-poster-ink, #000);
+    color: var(--auth-poster-ink);
+    outline-color: var(--auth-poster-ink);
     text-decoration: none;
     border-bottom: 1px solid currentColor;
     font-weight: 600;
@@ -124,6 +124,6 @@
 @media (prefers-reduced-motion: reduce) {
     .auth-poster {
         animation: none;
-        background-color: var(--auth-poster-sun, #f3a81e);
+        background-color: var(--auth-poster-sun);
     }
 }

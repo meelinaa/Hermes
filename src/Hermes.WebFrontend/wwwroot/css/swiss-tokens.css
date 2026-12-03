@@ -18,22 +18,109 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* All texts need a contrast of at least 4.5:1, large ones 3:1. The browser tests check this in both designs. */
+/* The only file with colors. Tokens are named by their role, e.g. --surface for cards, so the names are right in both
+   designs. The dark design only changes values. A test fails if a color appears anywhere else.
+   All texts need a contrast of at least 4.5:1, large ones 3:1. The browser tests check this in both designs. */
 :root {
   /* For everything that the browser draws, e.g. the icons of time fields */
   color-scheme: light;
 
-  --primary-black: #000000;
-  --primary-white: #ffffff;
-  --swiss-red: #ff0000;
-  --swiss-black: #1a1a1a;
-  --accent-orange: #ff6b00;
-  --grid-gray: #e5e5e5;
-  --text-dark: #1a1a1a;
-  --text-medium: #666666;
+  /* Areas */
+  --surface: #ffffff;
+  --surface-field: #ffffff;
+  --surface-subtle: #f7f6f2;
+  --surface-sunken: #f8f6f0;
+  --surface-hover: #f4f1ea;
+  --surface-muted: #ebe8e1;
+  --surface-inverse: #000000;
+  --poster-card: #ffffff;
+
+  /* Texts and lines */
+  --text: #1a1a1a;
+  --text-muted: #666666;
   --text-error: #b3261e;
   --text-success: #1b5e20;
-  --border-color: #000000;
+  --link: #006bb7;
+  --border-strong: #000000;
+  --border-subtle: #d4d0c7;
+  --border-hover: #0d0d0d;
+  --divider: #e5e5e5;
+
+  /* Accents */
+  --brand-red: #ff0000;
+  --highlight: #ff6b00;
+  --mark-paused: #8c8c8c;
+  --switch-off: #bdb8b0;
+
+  /* Filled elements that stand out, e.g. selected weekdays: ink on light paper, the accent on dark paper */
+  --emphasis: var(--ink);
+  --on-emphasis: var(--on-ink);
+  --panel-border: var(--ink);
+
+  /* Buttons filled with a dark color, e.g. "Aktualisieren" in the feed */
+  --button-solid: #0d0d0d;
+  --button-solid-border: #0d0d0d;
+  --button-solid-hover: var(--accent-strong);
+  --on-button-solid: #ffffff;
+
+  /* The vertical words on the home page */
+  --rail-contrast: #f5f2eb;
+  --rail-edge: rgba(13, 13, 13, 0.08);
+
+  /* Shadows */
+  --shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.04);
+  --shadow-raised-hover: 0 12px 24px rgba(0, 0, 0, 0.08);
+  --shadow-popup: 0 10px 25px rgba(0, 0, 0, 0.1);
+  --shadow-menu: 0 12px 24px rgba(0, 0, 0, 0.18);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.18);
+  --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --backdrop: rgba(20, 22, 28, 0.42);
+
+  /* The light stripe that moves over placeholders while they load. data-theme is on the same element as :root, so it
+     also uses the dark values. */
+  --skeleton-shine: color-mix(in srgb, var(--divider), var(--text-muted) 20%);
+
+  /* States and messages. They are the same in both designs. */
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --on-danger: #ffffff;
+  --action: #2563eb;
+  --action-hover: #1d4ed8;
+  --on-action: #ffffff;
+  --badge-error-background: #fde8e8;
+  --badge-error-text: #c41e1e;
+  --badge-error-border: #f0b4b4;
+  --badge-success-background: #e6f7ed;
+  --badge-success-text: #0d7a3e;
+  --badge-success-border: #9dd4b0;
+  --notice-background: #fff8e6;
+  --notice-border: #ecc063;
+  --notice-text: #5c4a1a;
+  --notice-icon: #c9a227;
+
+  /* Messages at the bottom (toasts) are dark in both designs. */
+  --toast-background: #1e1e24;
+  --toast-text: #f3f4f6;
+  --toast-title: #ffffff;
+  --toast-message: #d1d5db;
+  --toast-close: #9ca3af;
+  --toast-close-hover: #ffffff;
+  --toast-close-hover-background: rgba(255, 255, 255, 0.1);
+  --toast-edge: #6b7280;
+  --toast-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  --toast-shadow-hover: 0 14px 28px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.35);
+  --toast-success-edge: #10b981;
+  --toast-success-background: #13241b;
+  --toast-success-icon: #34d399;
+  --toast-error-edge: #ef4444;
+  --toast-error-background: #281517;
+  --toast-error-icon: #f87171;
+  --toast-warning-edge: #f59e0b;
+  --toast-warning-background: #261f12;
+  --toast-warning-icon: #fbbf24;
+  --toast-info-edge: #3b82f6;
+  --toast-info-background: #141f32;
+  --toast-info-icon: #60a5fa;
 
   --font-primary: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
@@ -58,44 +145,86 @@
   --auth-poster-stone: #e1e4d8;
   --auth-poster-ink: #000000;
 
-  /* Swiss poster palette (home + app chrome) */
-  --poster-beige: #f2efe8;
-  --poster-ink: #0d0d0d;
-  --poster-accent: #e03616;
+  /* Swiss poster: paper, ink, and one red accent */
+  --paper: #f2efe8;
+  --ink: #0d0d0d;
+  --on-ink: #ffffff;
+  --accent: #e03616;
 
   /* The accent color for normal texts and as a background of texts, which then need --on-accent */
   --accent-strong: #bf2b0e;
   --on-accent: #ffffff;
 
   /* Shows which element has the focus. The accent colors would not have enough contrast for this. */
-  --focus-outline: 3px solid var(--text-dark);
+  --focus-outline: 3px solid var(--text);
+
+  /* Text fields (.hermes-input) */
+  --input-text: #212529;
+  --input-background: #ffffff;
+  --input-background-focus: #ffffff;
+  --input-border: #dee2e6;
+  --input-placeholder: rgba(33, 37, 41, 0.75);
+  --input-disabled-background: #e9ecef;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --primary-black: #ffffff;
-  --primary-white: #16161c;
-  --swiss-red: #ff3b30;
-  --swiss-black: #ededf0;
-  --accent-orange: #ff9500;
-  --grid-gray: #272730;
-  --text-dark: #f4f4f5;
-  --text-medium: #a1a1aa;
+  --surface: #16161c;
+  --surface-field: #1e1e26;
+  --surface-subtle: #20202a;
+  --surface-sunken: #14141a;
+  --surface-hover: #282834;
+  --surface-muted: #272730;
+  --surface-inverse: #ffffff;
+  --poster-card: #18181f;
+
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
   --text-error: #f87171;
   --text-success: #6ee7a0;
-  --border-color: #3f3f46;
+  --link: #7cc4ff;
+  --border-strong: #3f3f46;
+  --border-subtle: #3f3f46;
+  --border-hover: #71717a;
+  --divider: #272730;
+
+  --brand-red: #ff3b30;
+  --highlight: #ff9500;
+  --switch-off: #3f3f46;
+
+  --emphasis: var(--accent-strong);
+  --on-emphasis: var(--on-accent);
+  --panel-border: var(--border-strong);
+
+  --button-solid: #272730;
+  --button-solid-border: #3f3f46;
+  --button-solid-hover: #3a3a46;
+
+  --rail-contrast: #0d0d0d;
+
+  --shadow-raised: none;
+  --shadow-raised-hover: none;
 
   /* Auth poster in dark */
   --auth-poster-sun: #f59e0b;
   --auth-poster-stone: #27272a;
 
-  /* Swiss poster palette */
-  --poster-beige: #0f0f14;
-  --poster-ink: #f4f4f5;
-  --poster-accent: #ff453a;
+  /* Swiss poster */
+  --paper: #0f0f14;
+  --ink: #f4f4f5;
+  --on-ink: #0d0d0d;
+  --accent: #ff453a;
   --accent-strong: #ff453a;
   --on-accent: #0d0d0d;
+
+  /* Text fields */
+  --input-text: var(--ink);
+  --input-background: #1a1a22;
+  --input-background-focus: #1e1e28;
+  --input-border: var(--border-strong);
+  --input-placeholder: var(--text-muted);
+  --input-disabled-background: var(--divider);
 }
 
 *,
@@ -109,8 +238,8 @@ body {
   font-family: var(--font-primary);
   font-size: var(--body-m);
   font-weight: var(--weight-regular);
-  color: var(--poster-ink, var(--text-dark));
-  background: var(--poster-beige, #f2efe8);
+  color: var(--ink);
+  background: var(--paper);
   line-height: 1.5;
   transition: background-color 0.25s ease, color 0.25s ease;
 }

@@ -253,7 +253,7 @@
   <div class="big">8,4<small>/10</small><span class="was">vorher 5,9</span></div>
   <div>
     <p style="margin:0 0 6px;font-size:17px"><b>Die Kernfunktion ist verlässlich und gut abgesichert. Es fehlen vor allem Funktionen, kaum noch Qualität.</b></p>
-    <p style="margin:0;color:var(--ink-2)">Newsletter kommen auf echtem MySQL pünktlich an, auch bei Zeitumstellung, verpassten Terminen, geändertem Zeitplan und einem Absturz des Workers. Fast jeder Befund hat einen Test bekommen, der ihn vorher zeigte. Die kritischen Pfade laufen jetzt gegen MySQL, Redis, MailHog und im echten Browser statt gegen den InMemory-Provider. Bis 9/10 fehlen: H9 (die veröffentlichten Schlüssel austauschen), eine Zeitzone pro Nutzer und ein einheitliches Design ohne Bootstrap.</p>
+    <p style="margin:0;color:var(--ink-2)">Newsletter kommen auf echtem MySQL pünktlich an, auch bei Zeitumstellung, verpassten Terminen, geändertem Zeitplan und einem Absturz des Workers. Fast jeder Befund hat einen Test bekommen, der ihn vorher zeigte. Die kritischen Pfade laufen jetzt gegen MySQL, Redis, MailHog und im echten Browser statt gegen den InMemory-Provider. Bis 9/10 fehlen: H9 (die veröffentlichten Schlüssel austauschen) und eine Zeitzone pro Nutzer.</p>
   </div>
 </div>
 
@@ -264,7 +264,7 @@
   <div class="score good"><div class="label">Codequalität</div><div class="val">8,5<small>/10</small><span class="was">vorher 7</span></div><div class="bar"><i style="width:85%"></i></div><p>Einheitliches Fehlermodell, Zeit nur über <code>TimeProvider</code>, toter Code entfernt, Warnungen und Sicherheitsregeln brechen den Build. Die Tests erkennen 92–94 % der Mutationen (Stryker). Minus: Einige Repositories bedienen viele Schnittstellen und sind groß.</p></div>
   <div class="score good"><div class="label">Tests</div><div class="val">9<small>/10</small><span class="was">vorher 6</span></div><div class="bar"><i style="width:90%"></i></div><p>Über 2.000 Tests mit Testcontainers, Worker-Ende-zu-Ende, Browsertests in Edge mit axe, JS- und Mutationstests. Jede Antwort der Integrationstests wird mit der API-Beschreibung verglichen, die CI verlangt 95 % Zeilenabdeckung. Minus: keine Lasttests, kein Test mit einem echten Screenreader.</p></div>
   <div class="score good"><div class="label">Betrieb / DevOps</div><div class="val">8<small>/10</small><span class="was">vorher 6</span></div><div class="bar"><i style="width:80%"></i></div><p>Healthchecks, Neustarts, MySQL 8.4, Migrationen ohne Root, OpenTelemetry, Hangfire-Dashboard, SBOM und Trivy. Das Startskript wendet die Migrationen jetzt wirklich an (M33). Minus: Images nicht signiert, Updates von Hand, keine Dashboards oder Alarme.</p></div>
-  <div class="score mid"><div class="label">Frontend-UX</div><div class="val">7,5<small>/10</small><span class="was">vorher 5</span></div><div class="bar"><i style="width:75%"></i></div><p>Startseite mit einem Poster pro Newsletter (nächste Zustellung, 24-Stunden-Uhr), Burger-Menü auf dem Handy, Skeletons, Fehler mit „Erneut versuchen“, Schutz vor verlorenen Eingaben, Dark Mode. Minus: Tokens noch mit Bootstrap gemischt.</p></div>
+  <div class="score mid"><div class="label">Frontend-UX</div><div class="val">7,5<small>/10</small><span class="was">vorher 5</span></div><div class="bar"><i style="width:75%"></i></div><p>Startseite mit einem Poster pro Newsletter (nächste Zustellung, 24-Stunden-Uhr), Burger-Menü auf dem Handy, Skeletons, Fehler mit „Erneut versuchen“, Schutz vor verlorenen Eingaben, Dark Mode. Minus: keine Zeitzone pro Nutzer.</p></div>
   <div class="score good"><div class="label">Barrierefreiheit</div><div class="val">8<small>/10</small><span class="was">vorher 3</span></div><div class="bar"><i style="width:80%"></i></div><p>Echte Formulare, <code>lang="de"</code>, Fokusführung in Seiten, Dialogen und Menü, sichtbarer Fokus in beiden Designs, Kontraste nach AA. axe prüft WCAG 2.2 A/AA im Browser. Minus: nie mit einem echten Screenreader getestet.</p></div>
   <div class="score good"><div class="label">Dokumentation</div><div class="val">9<small>/10</small><span class="was">vorher 8</span></div><div class="bar"><i style="width:90%"></i></div><p>READMEs pro Projekt mit nachgeprüften Angaben, berichtigte ADRs, eine API-Beschreibung, die Tests aktuell halten, und ein Interview-Leitfaden, der zum Code passt. Minus: Die Texte sind sehr ausführlich, ein kurzer Einstieg fehlt.</p></div>
 </div>
@@ -287,7 +287,6 @@
     <ul class="tight">
       <li><b>H9:</b> Die Schlüssel in der Git-Historie müssen ausgetauscht werden. Das kann nur der Eigentümer.</li>
       <li><b>Funktionen:</b> Zeitzone pro Nutzer.</li>
-      <li><b>Design:</b> ein einheitliches Token-System ohne Bootstrap, wie unter <a href="#design">Design</a> beschrieben.</li>
       <li><b>Betrieb:</b> signierte Images, Dashboards und Alarme, Lasttests.</li>
       <li><b>Zustellung mindestens einmal:</b> Eine doppelte Mail nach einem Absturz ist selten, aber möglich und dokumentiert (ADR-002).</li>
     </ul>
@@ -543,7 +542,7 @@
   <li class="is-done">Preview-Ergebnisse 10 Minuten zwischenspeichern. <span class="done">✓ erledigt (im Speicher der API)</span></li>
   <li class="is-done">Mails enthalten auch reinen Text, und ein Test vergleicht ihn mit dem HTML. Vorlagen werden nur einmal gelesen. <span class="done">✓ erledigt</span> Eine gemeinsame SMTP-Verbindung gibt es bewusst nicht, weil höchstens fünf Mails pro Sekunde erlaubt sind.</li>
   <li class="is-done">Newsletter-Änderungen brauchen drei statt rund sechs Abfragen, beim Ausschalten nur zwei. <span class="done">✓ erledigt (nachgemessen)</span></li>
-  <li>Bootstrap entfernen, eigenes Token-CSS (kleineres Bundle, keine Stilkonflikte).</li>
+  <li>Bootstrap entfernen, eigenes Token-CSS (kleineres Bundle, keine Stilkonflikte). <span class="done">✓ erledigt</span></li>
 </ul>
 
 <h3>Betrieb &amp; CI/CD</h3>
@@ -727,7 +726,7 @@
     <li><b>Stil:</b> „Swiss Poster“ – Radius 0, kaum Schatten, Schwarz/Weiß, Signalrot <code>#ff0000</code>, Orange <code>#ff6b00</code>.</li>
     <li><b>Typografie:</b> Inter (lud nicht <span class="done">✓ behoben</span>), 72/48/32/24 und 18/16/14 px.</li>
     <li><b>Raster:</b> 8/16/24/48/72/96 px, Navigation 80 px hoch, max. 1440 px.</li>
-    <li><b>Technik:</b> Bootstrap 5 vollständig geladen und mit eigenen Tokens vermischt; rund 1.270 Zeilen globales CSS <span class="done">✓ ungenutzte Styles entfernt (F26)</span>; einige Dark-Mode-Overrides in mehreren Dateien; Token <code>--primary-black</code> ist im Dark Mode weiß.</li>
+    <li><b>Technik:</b> Bootstrap 5 vollständig geladen und mit eigenen Tokens vermischt <span class="done">✓ Bootstrap entfernt, Farben nur noch als Tokens</span>; rund 1.270 Zeilen globales CSS <span class="done">✓ ungenutzte Styles entfernt (F26)</span>; einige Dark-Mode-Overrides in mehreren Dateien <span class="done">✓ nur noch in der Token-Datei</span>; Token <code>--primary-black</code> ist im Dark Mode weiß.</li>
     <li><b>Navigation:</b> Top-Bar, Breakpoints bei 1150 und 820 px, kein Mobile-Menü, auf dem Handy zwei Zeilen <span class="done">✓ verdeckt nichts mehr (F27)</span> <span class="done">✓ Burger-Menü auf dem Handy</span>.</li>
   </ul>
 </div>
@@ -923,7 +922,7 @@
 <h3>Gilt für jede Richtung</h3>
 <div class="grid2">
 <ul class="tight">
-  <li><b>Eigenes Token-System</b> (Farbe, Typo, Abstand, Radius, Bewegung) als CSS-Variablen; Bootstrap entfernen.</li>
+  <li><b>Eigenes Token-System</b> (Farbe, Typo, Abstand, Radius, Bewegung) als CSS-Variablen; Bootstrap entfernen. <span class="done">✓ Farben und Schatten als Rollen-Tokens, Bootstrap entfernt</span></li>
   <li><b>Semantische Tokens</b> (<code>--surface</code>, <code>--text</code>, <code>--accent</code>) statt <code>--primary-black</code> – Dark Mode wird ein reiner Token-Tausch.</li>
   <li class="is-done"><b>Schriften selbst hosten</b> (CSP, Datenschutz, keine Google-Abhängigkeit) <span class="done">✓ für Inter erledigt</span>.</li>
   <li><b>4-px-Raster</b>, ein Breakpoint-Set (480/768/1024/1280), Container-Queries für Karten.</li>

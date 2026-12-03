@@ -1,7 +1,7 @@
 .news-ms {
-    border: 1px solid #d0ccc3;
+    border: 1px solid var(--border-subtle);
     border-radius: 6px;
-    background: #ffffff;
+    background: var(--surface-field);
     position: relative;
 }
 
@@ -10,7 +10,7 @@
     cursor: pointer;
     font-size: 0.875rem;
     font-weight: 500;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     list-style: none;
     text-align: left;
     white-space: nowrap;
@@ -24,40 +24,40 @@
 }
 
 .news-ms[open] .news-ms-summary {
-    border-bottom: 1px solid #e5e3dc;
+    border-bottom: 1px solid var(--divider);
 }
 
 .news-ms-body {
     max-height: 240px;
     overflow-y: auto;
     padding: 0.35rem 0;
-    background: #ffffff;
+    background: var(--surface-field);
     position: absolute;
     top: 100%;
     left: 0;
     right: 0;
     z-index: 50;
-    border: 1px solid #d0ccc3;
+    border: 1px solid var(--border-subtle);
     border-top: none;
     border-radius: 0 0 6px 6px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-popup);
 }
 
 .news-ms-search {
     padding: 0.35rem 0.65rem 0.4rem;
     position: sticky;
     top: 0;
-    background: #ffffff;
+    background: var(--surface-field);
     z-index: 2;
-    border-bottom: 1px solid #f0ede6;
+    border-bottom: 1px solid var(--divider);
 }
 
 .news-ms-search input {
     font-size: 0.825rem;
     border-radius: 4px;
-    background: #f8f6f0;
-    border: 1px solid #d4d0c7;
-    color: #0d0d0d;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-subtle);
+    color: var(--ink);
 }
 
 .news-ms-row {
@@ -67,33 +67,16 @@
     padding: 0.4rem 0.85rem;
     margin: 0;
     font-size: 0.85rem;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     cursor: pointer;
     transition: background 0.12s ease;
 }
 
 .news-ms-row:hover {
-    background: #f4f1ea;
+    background: var(--surface-hover);
 }
 
 .news-ms-row input {
-    accent-color: var(--poster-accent, #e03616);
+    accent-color: var(--accent);
     cursor: pointer;
-}
-
-[data-theme="dark"] .news-ms,
-[data-theme="dark"] .news-ms-body,
-[data-theme="dark"] .news-ms-search {
-    background: #1e1e26;
-    border-color: #3f3f46;
-}
-
-[data-theme="dark"] .news-ms-search input {
-    background: #14141a;
-    border-color: #3f3f46;
-    color: #f4f4f5;
-}
-
-[data-theme="dark"] .news-ms-row:hover {
-    background: #282834;
 }

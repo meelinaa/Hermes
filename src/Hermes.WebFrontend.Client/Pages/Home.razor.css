@@ -3,16 +3,16 @@
 @keyframes poster-home-accent-cycle {
     0%,
     100% {
-        color: var(--poster-accent, #e03616);
+        color: var(--accent);
     }
     25% {
-        color: var(--accent-orange, #ff6b00);
+        color: var(--highlight);
     }
     50% {
-        color: var(--auth-poster-sun, #f3a81e);
+        color: var(--auth-poster-sun);
     }
     75% {
-        color: var(--accent-orange, #ff6b00);
+        color: var(--highlight);
     }
 }
 
@@ -20,18 +20,18 @@
     display: grid;
     grid-template-columns: minmax(14rem, 28%) minmax(0, 1fr);
     align-items: start;
-    min-height: calc(100vh - var(--top-nav-height, 80px));
+    min-height: calc(100vh - var(--top-nav-height));
     margin: 0;
     padding: 0;
-    font-family: var(--font-primary, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif);
+    font-family: var(--font-primary);
     /*text-transform: lowercase;*/
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
 }
 
 .poster-home__rail {
     container-type: size;
     container-name: poster-rail;
-    background: var(--poster-ink, #0d0d0d);
+    background: var(--ink);
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -39,8 +39,8 @@
     padding: clamp(0.35rem, 1.2vh, 0.75rem) clamp(0.5rem, 1.5vw, 1rem);
     /* Stays in view while the posters scroll. */
     position: sticky;
-    top: var(--top-nav-height, 80px);
-    height: calc(100vh - var(--top-nav-height, 80px));
+    top: var(--top-nav-height);
+    height: calc(100vh - var(--top-nav-height));
     overflow: hidden;
     min-height: 0;
 }
@@ -52,7 +52,7 @@
     right: 0;
     bottom: 0.75rem;
     width: 1px;
-    background: var(--poster-beige, #f2efe8);
+    background: var(--paper);
     opacity: 0.35;
 }
 
@@ -79,20 +79,20 @@
     letter-spacing: -0.03em;
     white-space: nowrap;
     user-select: none;
-    font-family: var(--font-primary, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif);
+    font-family: var(--font-primary);
 }
 
 .poster-home__vertical--part1 {
     z-index: 3;
     opacity: 80%;
-    color: var(--poster-accent, #e03616);
+    color: var(--accent);
     transform: translate(-0.1em, 0.2em);
     animation: poster-home-accent-cycle 7s ease-in-out infinite;
 }
 
 .poster-home__vertical--part2 {
     z-index: 1;
-    color: var(--poster-accent, #e03616);
+    color: var(--accent);
     transform: translate(0.1em, -0.2em);
     animation: poster-home-accent-cycle 7s ease-in-out infinite;
     animation-delay: -1.4s;
@@ -100,21 +100,17 @@
 
 .poster-home__vertical--part3 {
     z-index: 2;
-    color: #f5f2eb;
+    color: var(--rail-contrast);
     transform: none;
 }
 
-[data-theme="dark"] .poster-home__vertical--part3 {
-    color: #0d0d0d;
-}
-
 .poster-home__main {
-    background: var(--poster-beige, #f2efe8);
+    background: var(--paper);
     padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3.5rem) 3rem;
     min-width: 0;
     max-width: 90rem;
     text-align: left;
-    border-left: 1px solid rgba(13, 13, 13, 0.08);
+    border-left: 1px solid var(--rail-edge);
 }
 
 .poster-home__kicker {
@@ -131,7 +127,7 @@
     font-weight: 800;
     line-height: 1.05;
     letter-spacing: -0.02em;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
 }
 
 .poster-home__subtitle {
@@ -139,7 +135,7 @@
     font-size: clamp(1.05rem, 2vw, 1.35rem);
     font-weight: 700;
     line-height: 1.35;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
 }
 
 .poster-home__body {
@@ -148,7 +144,7 @@
     font-weight: 400;
     line-height: 1.65;
     max-width: 40rem;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
 }
 
 .poster-home__body:last-of-type {
@@ -161,7 +157,7 @@
 
 .poster-home__hairline {
     height: 1px;
-    background: var(--poster-ink, #0d0d0d);
+    background: var(--ink);
     opacity: 0.2;
     margin: 2rem 0 1.25rem;
     max-width: 12rem;
@@ -179,17 +175,17 @@
     font-size: clamp(1rem, 2vw, 1.2rem);
     font-weight: 800;
     letter-spacing: 0.04em;
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
     text-decoration: none;
-    border-bottom: 2px solid var(--poster-accent, #e03616);
+    border-bottom: 2px solid var(--accent);
     padding-bottom: 2px;
     width: fit-content;
     transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .poster-home__footer-link:hover {
-    color: var(--poster-accent, #e03616);
-    border-bottom-color: var(--poster-ink, #0d0d0d);
+    color: var(--accent);
+    border-bottom-color: var(--ink);
 }
 
 
@@ -205,7 +201,7 @@
     gap: 1rem;
     margin-bottom: 1.5rem;
     padding-bottom: 0.5rem;
-    border-bottom: 2px solid var(--poster-ink, #0d0d0d);
+    border-bottom: 2px solid var(--ink);
 }
 
 .home-posters__title {
@@ -226,7 +222,7 @@
 }
 
 .home-posters__count span {
-    color: var(--poster-accent, #e03616);
+    color: var(--accent);
 }
 
 .home-posters__grid {
@@ -246,8 +242,8 @@
     gap: 0.25rem;
     height: 100%;
     min-height: 12rem;
-    border: 2px dashed var(--poster-ink, #0d0d0d);
-    color: var(--poster-ink, #0d0d0d);
+    border: 2px dashed var(--ink);
+    color: var(--ink);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -256,14 +252,14 @@
 
 .home-posters__add:link,
 .home-posters__add:visited {
-    color: var(--poster-ink, #0d0d0d);
+    color: var(--ink);
 }
 
 .home-posters__add:hover,
 .home-posters__add:focus-visible {
     border-style: solid;
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--poster-beige, #f2efe8);
+    background: var(--ink);
+    color: var(--paper);
 }
 
 .home-posters__plus {
@@ -274,9 +270,9 @@
 
 .home-posters__skeleton {
     min-height: 16rem;
-    border: 2px solid var(--poster-ink, #0d0d0d);
+    border: 2px solid var(--ink);
     opacity: 0.15;
-    background: var(--poster-ink, #0d0d0d);
+    background: var(--ink);
     animation: home-posters-pulse 1.4s ease-in-out infinite;
 }
 
@@ -288,7 +284,7 @@
 
 .home-posters__empty {
     padding: 1.5rem;
-    border: 2px dashed var(--poster-ink, #0d0d0d);
+    border: 2px dashed var(--ink);
     max-width: 40rem;
 }
 
@@ -301,8 +297,8 @@
 .home-posters__more {
     display: inline-block;
     padding: 0.7rem 1.1rem;
-    background: var(--poster-ink, #0d0d0d);
-    color: var(--poster-beige, #f2efe8);
+    background: var(--ink);
+    color: var(--paper);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -313,7 +309,7 @@
 .home-posters__cta:visited,
 .home-posters__more:link,
 .home-posters__more:visited {
-    color: var(--poster-beige, #f2efe8);
+    color: var(--paper);
 }
 
 .home-posters__more {
