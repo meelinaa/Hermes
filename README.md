@@ -15,6 +15,8 @@
 
 <br />
 
+> **New here?** [Hermes in 5 minutes](QUICKSTART.md) gets it running and shows where to read on.
+
 Hermes solves the problem of daily information overload: Using a modern **Blazor Web-Frontend**, you precisely configure **which** news you care about (keywords, countries, languages, categories) and **when** you want to receive them. 
 
 Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the rest: A dedicated background worker fetches the relevant articles on schedule via *NewsAPI.org*, generates clean, responsive HTML emails, and reliably delivers them to your inbox via SMTP.
