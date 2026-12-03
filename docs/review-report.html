@@ -245,6 +245,58 @@
 <h2 id="fazit"><span class="num">01</span>Fazit &amp; Bewertung</h2>
 
 <div class="callout ok">
+  <p><b>Neu bewertet am 3.12.2026 (abends)</b>, nachdem auch die Wünsche umgesetzt sind: „Passwort vergessen“, Versandhistorie und Vorschau, eigene Design-Tokens ohne Bootstrap, Zeitzone pro Nutzer, Zwei-Faktor-Anmeldung, signierte Images, Lasttests sowie Dashboards und Alarme. Statt 825 gibt es jetzt 2.383 Tests. Darunter stehen die Bewertung vom Mittag und die vor dem Review zum Vergleich.</p>
+  <p><b>Warum nicht überall 10/10:</b> Die Noten folgen dem, was nachweisbar erledigt ist. Vier Punkte kann ich nicht selbst erledigen oder prüfen: die veröffentlichten Schlüssel austauschen (H9), ein Test mit einem echten Screenreader, der erste Lauf der neuen Workflows auf GitHub (Signatur, Update-Bericht) und ein Test mit echten Nutzern. Zwei Grenzen sind bewusst gewählt: Eine Mail kann nach einem Absturz doppelt kommen (ADR-002), und TOTP-Codes lassen sich wie Passwörter in Echtzeit abfischen; dagegen helfen erst Passkeys (ADR-005).</p>
+</div>
+
+<div class="overall">
+  <div class="big">9,1<small>/10</small><span class="was">mittags 8,4, vor dem Review 5,9</span></div>
+  <div>
+    <p style="margin:0 0 6px;font-size:17px"><b>Verlässlich, gut abgesichert und vollständig für ein Produkt dieser Größe. Was fehlt, liegt beim Eigentümer.</b></p>
+    <p style="margin:0;color:var(--ink-2)">Jede neue Funktion hat Tests bis in den Browser, und Mutationstests haben gezeigt, dass diese Tests Fehler wirklich finden; die Lücken, die sie zeigten, sind geschlossen. Prometheus, Grafana und sieben getestete Alarme zeigen, ob Newsletter ankommen. H9 und ein Screenreader-Test würden es auf etwa 9,3/10 heben; den Rest begrenzen bewusst gewählte Grenzen und fehlende Tests mit echten Menschen.</p>
+  </div>
+</div>
+
+<div class="scores">
+  <div class="score good"><div class="label">Architektur</div><div class="val">9,5<small>/10</small><span class="was">mittags 9, vorher 8</span></div><div class="bar"><i style="width:95%"></i></div><p>Ports &amp; Adapters, abgesichert durch Architekturtests und DI-Prüfung; jedes Repository setzt genau einen kleinen Port um. Die Namen der Hangfire-Jobs sind jetzt durch Tests geschützt, und die Zwei-Faktor-Anmeldung hält Algorithmus (Domain), Ablauf (Application) und Verschlüsselung (Adapter) getrennt. Minus: Der Login-Controller verbindet Passwort, Code und Tokens selbst, statt das einem Anwendungsfall zu überlassen.</p></div>
+  <div class="score good"><div class="label">Fachliche Korrektheit</div><div class="val">9<small>/10</small><span class="was">mittags 8,5, vorher 4</span></div><div class="bar"><i style="width:90%"></i></div><p>Reservierung pro Termin, Lease und begrenzte Wiederholungen, mit MySQL und Absturz-Tests geprüft. Sendezeiten gelten jetzt in der Zeitzone jedes Nutzers, auch beim Planen nach jedem Versand. Minus: Nach einem Absturz direkt nach dem Versand kann eine Mail doppelt kommen (ADR-002); genau einmal ist mit SMTP nicht möglich.</p></div>
+  <div class="score good"><div class="label">Sicherheit</div><div class="val">8,5<small>/10</small><span class="was">mittags 8, vorher 6</span></div><div class="bar"><i style="width:85%"></i></div><p>Zwei-Faktor-Anmeldung mit Authenticator-App: jeder Code nur einmal, auch bei gleichzeitigen Anmeldungen, Sperre nach 5 falschen Codes, Geheimnis verschlüsselt, Wiederherstellungscodes nur als Hash. Dazu Limits nach IP, Konto und Adresse, Sitzung im Cookie der Website, strenge CSP, signierte Images. Minus: H9 ist offen, und TOTP schützt nicht vor Phishing in Echtzeit (Passkeys fehlen).</p></div>
+  <div class="score good"><div class="label">Codequalität</div><div class="val">9<small>/10</small><span class="was">mittags 8,5, vorher 7</span></div><div class="bar"><i style="width:90%"></i></div><p>Einheitliches Fehlermodell, Zeit nur über <code>TimeProvider</code>, Warnungen und Sicherheitsregeln brechen den Build, kleine Repositories. Für jede neue Funktion gab es eigene Mutationstests; jeder unbemerkte Eingriff bekam einen Test oder war nachweislich wirkungslos (zuletzt Metriken 27 von 27, Zwei-Faktor-Anmeldung 37 von 37). Minus: Einige ältere Klassen, z. B. der Versand-Decorator, sind noch lang.</p></div>
+  <div class="score good"><div class="label">Tests</div><div class="val">9,5<small>/10</small><span class="was">mittags 9, vorher 6</span></div><div class="bar"><i style="width:95%"></i></div><p>2.383 Tests mit Testcontainers, Worker-Ende-zu-Ende, Browsertests in Edge mit axe, JS-, Mutations- und Lasttests, dazu Tests der Alarmregeln mit <code>promtool</code> und ein echter Prometheus, der jede Metrik von Dashboard und Alarmen empfangen muss. Minus: kein Test mit einem echten Screenreader.</p></div>
+  <div class="score good"><div class="label">Betrieb / DevOps</div><div class="val">9<small>/10</small><span class="was">mittags 8, vorher 6</span></div><div class="bar"><i style="width:90%"></i></div><p>Healthchecks, Neustarts, Migrationen ohne Root, SBOM, Trivy, signierte Herkunftsnachweise der Images und ein wöchentlicher Update-Bericht. Prometheus, Grafana und Alertmanager starten mit, mit fachlichen Metriken (versendet, fehlgeschlagen, verpasst) und Alarmen per Mail. Minus: Die neuen Workflows liefen noch nie auf GitHub, und Alarme gehen ohne Anpassung an MailHog.</p></div>
+  <div class="score good"><div class="label">Frontend-UX</div><div class="val">9<small>/10</small><span class="was">mittags 7,5, vorher 5</span></div><div class="bar"><i style="width:90%"></i></div><p>Poster-Startseite, „Passwort vergessen“, Versandhistorie und Vorschau je Newsletter, Zeitzone im Profil, Zwei-Faktor-Anmeldung mit QR-Code, eigene Design-Tokens nach Rollen ohne Bootstrap, Skeletons, Fehler mit „Erneut versuchen“, Dark Mode. Minus: nie mit echten Nutzern ausprobiert.</p></div>
+  <div class="score good"><div class="label">Barrierefreiheit</div><div class="val">8,5<small>/10</small><span class="was">mittags 8, vorher 3</span></div><div class="bar"><i style="width:85%"></i></div><p>Echte Formulare, <code>lang="de"</code>, Fokusführung auch in den neuen Schritten (Code beim Anmelden, Einrichtung, Wiederherstellungscodes), sichtbarer Fokus, Kontraste nach AA. axe prüft alle neuen Ansichten in beiden Designs. Minus: nie mit einem echten Screenreader getestet.</p></div>
+  <div class="score good"><div class="label">Dokumentation</div><div class="val">9,5<small>/10</small><span class="was">mittags 9, vorher 8</span></div><div class="bar"><i style="width:95%"></i></div><p>Kurzer Einstieg in fünf Minuten, READMEs pro Projekt, ADR-005 zur Zwei-Faktor-Anmeldung, eine Anleitung für Monitoring und Alarme, eine API-Beschreibung, die Tests aktuell halten. Früheres Minus behoben. Minus: Die READMEs sind weiterhin sehr ausführlich.</p></div>
+</div>
+
+<div class="grid2">
+  <div>
+    <h3>Stärken</h3>
+    <ul class="tight">
+      <li>Versand mit Reservierung pro Termin, Lease, begrenzten Wiederholungen und Aufräumen nach Abstürzen, geprüft mit echtem Worker, MySQL und MailHog.</li>
+      <li>Hexagonale Architektur durch NetArchTest <i>und</i> DI-Validierung abgesichert, ein Repository pro Port.</li>
+      <li>Konten: Refresh-Rotation mit Replay-Erkennung, „Passwort vergessen“ mit Link hinter <code>#</code>, Zwei-Faktor-Anmeldung, bei der ein Code auch bei gleichzeitigen Anmeldungen nur einmal gilt.</li>
+      <li>Missbrauchsschutz auf allen Ebenen: Limits nach IP, Konto und Adresse, Mails nur an bestätigte Adressen, Abmeldelink ohne Anmeldung.</li>
+      <li>Tests bis in den Browser und bis in Prometheus: axe, Tastatur, Handy-Größen, Abstürze, Last, Mutationen und getestete Alarmregeln.</li>
+      <li>Lieferkette: Actions mit Commit-SHA, Trivy, SBOM und signierte Herkunftsnachweise der Images.</li>
+      <li>Beobachtbarkeit: Traces in Jaeger, fachliche Metriken in Prometheus, Dashboard in Grafana, Alarme per Mail.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Was noch fehlt</h3>
+    <ul class="tight">
+      <li><b>H9:</b> Die Schlüssel in der Git-Historie müssen ausgetauscht werden. Das kann nur der Eigentümer.</li>
+      <li><b>Screenreader und echte Nutzer:</b> Ein Test mit NVDA oder VoiceOver und ein kurzer Test mit Nutzern. Beides kann nur ein Mensch.</li>
+      <li><b>Erster Lauf auf GitHub:</b> Signatur der Images und Update-Bericht lassen sich erst nach dem Push prüfen.</li>
+      <li><b>Passkeys:</b> Sie würden die Anmeldung auch gegen Phishing schützen (ADR-005).</li>
+      <li><b>Zustellung mindestens einmal:</b> Eine doppelte Mail nach einem Absturz ist selten, aber möglich und dokumentiert (ADR-002).</li>
+    </ul>
+  </div>
+</div>
+
+<details class="before-review">
+  <summary>Bewertung vom 3.12.2026, vor den Wünschen (8,4/10)</summary>
+<div class="callout ok">
   <p><b>Neu bewertet am 3.12.2026</b>, nachdem alle Befunde außer H9 behoben sind. Statt 825 gibt es jetzt 2.049 Tests. Die Bewertung vor dem Review (28.11.2026) steht unten zum Vergleich.</p>
   <p>Dapper ist entfernt, Dependabot bleibt aus, das Hangfire-Dashboard ist da, und die Startseite zeigt ein Poster pro Newsletter. Zu entscheiden sind noch signierte Images, das übrige Design (auch ohne Bootstrap) und neue Funktionen. Lasttests und Grafana-Dashboards sind optional.</p>
 </div>
@@ -291,6 +343,7 @@
     </ul>
   </div>
 </div>
+</details>
 
 <details class="before-review">
   <summary>Bewertung vor dem Review (28.11.2026)</summary>
@@ -547,8 +600,8 @@
 <h3>Betrieb &amp; CI/CD</h3>
 <ul class="tight">
   <li class="is-done">Neustart für alle Dienste, Healthcheck für die API, Redis ohne offenen Port. <span class="done">✓ erledigt</span></li>
-  <li class="is-done">Veröffentlichte Images enthalten eine Paketliste (SBOM), und Trivy prüft sie mit fester Version (M29). <span class="done">✓ erledigt</span> Ob sie auch signiert werden sollen, ist noch zu entscheiden.</li>
-  <li>Grafana-Dashboards (Zustellrate, Latenz, Kontingent) aus den OTel-Metriken.</li>
+  <li class="is-done">Veröffentlichte Images enthalten eine Paketliste (SBOM), und Trivy prüft sie mit fester Version (M29). <span class="done">✓ erledigt</span> Seit dem 3.12.2026 sind sie auch signiert (SLSA-Herkunftsnachweis mit Sigstore).</li>
+  <li class="is-done">Grafana-Dashboards (Zustellrate, Latenz, Kontingent) aus den OTel-Metriken. <span class="done">✓ erledigt: Dashboard und Alarme, siehe <code>deploy/docker/monitoring</code></span></li>
   <li class="is-done">Konfiguration pro Umgebung: CSP, CORS, <code>ApiBaseUrl</code>. <span class="done">✓ erledigt (F6)</span></li>
 </ul>
 
@@ -710,7 +763,7 @@
     <tr class="is-done"><td>Coverage</td><td>97,0 % der Zeilen und 89,1 % der Verzweigungen, zusammen mit der Website und ohne Migrationen</td><td><span class="done">✓ erledigt</span> Fehler unter 95 % und 86 %, Zusammenfassung in jedem CI-Lauf</td></tr>
     <tr class="is-done"><td>Mutationstests</td><td>Stryker.NET: Tests bemerken 94 % (Domain), 92 % (Application) und 99 % (Validatoren der API) der Änderungen</td><td><span class="done">✓ erledigt</span> Fehler unter 85 %, Start von Hand</td></tr>
     <tr class="is-done"><td>E2E-Browser</td><td>45 Tests mit Playwright und echtem Edge</td><td><span class="done">✓ erledigt</span> Anmelden, mehrere Tabs, Newsletter anlegen, E-Mail bestätigen; weitere Abläufe nach und nach</td></tr>
-    <tr><td>Last</td><td>keine</td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos</td></tr>
+    <tr class="is-done"><td>Last</td><td>keine <span class="done">✓ erledigt: <code>LoadTests</code></span></td><td>k6/NBomber: parallele Refreshes, Scheduler-Minute mit 1 000 fälligen Abos. Umgesetzt mit xUnit gegen echte API und MySQL: 2.000 Anfragen von 50 Nutzern, 2.000 fällige Newsletter in einer Minute.</td></tr>
     <tr class="is-done"><td>Contract</td><td>Integrationstests vergleichen jede Antwort mit <code>docs/api/openapi.json</code></td><td><span class="done">✓ erledigt</span> (L41) ohne weiteres Paket</td></tr>
     <tr class="is-done"><td>Architektur</td><td>20 Tests</td><td><span class="done">✓ erledigt</span> erlaubte Projektverweise, Hangfire nur an wenigen Stellen, Repositories <code>internal</code></td></tr>
   </tbody>
@@ -958,7 +1011,7 @@
   <tbody>
     <tr><td><b>Passwort vergessen / zurücksetzen</b></td><td>Pflicht für jedes echte Produkt. <span class="done">✓ erledigt: Link per Mail, 60 Minuten gültig, nur einmal</span></td><td class="effort">M</td><td class="stars">★★★</td></tr>
     <tr><td><b>Passkeys (WebAuthn)</b></td><td>Passwortloser Login – sehr gefragtes, modernes Thema.</td><td class="effort">L</td><td class="stars">★★★★★</td></tr>
-    <tr><td><b>2FA per TOTP</b> mit Wiederherstellungscodes</td><td>Klassische Kontosicherheit.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
+    <tr class="is-done"><td><b>2FA per TOTP</b> mit Wiederherstellungscodes <span class="done">✓ erledigt</span></td><td>Klassische Kontosicherheit. Mit Authenticator-App, QR-Code und 10 Wiederherstellungscodes (ADR-005).</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
     <tr><td><b>Geräte &amp; Sitzungen</b></td><td>Aktive Sitzungen sehen und einzeln beenden. <span class="done">✓ Dieses Gerät oder alle abmelden erledigt, Liste offen</span></td><td class="effort">S</td><td class="stars">★★★★</td></tr>
     <tr><td><b>Verifizierungs-Banner</b> + Pflicht vor dem ersten Versand <span class="done">✓ Pflicht erledigt, Banner offen</span></td><td>Klarer Pfad nach der Registrierung; behebt H5.</td><td class="effort">S</td><td class="stars">★★</td></tr>
     <tr><td><b>Datenexport (DSGVO Art. 20)</b> + Löschung mit Wartefrist</td><td>Zeigt Datenschutz-Bewusstsein.</td><td class="effort">M</td><td class="stars">★★★</td></tr>
@@ -1016,7 +1069,7 @@
     <tr><td><b>Demo-Modus</b>: Fake-News-Provider, Seed-Daten, MailHog-Link – <code>docker compose up</code> und alles funktioniert ohne API-Key <span class="done">✓ Artikel für Suche und Newsletter erledigt (M24)</span></td><td>Recruiter können das Projekt in 2 Minuten selbst ausprobieren.</td><td class="effort">M</td><td class="stars">★★★★★</td></tr>
     <tr><td><b>Öffentliche Live-Demo</b> (z. B. Azure Container Apps / Fly.io) mit Demo-Login</td><td>Der stärkste Hebel für ein Portfolio.</td><td class="effort">M</td><td class="stars">★★★★★</td></tr>
     <tr><td><b>Admin-Bereich</b>: Zustellrate, Kontingent, fehlgeschlagene Jobs mit „Erneut senden“, gesichertes Hangfire-Dashboard</td><td>Zeigt Betriebs-Denken.</td><td class="effort">M</td><td class="stars">★★★★</td></tr>
-    <tr><td><b>Grafana-Dashboards</b> aus OTel + Alerting (z. B. Zustellrate &lt; 95 %)</td><td>Observability ist schon da – nur sichtbar machen.</td><td class="effort">S</td><td class="stars">★★★★</td></tr>
+    <tr class="is-done"><td><b>Grafana-Dashboards</b> aus OTel + Alerting (z. B. Zustellrate &lt; 95 %) <span class="done">✓ erledigt</span></td><td>Observability ist schon da – nur sichtbar machen. Prometheus, Grafana und Alertmanager mit sieben getesteten Alarmen.</td><td class="effort">S</td><td class="stars">★★★★</td></tr>
     <tr><td><b>Feature-Flags</b> (z. B. LLM-Zusammenfassung, neue Kanäle)</td><td>Saubere Auslieferung neuer Funktionen.</td><td class="effort">S</td><td class="stars">★★</td></tr>
     <tr><td><b>API-Doku mit Scalar</b> + Beispielanfragen (die Postman-Beispiele existieren bereits)</td><td>Ansprechende, interaktive API-Referenz.</td><td class="effort">S</td><td class="stars">★★★</td></tr>
     <tr><td><b>Qualitäts-Badges</b>: Coverage, Mutation Score, Playwright, k6-Ergebnis im README</td><td>Messbare Qualität auf einen Blick.</td><td class="effort">S</td><td class="stars">★★★★</td></tr>
