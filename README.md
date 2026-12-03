@@ -485,7 +485,7 @@ dotnet stryker --project Hermes.Application.csproj
 dotnet stryker --project Hermes.Api.csproj --mutate "**/Validators/**"
 ```
 
-The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
+The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Dependabot is turned off on purpose: new versions of packages (`Directory.Packages.props`) and GitHub Actions are entered by hand. Each action is pinned to a commit, with its version in a comment. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
 
 **Docker images:** After a push, e.g. to `main`, the CI publishes the images of the API and the worker in the GitHub Container Registry. Each of them contains a list of all its packages (SBOM). It shows whether a new vulnerability affects an image:
 
