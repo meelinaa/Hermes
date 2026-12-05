@@ -1,5 +1,3 @@
-using Hermes.Application.DTOs.Email;
-
 namespace Hermes.Application.DTOs.NewsletterSubscription;
 
 /// <summary>

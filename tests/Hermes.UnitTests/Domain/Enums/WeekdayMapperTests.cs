@@ -1,6 +1,3 @@
-using Hermes.Domain.Enums;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.Enums;
 
 public sealed class WeekdayMapperTests

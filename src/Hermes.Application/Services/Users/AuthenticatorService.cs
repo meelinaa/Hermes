@@ -1,14 +1,3 @@
-using System.Security.Cryptography;
-using FluentResults;
-using Hermes.Application.DTOs.Authenticator;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Services.Users;
 
 /// <summary>
@@ -29,15 +18,15 @@ public sealed class AuthenticatorService(
     /// <summary>The name of Hermes in the authenticator app.</summary>
     public const string ISSUER = "Hermes";
 
+    // Each attempt reads the state again. Another attempt is only needed if another request of the same user saved first,
+    // so with N requests at the same moment, each one needs at most N attempts.
+    private const int MAX_ATTEMPTS = 20;
+
     /// <summary>
     /// How long codes are not checked after <see cref="MAX_FAILED_ATTEMPTS"/> wrong ones. That allows 480 guesses a day, so
     /// guessing one of the three valid codes would take about two years on average.
     /// </summary>
     public static readonly TimeSpan LockDuration = TimeSpan.FromMinutes(15);
-
-    // Each attempt reads the state again. Another attempt is only needed if another request of the same user saved first,
-    // so with N requests at the same moment, each one needs at most N attempts.
-    private const int MAX_ATTEMPTS = 20;
 
     /// <inheritdoc />
     public async Task<Result<AuthenticatorStatusDto>> GetStatusAsync(UserId userId, CancellationToken cancellationToken = default) =>
@@ -172,11 +161,11 @@ public sealed class AuthenticatorService(
             return (Result.Ok(), accepted with { LastTimeStep = timeStep });
         }
 
-        if (RecoveryCodes.Normalize(code) is { } recoveryCode
-            && RecoveryCodes.Hash(userId, recoveryCode) is var hash
-            && state.RecoveryCodeHashes.Contains(hash))
+        if (RecoveryCodes.Normalize(code) is { } recoveryCode)
         {
-            return (Result.Ok(), accepted with { RecoveryCodeHashes = [.. state.RecoveryCodeHashes.Where(stored => stored != hash)] });
+            string hash = RecoveryCodes.Hash(userId, recoveryCode);
+            if (state.RecoveryCodeHashes.Contains(hash))
+                return (Result.Ok(), accepted with { RecoveryCodeHashes = [.. state.RecoveryCodeHashes.Where(stored => stored != hash)] });
         }
 
         int failedAttempts = state.FailedAttempts + 1;

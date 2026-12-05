@@ -1,7 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.TimeZones;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>

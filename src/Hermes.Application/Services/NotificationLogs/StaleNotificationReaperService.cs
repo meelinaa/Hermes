@@ -1,8 +1,3 @@
-using Hermes.Application.Logging;
-using Hermes.Application.Ports.Inbound;
-using Microsoft.Extensions.Logging;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Application.Services.NotificationLogs;
 
 /// <summary>

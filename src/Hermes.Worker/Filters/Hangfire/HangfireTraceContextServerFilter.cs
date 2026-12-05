@@ -1,6 +1,3 @@
-using System.Diagnostics;
-using Hangfire.Server;
-
 namespace Hermes.Worker.Filters.Hangfire;
 
 /// <summary>
@@ -10,24 +7,9 @@ namespace Hermes.Worker.Filters.Hangfire;
 /// </summary>
 public sealed class HangfireTraceContextServerFilter : IServerFilter
 {
-    /// <summary>
-    /// The name of the <see cref="ActivitySource"/> used for Hangfire background job tracing spans.
-    /// </summary>
-    public const string ACTIVITY_SOURCE_NAME = "Hermes.Hangfire";
-
-    /// <summary>
-    /// Hangfire job parameter key used to retrieve the W3C traceparent header string.
-    /// </summary>
-    public const string TRACE_PARENT_PARAMETER_NAME = "TraceParent";
-
-    /// <summary>
-    /// Hangfire job parameter key used to retrieve the optional W3C tracestate header string.
-    /// </summary>
-    public const string TRACE_STATE_PARAMETER_NAME = "TraceState";
-
     private const string ACTIVITY_ITEM_KEY = "HangfireTraceActivity";
 
-    private static readonly ActivitySource s_activitySource = new(ACTIVITY_SOURCE_NAME, "1.0.0");
+    private static readonly ActivitySource s_activitySource = new(ActivitySourceConstants.HANGFIRE, "1.0.0");
 
     /// <summary>
     /// Intercepts job execution before the target method runs, restoring the parent W3C trace context
@@ -36,8 +18,8 @@ public sealed class HangfireTraceContextServerFilter : IServerFilter
     /// <param name="filterContext">The performing filter context containing job metadata and parameters.</param>
     public void OnPerforming(PerformingContext filterContext)
     {
-        string? traceParent = filterContext.GetJobParameter<string>(TRACE_PARENT_PARAMETER_NAME);
-        string? traceState = filterContext.GetJobParameter<string>(TRACE_STATE_PARAMETER_NAME);
+        string? traceParent = filterContext.GetJobParameter<string>(HangfireTraceContextClientFilter.TRACE_PARENT_PARAMETER_NAME);
+        string? traceState = filterContext.GetJobParameter<string>(HangfireTraceContextClientFilter.TRACE_STATE_PARAMETER_NAME);
 
         string jobName = filterContext.BackgroundJob.Job is not null
             ? $"{filterContext.BackgroundJob.Job.Type.Name}.{filterContext.BackgroundJob.Job.Method.Name}"

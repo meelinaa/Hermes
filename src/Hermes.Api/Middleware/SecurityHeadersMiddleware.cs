@@ -1,6 +1,3 @@
-
-using Hermes.Api.Options;
-
 namespace Hermes.Api.Middleware;
 
 /// <summary>

@@ -1,31 +1,3 @@
-using System.Globalization;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Hermes.Api;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Net.Sockets;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Hermes.Api.Constants;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.Notifications.Adapters.Outbound.Email;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using MimeKit;
-
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
@@ -36,6 +8,8 @@ namespace Hermes.IntegrationTests.Users;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixture) : IAsyncLifetime
 {
+    private const string WEBSITE = "https://frontend.example";
+
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
     private static readonly DateTime _start = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
 
@@ -295,7 +269,6 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     public async Task Rejected_request_exposes_wait_time_to_allowed_websites()
     {
         // Arrange
-        const string WEBSITE = "https://frontend.example";
         using WebApplicationFactory<ApiWebApplicationMarker> factory =
             fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting("Cors:AllowedOrigins:0", WEBSITE));
         using HttpClient client = factory.CreateClient();

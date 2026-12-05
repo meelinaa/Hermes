@@ -1,12 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using Hermes.WebFrontend.Client.Model;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Infrastructure;
 
 /// <summary>

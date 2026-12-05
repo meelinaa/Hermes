@@ -1,13 +1,3 @@
-using System.Net;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
 /// <summary>
@@ -260,7 +250,7 @@ public sealed class NewsSettingsViewModelTests
         await sut.LoadListAsync();
         NewsSubscriptionDto newsletter = Assert.Single(sut.Items);
         if (problem == "unverified")
-            api.Answer($$"""{ "type": "{{HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED}}" }""", HttpStatusCode.Forbidden);
+            api.Answer($$"""{ "type": "{{HermesProblemTypeConstants.EMAIL_NOT_VERIFIED}}" }""", HttpStatusCode.Forbidden);
         else
             api.Fail(problem);
 

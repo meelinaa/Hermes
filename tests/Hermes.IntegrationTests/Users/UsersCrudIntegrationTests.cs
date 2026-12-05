@@ -1,10 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Api.Constants;
-using Hermes.IntegrationTests.Infrastructure;
-
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
@@ -15,6 +8,8 @@ namespace Hermes.IntegrationTests.Users;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
 {
+    private const string NEW_PASSWORD = "Replacement_Valid_8$";
+
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
 
     /// <summary>
@@ -214,7 +209,6 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
         (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client);
         string access = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, AuthIntegrationFlows.DEFAULT_PASSWORD);
 
-        const string NEW_PASSWORD = "Replacement_Valid_8$";
         object body = new
         {
             id = userId,

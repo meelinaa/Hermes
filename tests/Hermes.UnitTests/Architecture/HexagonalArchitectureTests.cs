@@ -1,10 +1,3 @@
-using System.Reflection;
-using System.Xml.Linq;
-using Hermes.Domain.Entities;
-using Hermes.UnitTests.TestHelpers;
-using NetArchTest.Rules;
-using Xunit;
-
 namespace Hermes.UnitTests.Architecture;
 
 /// <summary>
@@ -13,6 +6,7 @@ namespace Hermes.UnitTests.Architecture;
 /// </summary>
 public sealed class HexagonalArchitectureTests
 {
+    private const string CONTRACTS = "Hermes.Contracts";
     private const string DOMAIN = "Hermes.Domain";
     private const string APPLICATION = "Hermes.Application";
     private const string INFRASTRUCTURE = "Hermes.Infrastructure";
@@ -22,6 +16,7 @@ public sealed class HexagonalArchitectureTests
     private const string WEB_FRONTEND = "Hermes.WebFrontend";
     private const string INBOUND_PORTS = "Hermes.Application.Ports.Inbound";
     private const string OUTBOUND_PORTS = "Hermes.Application.Ports.Outbound";
+    private const string PERSISTENCE_PORTS = "Hermes.Application.Ports.Outbound.Persistence";
 
     /// <summary>Technical frameworks that must never leak into the hexagon core (Domain + Application).</summary>
     private static readonly string[] TechnicalFrameworks =
@@ -353,19 +348,37 @@ public sealed class HexagonalArchitectureTests
         Assert.Equal(
             [
                 $"{API} -> {APPLICATION}",
+                $"{API} -> {CONTRACTS}",
                 $"{API} -> {DOMAIN}",
                 $"{API} -> {INFRASTRUCTURE}",
+                $"{APPLICATION} -> {CONTRACTS}",
                 $"{APPLICATION} -> {DOMAIN}",
+                $"{DOMAIN} -> {CONTRACTS}",
                 $"{INFRASTRUCTURE} -> {APPLICATION}",
                 $"{INFRASTRUCTURE} -> {DOMAIN}",
                 $"{NOTIFICATIONS} -> {APPLICATION}",
                 $"{WEB_FRONTEND} -> {WEB_FRONTEND}.Client",
+                $"{WEB_FRONTEND}.Client -> {CONTRACTS}",
                 $"{WORKER} -> {APPLICATION}",
                 $"{WORKER} -> {DOMAIN}",
                 $"{WORKER} -> {INFRASTRUCTURE}",
                 $"{WORKER} -> {NOTIFICATIONS}",
             ],
             references.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Tests that <c>Hermes.Contracts</c> only uses the runtime. The app in the browser loads it and the domain depends on it,
+    /// so it must not bring other code along.
+    /// </summary>
+    [Fact]
+    public void Contracts_Should_OnlyDependOnTheRuntime()
+    {
+        // Act
+        AssemblyName[] references = typeof(UserLimitConstants).Assembly.GetReferencedAssemblies();
+
+        // Assert
+        Assert.All(references, reference => Assert.StartsWith("System.", reference.Name, StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -376,8 +389,7 @@ public sealed class HexagonalArchitectureTests
     public void Persistence_ports_Should_EachHaveOneSmallRepository()
     {
         // Arrange
-        const string PORTS = "Hermes.Application.Ports.Outbound.Persistence";
-        Type[] ports = [.. GetLoadableTypes(ApplicationAssembly).Where(type => type.IsInterface && type.Namespace == PORTS)];
+        Type[] ports = [.. GetLoadableTypes(ApplicationAssembly).Where(type => type.IsInterface && type.Namespace == PERSISTENCE_PORTS)];
         Type[] repositories =
         [
             .. GetLoadableTypes(InfrastructureAssembly)

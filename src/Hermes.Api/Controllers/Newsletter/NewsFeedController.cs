@@ -1,12 +1,3 @@
-using FluentResults;
-using Hermes.Api.Http;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
-
 namespace Hermes.Api.Controllers.Newsletter;
 
 /// <summary>

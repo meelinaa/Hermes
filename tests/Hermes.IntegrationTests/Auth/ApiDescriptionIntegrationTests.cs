@@ -1,15 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using Hermes.Api;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>

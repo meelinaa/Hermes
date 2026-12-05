@@ -1,14 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
-using Hermes.Api;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.ErrorHandling;
 
 /// <summary>
@@ -20,6 +9,7 @@ public sealed class ErrorFormatIntegrationTests(MySqlApiFixture fixture)
 {
     private const string LOGIN = "/api/v1/auth/login";
     private const string CREDENTIALS = """{"email":"nobody@example.test","password":"wrong"}""";
+    private const int MAX_LOGINS_PER_MINUTE = 8;
 
     /// <summary>
     /// Tests errors that do not need an account: invalid values, invalid JSON, another format, a wrong password, no token,
@@ -93,7 +83,6 @@ public sealed class ErrorFormatIntegrationTests(MySqlApiFixture fixture)
     public async Task Error_after_too_many_requests_has_the_same_format()
     {
         // Arrange
-        const int MAX_LOGINS_PER_MINUTE = 8;
         await using WebApplicationFactory<ApiWebApplicationMarker> api = fixture.Factory.WithWebHostBuilder(builder =>
             builder.UseSetting("RateLimiting:Enabled", "true"));
         using HttpClient client = api.CreateClient();

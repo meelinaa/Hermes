@@ -1,21 +1,3 @@
-using System.Collections.Concurrent;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.WebFrontend.Middleware;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Playwright;
-using MySqlConnector;
-using Testcontainers.MySql;
-
 namespace Hermes.BrowserTests;
 
 /// <summary>
@@ -26,6 +8,7 @@ public sealed class BrowserFixture : IAsyncLifetime
 {
     private const float TIMEOUT_IN_MILLISECONDS = 30_000;
     private const float FIRST_START_TIMEOUT_IN_MILLISECONDS = 180_000;
+    private const string NOT_FINISHED = "not finished";
 
     private readonly MySqlContainer _mySql = new MySqlBuilder(MySqlTestImage.Name).WithCleanUp(true).Build();
 
@@ -144,7 +127,6 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// <exception cref="InvalidOperationException">The app did not start. The message contains the problems in the browser.</exception>
     private async Task StartAppAsync()
     {
-        const string NOT_FINISHED = "not finished";
         await using IBrowserContext context = await OpenBrowserAsync();
         IPage page = await context.NewPageAsync();
 

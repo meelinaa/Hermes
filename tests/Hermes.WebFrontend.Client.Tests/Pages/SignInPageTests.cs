@@ -1,11 +1,3 @@
-using AngleSharp.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.Pages;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Pages;
 
 /// <summary>

@@ -1,7 +1,3 @@
-using System.Text;
-using Hermes.Domain.Services;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.Services;
 
 /// <summary>

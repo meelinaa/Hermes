@@ -1,10 +1,3 @@
-using System.Globalization;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
@@ -231,7 +224,7 @@ public sealed class UserSettingsViewModel(
 
         if (newPw is not null && !PasswordRules.AreMet(newPw))
         {
-            SaveError = $"Das neue Passwort erfüllt nicht alle Anforderungen: {PasswordRules.DESCRIPTION}.";
+            SaveError = $"Das neue Passwort erfüllt nicht alle Anforderungen: {PasswordRules.Description}.";
             NotifyStateChanged();
             return false;
         }
@@ -253,7 +246,7 @@ public sealed class UserSettingsViewModel(
             ApiResult<UserScopeDto> result = await userApi.UpdateUserAsync(request, cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess)
             {
-                if (string.Equals(result.ProblemType, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, StringComparison.Ordinal))
+                if (string.Equals(result.ProblemType, HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, StringComparison.Ordinal))
                     CurrentPasswordError = result.ErrorMessage;
                 else
                     SaveError = result.ErrorMessage;
@@ -321,7 +314,7 @@ public sealed class UserSettingsViewModel(
                 _nextCodeAt = timeProvider.GetUtcNow() + waitTime.Value;
 
             // Not an error, because a code has just been sent, e.g. after registering. So the user only sees the countdown.
-            bool wasJustSent = result.ProblemType == HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED && waitTime < _maxCountdown;
+            bool wasJustSent = result.ProblemType == HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED && waitTime < _maxCountdown;
             VerificationSendError = wasJustSent ? null : result.ErrorMessage;
         }
         finally
@@ -440,7 +433,7 @@ public sealed class UserSettingsViewModel(
     }
 
     /// <summary>Signs out on all devices. If this fails, an error message is shown.</summary>
-    public async Task SignOutEverywhereAsync(CancellationToken cancellationToken = default)
+    public async Task SignOutEverywhereAsync()
     {
         if (SignOutEverywhereBusy)
             return;

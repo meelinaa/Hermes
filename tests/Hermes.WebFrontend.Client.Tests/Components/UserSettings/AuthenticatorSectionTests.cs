@@ -1,15 +1,3 @@
-using System.Text;
-using AngleSharp.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Components.UserSettings;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using Net.Codecrete.QrCodeGenerator;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UserSettings;
 
 /// <summary>
@@ -78,11 +66,11 @@ public sealed class AuthenticatorSectionTests : BunitContext
     {
         // Arrange
         _api.Setup(api => api.StartSetupAsync(42, "wrong", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<AuthenticatorSetupDto>.Failure("Das Passwort ist falsch.", HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, 400));
+            .ReturnsAsync(ApiResult<AuthenticatorSetupDto>.Failure("Das Passwort ist falsch.", HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, 400));
         _api.Setup(api => api.StartSetupAsync(42, "Secret123!", It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<AuthenticatorSetupDto>.Success(new AuthenticatorSetupDto("JBSWY3DPEHPK3PXP", URI)));
         _api.Setup(api => api.EnableAsync(42, "000000", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<RecoveryCodesDto>.Failure("Der Code stimmt nicht.", HermesApiProblemTypeConstants.INVALID_TWO_FACTOR_CODE, 400));
+            .ReturnsAsync(ApiResult<RecoveryCodesDto>.Failure("Der Code stimmt nicht.", HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE, 400));
         IRenderedComponent<AuthenticatorSection> section = RenderLoaded();
         Click(section, "Einrichten");
 

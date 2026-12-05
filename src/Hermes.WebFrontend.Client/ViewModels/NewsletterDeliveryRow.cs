@@ -1,6 +1,3 @@
-using System.Globalization;
-using Hermes.WebFrontend.Client.ApiModels;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>

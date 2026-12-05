@@ -1,8 +1,3 @@
-using Deque.AxeCore.Commons;
-using Deque.AxeCore.Playwright;
-using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
-
 namespace Hermes.BrowserTests;
 
 /// <summary>

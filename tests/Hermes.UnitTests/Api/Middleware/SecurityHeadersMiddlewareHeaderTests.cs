@@ -1,7 +1,3 @@
-using Hermes.Api.Middleware;
-using Microsoft.AspNetCore.Http;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Middleware;
 
 /// <summary>

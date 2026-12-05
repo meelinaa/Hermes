@@ -1,10 +1,3 @@
-using Hermes.Application.Observability;
-using Hermes.Worker.Options;
-using OpenTelemetry.Exporter;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
-
 namespace Hermes.Worker.Hosting;
 
 /// <summary>
@@ -23,7 +16,7 @@ public static class OpenTelemetryWorkerHostBuilderExtensions
         if (!section.GetValue(nameof(HermesWorkerTelemetryOptions.Enabled), false))
             return builder;
 
-        var options = section.Get<HermesWorkerTelemetryOptions>() ?? new HermesWorkerTelemetryOptions();
+        HermesWorkerTelemetryOptions options = section.Get<HermesWorkerTelemetryOptions>() ?? new HermesWorkerTelemetryOptions();
         string serviceName = string.IsNullOrWhiteSpace(options.ServiceName) ? "Hermes.Worker" : options.ServiceName;
 
         builder.Services.AddOpenTelemetry()
@@ -37,7 +30,7 @@ public static class OpenTelemetryWorkerHostBuilderExtensions
                 // AlwaysOnSampler is configured for full visibility in local development & integration testing.
                 // In high-throughput production environments, consider using a ratio-based sampler (e.g. TraceIdRatioBasedSampler).
                 .SetSampler(new AlwaysOnSampler())
-                .AddSource("Hermes.Api", "Hermes.Worker", "Hermes.Hangfire")
+                .AddSource(ActivitySourceConstants.HANGFIRE)
                 .AddEntityFrameworkCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddOtlpExporter(ote => ConfigureOtlp(ote, options)))

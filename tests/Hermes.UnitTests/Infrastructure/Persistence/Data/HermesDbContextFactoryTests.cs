@@ -1,6 +1,3 @@
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Persistence.Data;
 
 /// <summary>

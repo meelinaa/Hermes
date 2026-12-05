@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>
@@ -51,14 +48,13 @@ internal sealed class FakeNewsApi : HttpMessageHandler
         if (IsFailing)
             return new HttpResponseMessage(HttpStatusCode.Unauthorized);
 
-        var article = new { title = ARTICLE_TITLE, url = "https://news.example.com/1", description = "Beschreibung" };
         return new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = JsonContent.Create(new
             {
                 status = "ok",
                 totalResults = IsEmpty ? 0 : 1,
-                articles = IsEmpty ? [] : new[] { article },
+                articles = IsEmpty ? [] : new[] { new { title = ARTICLE_TITLE, url = "https://news.example.com/1", description = "Beschreibung" } },
             }),
         };
     }

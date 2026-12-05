@@ -1,12 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Enums;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.Notifications;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
@@ -185,24 +176,30 @@ public sealed class NewsSubscriptionCardViewModel(
     /// <summary>Toggles selection of a specific news category.</summary>
     public void ToggleCategory(NewsCategory category, bool on)
     {
-        if (on) SelectedCategories.Add(category);
-        else SelectedCategories.Remove(category);
+        if (on)
+            SelectedCategories.Add(category);
+        else
+            SelectedCategories.Remove(category);
         NotifyStateChanged();
     }
 
     /// <summary>Toggles selection of a specific language.</summary>
     public void ToggleLanguage(Language language, bool on)
     {
-        if (on) SelectedLanguages.Add(language);
-        else SelectedLanguages.Remove(language);
+        if (on)
+            SelectedLanguages.Add(language);
+        else
+            SelectedLanguages.Remove(language);
         NotifyStateChanged();
     }
 
     /// <summary>Toggles selection of a specific country.</summary>
     public void ToggleCountry(Country country, bool on)
     {
-        if (on) SelectedCountries.Add(country);
-        else SelectedCountries.Remove(country);
+        if (on)
+            SelectedCountries.Add(country);
+        else
+            SelectedCountries.Remove(country);
         NotifyStateChanged();
     }
 

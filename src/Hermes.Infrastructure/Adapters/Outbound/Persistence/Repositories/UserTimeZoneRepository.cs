@@ -1,14 +1,3 @@
-using System.Data;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.Services;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -34,7 +23,7 @@ internal sealed class UserTimeZoneRepository(HermesDbContext db) : IUserTimeZone
             .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         User? user = await db.Users
-            .FromSql($"SELECT * FROM users WHERE Id = {userId.Value} FOR UPDATE")
+            .FromSqlRaw(SqlStatements.SelectUserForUpdate, new MySqlParameter("userId", userId.Value))
             .SingleOrDefaultAsync(cancellationToken);
         if (user is null)
             return false;
@@ -42,7 +31,7 @@ internal sealed class UserTimeZoneRepository(HermesDbContext db) : IUserTimeZone
         user.ChangeTimeZone(timeZoneId);
 
         List<NewsletterSubscription> subscriptions = await db.NewsletterSubscriptions
-            .FromSql($"SELECT * FROM news WHERE UserId = {userId.Value} FOR UPDATE")
+            .FromSqlRaw(SqlStatements.SelectNewslettersOfUserForUpdate, new MySqlParameter("userId", userId.Value))
             .ToListAsync(cancellationToken);
         foreach (NewsletterSubscription subscription in subscriptions)
         {

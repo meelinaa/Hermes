@@ -1,8 +1,3 @@
-using FluentResults;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Domain.ValueObjects;
-using Microsoft.EntityFrameworkCore;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Validators;
 
 /// <summary>

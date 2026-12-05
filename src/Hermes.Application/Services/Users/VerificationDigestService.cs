@@ -1,22 +1,3 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using FluentResults;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Logging;
-using Hermes.Application.Observability;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Domain.Services;
-
 namespace Hermes.Application.Services.Users;
 
 public sealed class VerificationDigestService(
@@ -31,11 +12,7 @@ public sealed class VerificationDigestService(
     ILogger<VerificationDigestService> logger,
     HermesMetrics? metrics = null) : IVerificationDigestService
 {
-    public const int VERIFICATION_CODE_VALIDITY_MINUTES = 15;
-
-    private const string SettingsEndpointPath = "/user-settings";
-    private const string VerificationEmailSubject = "Hermes — Konto-Verifizierung";
-    private const int MaxOtpValueExclusive = 1_000_000;
+    private const string SUBJECT = "Hermes — Konto-Verifizierung";
 
     private readonly IEmailProvider _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
     private readonly IVerificationCodeHasher _codeHasher = codeHasher ?? throw new ArgumentNullException(nameof(codeHasher));
@@ -58,7 +35,7 @@ public sealed class VerificationDigestService(
         // is unknown, because only its hash is stored. The mail says that only the latest code is valid.
         string code = GenerateNumericVerificationCode();
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
-        DateTime expiresAt = nowUtc.AddMinutes(VERIFICATION_CODE_VALIDITY_MINUTES);
+        DateTime expiresAt = nowUtc.AddMinutes(VerificationCodes.VALIDITY_MINUTES);
 
         VerificationMailReservation reservation = await _verification
             .TryReserveVerificationMailAsync(
@@ -101,11 +78,11 @@ public sealed class VerificationDigestService(
             RecipientEmail: user.Email!.Value.Trim(),
             VerificationCode: code,
             SupportEmail: site.SupportEmail.Trim(),
-            SettingsUrl: $"{site.PublicBaseUrl.TrimEnd('/')}{SettingsEndpointPath}");
+            SettingsUrl: $"{site.PublicBaseUrl.TrimEnd('/')}{WebsitePathConstants.USER_SETTINGS}");
 
         EmailBodyDto emailBody = _verificationRenderer.Render(renderRequest);
 
-        string emailSubject = VerificationEmailSubject;
+        string emailSubject = SUBJECT;
 
         // The address may belong to somebody else, so the recipient has no name either (M31).
         await _emailSender
@@ -119,7 +96,7 @@ public sealed class VerificationDigestService(
 
     private static string GenerateNumericVerificationCode()
     {
-        int randomNumber = RandomNumberGenerator.GetInt32(0, MaxOtpValueExclusive);
-        return randomNumber.ToString("D6", CultureInfo.InvariantCulture);
+        int randomNumber = RandomNumberGenerator.GetInt32(0, VerificationCodes.MaxValue + 1);
+        return VerificationCodes.Format(randomNumber);
     }
 }

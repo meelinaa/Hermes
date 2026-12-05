@@ -16,9 +16,4 @@ public static class NewsletterLinkConstants
     /// Query parameter that carries the signed token. A query parameter keeps the token out of request logs, which only record the path.
     /// </summary>
     public const string UNSUBSCRIBE_TOKEN_PARAMETER = "token";
-
-    /// <summary>
-    /// Frontend page for managing newsletter subscriptions, relative to <c>HermesSite:PublicBaseUrl</c>.
-    /// </summary>
-    public const string SETTINGS_PATH = "news-settings";
 }

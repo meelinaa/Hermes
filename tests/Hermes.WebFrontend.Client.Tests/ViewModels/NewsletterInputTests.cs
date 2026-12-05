@@ -1,7 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.ViewModels;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
 /// <summary>

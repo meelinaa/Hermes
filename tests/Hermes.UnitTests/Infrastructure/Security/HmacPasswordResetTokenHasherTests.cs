@@ -1,9 +1,3 @@
-using Hermes.Application.Options.Newsletter;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Microsoft.Extensions.Options;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Security;
 
 /// <summary>

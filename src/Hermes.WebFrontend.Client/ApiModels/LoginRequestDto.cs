@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Hermes.WebFrontend.Client.ApiModels;
 
 /// <summary>Credentials for <c>POST /session</c>.</summary>

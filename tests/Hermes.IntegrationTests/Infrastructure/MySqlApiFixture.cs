@@ -1,6 +1,3 @@
-using MySqlConnector;
-using Testcontainers.MySql;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>MySQL + API factory; uses real TCP/SQL (not SQLite) so EF Core and DB health checks match production.</summary>

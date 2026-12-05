@@ -1,6 +1,3 @@
-using System.Text;
-using FluentValidation;
-
 namespace Hermes.Api.Validators;
 
 /// <summary>
@@ -8,14 +5,6 @@ namespace Hermes.Api.Validators;
 /// </summary>
 internal static class NewPasswordRules
 {
-    private const int MIN_LENGTH = 8;
-
-    /// <summary>
-    /// BCrypt ignores everything after that, so any ending would be accepted when signing in. In UTF-8, an umlaut has two
-    /// bytes and most emojis have four.
-    /// </summary>
-    private const int MAX_BYTES = 72;
-
     /// <summary>
     /// Checks a new password. Spaces at the start and end are part of it, but it must not consist only of spaces.
     /// </summary>
@@ -24,7 +13,7 @@ internal static class NewPasswordRules
     public static IRuleBuilderOptions<T, string?> MustBeValidNewPassword<T>(this IRuleBuilder<T, string?> rule, string name) =>
         rule
             .NotEmpty().WithMessage($"{name} is required.")
-            .MinimumLength(MIN_LENGTH).WithMessage($"{name} must be at least {MIN_LENGTH} characters.")
-            .Must(password => Encoding.UTF8.GetByteCount(password ?? string.Empty) <= MAX_BYTES)
-            .WithMessage($"{name} cannot exceed {MAX_BYTES} bytes. Umlauts and emojis have several bytes.");
+            .MinimumLength(UserLimitConstants.MIN_PASSWORD_LENGTH).WithMessage($"{name} must be at least {UserLimitConstants.MIN_PASSWORD_LENGTH} characters.")
+            .Must(password => Encoding.UTF8.GetByteCount(password ?? string.Empty) <= UserLimitConstants.MAX_PASSWORD_BYTES)
+            .WithMessage($"{name} cannot exceed {UserLimitConstants.MAX_PASSWORD_BYTES} bytes. Umlauts and emojis have several bytes.");
 }

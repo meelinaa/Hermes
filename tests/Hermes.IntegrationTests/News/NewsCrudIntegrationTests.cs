@@ -1,12 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Services;
-using MySqlConnector;
-using Hermes.IntegrationTests.Infrastructure;
-
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>

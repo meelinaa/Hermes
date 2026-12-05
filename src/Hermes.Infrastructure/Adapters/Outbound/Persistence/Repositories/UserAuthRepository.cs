@@ -1,11 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Exceptions;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-using EmailAddress = Hermes.Domain.ValueObjects.Email;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>

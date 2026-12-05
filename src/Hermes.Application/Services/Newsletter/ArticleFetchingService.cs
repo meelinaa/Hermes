@@ -1,22 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using FluentResults;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Errors;
-using Hermes.Application.Logging;
-using Hermes.Application.Options.External;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Hermes.Application.Mapping;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>

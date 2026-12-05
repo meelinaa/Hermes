@@ -1,11 +1,3 @@
-using FluentResults;
-using Hermes.Api.Http;
-using Hermes.Application.Errors;
-using Hermes.Api.Constants;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Xunit;
-
 namespace Hermes.UnitTests.Api;
 
 public sealed class ApiProblemResultPatternMatchingTests
@@ -19,12 +11,12 @@ public sealed class ApiProblemResultPatternMatchingTests
     [Fact]
     public void ToProblemResult_DuplicateEmailError_Returns_Conflict409_With_CustomType()
     {
-        var error = new DuplicateEmailError("test@hermes.dev");
+        DuplicateEmailError error = new DuplicateEmailError("test@hermes.dev");
         ActionResult result = _controller.ToProblemResult(error);
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status409Conflict, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS, problem.Type);
         Assert.Contains("test@hermes.dev", problem.Detail);
     }
@@ -32,24 +24,24 @@ public sealed class ApiProblemResultPatternMatchingTests
     [Fact]
     public void ToProblemResult_InvalidCurrentPasswordError_Returns_BadRequest400_With_CustomType()
     {
-        var error = new InvalidCurrentPasswordError();
+        InvalidCurrentPasswordError error = new InvalidCurrentPasswordError();
         ActionResult result = _controller.ToProblemResult(error);
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, problem.Type);
     }
 
     [Fact]
     public void ToProblemResult_UserNotFoundError_Returns_NotFound404()
     {
-        var error = new UserNotFoundError(99);
+        UserNotFoundError error = new UserNotFoundError(99);
         ActionResult result = _controller.ToProblemResult(error);
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status404NotFound, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal("Not Found", problem.Title);
     }
 
@@ -68,24 +60,24 @@ public sealed class ApiProblemResultPatternMatchingTests
     [Fact]
     public void ToProblemResult_InvalidCredentialsError_Returns_Unauthorized401()
     {
-        var error = new InvalidCredentialsError();
+        InvalidCredentialsError error = new InvalidCredentialsError();
         ActionResult result = _controller.ToProblemResult(error);
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status401Unauthorized, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal("Unauthorized", problem.Title);
     }
 
     [Fact]
     public void ToProblemResult_TokenCompromisedError_Returns_Unauthorized401()
     {
-        var error = new TokenCompromisedError("Token revoked");
+        TokenCompromisedError error = new TokenCompromisedError("Token revoked");
         ActionResult result = _controller.ToProblemResult(error);
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status401Unauthorized, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal("Unauthorized", problem.Title);
     }
 
@@ -94,9 +86,9 @@ public sealed class ApiProblemResultPatternMatchingTests
     {
         ActionResult result = _controller.ToProblemResult(new EmailNotVerifiedError());
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.EMAIL_NOT_VERIFIED, problem.Type);
     }
 
@@ -114,9 +106,9 @@ public sealed class ApiProblemResultPatternMatchingTests
     {
         ActionResult result = _controller.ToProblemResult(new SubscriptionLimitReachedError(10));
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status409Conflict, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, problem.Type);
         Assert.Contains("10", problem.Detail);
     }
@@ -132,9 +124,9 @@ public sealed class ApiProblemResultPatternMatchingTests
 
         ActionResult result = controller.ToProblemResult(new VerificationMailLimitReachedError(TimeSpan.FromSeconds(seconds)));
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status429TooManyRequests, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, problem.Type);
         Assert.Equal(expectedRetryAfter, controller.Response.Headers.RetryAfter.ToString());
     }
@@ -144,9 +136,9 @@ public sealed class ApiProblemResultPatternMatchingTests
     {
         ActionResult result = _controller.ToProblemResult(new NewsSearchUnavailableError());
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE, problem.Type);
     }
 
@@ -155,9 +147,9 @@ public sealed class ApiProblemResultPatternMatchingTests
     {
         ActionResult result = _controller.ToProblemResult(new NewsKeywordRequiredError());
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.NEWS_KEYWORD_REQUIRED, problem.Type);
     }
 
@@ -166,21 +158,21 @@ public sealed class ApiProblemResultPatternMatchingTests
     {
         ActionResult result = _controller.ToProblemResult(new UnsupportedNewsFilterError());
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal(HermesProblemTypeConstants.UNSUPPORTED_NEWS_FILTER, problem.Type);
     }
 
     [Fact]
     public void ToProblemResult_GenericError_Returns_BadRequest400()
     {
-        var error = new Error("Generic validation issue");
+        Error error = new Error("Generic validation issue");
         ActionResult result = _controller.ToProblemResult(error);
 
-        var objectResult = Assert.IsType<ObjectResult>(result);
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status400BadRequest, objectResult.StatusCode);
-        var problem = Assert.IsType<ProblemDetails>(objectResult.Value);
+        ProblemDetails problem = Assert.IsType<ProblemDetails>(objectResult.Value);
         Assert.Equal("Bad Request", problem.Title);
     }
 }

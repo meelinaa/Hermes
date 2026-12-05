@@ -1,13 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Model;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.User;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
 /// <summary>
@@ -15,8 +5,6 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 /// </summary>
 public sealed class HomeViewModelTests
 {
-    private static readonly SessionUserDto _user = new(42, "someuser");
-
     private const string TWO_NEWSLETTERS =
         """
         { "items": [
@@ -25,6 +13,8 @@ public sealed class HomeViewModelTests
             { "id": 9, "sendOnWeekdays": ["Friday"], "sendAtTimes": ["18:30:00"], "isEnabled": false, "nextDeliveryUtc": null }
           ], "page": 1, "pageSize": 20, "totalCount": 2, "totalPages": 1, "hasNextPage": false }
         """;
+
+    private static readonly SessionUserDto _user = new(42, "someuser");
 
     private readonly Mock<IUserApiClient> _userApiMock = new();
     private readonly UserProfileRefreshStore _profileRefresh = new();

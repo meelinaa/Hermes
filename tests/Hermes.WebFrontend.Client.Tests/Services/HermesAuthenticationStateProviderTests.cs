@@ -1,9 +1,3 @@
-using System.Security.Claims;
-using Hermes.WebFrontend.Client.Model;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>

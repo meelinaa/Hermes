@@ -31,6 +31,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Hermes.Contracts\Hermes.Contracts.csproj" />
     <ProjectReference Include="..\Hermes.Application\Hermes.Application.csproj" />
     <ProjectReference Include="..\Hermes.Domain\Hermes.Domain.csproj" />
     <ProjectReference Include="..\Hermes.Infrastructure\Hermes.Infrastructure.csproj" />

@@ -1,9 +1,3 @@
-using System.Data;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -57,10 +51,10 @@ internal sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsage
         int created = 0;
         foreach (NewsApiUsageLimit limit in limits)
         {
-            created += await db.Database
-                .ExecuteSqlAsync(
-                    $"INSERT IGNORE INTO news_api_usage (Day, Scope, Requests) VALUES ({day}, {limit.Scope}, 0)",
-                    cancellationToken);
+            created += await db.Database.ExecuteSqlRawAsync(
+                SqlStatements.InsertNewsApiUsageCounter,
+                [new MySqlParameter("day", day), new MySqlParameter("scope", limit.Scope)],
+                cancellationToken);
         }
 
         if (created == 0)

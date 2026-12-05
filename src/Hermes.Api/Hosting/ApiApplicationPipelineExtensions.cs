@@ -1,15 +1,3 @@
-using System.Text.Json;
-
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Serilog;
-
-using Hermes.Api.Middleware;
-using Hermes.Domain.Exceptions;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>
@@ -34,9 +22,9 @@ public static class ApiApplicationPipelineExtensions
             options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
             options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
             {
-                string? correlationId = httpContext.Items[CorrelationIdMiddleware.HTTP_CONTEXT_ITEM_KEY]?.ToString();
+                string? correlationId = httpContext.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY]?.ToString();
                 if (!string.IsNullOrEmpty(correlationId))
-                    diagnosticContext.Set("CorrelationId", correlationId);
+                    diagnosticContext.Set(CorrelationIdConstants.LOG_PROPERTY, correlationId);
             };
         });
 
@@ -74,17 +62,10 @@ public static class ApiApplicationPipelineExtensions
             ResponseWriter = static async (context, report) =>
             {
                 context.Response.ContentType = "application/json";
-                var response = new
-                {
-                    Status = report.Status.ToString(),
-                    Checks = report.Entries.Select(entry => new
-                    {
-                        Component = entry.Key,
-                        Status = entry.Value.Status.ToString(),
-                        entry.Value.Description
-                    }),
-                    Duration = report.TotalDuration
-                };
+                HealthReportResponse response = new(
+                    report.Status.ToString(),
+                    [.. report.Entries.Select(entry => new HealthCheckEntryResponse(entry.Key, entry.Value.Status.ToString(), entry.Value.Description))],
+                    report.TotalDuration);
                 await context.Response.WriteAsync(JsonSerializer.Serialize(response, new JsonSerializerOptions { WriteIndented = true }));
             }
         });
@@ -92,5 +73,4 @@ public static class ApiApplicationPipelineExtensions
         app.MapHermesHangfireDashboard();
         app.MapControllers();
     }
-
 }

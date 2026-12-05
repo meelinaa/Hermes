@@ -1,13 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Validators;
-using Microsoft.EntityFrameworkCore;
-using MySqlConnector;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -36,7 +26,7 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
         if (log.Id != 0)
             throw new ArgumentException("New reservation must have id 0.", nameof(log));
 
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, log.UserId, cancellationToken);
+        FluentResults.Result existsResult = await UserExistenceValidator.EnsureExistsAsync(db, log.UserId, cancellationToken);
         if (existsResult.IsFailed)
             throw new UserNotFoundException(existsResult.Errors[0].Message);
 
@@ -141,11 +131,11 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
         ArgumentOutOfRangeException.ThrowIfLessThan(take, 1);
 
         NewsletterId? newsletter = newsId;
-        return await db.NotificationLogs
-            .AsNoTracking()
-            .Where(log => log.UserId == userId && log.NewsId == newsletter)
-            .OrderByDescending(log => log.ScheduledSlotUtc)
-            .ThenByDescending(log => log.Id)
+        return await (
+                from log in db.NotificationLogs.AsNoTracking()
+                where log.UserId == userId && log.NewsId == newsletter
+                orderby log.ScheduledSlotUtc descending, log.Id descending
+                select log)
             .Skip(skip)
             .Take(take)
             .ToListAsync(cancellationToken);

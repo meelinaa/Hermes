@@ -1,9 +1,3 @@
-using System.Text;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>

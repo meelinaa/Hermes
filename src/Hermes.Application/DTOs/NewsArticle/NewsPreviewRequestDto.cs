@@ -1,5 +1,3 @@
-using Hermes.Domain.Enums;
-
 namespace Hermes.Application.DTOs.NewsArticle;
 
 /// <summary>

@@ -1,10 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.UnitTests.TestHelpers;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Persistence.Data;
 
 public sealed class HermesDbContextValueComparerTests
@@ -14,7 +7,7 @@ public sealed class HermesDbContextValueComparerTests
     {
         // Arrange
         using HermesDbContext ctx = UnconnectedDatabase.Create();
-        var subscription = NewsletterSubscription.CreateForUser(new UserId(1));
+        NewsletterSubscription subscription = NewsletterSubscription.CreateForUser(new UserId(1));
         subscription.SetId(new NewsletterId(1));
         subscription.UpdateFilters(
             ["dotnet", "csharp"],
@@ -38,7 +31,7 @@ public sealed class HermesDbContextValueComparerTests
             [new TimeOnly(8, 0), new TimeOnly(18, 30)]);
 
         // Assert - EF Core change tracker detects values are identical through ValueComparer
-        var entry = ctx.Entry(subscription);
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<NewsletterSubscription> entry = ctx.Entry(subscription);
         Assert.False(entry.Property(e => e.Keywords).IsModified);
         Assert.False(entry.Property(e => e.Category).IsModified);
         Assert.False(entry.Property(e => e.Languages).IsModified);
@@ -52,7 +45,7 @@ public sealed class HermesDbContextValueComparerTests
     {
         // Arrange
         using HermesDbContext ctx = UnconnectedDatabase.Create();
-        var subscription = NewsletterSubscription.CreateForUser(new UserId(1));
+        NewsletterSubscription subscription = NewsletterSubscription.CreateForUser(new UserId(1));
         subscription.SetId(new NewsletterId(1));
         subscription.UpdateFilters(
             ["ai"],
@@ -76,7 +69,7 @@ public sealed class HermesDbContextValueComparerTests
             [new TimeOnly(9, 0), new TimeOnly(17, 0)]);
 
         // Assert - EF Core change tracker detects changes through ValueComparer
-        var entry = ctx.Entry(subscription);
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<NewsletterSubscription> entry = ctx.Entry(subscription);
         Assert.True(entry.Property(e => e.Keywords).IsModified);
         Assert.True(entry.Property(e => e.Category).IsModified);
         Assert.True(entry.Property(e => e.Languages).IsModified);
@@ -90,7 +83,7 @@ public sealed class HermesDbContextValueComparerTests
     {
         // Arrange
         using HermesDbContext ctx = UnconnectedDatabase.Create();
-        var subscription = NewsletterSubscription.CreateForUser(new UserId(1));
+        NewsletterSubscription subscription = NewsletterSubscription.CreateForUser(new UserId(1));
         subscription.SetId(new NewsletterId(1));
         subscription.UpdateFilters(null, null, null, null);
         subscription.SetSchedule(
@@ -103,7 +96,7 @@ public sealed class HermesDbContextValueComparerTests
         subscription.UpdateFilters(null, null, null, null);
 
         // Assert
-        var entry = ctx.Entry(subscription);
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<NewsletterSubscription> entry = ctx.Entry(subscription);
         Assert.False(entry.Property(e => e.Keywords).IsModified);
         Assert.False(entry.Property(e => e.Category).IsModified);
         Assert.False(entry.Property(e => e.Languages).IsModified);

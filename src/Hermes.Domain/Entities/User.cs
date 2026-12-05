@@ -1,13 +1,10 @@
-using Hermes.Domain.Exceptions;
-using System.Collections.Generic;
-using Hermes.Domain.Events;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Domain.Entities;
 
 public class User : AggregateRoot
 {
+    /// <summary>Maximum number of verification code attempts per issued code; afterwards a new code must be requested.</summary>
+    public const int MAX_VERIFICATION_ATTEMPTS = 5;
+
     private readonly List<NewsletterSubscription> _newsletterSubscriptions = [];
     private readonly List<NotificationLog> _notificationLogs = [];
     private readonly List<RefreshToken> _refreshTokens = [];
@@ -49,9 +46,6 @@ public class User : AggregateRoot
     public bool IsEmailVerified { get; internal set; }
     public string? TwoFactorCode { get; internal set; }
     public DateTime? TwoFactorExpiry { get; internal set; }
-
-    /// <summary>Maximum number of verification code attempts per issued code; afterwards a new code must be requested.</summary>
-    public const int MAX_VERIFICATION_ATTEMPTS = 5;
 
     /// <summary>Number of verification attempts made against the currently issued code (reset when a new code is issued).</summary>
     public int VerificationFailedAttempts { get; internal set; }

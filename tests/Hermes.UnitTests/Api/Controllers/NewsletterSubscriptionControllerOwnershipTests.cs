@@ -1,21 +1,3 @@
-using System.Security.Claims;
-using FluentResults;
-using Hermes.Api.Controllers.Newsletter;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.Common;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using Moq;
-using Xunit;
-using Hermes.Application.DTOs.User;
-
 namespace Hermes.UnitTests.Api.Controllers;
 
 /// <summary>
@@ -23,6 +5,9 @@ namespace Hermes.UnitTests.Api.Controllers;
 /// </summary>
 public sealed class NewsletterSubscriptionControllerOwnershipTests
 {
+    private const int CALLER_USER_ID = 1;
+    private const int NEWS_ID = 42;
+
     private static NewsletterSubscriptionController CreateController(
         INewsletterSubscriptionService newsService,
         ClaimsPrincipal? user = null)
@@ -66,20 +51,17 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
     public async Task UpdateNews_Should_ReturnNotFound_When_SubscriptionBelongsToDifferentUser()
     {
         // Arrange
-        const int callerUserId = 1;
-        const int newsId = 42;
-
         Mock<INewsletterSubscriptionService> newsServiceMock = new();
         newsServiceMock.Setup(s => s.ChangeNewsAsync(
-                new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<Action<NewsletterSubscription>>(), It.IsAny<CancellationToken>()))
+                new UserId(CALLER_USER_ID), new NewsletterId(NEWS_ID), It.IsAny<Action<NewsletterSubscription>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Fail(new SubscriptionNotFoundError()));
 
-        ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
+        ClaimsPrincipal caller = CreatePrincipalWithId(CALLER_USER_ID);
         NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, user: caller);
 
         UpdateNewsletterSubscriptionRequestDto request = new()
         {
-            Id = newsId,
+            Id = NEWS_ID,
             Keywords = ["hacked-keyword"],
             Category = [],
             Languages = [],
@@ -89,7 +71,7 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         };
 
         // Act
-        ActionResult result = await sut.UpdateNews(callerUserId, newsId, request, CancellationToken.None);
+        ActionResult result = await sut.UpdateNews(CALLER_USER_ID, NEWS_ID, request, CancellationToken.None);
 
         // Assert
         ObjectResult objectResult = Assert.IsType<ObjectResult>(result);

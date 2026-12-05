@@ -1,9 +1,3 @@
-using System.Globalization;
-using Hermes.Application.DTOs.Email;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
-using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
-using Hermes.Application.Ports.Outbound.Notifications;
-
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 
 /// <summary>
@@ -11,6 +5,9 @@ namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 /// </summary>
 public sealed class VerificationRenderer : IVerificationRenderer
 {
+    private const string INTRO2 =
+        "gib diesen Code bei Hermes ein, um deine E-Mail-Adresse zu verifizieren:";
+
     private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("de-DE");
 
     /// <inheritdoc />
@@ -19,9 +16,6 @@ public sealed class VerificationRenderer : IVerificationRenderer
         ArgumentNullException.ThrowIfNull(request);
 
         string dateDisplay = request.LocalTime.ToString("dd. MMMM yyyy", _culture);
-
-        const string INTRO2 =
-            "gib diesen Code bei Hermes ein, um deine E-Mail-Adresse zu verifizieren:";
 
         string infoFooter = $"Diese E-Mail wurde an {request.RecipientEmail} gesendet";
 

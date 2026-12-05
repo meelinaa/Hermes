@@ -2,10 +2,6 @@
 @layout AppHomeLayout
 @attribute [Authorize]
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
-@using System.Globalization
-@using Hermes.WebFrontend.Client.Components.Home
-@using Hermes.WebFrontend.Client.Components.UI
-@using Hermes.WebFrontend.Client.ViewModels
 @implements IDisposable
 @inject HomeViewModel Model
 
@@ -51,7 +47,7 @@
             {
                 <div class="home-posters__empty">
                     <p>Noch kein Newsletter. Lege fest, welche Nachrichten du an welchen Tagen und zu welcher Uhrzeit per E-Mail bekommst.</p>
-                    <a class="home-posters__cta" href="/news-settings/new?from=home">Ersten Newsletter anlegen</a>
+                    <a class="home-posters__cta" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">Ersten Newsletter anlegen</a>
                 </div>
             }
             else
@@ -62,7 +58,7 @@
                         <li @key="poster.Id"><NewsletterPosterCard Poster="poster" /></li>
                     }
                     <li>
-                        <a class="home-posters__add" href="/news-settings/new?from=home">
+                        <a class="home-posters__add" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">
                             <span class="home-posters__plus" aria-hidden="true">+</span>
                             Neuer Newsletter
                         </a>
@@ -70,7 +66,7 @@
                 </ul>
                 @if (Model.HasMoreNewsletters)
                 {
-                    <a class="home-posters__more" href="/news-settings">Alle Newsletter anzeigen</a>
+                    <a class="home-posters__more" href="@WebsitePathConstants.NEWS_SETTINGS">Alle Newsletter anzeigen</a>
                 }
             }
         </section>

@@ -1,12 +1,3 @@
-using FluentResults;
-using Hermes.Application.Errors;
-using Hermes.Application.Logging;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>

@@ -1,5 +1,3 @@
-using FluentValidation;
-
 namespace Hermes.Api.Validators.Newsletter;
 
 /// <summary>
@@ -8,9 +6,6 @@ namespace Hermes.Api.Validators.Newsletter;
 /// </summary>
 internal static class NewsletterListRules
 {
-    private const int MAX_KEYWORDS = 20;
-    private const int MAX_KEYWORD_LENGTH = 100;
-
     /// <summary>
     /// Allows all known values, but not more values than that. Otherwise, some of them would be duplicates.
     /// </summary>
@@ -26,10 +21,10 @@ internal static class NewsletterListRules
     /// <param name="rule">The rule for the keywords.</param>
     public static IRuleBuilderOptions<T, List<string>?> MustBeKeywords<T>(this IRuleBuilderInitial<T, List<string>?> rule) =>
         rule.Cascade(CascadeMode.Stop)
-            .Must(keywords => keywords is null || keywords.Count <= MAX_KEYWORDS)
-            .WithMessage($"At most {MAX_KEYWORDS} keywords may be specified.")
+            .Must(keywords => keywords is null || keywords.Count <= NewsletterSubscriptionLimitConstants.MAX_KEYWORDS)
+            .WithMessage($"At most {NewsletterSubscriptionLimitConstants.MAX_KEYWORDS} keywords may be specified.")
             .Must(keywords => keywords is null || !keywords.Any(string.IsNullOrWhiteSpace))
             .WithMessage("Keywords cannot be empty.")
-            .Must(keywords => keywords is null || keywords.All(keyword => keyword.Length <= MAX_KEYWORD_LENGTH))
-            .WithMessage($"Individual keywords cannot exceed {MAX_KEYWORD_LENGTH} characters.");
+            .Must(keywords => keywords is null || keywords.All(keyword => keyword.Length <= NewsletterSubscriptionLimitConstants.MAX_KEYWORD_LENGTH))
+            .WithMessage($"Individual keywords cannot exceed {NewsletterSubscriptionLimitConstants.MAX_KEYWORD_LENGTH} characters.");
 }

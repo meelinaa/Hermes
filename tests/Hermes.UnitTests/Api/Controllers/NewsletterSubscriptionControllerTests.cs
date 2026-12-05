@@ -1,21 +1,3 @@
-using System.Security.Claims;
-using FluentResults;
-using Hermes.Api.Controllers.Newsletter;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.Options.Common;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-using Hermes.Application.DTOs.User;
-
 namespace Hermes.UnitTests.Api.Controllers;
 
 /// <summary>
@@ -30,13 +12,13 @@ public sealed class NewsletterSubscriptionControllerTests
         int? authenticatedUserId = null,
         TimeProvider? timeProvider = null)
     {
-        var paginationMock = Options.Create(paginationOptions ?? new PaginationOptions
+        IOptions<PaginationOptions> paginationMock = Options.Create(paginationOptions ?? new PaginationOptions
         {
             DefaultPageSize = 10,
             MaxPageSize = 50
         });
 
-        var controller = new NewsletterSubscriptionController(
+        NewsletterSubscriptionController controller = new NewsletterSubscriptionController(
             newsService ?? Mock.Of<INewsletterSubscriptionService>(),
             UsersWithoutTimeZone(),
             paginationMock,

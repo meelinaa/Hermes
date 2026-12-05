@@ -1,20 +1,3 @@
-using System.Globalization;
-using Hangfire;
-using Hangfire.MySql;
-using Hangfire.States;
-using Hangfire.Storage;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.Worker.Filters.Hangfire;
-using Hermes.Worker.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using MySqlConnector;
-using StackExchange.Redis;
-
 namespace Hermes.IntegrationTests.Worker;
 
 /// <summary>

@@ -1,13 +1,3 @@
-using Hermes.Application.Logging;
-using Hermes.Application.Observability;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>

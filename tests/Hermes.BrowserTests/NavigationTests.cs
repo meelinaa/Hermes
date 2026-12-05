@@ -1,6 +1,3 @@
-using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
-
 namespace Hermes.BrowserTests;
 
 /// <summary>
@@ -8,6 +5,9 @@ namespace Hermes.BrowserTests;
 /// </summary>
 public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixture)
 {
+    private const string DOTNET_RUNTIME = "**/_framework/dotnet.native*";
+    private const string SESSION_SCRIPT = "**/hermes-session*.js";
+
     /// <summary>
     /// Tests that the navigation does not hide the top of any page, and that no page is too wide (F27). The sizes are a small
     /// phone, a tablet, a small window, and a computer. The tests only check whether it would be possible to click on the
@@ -126,10 +126,9 @@ public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixtur
     public async Task Page_can_be_reloaded_if_the_app_does_not_start()
     {
         // Arrange
-        const string FILE = "**/_framework/dotnet.native*";
         ILocator message = Page.GetByText("Hermes wird geladen …");
         ILocator reload = Button("Seite neu laden");
-        await Page.RouteAsync(FILE, route => route.AbortAsync());
+        await Page.RouteAsync(DOTNET_RUNTIME, route => route.AbortAsync());
 
         // Act & Assert: the button appears later, so this skips the time
         await Page.GotoAsync("/login");
@@ -139,7 +138,7 @@ public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixtur
         await Expect(reload).ToBeVisibleAsync();
 
         // Act & Assert: reload
-        await Page.UnrouteAsync(FILE);
+        await Page.UnrouteAsync(DOTNET_RUNTIME);
         await reload.ClickAsync();
         await Expect(Button("Anmelden")).ToBeVisibleAsync();
         await Expect(message).ToBeHiddenAsync();
@@ -153,16 +152,15 @@ public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixtur
     public async Task Crash_is_visible_until_the_page_is_reloaded()
     {
         // Arrange
-        const string FILE = "**/hermes-session*.js";
         ILocator message = Page.GetByText("In Hermes ist ein Fehler aufgetreten.");
-        await Page.RouteAsync(FILE, route => route.AbortAsync());
+        await Page.RouteAsync(SESSION_SCRIPT, route => route.AbortAsync());
 
         // Act & Assert: crash
         await Page.GotoAsync("/login");
         await Expect(message).ToBeVisibleAsync();
 
         // Act & Assert: reload
-        await Page.UnrouteAsync(FILE);
+        await Page.UnrouteAsync(SESSION_SCRIPT);
         await Button("Neu laden").ClickAsync();
         await Expect(Button("Anmelden")).ToBeVisibleAsync();
         await Expect(message).ToBeHiddenAsync();

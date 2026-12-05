@@ -11,17 +11,17 @@ public sealed class NewsArticleQueryDto
     public IReadOnlyList<string> Keywords { get; init; } = [];
 
     /// <summary>
-    /// Gets the categories in lowercase, e.g. "technology".
+    /// Gets the categories. Each news provider translates them into its own.
     /// </summary>
-    public IReadOnlyList<string> Categories { get; init; } = [];
+    public IReadOnlyList<NewsCategory> Categories { get; init; } = [];
 
     /// <summary>
-    /// Gets the language codes (ISO 639-1, lowercase).
+    /// Gets the languages.
     /// </summary>
-    public IReadOnlyList<string> Languages { get; init; } = [];
+    public IReadOnlyList<Language> Languages { get; init; } = [];
 
     /// <summary>
-    /// Gets the country codes (ISO 3166-1 alpha-2, lowercase).
+    /// Gets the countries.
     /// </summary>
-    public IReadOnlyList<string> Countries { get; init; } = [];
+    public IReadOnlyList<Country> Countries { get; init; } = [];
 }

@@ -1,16 +1,3 @@
-using System.Security.Claims;
-using System.Text;
-
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-
-using Hermes.Api.Authorization;
-using Hermes.Api.Constants;
-using Hermes.Application.Options.Auth;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>

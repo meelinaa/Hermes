@@ -1,7 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using Hangfire.Dashboard;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>

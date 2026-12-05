@@ -1,8 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>

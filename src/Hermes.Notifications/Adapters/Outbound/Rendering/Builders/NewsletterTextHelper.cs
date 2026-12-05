@@ -1,5 +1,3 @@
-using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
-
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
 
 /// <summary>

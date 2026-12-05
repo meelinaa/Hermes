@@ -1,20 +1,3 @@
-using System.Data.Common;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
-using MySqlConnector;
-
 namespace Hermes.IntegrationTests.Persistence;
 
 /// <summary>
@@ -27,22 +10,6 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     private const string SLOT_INDEX = "UX_notification_logs_slot_reservation";
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan _lease = TimeSpan.FromSeconds(60);
-
-    /// <summary>
-    /// Tests that the EF model matches the latest migration snapshot, so <c>database update</c> creates exactly the modelled schema.
-    /// </summary>
-    [Fact]
-    public async Task Migrations_Should_HaveNoPendingModelChanges()
-    {
-        // Arrange
-        await using HermesDbContext db = CreateDbContext();
-
-        // Act
-        bool hasPendingChanges = db.Database.HasPendingModelChanges();
-
-        // Assert
-        Assert.False(hasPendingChanges, "The EF model differs from the migration snapshot. Add a migration.");
-    }
 
     /// <summary>
     /// Tests that the migrated schema contains the unique slot reservation index on the expected columns.

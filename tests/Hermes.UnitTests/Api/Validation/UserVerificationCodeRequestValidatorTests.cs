@@ -1,8 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Auth;
-using Hermes.Application.DTOs.User;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 public sealed class UserVerificationCodeRequestValidatorTests

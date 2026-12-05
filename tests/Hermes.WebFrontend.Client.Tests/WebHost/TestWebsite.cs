@@ -1,10 +1,3 @@
-using System.Net;
-using Hermes.WebFrontend.Middleware;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>

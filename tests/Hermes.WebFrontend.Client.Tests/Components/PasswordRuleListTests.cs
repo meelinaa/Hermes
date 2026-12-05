@@ -1,8 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.Components.Auth;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components;
 
 /// <summary>

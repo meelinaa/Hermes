@@ -1,6 +1,3 @@
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-
 namespace Hermes.UnitTests.TestHelpers;
 
 /// <summary>

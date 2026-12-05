@@ -1,22 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Ports.Outbound.External;
-using FluentResults;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.DTOs.User;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 public sealed class NewsletterSubscriptionServiceTests

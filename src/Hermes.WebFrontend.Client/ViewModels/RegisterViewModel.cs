@@ -1,10 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Microsoft.AspNetCore.Components;
-using Hermes.WebFrontend.Client.Services.TimeZones;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>

@@ -1,6 +1,3 @@
-using FluentValidation;
-using Hermes.Application.DTOs.Login;
-
 namespace Hermes.Api.Validators.Auth;
 
 /// <summary>

@@ -1,6 +1,3 @@
-using Hermes.Application.Ports.Outbound.External;
-using Microsoft.Extensions.Logging;
-
 namespace Hermes.Application.Logging;
 
 /// <summary>

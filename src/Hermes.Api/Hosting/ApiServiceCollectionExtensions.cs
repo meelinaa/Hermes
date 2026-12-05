@@ -1,32 +1,3 @@
-using System.Globalization;
-using System.Net;
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
-
-using FluentValidation;
-using Hangfire;
-using Hangfire.MySql;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Http.Timeouts;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Net.Http.Headers;
-using MySqlConnector;
-using Serilog;
-using Serilog.Enrichers.Span;
-
-using Hermes.Api.Filters;
-using Hermes.Api.Middleware;
-using Hermes.Api.Validators.Auth;
-using Hermes.Application;
-using Hermes.Application.Logging;
-using Hermes.Application.Options.Common;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>

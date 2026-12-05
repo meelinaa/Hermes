@@ -1,8 +1,3 @@
-using System.Diagnostics;
-using System.Threading.RateLimiting;
-using Microsoft.Extensions.Logging;
-using StackExchange.Redis;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
 
 /// <summary>
@@ -10,13 +5,14 @@ namespace Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
 /// counting. Once the limit is reached, calls wait for the next period. If Redis is not available, each worker counts on
 /// its own, because the exact limit is less important than the calls themselves.
 /// </summary>
-public sealed class RedisRateLimiter : RateLimiter
+/// <param name="redis">The connection to Redis.</param>
+/// <param name="key">Calls with the same key share their limit.</param>
+/// <param name="limit">How many calls are allowed per period.</param>
+/// <param name="window">How long a period is.</param>
+/// <param name="logger">The logger.</param>
+public sealed class RedisRateLimiter(IConnectionMultiplexer redis, string key, int limit, TimeSpan window, ILogger<RedisRateLimiter> logger)
+    : RateLimiter
 {
-    /// <summary>
-    /// The longest time a call waits. If it would have to wait longer, it is rejected.
-    /// </summary>
-    public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
-
     // Counts the permits and returns 0, or returns the milliseconds until the next period if there are not enough left.
     private const string SCRIPT = """
         local used = tonumber(redis.call('GET', KEYS[1]) or '0')
@@ -30,28 +26,18 @@ public sealed class RedisRateLimiter : RateLimiter
         return 0
         """;
 
-    private readonly IConnectionMultiplexer _redis;
-    private readonly string _key;
-    private readonly int _limit;
-    private readonly TimeSpan _window;
-    private readonly ILogger<RedisRateLimiter> _logger;
-    private readonly FixedWindowRateLimiter _localLimiter;
-    private bool _isRedisUnavailable;
+    /// <summary>
+    /// The longest time a call waits. If it would have to wait longer, it is rejected.
+    /// </summary>
+    public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
 
-    /// <param name="redis">The connection to Redis.</param>
-    /// <param name="key">Calls with the same key share their limit.</param>
-    /// <param name="limit">How many calls are allowed per period.</param>
-    /// <param name="window">How long a period is.</param>
-    /// <param name="logger">The logger.</param>
-    public RedisRateLimiter(IConnectionMultiplexer redis, string key, int limit, TimeSpan window, ILogger<RedisRateLimiter> logger)
-    {
-        _redis = redis;
-        _key = key;
-        _limit = limit;
-        _window = window;
-        _logger = logger;
-        _localLimiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window });
-    }
+    private readonly IConnectionMultiplexer _redis = redis;
+    private readonly string _key = key;
+    private readonly int _limit = limit;
+    private readonly TimeSpan _window = window;
+    private readonly ILogger<RedisRateLimiter> _logger = logger;
+    private readonly FixedWindowRateLimiter _localLimiter = new(new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window });
+    private bool _isRedisUnavailable;
 
     /// <inheritdoc />
     public override TimeSpan? IdleDuration => null;

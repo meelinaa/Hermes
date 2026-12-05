@@ -1,21 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.DTOs.User;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>

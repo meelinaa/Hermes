@@ -1,6 +1,3 @@
-using Hangfire.States;
-using Hermes.Application.Services.NotificationLogs;
-
 namespace Hermes.Worker.Filters.Hangfire;
 
 /// <summary>

@@ -1,5 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-
 namespace Hermes.WebFrontend.Client.ApiModels;
 
 /// <summary>

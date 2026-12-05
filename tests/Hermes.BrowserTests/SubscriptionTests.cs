@@ -1,7 +1,3 @@
-using System.Text.RegularExpressions;
-using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
-
 namespace Hermes.BrowserTests;
 
 /// <summary>
@@ -50,7 +46,6 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     public async Task Newsletter_stays_on_if_turning_it_off_fails()
     {
         // Arrange
-        const string API = "**/api/**";
         ILocator title = await CreateNewsletterAsync();
         ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand für „Klima, Energie“" });
         await Page.RouteAsync(API, route => route.AbortAsync());
@@ -79,7 +74,6 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     public async Task Messages_do_not_cover_the_navigation(int width, int height)
     {
         // Arrange: an error and another message. The keyboard also works if something covers the switch.
-        const string API = "**/api/**";
         await Page.SetViewportSizeAsync(width, height);
         await CreateNewsletterAsync();
         ILocator state = Page.GetByRole(AriaRole.Switch, new() { Name = "E-Mail-Versand für „Klima, Energie“" });

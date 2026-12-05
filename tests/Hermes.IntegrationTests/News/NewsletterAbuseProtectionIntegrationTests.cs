@@ -1,16 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Api.Constants;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
@@ -21,6 +8,8 @@ namespace Hermes.IntegrationTests.News;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class NewsletterAbuseProtectionIntegrationTests(MySqlApiFixture fixture)
 {
+    private const int REQUEST_COUNT = 3 * NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER;
+
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web);
 
     /// <summary>
@@ -81,7 +70,6 @@ public sealed class NewsletterAbuseProtectionIntegrationTests(MySqlApiFixture fi
     public async Task Post_news_in_parallel_never_exceeds_the_subscription_limit()
     {
         // Arrange
-        const int REQUEST_COUNT = 3 * NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER;
         using HttpClient client = fixture.Factory.CreateClient();
         (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         await AuthorizeAsync(client, email);
@@ -144,7 +132,7 @@ public sealed class NewsletterAbuseProtectionIntegrationTests(MySqlApiFixture fi
         using HttpClient client = fixture.Factory.CreateClient();
         (int userId, string email) = await AuthIntegrationFlows.RegisterVerifiedUserAsync(client, fixture);
         await AuthorizeAsync(client, email);
-        string[] tooManyTimes = Enumerable.Range(0, ScheduleWindow.MAX_SEND_TIMES + 1).Select(minute => $"08:{minute:00}:00").ToArray();
+        string[] tooManyTimes = Enumerable.Range(0, NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES + 1).Select(minute => $"08:{minute:00}:00").ToArray();
         using HttpResponseMessage valid = await client.PostAsJsonAsync(
             SubscriptionsUrl(userId), CreatePayload(isEnabled: true, times: tooManyTimes[1..]), _jsonWeb);
         Assert.Equal(HttpStatusCode.Created, valid.StatusCode);
@@ -159,7 +147,7 @@ public sealed class NewsletterAbuseProtectionIntegrationTests(MySqlApiFixture fi
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, created.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, updated.StatusCode);
-        Assert.Equal(ScheduleWindow.MAX_SEND_TIMES, Assert.Single(await LoadSubscriptionsAsync(userId)).SendAtTimes.Count);
+        Assert.Equal(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES, Assert.Single(await LoadSubscriptionsAsync(userId)).SendAtTimes.Count);
     }
 
     /// <summary>

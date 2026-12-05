@@ -1,16 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using FluentResults;
-using Hermes.Application.DTOs.Login;
-using Hermes.Application.DTOs.User;
-using Hermes.Application.Errors;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-
 namespace Hermes.UnitTests.Application.Services.Users;
 
 /// <summary>

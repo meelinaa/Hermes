@@ -1,10 +1,3 @@
-using System.Diagnostics;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Security;
 
 public sealed class BCryptPasswordHasherTests

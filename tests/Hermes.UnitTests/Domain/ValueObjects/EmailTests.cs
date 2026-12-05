@@ -1,8 +1,3 @@
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using MimeKit;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.ValueObjects;
 
 /// <summary>
@@ -12,6 +7,8 @@ namespace Hermes.UnitTests.Domain.ValueObjects;
 public sealed class EmailTests
 {
     private const string LABEL_WITH_63_CHARACTERS = "a23456789-123456789-123456789-123456789-123456789-123456789-123";
+    private const string USUAL = "abc012.-_+";
+    private const string UNUSUAL = "'!#%&*/=?^`{|}~()<>[]\\,;:\"@ \t\r\n\0üß̈­​ｅ。";
 
     /// <summary>
     /// Tests that <see cref="Email.Parse"/> trims whitespace and lowercases the email address.
@@ -195,8 +192,6 @@ public sealed class EmailTests
     public void CanBeUsed_Should_OnlyAcceptAddresses_When_MailLibraryDoesNotChangeThem()
     {
         // Arrange
-        const string USUAL = "abc012.-_+";
-        const string UNUSUAL = "'!#%&*/=?^`{|}~()<>[]\\,;:\"@ \t\r\n\0üß̈­​ｅ。";
         Random random = new(1);
 
         // Act & Assert

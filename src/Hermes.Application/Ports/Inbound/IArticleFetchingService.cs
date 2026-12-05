@@ -1,8 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Ports.Inbound;
 
 /// <summary>

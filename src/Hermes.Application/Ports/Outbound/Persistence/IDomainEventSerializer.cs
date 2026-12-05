@@ -1,6 +1,3 @@
-using System.Text.Json;
-using Hermes.Domain.Events;
-
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
 /// <summary>

@@ -1,8 +1,3 @@
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Events;
-using Microsoft.Extensions.Logging;
-using Hermes.Application.Ports.Outbound.Messaging;
-
 namespace Hermes.Application.EventHandlers;
 
 public sealed class UserRegisteredEventHandler(

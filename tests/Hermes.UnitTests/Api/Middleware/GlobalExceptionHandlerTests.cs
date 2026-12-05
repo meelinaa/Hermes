@@ -1,12 +1,3 @@
-using Hermes.Api.Constants;
-using Hermes.Api.Middleware;
-using Hermes.Domain.Exceptions;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Middleware;
 
 /// <summary>

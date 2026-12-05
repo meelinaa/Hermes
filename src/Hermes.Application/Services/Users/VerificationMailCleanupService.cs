@@ -1,7 +1,3 @@
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Services;
-
 namespace Hermes.Application.Services.Users;
 
 /// <summary>

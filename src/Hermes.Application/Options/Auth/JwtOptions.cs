@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Hermes.Application.Options.Auth;
 
 /// <summary>
@@ -8,11 +6,6 @@ namespace Hermes.Application.Options.Auth;
 public sealed class JwtOptions
 {
     public const string SECTION_NAME = "Jwt";
-
-    /// <summary>
-    /// 256 bits, as required for HS256.
-    /// </summary>
-    public const int MIN_SIGNING_KEY_LENGTH = 32;
 
     [Required(ErrorMessage = "Jwt:Issuer is required.")]
     public string Issuer { get; set; } = null!;
@@ -24,7 +17,7 @@ public sealed class JwtOptions
     /// Secret for signing access tokens (HS256). Anyone who knows it can log in as any user, so only the API gets it.
     /// </summary>
     [Required(ErrorMessage = "Jwt:SigningKey is required. Use a random value.")]
-    [MinLength(MIN_SIGNING_KEY_LENGTH, ErrorMessage = "Jwt:SigningKey must be at least 32 characters long.")]
+    [MinLength(SigningKeyConstants.MIN_LENGTH, ErrorMessage = "Jwt:SigningKey must be at least {1} characters long.")]
     public string SigningKey { get; set; } = null!;
 
     [Range(1, 10080)]

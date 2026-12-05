@@ -1,9 +1,8 @@
-@page "/news-settings/new"
-@page "/news-settings/{Id:int}"
+@attribute [Route(WebsitePathConstants.NEWS_SETTINGS + "/new")]
+@attribute [Route(WebsitePathConstants.NEWS_SETTINGS + "/{Id:int}")]
 @layout AppHomeLayout
 @attribute [Authorize]
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
-@using Hermes.WebFrontend.Client.Components.Newsletter
 
 <PageTitle>@(Id is null ? "Neue News-Einstellung" : "News-Einstellungen bearbeiten") — Hermes</PageTitle>
 

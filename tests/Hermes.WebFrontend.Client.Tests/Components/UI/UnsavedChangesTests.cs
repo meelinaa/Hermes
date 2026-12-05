@@ -1,10 +1,3 @@
-using Bunit;
-using Bunit.TestDoubles;
-using Hermes.WebFrontend.Client.Components.UI;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 
 /// <summary>

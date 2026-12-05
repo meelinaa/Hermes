@@ -1,18 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using FluentResults;
-using Hermes.Application.DTOs.Security;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.Auth;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Hermes.Application.Logging;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-
 namespace Hermes.Application.Services.Security;
 
 /// <summary>
@@ -179,13 +164,13 @@ public sealed class AuthTokenService(
 
         List<RefreshToken> userTokens = await db.GetAllRefreshTokensForUserAsync(compromisedToken.UserId, cancellationToken);
 
-        var queue = new Queue<RefreshToken>();
+        Queue<RefreshToken> queue = new Queue<RefreshToken>();
         queue.Enqueue(compromisedToken);
 
         bool changesMade = false;
         while (queue.Count > 0)
         {
-            var current = queue.Dequeue();
+            RefreshToken current = queue.Dequeue();
             if (current.RevokedAt == null)
             {
                 current.Revoke(utc);

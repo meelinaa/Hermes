@@ -1,5 +1,3 @@
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.DTOs.Login;
 
 /// <summary>

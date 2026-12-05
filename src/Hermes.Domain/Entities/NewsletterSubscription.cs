@@ -1,6 +1,3 @@
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Domain.Entities;
 
 /// <summary>

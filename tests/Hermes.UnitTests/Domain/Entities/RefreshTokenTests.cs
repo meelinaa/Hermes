@@ -1,8 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Time.Testing;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.Entities;
 
 /// <summary>
@@ -49,7 +44,7 @@ public sealed class RefreshTokenTests
         // Arrange
         DateTime expiresAt = new(2026, 8, 20, 12, 0, 0, DateTimeKind.Utc);
         RefreshToken token = RefreshToken.Create(new UserId(1), "hash", expiresAt, expiresAt.AddDays(-7));
-        var timeProvider = new FakeTimeProvider(expiresAt.AddSeconds(secondsOffsetFromExpiry));
+        FakeTimeProvider timeProvider = new FakeTimeProvider(expiresAt.AddSeconds(secondsOffsetFromExpiry));
 
         // Act
         bool isExpired = token.IsExpired(timeProvider);
@@ -102,7 +97,7 @@ public sealed class RefreshTokenTests
     {
         // Arrange
         DateTime now = new(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        var timeProvider = new FakeTimeProvider(now);
+        FakeTimeProvider timeProvider = new FakeTimeProvider(now);
         RefreshToken token = RefreshToken.Create(new UserId(1), "hash", now.AddDays(7), now);
 
         // Act & Assert
@@ -117,7 +112,7 @@ public sealed class RefreshTokenTests
     {
         // Arrange
         DateTime now = new(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        var timeProvider = new FakeTimeProvider(now);
+        FakeTimeProvider timeProvider = new FakeTimeProvider(now);
         RefreshToken token = RefreshToken.Create(new UserId(1), "hash", now.AddDays(7), now);
         token.Revoke(now);
 
@@ -133,7 +128,7 @@ public sealed class RefreshTokenTests
     {
         // Arrange
         DateTime now = new(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        var timeProvider = new FakeTimeProvider(now);
+        FakeTimeProvider timeProvider = new FakeTimeProvider(now);
         RefreshToken token = RefreshToken.Create(new UserId(1), "hash", now.AddMinutes(-5), now.AddDays(-7));
 
         // Act & Assert

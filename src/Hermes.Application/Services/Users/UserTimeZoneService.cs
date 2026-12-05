@@ -1,10 +1,3 @@
-using FluentResults;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Services.Users;
 
 /// <summary>

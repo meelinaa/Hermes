@@ -1,10 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Newsletter;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 /// <summary>
@@ -43,8 +36,8 @@ public sealed class CreateNewsletterSubscriptionRequestValidatorTests
     /// Tests the boundary of the allowed number of delivery times (H5).
     /// </summary>
     [Theory]
-    [InlineData(ScheduleWindow.MAX_SEND_TIMES, true)]
-    [InlineData(ScheduleWindow.MAX_SEND_TIMES + 1, false)]
+    [InlineData(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES, true)]
+    [InlineData(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES + 1, false)]
     public void Should_LimitNumberOfSendAtTimes(int count, bool isValid)
     {
         // Arrange

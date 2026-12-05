@@ -1,23 +1,3 @@
-using System.Buffers.Text;
-using System.Globalization;
-using System.Security.Cryptography;
-using FluentResults;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Logging;
-using Hermes.Application.Observability;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Hermes.Domain.Services;
-
 namespace Hermes.Application.Services.Users;
 
 /// <summary>
@@ -36,12 +16,6 @@ public sealed class PasswordResetDigestService(
     ILogger<PasswordResetDigestService> logger,
     HermesMetrics? metrics = null) : IPasswordResetDigestService
 {
-    /// <summary>How long a link works.</summary>
-    public const int LINK_VALIDITY_MINUTES = 60;
-
-    /// <summary>The page of the website where the user enters the new password.</summary>
-    public const string RESET_PATH = "/reset-password";
-
     /// <summary>The subject of the mail.</summary>
     public const string SUBJECT = "Hermes — Neues Passwort";
 
@@ -64,7 +38,7 @@ public sealed class PasswordResetDigestService(
         string token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TOKEN_BYTES));
         DateTime nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         VerificationMailReservation reservation = await verification.TryReservePasswordResetMailAsync(
-            userId, user.Email, tokenHasher.Hash(userId, token), nowUtc.AddMinutes(LINK_VALIDITY_MINUTES), nowUtc, cancellationToken);
+            userId, user.Email, tokenHasher.Hash(userId, token), nowUtc.AddMinutes(UserLimitConstants.PASSWORD_RESET_LINK_VALIDITY_MINUTES), nowUtc, cancellationToken);
         if (reservation.MailId is not { } mailId)
         {
             if (reservation.RetryAfter is { } retryAfter)
@@ -103,7 +77,7 @@ public sealed class PasswordResetDigestService(
     /// <param name="token">The secret.</param>
     /// <returns>The link.</returns>
     public static string BuildResetUrl(string publicBaseUrl, UserId userId, string token) =>
-        string.Create(CultureInfo.InvariantCulture, $"{publicBaseUrl.TrimEnd('/')}{RESET_PATH}#user={userId.Value}&token={token}");
+        string.Create(CultureInfo.InvariantCulture, $"{publicBaseUrl.TrimEnd('/')}{WebsitePathConstants.RESET_PASSWORD}#user={userId.Value}&token={token}");
 
     private async Task SendMailAsync(User user, string token, DateTime nowUtc, CancellationToken cancellationToken)
     {
@@ -113,7 +87,7 @@ public sealed class PasswordResetDigestService(
             LocalTime: TimeZoneInfo.ConvertTimeFromUtc(nowUtc, UserTimeZone.Resolve(user.TimeZoneId, newsletterOptions.Value.GetTimeZone())),
             RecipientEmail: recipient,
             ResetUrl: BuildResetUrl(site.PublicBaseUrl, user.Id, token),
-            ValidMinutes: LINK_VALIDITY_MINUTES,
+            ValidMinutes: UserLimitConstants.PASSWORD_RESET_LINK_VALIDITY_MINUTES,
             SupportEmail: site.SupportEmail.Trim()));
 
         // The address may belong to somebody else, so the recipient has no name (M31).

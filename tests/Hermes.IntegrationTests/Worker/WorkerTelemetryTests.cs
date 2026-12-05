@@ -1,17 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.Worker.Hosting;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using OpenTelemetry;
-using OpenTelemetry.Exporter;
-using OpenTelemetry.Trace;
-
 namespace Hermes.IntegrationTests.Worker;
 
 /// <summary>

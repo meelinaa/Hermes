@@ -1,15 +1,3 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-using FluentResults;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Security;
-
 namespace Hermes.Application.Services.Users;
 
 /// <summary>
@@ -71,8 +59,8 @@ public sealed class UserVerificationService(
     {
         if (userId.Value <= 0)
             return Result.Fail(new ValidationError("User id must be positive."));
-        if (code is < 0 or > 999_999)
-            return Result.Fail(new ValidationError("Verification code must be a six-digit value."));
+        if (code < 0 || code > VerificationCodes.MaxValue)
+            return Result.Fail(new ValidationError($"Verification code must be a {VerificationCodes.DIGITS}-digit value."));
 
         User? user = await authStore.GetUserEntityForAuthenticationByIdAsync(userId, cancellationToken);
         if (user is null)
@@ -93,7 +81,7 @@ public sealed class UserVerificationService(
         if (!attemptGranted)
             return Result.Fail(new VerificationCodeMismatchError("Too many failed attempts. Request a new verification code."));
 
-        string hash = codeHasher.Hash(userId, code.ToString("D6", CultureInfo.InvariantCulture));
+        string hash = codeHasher.Hash(userId, VerificationCodes.Format(code));
         if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(stored), Encoding.UTF8.GetBytes(hash)))
             return Result.Fail(new VerificationCodeMismatchError());
 

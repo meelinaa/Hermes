@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 
 /// <summary>

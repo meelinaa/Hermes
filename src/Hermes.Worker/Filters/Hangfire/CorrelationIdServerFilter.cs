@@ -1,6 +1,3 @@
-using Hangfire.Server;
-using Serilog.Context;
-
 namespace Hermes.Worker.Filters.Hangfire;
 
 /// <summary>
@@ -9,11 +6,6 @@ namespace Hermes.Worker.Filters.Hangfire;
 /// </summary>
 public sealed class CorrelationIdServerFilter : IServerFilter
 {
-    /// <summary>
-    /// Hangfire job parameter key used to pass the CorrelationId.
-    /// </summary>
-    public const string JOB_PARAMETER_NAME = "CorrelationId";
-
     /// <summary>
     /// LogContext property key used for the Hangfire job identifier.
     /// </summary>
@@ -28,10 +20,10 @@ public sealed class CorrelationIdServerFilter : IServerFilter
     /// <param name="filterContext">The performing filter context containing job information.</param>
     public void OnPerforming(PerformingContext filterContext)
     {
-        string correlationId = filterContext.GetJobParameter<string>(JOB_PARAMETER_NAME)
+        string correlationId = filterContext.GetJobParameter<string>(CorrelationIdConstants.JOB_PARAMETER_NAME)
             ?? $"job-{filterContext.BackgroundJob.Id}-{Guid.NewGuid():N}";
 
-        IDisposable correlationScope = LogContext.PushProperty(JOB_PARAMETER_NAME, correlationId);
+        IDisposable correlationScope = LogContext.PushProperty(CorrelationIdConstants.LOG_PROPERTY, correlationId);
         IDisposable jobScope = LogContext.PushProperty(HANGFIRE_JOB_ID_PROPERTY_NAME, filterContext.BackgroundJob.Id);
 
         filterContext.Items[SCOPE_ITEM_KEY] = new CompositeLogScope(correlationScope, jobScope);

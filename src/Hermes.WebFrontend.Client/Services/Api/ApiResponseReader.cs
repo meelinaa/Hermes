@@ -1,9 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Hermes.WebFrontend.Client.ApiModels;
-
 namespace Hermes.WebFrontend.Client.Services.Api;
 
 /// <summary>
@@ -59,37 +53,37 @@ public static partial class ApiResponseReader
 
     private static string? GetMessage(string? problemType, TimeSpan? retryAfter) => problemType switch
     {
-        HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD =>
+        HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD =>
             "Das Passwort ist falsch.",
-        HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS =>
+        HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS =>
             "Diese E-Mail-Adresse wird schon verwendet.",
-        HermesApiProblemTypeConstants.EMAIL_ALREADY_VERIFIED =>
+        HermesProblemTypeConstants.EMAIL_ALREADY_VERIFIED =>
             "Deine E-Mail-Adresse ist schon verifiziert. Lade die Seite neu, um das zu sehen.",
-        HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED =>
+        HermesProblemTypeConstants.EMAIL_NOT_VERIFIED =>
             "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
-        HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>
+        HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>
             "Du hast schon die maximale Anzahl an Abos. Lösche eines, um ein neues anzulegen.",
-        HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED =>
+        HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED =>
             $"Vor Kurzem wurde schon ein Code verschickt. Ein neuer kann {FormatWaitTime(retryAfter)} angefordert werden.",
-        HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED =>
+        HermesProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED =>
             $"Das Tageslimit für die Live-Suche ist erreicht. Neue Suchen sind {FormatWaitTime(retryAfter)} wieder möglich. Für Newsletter bleiben eigene Abfragen reserviert.",
-        HermesApiProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE =>
+        HermesProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE =>
             "Die Live-Suche ist gerade nicht verfügbar. Bitte versuche es später noch einmal.",
-        HermesApiProblemTypeConstants.NEWS_KEYWORD_REQUIRED =>
+        HermesProblemTypeConstants.NEWS_KEYWORD_REQUIRED =>
             "Gib mindestens einen Suchbegriff ein. Ohne Suchbegriff gibt es nur englische Nachrichten nach Kategorie oder aus den USA.",
-        HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID =>
-            "Dieser Link funktioniert nicht mehr. Er gilt 60 Minuten, nur einmal und nur, wenn er aus der neuesten Mail stammt. Fordere bitte einen neuen an.",
-        HermesApiProblemTypeConstants.UNSUPPORTED_NEWS_FILTER =>
+        HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID =>
+            $"Dieser Link funktioniert nicht mehr. Er gilt {UserLimitConstants.PASSWORD_RESET_LINK_VALIDITY_MINUTES} Minuten, nur einmal und nur, wenn er aus der neuesten Mail stammt. Fordere bitte einen neuen an.",
+        HermesProblemTypeConstants.UNSUPPORTED_NEWS_FILTER =>
             "Diese Sprache oder dieses Land wird leider nicht unterstützt. Wähle bitte etwas anderes aus.",
-        HermesApiProblemTypeConstants.TWO_FACTOR_REQUIRED =>
+        HermesProblemTypeConstants.TWO_FACTOR_REQUIRED =>
             "Gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.",
-        HermesApiProblemTypeConstants.INVALID_TWO_FACTOR_CODE =>
+        HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE =>
             "Der Code stimmt nicht, ist abgelaufen oder wurde schon verwendet. Nimm den aktuellen Code aus deiner App.",
-        HermesApiProblemTypeConstants.TWO_FACTOR_LOCKED =>
+        HermesProblemTypeConstants.TWO_FACTOR_LOCKED =>
             $"Das waren zu viele falsche Codes. Versuche es {FormatWaitTime(retryAfter)} noch einmal.",
-        HermesApiProblemTypeConstants.AUTHENTICATOR_ALREADY_ENABLED =>
+        HermesProblemTypeConstants.AUTHENTICATOR_ALREADY_ENABLED =>
             "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet. Lade die Seite neu, um das zu sehen.",
-        HermesApiProblemTypeConstants.AUTHENTICATOR_NOT_ENABLED =>
+        HermesProblemTypeConstants.AUTHENTICATOR_NOT_ENABLED =>
             "Die Zwei-Faktor-Anmeldung ist nicht eingerichtet. Lade die Seite neu und beginne von vorn.",
         _ => null
     };

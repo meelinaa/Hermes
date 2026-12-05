@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Hermes.Application.Options.External;
 
 /// <summary>

@@ -1,8 +1,3 @@
-using System.Globalization;
-using System.Net.Mail;
-using System.Text;
-using Hermes.Domain.Exceptions;
-
 namespace Hermes.Domain.ValueObjects;
 
 /// <summary>
@@ -11,9 +6,6 @@ namespace Hermes.Domain.ValueObjects;
 /// </summary>
 public readonly record struct Email
 {
-    /// <summary>The maximum number of characters. Longer addresses cannot receive mails (RFC 5321).</summary>
-    public const int MAX_LENGTH = 254;
-
     private const int MAX_DOMAIN_LABEL_LENGTH = 63;
 
     private static readonly IdnMapping _idn = new();
@@ -34,7 +26,10 @@ public readonly record struct Email
     /// Private constructor enforcing instantiation exclusively through <see cref="Parse"/>.
     /// </summary>
     /// <param name="value">The normalized email string.</param>
-    private Email(string value) => _value = value;
+    private Email(string value)
+    {
+        _value = value;
+    }
 
     /// <summary>
     /// Parses, trims, normalizes, and validates an input string into a valid <see cref="Email"/> value object. This is
@@ -43,7 +38,7 @@ public readonly record struct Email
     /// <param name="input">The raw email string to parse.</param>
     /// <returns>A validated <see cref="Email"/> instance in lowercase.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="input"/> is null.</exception>
-    /// <exception cref="InvalidEmailException">Thrown when <paramref name="input"/> is empty, exceeds <see cref="MAX_LENGTH"/>, or is malformed.</exception>
+    /// <exception cref="InvalidEmailException">Thrown when <paramref name="input"/> is empty, exceeds <see cref="UserLimitConstants.MAX_EMAIL_LENGTH"/>, or is malformed.</exception>
     public static Email Parse(string? input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -52,7 +47,7 @@ public readonly record struct Email
             throw new InvalidEmailException("E-mail cannot be empty.");
 
         string v = trimmed.ToLowerInvariant();
-        if (v.Length > MAX_LENGTH)
+        if (v.Length > UserLimitConstants.MAX_EMAIL_LENGTH)
             throw new InvalidEmailException("E-mail is too long.");
 
         int at = v.IndexOf('@');

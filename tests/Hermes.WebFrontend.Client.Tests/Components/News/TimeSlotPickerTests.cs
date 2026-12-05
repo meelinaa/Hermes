@@ -1,9 +1,3 @@
-using AngleSharp.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Components.News;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.News;
 
 /// <summary>
@@ -15,14 +9,14 @@ public sealed class TimeSlotPickerTests : BunitContext
     public void Renders_Initial_Time_Slots()
     {
         // Arrange & Act
-        var cut = Render<TimeSlotPicker>(parameters => parameters
+        IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["08:00", "14:30"])
             .Add(p => p.OnSetTime, (_, _) => { })
             .Add(p => p.OnAddTimeSlot, () => { })
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
         // Assert
-        var inputs = cut.FindAll("input[type='time']");
+        IReadOnlyList<IElement> inputs = cut.FindAll("input[type='time']");
         Assert.Equal(2, inputs.Count);
         Assert.Equal("08:00", inputs[0].GetAttribute("value"));
         Assert.Equal("14:30", inputs[1].GetAttribute("value"));
@@ -39,7 +33,7 @@ public sealed class TimeSlotPickerTests : BunitContext
         int? editedIndex = null;
         string? editedValue = null;
 
-        var cut = Render<TimeSlotPicker>(parameters => parameters
+        IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["09:00"])
             .Add(p => p.OnSetTime, (index, val) =>
             {
@@ -50,7 +44,7 @@ public sealed class TimeSlotPickerTests : BunitContext
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
         // Act
-        var input = cut.Find("input[type='time']");
+        IElement input = cut.Find("input[type='time']");
         input.Change("11:45");
 
         // Assert
@@ -64,7 +58,7 @@ public sealed class TimeSlotPickerTests : BunitContext
         // Arrange
         bool addInvoked = false;
 
-        var cut = Render<TimeSlotPicker>(parameters => parameters
+        IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["09:00"])
             .Add(p => p.OnSetTime, (_, _) => { })
             .Add(p => p.OnAddTimeSlot, () => addInvoked = true)
@@ -83,7 +77,7 @@ public sealed class TimeSlotPickerTests : BunitContext
     public void Add_Button_Is_Replaced_By_Hint_When_Limit_Is_Reached(int timeCount, bool canAdd)
     {
         // Arrange & Act
-        var cut = Render<TimeSlotPicker>(parameters => parameters
+        IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, Enumerable.Range(0, timeCount).Select(minute => $"08:{minute:00}").ToList())
             .Add(p => p.OnSetTime, (_, _) => { })
             .Add(p => p.OnAddTimeSlot, () => { })
@@ -100,7 +94,7 @@ public sealed class TimeSlotPickerTests : BunitContext
         // Arrange
         int? removedIndex = null;
 
-        var cut = Render<TimeSlotPicker>(parameters => parameters
+        IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["08:00", "12:00"])
             .Add(p => p.OnSetTime, (_, _) => { })
             .Add(p => p.OnAddTimeSlot, () => { })

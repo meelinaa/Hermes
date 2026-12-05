@@ -1,10 +1,3 @@
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Events;
-using Microsoft.Extensions.Logging;
-
 namespace Hermes.Application.Services.Outbox;
 
 /// <summary>

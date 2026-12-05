@@ -1,10 +1,3 @@
-using System.Net.Sockets;
-using Hermes.Notifications.Adapters.Outbound.Email;
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using Polly.Timeout;
-using Xunit;
-
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>

@@ -1,11 +1,3 @@
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Events;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Messaging;
 
 /// <summary>

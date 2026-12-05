@@ -1,9 +1,3 @@
-using System.Diagnostics.Metrics;
-using Hermes.Application.Observability;
-using Hermes.Application.Services.Newsletter;
-using Hermes.UnitTests.TestHelpers;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Observability;
 
 /// <summary>

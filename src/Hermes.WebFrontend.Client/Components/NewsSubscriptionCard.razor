@@ -1,9 +1,3 @@
-@using Hermes.WebFrontend.Client.ApiModels
-@using Hermes.WebFrontend.Client.ApiModels.Enums
-@using Hermes.WebFrontend.Client.Components.News
-@using Hermes.WebFrontend.Client.Components.UI
-@using Hermes.WebFrontend.Client.Enums
-@using Hermes.WebFrontend.Client.ViewModels
 @implements IDisposable
 @inject NewsSubscriptionCardViewModel Model
 @inject NavigationManager Navigation
@@ -121,7 +115,7 @@
     [Parameter]
     public bool ReturnToHome { get; set; }
 
-    private string ReturnPath => ReturnToHome ? "/home" : "/news-settings";
+    private string ReturnPath => ReturnToHome ? "/home" : WebsitePathConstants.NEWS_SETTINGS;
 
     // Only once. Otherwise, the inputs would be lost whenever the page is rendered.
     protected override async Task OnInitializedAsync()

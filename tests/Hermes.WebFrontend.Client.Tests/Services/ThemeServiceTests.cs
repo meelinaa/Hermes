@@ -1,8 +1,3 @@
-using Hermes.WebFrontend.Client.Services.Theme;
-using Microsoft.JSInterop;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>

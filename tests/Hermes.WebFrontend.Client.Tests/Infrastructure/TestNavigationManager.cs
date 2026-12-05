@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Components;
-
 namespace Hermes.WebFrontend.Client.Tests.Infrastructure;
 
 /// <summary>

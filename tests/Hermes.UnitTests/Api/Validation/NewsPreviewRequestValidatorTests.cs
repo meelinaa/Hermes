@@ -1,9 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Newsletter;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Domain.Enums;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 /// <summary>

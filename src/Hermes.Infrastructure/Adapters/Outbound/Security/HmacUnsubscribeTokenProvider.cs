@@ -1,13 +1,3 @@
-using System.Buffers;
-using System.Buffers.Binary;
-using System.Buffers.Text;
-using System.Security.Cryptography;
-using System.Text;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Security;
 
 /// <summary>

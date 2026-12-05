@@ -1,8 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Components.News;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.News;
 
 /// <summary>
@@ -26,12 +21,12 @@ public sealed class WeekdayPickerTests : BunitContext
         };
 
         // Act
-        var cut = Render<WeekdayPicker>(parameters => parameters
+        IRenderedComponent<WeekdayPicker> cut = Render<WeekdayPicker>(parameters => parameters
             .Add(p => p.DayActive, dayActive)
             .Add(p => p.OnToggleDay, _ => { }));
 
         // Assert
-        var buttons = cut.FindAll("button.news-dow-pill");
+        IReadOnlyList<AngleSharp.Dom.IElement> buttons = cut.FindAll("button.news-dow-pill");
         Assert.Equal(7, buttons.Count);
         Assert.Contains("Mo", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("Fr", cut.Markup, StringComparison.Ordinal);
@@ -57,12 +52,12 @@ public sealed class WeekdayPickerTests : BunitContext
         };
 
         // Act
-        var cut = Render<WeekdayPicker>(parameters => parameters
+        IRenderedComponent<WeekdayPicker> cut = Render<WeekdayPicker>(parameters => parameters
             .Add(p => p.DayActive, dayActive)
             .Add(p => p.OnToggleDay, _ => { }));
 
         // Assert
-        var activeButtons = cut.FindAll("button.news-dow-pill.active");
+        IReadOnlyList<AngleSharp.Dom.IElement> activeButtons = cut.FindAll("button.news-dow-pill.active");
         Assert.Single(activeButtons);
         Assert.Contains("Mo", activeButtons[0].TextContent, StringComparison.Ordinal);
         Assert.Equal(
@@ -77,12 +72,12 @@ public sealed class WeekdayPickerTests : BunitContext
         Weekdays? toggledDay = null;
         Dictionary<Weekdays, bool> dayActive = new();
 
-        var cut = Render<WeekdayPicker>(parameters => parameters
+        IRenderedComponent<WeekdayPicker> cut = Render<WeekdayPicker>(parameters => parameters
             .Add(p => p.DayActive, dayActive)
             .Add(p => p.OnToggleDay, d => toggledDay = d));
 
         // Act - Click on Friday (5th button)
-        var buttons = cut.FindAll("button.news-dow-pill");
+        IReadOnlyList<AngleSharp.Dom.IElement> buttons = cut.FindAll("button.news-dow-pill");
         buttons[4].Click();
 
         // Assert

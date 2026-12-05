@@ -1,8 +1,3 @@
-using FluentValidation;
-using Hermes.Application.DTOs.Login;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Api.Validators.Auth;
 
 /// <summary>
@@ -18,7 +13,7 @@ public sealed class PasswordResetMailRequestValidator : AbstractValidator<Passwo
     {
         RuleFor(request => request.Email)
             .NotEmpty()
-            .MaximumLength(Email.MAX_LENGTH)
+            .MaximumLength(UserLimitConstants.MAX_EMAIL_LENGTH)
             .Must(IsAddress).WithMessage("Email is not a valid email address.");
     }
 

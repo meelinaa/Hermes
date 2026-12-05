@@ -1,7 +1,3 @@
-using FluentValidation;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Api.Validators.Newsletter;
 
 /// <summary>
@@ -21,8 +17,8 @@ public sealed class CreateNewsletterSubscriptionRequestValidator : AbstractValid
 
         RuleFor(request => request.SendAtTimes)
             .NotEmpty().WithMessage("At least one delivery time must be specified for digest delivery.")
-            .Must(times => times is null || times.Count <= ScheduleWindow.MAX_SEND_TIMES)
-            .WithMessage($"At most {ScheduleWindow.MAX_SEND_TIMES} delivery times may be specified.");
+            .Must(times => times is null || times.Count <= NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES)
+            .WithMessage($"At most {NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES} delivery times may be specified.");
 
         RuleFor(request => request.Keywords).MustBeKeywords();
         RuleFor(request => request.Category).MustBeKnown();

@@ -1,8 +1,3 @@
-using FluentValidation;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Api.Filters;
 
 /// <summary>
@@ -23,22 +18,22 @@ public sealed class AutoValidationFilter(IOptions<ApiBehaviorOptions> options) :
     /// <returns>A task representing the asynchronous filter execution.</returns>
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        foreach (var argument in context.ActionArguments.Values)
+        foreach (object? argument in context.ActionArguments.Values)
         {
             if (argument is null)
                 continue;
 
-            var validatorType = typeof(IValidator<>).MakeGenericType(argument.GetType());
-            var validator = context.HttpContext.RequestServices.GetService(validatorType) as IValidator;
+            Type validatorType = typeof(IValidator<>).MakeGenericType(argument.GetType());
+            IValidator? validator = context.HttpContext.RequestServices.GetService(validatorType) as IValidator;
 
             if (validator is not null)
             {
-                var validationContext = new ValidationContext<object>(argument);
-                var validationResult = await validator.ValidateAsync(validationContext, context.HttpContext.RequestAborted);
+                ValidationContext<object> validationContext = new ValidationContext<object>(argument);
+                FluentValidation.Results.ValidationResult validationResult = await validator.ValidateAsync(validationContext, context.HttpContext.RequestAborted);
 
                 if (!validationResult.IsValid)
                 {
-                    foreach (var error in validationResult.Errors)
+                    foreach (FluentValidation.Results.ValidationFailure error in validationResult.Errors)
                     {
                         context.ModelState.AddModelError(error.PropertyName ?? string.Empty, error.ErrorMessage);
                     }

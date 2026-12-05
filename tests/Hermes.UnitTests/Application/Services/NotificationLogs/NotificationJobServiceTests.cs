@@ -1,10 +1,3 @@
-using FluentResults;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Domain.ValueObjects;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.NotificationLogs;
 
 /// <summary>

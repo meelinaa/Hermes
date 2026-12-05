@@ -1,6 +1,3 @@
-using System.Net;
-using Hermes.IntegrationTests.Infrastructure;
-
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
@@ -11,6 +8,9 @@ namespace Hermes.IntegrationTests.Users;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class SimilarAddressIntegrationTests(MySqlApiFixture fixture)
 {
+    private const string FIRST_PASSWORD = "First_Password_1#";
+    private const string SECOND_PASSWORD = "Second_Password_2#";
+
     [Theory]
     [InlineData("info@muller", "info@müller")]
     [InlineData("info@strasse", "info@straße")]
@@ -19,8 +19,6 @@ public sealed class SimilarAddressIntegrationTests(MySqlApiFixture fixture)
     public async Task Similar_addresses_belong_to_different_users(string first, string second)
     {
         // Arrange
-        const string FIRST_PASSWORD = "First_Password_1#";
-        const string SECOND_PASSWORD = "Second_Password_2#";
         string end = $"{Guid.NewGuid():N}.example";
         using HttpClient client = fixture.Factory.CreateClient();
 

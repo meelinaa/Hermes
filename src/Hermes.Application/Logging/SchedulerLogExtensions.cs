@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace Hermes.Application.Logging;
 
 public static partial class SchedulerLogExtensions

@@ -1,10 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Mapping;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Mapping;
 
 /// <summary>
@@ -38,9 +31,9 @@ public sealed class NewsArticleQueryMapperTests
         Assert.All(queries, query =>
         {
             Assert.Equal(["künstliche Intelligenz", "KI", "Klima"], query.Keywords);
-            Assert.Equal(["technology", "science"], query.Categories);
-            Assert.Equal(["de"], query.Languages);
-            Assert.Equal(["de", "us"], query.Countries);
+            Assert.Equal(categories, query.Categories);
+            Assert.Equal([Language.German], query.Languages);
+            Assert.Equal([Country.Germany, Country.USA], query.Countries);
         });
     }
 

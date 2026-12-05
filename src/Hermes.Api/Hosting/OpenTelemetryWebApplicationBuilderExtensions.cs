@@ -1,11 +1,3 @@
-using OpenTelemetry.Exporter;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
-
-using Hermes.Api.Options;
-using Hermes.Application.Observability;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>
@@ -24,7 +16,7 @@ public static class OpenTelemetryWebApplicationBuilderExtensions
         if (!section.GetValue(nameof(HermesTelemetryOptions.Enabled), false))
             return builder;
 
-        var options = section.Get<HermesTelemetryOptions>() ?? new HermesTelemetryOptions();
+        HermesTelemetryOptions options = section.Get<HermesTelemetryOptions>() ?? new HermesTelemetryOptions();
         string serviceName = string.IsNullOrWhiteSpace(options.ServiceName) ? "Hermes.Api" : options.ServiceName;
 
         builder.Services.AddOpenTelemetry()
@@ -42,7 +34,7 @@ public static class OpenTelemetryWebApplicationBuilderExtensions
                 // AlwaysOnSampler is configured for full visibility in local development & integration testing.
                 // In high-throughput production environments, consider using a ratio-based sampler (e.g. TraceIdRatioBasedSampler).
                 .SetSampler(new AlwaysOnSampler())
-                .AddSource("Hermes.Api", "Hermes.Worker", "Hermes.Hangfire")
+                .AddSource(ActivitySourceConstants.HANGFIRE)
                 .AddAspNetCoreInstrumentation(o =>
                 {
                     o.RecordException = true;

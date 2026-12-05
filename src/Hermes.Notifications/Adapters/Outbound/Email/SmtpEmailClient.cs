@@ -1,14 +1,3 @@
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Options.Email;
-using Hermes.Application.Ports.Outbound.Notifications;
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using Microsoft.Extensions.Logging;
-using MimeKit;
-using MimeKit.Utils;
-using Polly;
-using Polly.Registry;
-
 namespace Hermes.Notifications.Adapters.Outbound.Email;
 
 /// <summary>

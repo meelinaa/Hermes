@@ -1,23 +1,3 @@
-using System.Globalization;
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
-using Hermes.Api;
-using Hermes.Application.Observability;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.Worker.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using OpenTelemetry.Exporter;
-using OpenTelemetry.Metrics;
-using Xunit.Abstractions;
-
 namespace Hermes.IntegrationTests.Monitoring;
 
 /// <summary>

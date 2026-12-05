@@ -1,7 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.Security;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Ports.Inbound;
 
 public interface IAuthTokenService

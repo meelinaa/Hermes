@@ -1,12 +1,3 @@
-using System.Diagnostics;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.IntegrationTests.Infrastructure;
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 namespace Hermes.IntegrationTests.Worker;
 
 /// <summary>

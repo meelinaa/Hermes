@@ -1,8 +1,3 @@
-using Hermes.Application.DTOs.Login;
-using Hermes.Application.DTOs.User;
-
-using FluentResults;
-
 namespace Hermes.Application.Ports.Inbound;
 
 public interface IUserAuthenticationService

@@ -1,10 +1,6 @@
 @page "/login"
 @layout AuthLayout
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
-@using Hermes.WebFrontend.Client.ApiModels
-@using Hermes.WebFrontend.Client.Components.Auth
-@using Hermes.WebFrontend.Client.Components.UI
-@using Hermes.WebFrontend.Client.ViewModels
 @inject LoginViewModel Model
 
 <PageTitle>Anmelden — Hermes</PageTitle>
@@ -28,7 +24,7 @@
                         </p>
                         <label class="hermes-auth-label" for="login-code">Code</label>
                         <input id="login-code" class="hermes-auth-input" type="text" inputmode="text" autocomplete="one-time-code"
-                               spellcheck="false" autocapitalize="off" maxlength="32" aria-describedby="login-code-hint"
+                               spellcheck="false" autocapitalize="off" maxlength="@UserLimitConstants.MAX_TWO_FACTOR_CODE_LENGTH" aria-describedby="login-code-hint"
                                @ref="_codeInput" @bind="Model.Code" @bind:event="oninput" />
                         <p class="hermes-auth-forgot">
                             <button type="button" class="hermes-auth-text-button" @onclick="ChangeCredentials">Andere E-Mail-Adresse oder anderes Passwort</button>

@@ -1,23 +1,29 @@
-using FluentResults;
-using Hermes.Application.Observability;
-using Hermes.Application.Options.Email;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
 /// Logging and idempotency decorator for newsletter digest dispatches.
 /// Enforces two-phase atomic slot reservation, active lease protection, daily quota bypass, and audit persistence.
 /// </summary>
-public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
+/// <remarks>
+/// Initializes a new instance of the <see cref="NewsletterDigestLoggingDecorator"/> class.
+/// </remarks>
+/// <param name="inner">The inner newsletter digest service implementation.</param>
+/// <param name="notificationLogs">The notification audit log repository.</param>
+/// <param name="newsletterSubscriptions">The newsletter subscriptions.</param>
+/// <param name="scheduler">Plans the next newsletter.</param>
+/// <param name="newsletterOptions">Configured newsletter scheduling options.</param>
+/// <param name="timeProvider">The system time provider.</param>
+/// <param name="logger">The structured logger.</param>
+/// <param name="metrics">Counts the results for dashboards and alerts.</param>
+public sealed class NewsletterDigestLoggingDecorator(
+    INewsletterDigestService inner,
+    INotificationLogRepository notificationLogs,
+    INewsletterSubscriptionStore newsletterSubscriptions,
+    INewsletterSchedulerStore scheduler,
+    IOptions<NewsletterOptions> newsletterOptions,
+    TimeProvider timeProvider,
+    ILogger<NewsletterDigestLoggingDecorator> logger,
+    HermesMetrics? metrics = null) : INewsletterDigestService
 {
     /// <summary>
     /// How long a delivery is protected from other jobs for the same slot. The scheduler queues overdue slots every minute
@@ -32,45 +38,14 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
     /// </summary>
     public static readonly TimeSpan MaxPreparationTime = TimeSpan.FromSeconds(90);
 
-    private readonly INewsletterDigestService _inner;
-    private readonly INotificationLogRepository _notificationLogs;
-    private readonly INewsletterSubscriptionStore _newsletterSubscriptions;
-    private readonly INewsletterSchedulerStore _scheduler;
-    private readonly IOptions<NewsletterOptions> _newsletterOptions;
-    private readonly TimeProvider _timeProvider;
-    private readonly ILogger<NewsletterDigestLoggingDecorator> _logger;
-    private readonly HermesMetrics _metrics;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="NewsletterDigestLoggingDecorator"/> class.
-    /// </summary>
-    /// <param name="inner">The inner newsletter digest service implementation.</param>
-    /// <param name="notificationLogs">The notification audit log repository.</param>
-    /// <param name="newsletterSubscriptions">The newsletter subscriptions.</param>
-    /// <param name="scheduler">Plans the next newsletter.</param>
-    /// <param name="newsletterOptions">Configured newsletter scheduling options.</param>
-    /// <param name="timeProvider">The system time provider.</param>
-    /// <param name="logger">The structured logger.</param>
-    /// <param name="metrics">Counts the results for dashboards and alerts.</param>
-    public NewsletterDigestLoggingDecorator(
-        INewsletterDigestService inner,
-        INotificationLogRepository notificationLogs,
-        INewsletterSubscriptionStore newsletterSubscriptions,
-        INewsletterSchedulerStore scheduler,
-        IOptions<NewsletterOptions> newsletterOptions,
-        TimeProvider timeProvider,
-        ILogger<NewsletterDigestLoggingDecorator> logger,
-        HermesMetrics? metrics = null)
-    {
-        _inner = inner;
-        _notificationLogs = notificationLogs;
-        _newsletterSubscriptions = newsletterSubscriptions;
-        _scheduler = scheduler;
-        _newsletterOptions = newsletterOptions;
-        _timeProvider = timeProvider;
-        _logger = logger;
-        _metrics = metrics ?? HermesMetrics.Shared;
-    }
+    private readonly INewsletterDigestService _inner = inner;
+    private readonly INotificationLogRepository _notificationLogs = notificationLogs;
+    private readonly INewsletterSubscriptionStore _newsletterSubscriptions = newsletterSubscriptions;
+    private readonly INewsletterSchedulerStore _scheduler = scheduler;
+    private readonly IOptions<NewsletterOptions> _newsletterOptions = newsletterOptions;
+    private readonly TimeProvider _timeProvider = timeProvider;
+    private readonly ILogger<NewsletterDigestLoggingDecorator> _logger = logger;
+    private readonly HermesMetrics _metrics = metrics ?? HermesMetrics.Shared;
 
     /// <summary>
     /// Executes the two-phase digest dispatch: atomically reserves the target slot, transmits the email via inner service, and finalizes audit log status.
@@ -92,7 +67,7 @@ public sealed class NewsletterDigestLoggingDecorator : INewsletterDigestService
         DateTime slot = NewsletterSlot.Containing(digestSlotStartUtc);
 
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
-        var proposedLog = NotificationLog.Create(userId, DeliveryChannel.Email, slot, newsId, nowUtc);
+        NotificationLog proposedLog = NotificationLog.Create(userId, DeliveryChannel.Email, slot, newsId, nowUtc);
 
         SlotReservationResult reservation = await _notificationLogs
             .TryReserveSlotAsync(proposedLog, ActiveLeaseGracePeriod, cancellationToken);

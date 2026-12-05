@@ -1,9 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.IntegrationTests.Infrastructure;
-
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>Auth flows and JWT edge cases against shared MySQL-backed API (collection serializes Serilog bootstrap).</summary>

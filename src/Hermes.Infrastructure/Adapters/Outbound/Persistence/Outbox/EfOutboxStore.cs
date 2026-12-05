@@ -1,10 +1,3 @@
-using System.Data;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 
 /// <summary>
@@ -25,13 +18,11 @@ internal sealed class EfOutboxStore(HermesDbContext db) : IOutboxStore
             .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         List<OutboxMessage> messages = await db.OutboxMessages
-            .FromSql($"""
-                SELECT * FROM outbox_messages
-                WHERE ProcessedAtUtc IS NULL AND CreatedAtUtc <= {createdUntilUtc} AND RetryCount < {maxRetryCount}
-                ORDER BY CreatedAtUtc
-                LIMIT {batchSize}
-                FOR UPDATE SKIP LOCKED
-                """)
+            .FromSqlRaw(
+                SqlStatements.SelectPendingOutboxMessagesForUpdate,
+                new MySqlParameter("createdUntilUtc", createdUntilUtc),
+                new MySqlParameter("maxRetryCount", maxRetryCount),
+                new MySqlParameter("batchSize", batchSize))
             .ToListAsync(cancellationToken);
 
         foreach (OutboxMessage message in messages)

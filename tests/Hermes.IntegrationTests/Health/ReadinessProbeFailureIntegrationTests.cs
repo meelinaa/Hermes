@@ -1,7 +1,3 @@
-using System.Net;
-using Hermes.IntegrationTests.Infrastructure;
-using Testcontainers.MySql;
-
 namespace Hermes.IntegrationTests.Health;
 
 /// <summary>Stopping MySQL in an isolated fixture (never the shared collection) so readiness reflects DB loss.</summary>

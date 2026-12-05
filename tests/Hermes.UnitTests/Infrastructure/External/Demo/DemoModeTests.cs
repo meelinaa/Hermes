@@ -1,18 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Mapping;
-using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Domain.Enums;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.External.Demo;
 
 /// <summary>
@@ -26,7 +11,7 @@ public sealed class DemoModeTests
         new DemoNewsArticleProvider().GetLatestAsync(new NewsArticleQueryDto
         {
             Keywords = keywords.Split(',', StringSplitOptions.RemoveEmptyEntries),
-            Categories = categories.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            Categories = [.. categories.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(name => Enum.Parse<NewsCategory>(name, ignoreCase: true))]
         });
 
     /// <summary>
@@ -40,9 +25,9 @@ public sealed class DemoModeTests
         NewsArticleQueryDto[] supported =
         [
             new() { Keywords = ["energie"] },
-            new() { Categories = ["food"] },
-            new() { Languages = ["pl"] },
-            new() { Countries = ["jp"] }
+            new() { Categories = [NewsCategory.Food] },
+            new() { Languages = [Language.Polish] },
+            new() { Countries = [Country.Japan] }
         ];
 
         Assert.All(supported, query => Assert.Equal(NewsQuerySupport.Supported, sut.GetSupport(query)));

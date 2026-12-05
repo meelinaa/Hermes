@@ -1,8 +1,3 @@
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Api.Mapping.Newsletter;
 
 /// <summary>
@@ -24,7 +19,7 @@ internal static class NewsletterSubscriptionHttpMapper
             news.Disable();
 
         // Use the domain value object to set the schedule
-        var window = Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling(dto.SendOnWeekdays, dto.SendAtTimes);
+        ScheduleWindow window = Hermes.Domain.ValueObjects.ScheduleWindow.EnsureForDigestScheduling(dto.SendOnWeekdays, dto.SendAtTimes);
         news.AssignDigestSchedule(window);
 
         return news;

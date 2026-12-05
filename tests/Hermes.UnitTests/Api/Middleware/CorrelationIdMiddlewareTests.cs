@@ -1,8 +1,3 @@
-using Hermes.Api.Middleware;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Middleware;
 
 /// <summary>
@@ -32,7 +27,7 @@ public sealed class CorrelationIdMiddlewareTests
 
         // Assert
         Assert.True(nextInvoked);
-        Assert.Equal("custom-corr-id-123", context.Items[CorrelationIdMiddleware.HTTP_CONTEXT_ITEM_KEY]);
+        Assert.Equal("custom-corr-id-123", context.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY]);
     }
 
     /// <summary>
@@ -51,7 +46,7 @@ public sealed class CorrelationIdMiddlewareTests
         await middleware.InvokeAsync(context);
 
         // Assert
-        Assert.Equal("req-id-789", context.Items[CorrelationIdMiddleware.HTTP_CONTEXT_ITEM_KEY]);
+        Assert.Equal("req-id-789", context.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY]);
     }
 
     /// <summary>
@@ -99,7 +94,7 @@ public sealed class CorrelationIdMiddlewareTests
         context.Request.Headers[CorrelationIdMiddleware.CORRELATION_ID_HEADER_NAME] = correlationId;
         context.Request.Headers[CorrelationIdMiddleware.REQUEST_ID_HEADER_NAME] = requestId;
         await new CorrelationIdMiddleware(_ => Task.CompletedTask).InvokeAsync(context);
-        return (string?)context.Items[CorrelationIdMiddleware.HTTP_CONTEXT_ITEM_KEY];
+        return (string?)context.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY];
     }
 
     /// <summary>
@@ -116,7 +111,7 @@ public sealed class CorrelationIdMiddlewareTests
         await middleware.InvokeAsync(context);
 
         // Assert
-        object? generated = context.Items[CorrelationIdMiddleware.HTTP_CONTEXT_ITEM_KEY];
+        object? generated = context.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY];
         Assert.NotNull(generated);
         Assert.True(Guid.TryParse(generated.ToString(), out _));
     }

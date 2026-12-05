@@ -1,10 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Model;
-using Hermes.WebFrontend.Client.Services.Api;
-using Microsoft.JSInterop;
-
 namespace Hermes.WebFrontend.Client.Services.Auth;
 
 /// <summary>
@@ -15,7 +8,14 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
 {
     public const string HTTP_CLIENT_NAME = "HermesSession";
 
-    private const string PATH = "session";
+    /// <summary>The path of the endpoints of the session on the website.</summary>
+    public const string PATH = "session";
+
+    /// <summary>Renews the access token (below <see cref="PATH"/>).</summary>
+    public const string RENEW = "renew";
+
+    /// <summary>Signs out on all devices (below <see cref="PATH"/>).</summary>
+    public const string ALL = "all";
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(2);
     private Task<SessionUserDto?>? _user;
 
@@ -93,7 +93,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
                 (string message, string? problemType) = await ApiResponseReader.ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
 
                 // The password is right, but two-factor sign-in also needs a code. Any other 401 means wrong credentials.
-                if (response.StatusCode == HttpStatusCode.Unauthorized && problemType != HermesApiProblemTypeConstants.TWO_FACTOR_REQUIRED)
+                if (response.StatusCode == HttpStatusCode.Unauthorized && problemType != HermesProblemTypeConstants.TWO_FACTOR_REQUIRED)
                     return ApiResult.Failure("E-Mail-Adresse oder Passwort ist falsch.", statusCode: (int)response.StatusCode);
                 return ApiResult.Failure(message, problemType, (int)response.StatusCode);
             }
@@ -118,7 +118,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
         try
         {
             using HttpResponseMessage response = await CreateClient()
-                .PostAsync($"{PATH}/renew", content: null, cancellationToken)
+                .PostAsync($"{PATH}/{RENEW}", content: null, cancellationToken)
                 .ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NoContent)
                 SetUser(null);
@@ -145,7 +145,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
     /// wrongly assuming that all sessions have ended.
     /// </summary>
     /// <returns>Whether all sessions have ended.</returns>
-    public Task<bool> TrySignOutEverywhereAsync() => TryEndAsync($"{PATH}/all");
+    public Task<bool> TrySignOutEverywhereAsync() => TryEndAsync($"{PATH}/{ALL}");
 
     private async Task<SessionUserDto?> LoadUserAsync()
     {

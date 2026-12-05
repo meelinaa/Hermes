@@ -1,6 +1,3 @@
-using Hermes.Application.Services.Security;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.Security;
 
 /// <summary>

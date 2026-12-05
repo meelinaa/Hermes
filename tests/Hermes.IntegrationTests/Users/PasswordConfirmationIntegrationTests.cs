@@ -1,13 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Api.Constants;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.ValueObjects;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>

@@ -1,7 +1,3 @@
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Microsoft.Extensions.Logging;
-
 namespace Hermes.Application.Services.Maintenance;
 
 /// <summary>

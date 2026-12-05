@@ -1,7 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.Components.UI;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 
 /// <summary>

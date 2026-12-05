@@ -1,8 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics.Metrics;
-using System.Globalization;
-using Hermes.Application.Observability;
-
 namespace Hermes.UnitTests.TestHelpers;
 
 /// <summary>

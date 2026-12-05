@@ -1,13 +1,3 @@
-using Hangfire;
-using Hangfire.Client;
-using Hangfire.Common;
-using Hangfire.States;
-using Hangfire.Storage;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Microsoft.AspNetCore.Http;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Messaging.Hangfire;
 
 public sealed class CorrelationIdClientFilterTests
@@ -25,7 +15,7 @@ public sealed class CorrelationIdClientFilterTests
     {
         // Arrange
         DefaultHttpContext request = new();
-        request.Items[CorrelationIdClientFilter.HTTP_CONTEXT_ITEM_KEY] = correlationId;
+        request.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY] = correlationId;
         HttpContextAccessor accessor = new() { HttpContext = hasRequest ? request : null };
         CreatingContext context = new(new CreateContext(
             Mock.Of<JobStorage>(), Mock.Of<IStorageConnection>(), Job.FromExpression(() => Console.WriteLine()), new EnqueuedState()));
@@ -34,6 +24,6 @@ public sealed class CorrelationIdClientFilterTests
         new CorrelationIdClientFilter(accessor).OnCreating(context);
 
         // Assert
-        Assert.Equal(expected, context.GetJobParameter<string>(CorrelationIdClientFilter.JOB_PARAMETER_NAME));
+        Assert.Equal(expected, context.GetJobParameter<string>(CorrelationIdConstants.JOB_PARAMETER_NAME));
     }
 }

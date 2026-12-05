@@ -1,11 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using Hermes.Application.Options.External;
-using Hermes.Infrastructure;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Configuration;
 
 /// <summary>

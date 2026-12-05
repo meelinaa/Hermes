@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Values that the API and the app in the browser must agree on: limits of inputs, problem types, and paths of pages.
+    Only constants and no dependencies, so the browser loads little, and the domain can use the limits, too.
+  -->
+
+</Project>

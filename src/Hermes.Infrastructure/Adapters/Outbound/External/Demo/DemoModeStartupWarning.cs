@@ -1,8 +1,3 @@
-using Hermes.Application.Options.External;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.External.Demo;
 
 /// <summary>

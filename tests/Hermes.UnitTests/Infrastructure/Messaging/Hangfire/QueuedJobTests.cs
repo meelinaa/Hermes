@@ -1,9 +1,3 @@
-using Hangfire.Common;
-using Hangfire.Storage;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Messaging.Hangfire;
 
 /// <summary>

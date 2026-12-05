@@ -1,10 +1,6 @@
-@using System.Globalization
-@using Hermes.WebFrontend.Client.ApiModels.Enums
-@using Hermes.WebFrontend.Client.Enums
-@using Hermes.WebFrontend.Client.ViewModels
 
 <div class="news-settings-toolbar">
-    <a class="news-settings-add" href="/news-settings/new" aria-label="Neue News-Einstellung" title="Neue News-Einstellung">
+    <a class="news-settings-add" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new")" aria-label="Neue News-Einstellung" title="Neue News-Einstellung">
         <span aria-hidden="true">+</span>
     </a>
     <button type="button"

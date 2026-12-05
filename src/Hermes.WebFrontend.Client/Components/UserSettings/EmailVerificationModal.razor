@@ -1,5 +1,3 @@
-@using Hermes.WebFrontend.Client.Components.UI
-@using Hermes.WebFrontend.Client.ViewModels
 
 <HermesDialog Title="E-Mail-Adresse verifizieren" IsOpen="Model.ShowVerificationModal" OnClose="Model.CloseEmailVerificationModal">
     <form @onsubmit="() => Model.ConfirmVerificationCodeAsync()">

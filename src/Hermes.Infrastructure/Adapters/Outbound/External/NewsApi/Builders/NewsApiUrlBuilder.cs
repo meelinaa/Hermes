@@ -1,6 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Ports.Outbound.External;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
 
 /// <summary>
@@ -18,11 +15,15 @@ public static class NewsApiUrlBuilder
 {
     private const string TOP_HEADLINES = "https://newsapi.org/v2/top-headlines";
     private const string EVERYTHING = "https://newsapi.org/v2/everything";
+
+    /// <summary>The value of the parameter <c>country</c> for the US, the only country of the headlines.</summary>
     private const string UNITED_STATES = "us";
-    private const string ENGLISH = "en";
 
     /// <summary>NewsAPI's limit for all keywords together. Escaped characters count too, so the limit is never exceeded.</summary>
     private const int MAX_KEYWORDS_LENGTH = 500;
+
+    /// <summary>The number of articles per request. A newsletter only uses the first ones that are not duplicates.</summary>
+    private const int PAGE_SIZE = 30;
 
     /// <summary>
     /// Builds the URL for a query. It does not contain the API key, because URLs can end up in logs.
@@ -33,38 +34,46 @@ public static class NewsApiUrlBuilder
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        bool isUnitedStates = query.Countries.Contains(UNITED_STATES);
-        string? language = null;
+        bool isUnitedStates = query.Countries.Contains(Country.USA);
+        NewsApiLanguage? language = null;
         if (query.Languages.Count > 0 || (query.Countries.Count > 0 && !isUnitedStates))
         {
             language = query.Languages.Count > 0
-                ? query.Languages.Select(GetLanguage).FirstOrDefault(code => code is not null)
-                : query.Countries.Select(GetMainLanguage).FirstOrDefault(code => code is not null);
+                ? query.Languages.Select(NewsApiFilterMapper.ToNewsApi).FirstOrDefault(supported => supported is not null)
+                : query.Countries.Select(NewsApiFilterMapper.GetMainLanguage).FirstOrDefault(supported => supported is not null);
             if (language is null)
                 return (NewsQuerySupport.UnsupportedFilter, null);
         }
 
         string keywords = CombineKeywords(query.Keywords);
-        string? category = query.Categories.Select(GetCategory).FirstOrDefault();
+        NewsApiCategory? category = query.Categories.Count > 0 ? NewsApiFilterMapper.ToNewsApi(query.Categories[0]) : null;
 
-        bool canUseHeadlines = language is null or ENGLISH && (isUnitedStates || query.Countries.Count == 0);
+        bool canUseHeadlines = language is null or NewsApiLanguage.En && (isUnitedStates || query.Countries.Count == 0);
         if (canUseHeadlines && (isUnitedStates || category is not null))
         {
             return (NewsQuerySupport.Supported, BuildUrl(
-                TOP_HEADLINES, ("country", isUnitedStates ? UNITED_STATES : null), ("category", category), ("q", keywords)));
+                TOP_HEADLINES,
+                ("country", isUnitedStates ? UNITED_STATES : null),
+                ("category", category is { } value ? NewsApiFilterMapper.ToParameter(value) : null),
+                ("q", keywords)));
         }
 
         return keywords.Length > 0
-            ? (NewsQuerySupport.Supported, BuildUrl(EVERYTHING, ("q", keywords), ("language", language), ("sortBy", "publishedAt")))
+            ? (NewsQuerySupport.Supported, BuildUrl(
+                EVERYTHING,
+                ("q", keywords),
+                ("language", language is { } code ? NewsApiFilterMapper.ToParameter(code) : null),
+                ("sortBy", "publishedAt")))
             : (NewsQuerySupport.KeywordRequired, null);
     }
 
     private static string BuildUrl(string endpoint, params (string Name, string? Value)[] parameters)
     {
         IEnumerable<string> filters = parameters
+            .Append((Name: "pageSize", Value: PAGE_SIZE.ToString(CultureInfo.InvariantCulture)))
             .Where(parameter => !string.IsNullOrEmpty(parameter.Value))
             .Select(parameter => $"{parameter.Name}={Uri.EscapeDataString(parameter.Value!)}");
-        return $"{endpoint}?{string.Join('&', filters)}&pageSize=30";
+        return $"{endpoint}?{string.Join('&', filters)}";
     }
 
     /// <summary>
@@ -85,43 +94,4 @@ public static class NewsApiUrlBuilder
 
         return combined;
     }
-
-    /// <summary>
-    /// Returns the NewsAPI category. NewsAPI only has seven, so all others use "general".
-    /// </summary>
-    private static string GetCategory(string category) =>
-        category is "business" or "entertainment" or "health" or "science" or "sports" or "technology" ? category : "general";
-
-    /// <summary>
-    /// Returns NewsAPI's code for a language, or null if it does not support the language.
-    /// </summary>
-    private static string? GetLanguage(string language) => language switch
-    {
-        "ar" or "de" or "en" or "es" or "fr" or "he" or "it" or "nl" or "no" or "pt" or "ru" or "sv" or "zh" => language,
-        "ur" => "ud",
-        _ => null
-    };
-
-    /// <summary>
-    /// Returns NewsAPI's code for the main language of a country. It is null if NewsAPI does not support that language or
-    /// if there is no clear main language, e.g. in Belgium.
-    /// </summary>
-    private static string? GetMainLanguage(string country) => country switch
-    {
-        "at" or "ch" or "de" or "li" => "de",
-        "au" or "ca" or "gb" or "ie" or "in" or "mt" or "ng" or "nz" or "ph" or "sg" or "za" => ENGLISH,
-        "ar" or "cl" or "co" or "es" or "mx" => "es",
-        "fr" or "mc" => "fr",
-        "it" or "sm" or "va" => "it",
-        "ae" or "eg" or "sa" => "ar",
-        "br" or "pt" => "pt",
-        "by" or "ru" => "ru",
-        "cn" or "tw" => "zh",
-        "il" => "he",
-        "nl" => "nl",
-        "no" => "no",
-        "pk" => "ud",
-        "se" => "sv",
-        _ => null
-    };
 }

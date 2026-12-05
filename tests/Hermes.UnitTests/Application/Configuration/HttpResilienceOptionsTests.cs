@@ -1,7 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using Hermes.Application.Options.External;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Configuration;
 
 public sealed class HttpResilienceOptionsTests
@@ -9,7 +5,7 @@ public sealed class HttpResilienceOptionsTests
     [Fact]
     public void Defaults_Should_Have_Sensible_Values()
     {
-        var options = new HttpResilienceOptions();
+        HttpResilienceOptions options = new HttpResilienceOptions();
 
         Assert.Equal(3, options.MaxRetryAttempts);
         Assert.Equal(1000, options.BaseDelayMilliseconds);
@@ -26,9 +22,9 @@ public sealed class HttpResilienceOptionsTests
     [InlineData(11, false)]
     public void MaxRetryAttempts_Validation(int attempts, bool isValid)
     {
-        var options = new HttpResilienceOptions { MaxRetryAttempts = attempts };
-        var results = new List<ValidationResult>();
-        var context = new ValidationContext(options) { MemberName = nameof(HttpResilienceOptions.MaxRetryAttempts) };
+        HttpResilienceOptions options = new HttpResilienceOptions { MaxRetryAttempts = attempts };
+        List<System.ComponentModel.DataAnnotations.ValidationResult> results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        ValidationContext context = new ValidationContext(options) { MemberName = nameof(HttpResilienceOptions.MaxRetryAttempts) };
 
         bool valid = Validator.TryValidateProperty(options.MaxRetryAttempts, context, results);
         Assert.Equal(isValid, valid);
@@ -40,9 +36,9 @@ public sealed class HttpResilienceOptionsTests
     [InlineData(61, false)]
     public void AttemptTimeoutSeconds_Validation(int timeout, bool isValid)
     {
-        var options = new HttpResilienceOptions { AttemptTimeoutSeconds = timeout };
-        var results = new List<ValidationResult>();
-        var context = new ValidationContext(options) { MemberName = nameof(HttpResilienceOptions.AttemptTimeoutSeconds) };
+        HttpResilienceOptions options = new HttpResilienceOptions { AttemptTimeoutSeconds = timeout };
+        List<System.ComponentModel.DataAnnotations.ValidationResult> results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        ValidationContext context = new ValidationContext(options) { MemberName = nameof(HttpResilienceOptions.AttemptTimeoutSeconds) };
 
         bool valid = Validator.TryValidateProperty(options.AttemptTimeoutSeconds, context, results);
         Assert.Equal(isValid, valid);

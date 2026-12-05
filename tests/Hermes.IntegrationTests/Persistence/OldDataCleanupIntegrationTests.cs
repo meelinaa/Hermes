@@ -1,12 +1,3 @@
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.Persistence;
 
 /// <summary>

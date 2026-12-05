@@ -1,11 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.Components.UI;
-using Hermes.WebFrontend.Client.Services.Theme;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 
 /// <summary>
@@ -28,7 +20,7 @@ public sealed class ThemeToggleTests : BunitContext
         Services.AddSingleton<IThemeService>(themeService);
 
         // Act
-        var cut = Render<ThemeToggle>(parameters => parameters
+        IRenderedComponent<ThemeToggle> cut = Render<ThemeToggle>(parameters => parameters
             .Add(p => p.ShowLabel, true));
 
         // Assert
@@ -44,11 +36,11 @@ public sealed class ThemeToggleTests : BunitContext
         ThemeService themeService = new(_jsMock.Object);
         Services.AddSingleton<IThemeService>(themeService);
 
-        var cut = Render<ThemeToggle>(parameters => parameters
+        IRenderedComponent<ThemeToggle> cut = Render<ThemeToggle>(parameters => parameters
             .Add(p => p.ShowLabel, true));
 
         // Act - Click toggle
-        var button = cut.Find("button.hermes-theme-toggle");
+        AngleSharp.Dom.IElement button = cut.Find("button.hermes-theme-toggle");
         button.Click();
 
         // Assert

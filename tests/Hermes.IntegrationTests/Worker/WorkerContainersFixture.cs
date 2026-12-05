@@ -1,18 +1,4 @@
-using Hermes.IntegrationTests.Infrastructure;
-using MySqlConnector;
-using Testcontainers.MySql;
-using Testcontainers.Redis;
-
 namespace Hermes.IntegrationTests.Worker;
-
-/// <summary>
-/// The worker tests never run in parallel with other tests, because Hangfire keeps its storage and job activator in
-/// static fields that all hosts in the process share.
-/// </summary>
-[CollectionDefinition(nameof(WorkerCollection), DisableParallelization = true)]
-public sealed class WorkerCollection : ICollectionFixture<WorkerContainersFixture>
-{
-}
 
 /// <summary>
 /// MySQL, Redis, and MailHog for the worker tests. Each test uses its own database, so it never runs another test's jobs.

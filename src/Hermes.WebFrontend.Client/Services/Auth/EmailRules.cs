@@ -1,5 +1,3 @@
-using System.Net.Mail;
-
 namespace Hermes.WebFrontend.Client.Services.Auth;
 
 /// <summary>

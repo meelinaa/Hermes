@@ -1,8 +1,3 @@
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -15,19 +10,17 @@ internal sealed class UserAuthenticatorRepository(HermesDbContext db) : IUserAut
     /// <inheritdoc />
     public async ValueTask<AuthenticatorState?> GetAsync(UserId userId, CancellationToken cancellationToken = default)
     {
-        var row = await db.Users
+        AuthenticatorRow? row = await db.Users
             .AsNoTracking()
             .Where(user => user.Id == userId)
-            .Select(user => new
-            {
+            .Select(user => new AuthenticatorRow(
                 user.AuthenticatorVersion,
                 user.AuthenticatorSecret,
                 user.AuthenticatorPendingSecret,
                 user.AuthenticatorLastTimeStep,
                 user.AuthenticatorFailedAttempts,
                 user.AuthenticatorLockedUntilUtc,
-                user.AuthenticatorRecoveryCodes,
-            })
+                user.AuthenticatorRecoveryCodes))
             .SingleOrDefaultAsync(cancellationToken);
 
         return row is null

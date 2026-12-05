@@ -1,15 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.Components;
-using Hermes.WebFrontend.Client.Services.Navigation;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.Theme;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components;
 
 /// <summary>

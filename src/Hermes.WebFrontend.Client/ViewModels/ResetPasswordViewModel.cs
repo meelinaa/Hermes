@@ -1,8 +1,3 @@
-using System.Globalization;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
@@ -86,7 +81,7 @@ public sealed class ResetPasswordViewModel(IAuthApiClient authApi)
                 return;
             }
 
-            NeedsNewLink = result.ProblemType == HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID;
+            NeedsNewLink = result.ProblemType == HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID;
             Error = result.ErrorMessage ?? "Das hat nicht geklappt. Bitte versuche es noch einmal.";
         }
         finally

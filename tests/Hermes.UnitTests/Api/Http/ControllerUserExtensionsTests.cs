@@ -1,9 +1,3 @@
-using System.Security.Claims;
-using Hermes.Api.Http;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Http;
 
 public sealed class ControllerUserExtensionsTests

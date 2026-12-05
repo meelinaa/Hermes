@@ -1,6 +1,3 @@
-using Hermes.Application.DTOs.Security;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Ports.Outbound.Security;
 
 /// <summary>

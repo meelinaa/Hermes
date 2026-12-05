@@ -66,7 +66,8 @@ flowchart TD
 ```text
 Hermes/
 ├── src/                          Production code (one folder per deployable / library)
-│   ├── Hermes.Domain/            Entities, value objects, domain events (no dependencies)
+│   ├── Hermes.Contracts/         Constants that the API and the app share: limits, problem types, page paths
+│   ├── Hermes.Domain/            Entities, value objects, domain events (only depends on Hermes.Contracts)
 │   ├── Hermes.Application/       Use cases, ports (inbound/outbound), DTOs
 │   ├── Hermes.Infrastructure/    EF Core, repositories, external API adapters
 │   ├── Hermes.Notifications/     E-mail rendering (HTML and plain text) and SMTP delivery
@@ -101,6 +102,7 @@ Hermes/
 ### Hexagon Conventions
 
 ```text
+Hermes.Contracts/         Constants that the API, the domain, and the app share (no dependencies, also loaded by the browser)
 Hermes.Domain/            Entities/ ValueObjects/ Events/ Exceptions/ Enums/ Services/ (pure domain logic, no packages)
 Hermes.Application/
 ├── Ports/Inbound/        Use-case contracts called by driving adapters (controllers, Hangfire jobs)
@@ -119,9 +121,10 @@ Hermes.Api / Hermes.Worker  Driving adapters + composition roots; they only call
 These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest + DI composition checks): the core has no framework
 dependencies, controllers only use inbound ports, inbound ports are implemented only by Application use cases, and hosts do not
 reference each other. Only the job adapter, the filters of the worker, and the setup of both hosts use Hangfire. Repositories
-are internal, so other projects can only use their ports. Each repository implements exactly one small port, e.g. `IUserStore` or `IUserVerificationStore`, so each use case only depends on what it needs. The website and the app never reference the backend.
+are internal, so other projects can only use their ports. Each repository implements exactly one small port, e.g. `IUserStore` or `IUserVerificationStore`, so each use case only depends on what it needs. The website and the app never reference the backend. They only share `Hermes.Contracts` with it, so limits, problem types, and page paths are defined once.
 
 ### Project Structure
+- **`Hermes.Contracts`:** Constants that the API, the domain, and the app must agree on: limits of inputs (`UserLimitConstants`, `NewsletterSubscriptionLimitConstants`), problem types (`HermesProblemTypeConstants`), and paths of pages (`WebsitePathConstants`). It has no dependencies, so the browser can load it.
 - **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `EmailAddress`), and enums.
 - **`Hermes.Application`:** Use cases, service contracts (inbound/outbound ports), DTOs, and scheduling orchestration.
 - **`Hermes.Infrastructure`:** Persistence adapters (EF Core MySQL `HermesDbContext`, repositories), the NewsAPI.org client, and BCrypt password hasher.

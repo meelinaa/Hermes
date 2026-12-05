@@ -1,11 +1,3 @@
-using Hermes.Application.Options.Email;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Notifications.Adapters.Outbound.Email;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Notifications;
 
 /// <summary>

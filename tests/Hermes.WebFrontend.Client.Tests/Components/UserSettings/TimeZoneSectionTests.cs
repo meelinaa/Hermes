@@ -1,14 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Components.UserSettings;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.TimeZones;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UserSettings;
 
 /// <summary>

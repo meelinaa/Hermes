@@ -1,8 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using Hermes.IntegrationTests.Infrastructure;
-
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>
@@ -12,6 +7,9 @@ namespace Hermes.IntegrationTests.Auth;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class PasswordIntegrationTests(MySqlApiFixture fixture)
 {
+    private const string OLD_PASSWORD = "  Old_Password_1#  ";
+    private const string NEW_PASSWORD = "  New_Password_2#  ";
+
     /// <summary>
     /// Tests that spaces at the start and end count when registering, signing in, and changing the password. Previously, they
     /// were only removed when changing it, so users could not change their password or locked themselves out.
@@ -20,8 +18,6 @@ public sealed class PasswordIntegrationTests(MySqlApiFixture fixture)
     public async Task Spaces_Should_BePartOfThePassword()
     {
         // Arrange
-        const string OLD_PASSWORD = "  Old_Password_1#  ";
-        const string NEW_PASSWORD = "  New_Password_2#  ";
         using HttpClient client = fixture.Factory.CreateClient();
         (int userId, string email) = await AuthIntegrationFlows.RegisterUserAsync(client, OLD_PASSWORD);
         string token = await AuthIntegrationFlows.LoginAndGetAccessAsync(client, email, OLD_PASSWORD);

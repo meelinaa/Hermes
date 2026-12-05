@@ -1,19 +1,3 @@
-using System.Diagnostics;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Api;
-using Hermes.UnitTests.TestHelpers;
-using Hermes.Worker.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Moq;
-using Serilog;
-using Serilog.Context;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>

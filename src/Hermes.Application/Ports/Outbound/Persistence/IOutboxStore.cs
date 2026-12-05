@@ -1,5 +1,3 @@
-using Hermes.Domain.Entities;
-
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
 /// <summary>

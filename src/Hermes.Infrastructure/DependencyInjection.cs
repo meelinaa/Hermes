@@ -1,25 +1,3 @@
-using System.Threading.RateLimiting;
-using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Infrastructure.Adapters.Outbound.External.Demo;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Http.Resilience;
-using Microsoft.Extensions.Options;
-using Polly;
-using StackExchange.Redis;
-
 namespace Hermes.Infrastructure;
 
 /// <summary>

@@ -1,15 +1,3 @@
-using AngleSharp.Dom;
-using AngleSharp.Html.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.Components;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components;
 
 /// <summary>
@@ -24,6 +12,8 @@ public sealed class NewsSettingsPanelTests : BunitContext
           "countries": ["Germany"], "sendOnWeekdays": ["Friday", "Monday"], "sendAtTimes": ["18:30:00", "08:00:00"],
           "isEnabled": true }
         """;
+    private const string SEARCH = "&q=Klima%20%26%20Energie";
+    private const string DELETE = "[aria-label='„KI, Energie“ löschen']";
 
     private readonly FakeWebsite _api = new();
 
@@ -108,7 +98,6 @@ public sealed class NewsSettingsPanelTests : BunitContext
     public async Task Filters_Should_LoadFirstPage()
     {
         // Arrange
-        const string SEARCH = "&q=Klima%20%26%20Energie";
         IRenderedComponent<NewsSettingsPanel> panel = RenderPanel(CreatePage(2));
         IElement toggle = panel.Find(".news-settings-filter-toggle");
         Assert.Equal(("false", true), (toggle.GetAttribute("aria-expanded"), panel.Find("form").HasAttribute("hidden")));
@@ -185,7 +174,6 @@ public sealed class NewsSettingsPanelTests : BunitContext
     public async Task Newsletter_Should_BeDeleted_When_Confirmed()
     {
         // Arrange
-        const string DELETE = "[aria-label='„KI, Energie“ löschen']";
         IRenderedComponent<NewsSettingsPanel> panel = RenderPanel(CreatePage(1));
 
         // Act & Assert: the user changes their mind

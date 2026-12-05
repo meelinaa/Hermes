@@ -1,6 +1,3 @@
-using Hermes.Worker.Filters.Hangfire;
-using MySqlConnector;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>
@@ -30,6 +27,6 @@ public sealed class CorrelationIdIntegrationTests(MySqlApiFixture fixture)
         await using MySqlCommand command = connection.CreateCommand();
         command.CommandText = "SELECT Name FROM HangfireJobParameter WHERE Value = @value";
         command.Parameters.AddWithValue("@value", $"\"{correlationId}\"");
-        Assert.Equal(CorrelationIdServerFilter.JOB_PARAMETER_NAME, await command.ExecuteScalarAsync());
+        Assert.Equal(CorrelationIdConstants.JOB_PARAMETER_NAME, await command.ExecuteScalarAsync());
     }
 }

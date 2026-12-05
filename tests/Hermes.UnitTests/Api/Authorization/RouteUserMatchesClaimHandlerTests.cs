@@ -1,10 +1,3 @@
-using System.Security.Claims;
-using Hermes.Api.Authorization;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Authorization;
 
 /// <summary>
@@ -34,7 +27,7 @@ public sealed class RouteUserMatchesClaimHandlerTests
 
         RouteUserMatchesClaimHandler handler = new(accessor.Object);
         ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "42")]));
-        var (context, requirement) = CreateAuthContext(principal);
+        (AuthorizationHandlerContext? context, RouteUserMatchesClaimPolicy? requirement) = CreateAuthContext(principal);
 
         // Act
         await handler.HandleAsync(context);
@@ -58,7 +51,7 @@ public sealed class RouteUserMatchesClaimHandlerTests
 
         RouteUserMatchesClaimHandler handler = new(accessor.Object);
         ClaimsPrincipal principal = new(new ClaimsIdentity()); // No claims
-        var (context, requirement) = CreateAuthContext(principal);
+        (AuthorizationHandlerContext? context, RouteUserMatchesClaimPolicy? requirement) = CreateAuthContext(principal);
 
         // Act
         await handler.HandleAsync(context);
@@ -80,7 +73,7 @@ public sealed class RouteUserMatchesClaimHandlerTests
 
         RouteUserMatchesClaimHandler handler = new(accessor.Object);
         ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "42")]));
-        var (context, requirement) = CreateAuthContext(principal, routeKey: "id");
+        (AuthorizationHandlerContext? context, RouteUserMatchesClaimPolicy? requirement) = CreateAuthContext(principal, routeKey: "id");
 
         // Act
         await handler.HandleAsync(context);
@@ -107,7 +100,7 @@ public sealed class RouteUserMatchesClaimHandlerTests
 
         RouteUserMatchesClaimHandler handler = new(accessor.Object);
         ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "42")]));
-        var (context, requirement) = CreateAuthContext(principal, routeKey: "id");
+        (AuthorizationHandlerContext? context, RouteUserMatchesClaimPolicy? requirement) = CreateAuthContext(principal, routeKey: "id");
 
         // Act
         await handler.HandleAsync(context);
@@ -131,7 +124,7 @@ public sealed class RouteUserMatchesClaimHandlerTests
 
         RouteUserMatchesClaimHandler handler = new(accessor.Object);
         ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "42")]));
-        var (context, requirement) = CreateAuthContext(principal, routeKey: "id");
+        (AuthorizationHandlerContext? context, RouteUserMatchesClaimPolicy? requirement) = CreateAuthContext(principal, routeKey: "id");
 
         // Act
         await handler.HandleAsync(context);
@@ -155,7 +148,7 @@ public sealed class RouteUserMatchesClaimHandlerTests
 
         RouteUserMatchesClaimHandler handler = new(accessor.Object);
         ClaimsPrincipal principal = new(new ClaimsIdentity([new Claim("sub", "42")]));
-        var (context, requirement) = CreateAuthContext(principal, routeKey: "userId");
+        (AuthorizationHandlerContext? context, RouteUserMatchesClaimPolicy? requirement) = CreateAuthContext(principal, routeKey: "userId");
 
         // Act
         await handler.HandleAsync(context);

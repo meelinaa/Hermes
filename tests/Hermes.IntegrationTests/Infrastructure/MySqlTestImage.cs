@@ -1,5 +1,3 @@
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>

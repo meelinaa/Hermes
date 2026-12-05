@@ -1,6 +1,3 @@
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Domain.Entities;
 
 /// <summary>
@@ -9,6 +6,11 @@ namespace Hermes.Domain.Entities;
 /// </summary>
 public class NotificationLog
 {
+    /// <summary>
+    /// Maximum number of failed delivery attempts per slot. After that a failed delivery is final.
+    /// </summary>
+    public const int MAX_DELIVERY_ATTEMPTS = 3;
+
     /// <summary>
     /// Gets the unique surrogate identifier of the notification log.
     /// </summary>
@@ -132,11 +134,6 @@ public class NotificationLog
         ErrorMessage = null;
         NextRetryAt = null;
     }
-
-    /// <summary>
-    /// Maximum number of failed delivery attempts per slot. After that a failed delivery is final.
-    /// </summary>
-    public const int MAX_DELIVERY_ATTEMPTS = 3;
 
     /// <summary>
     /// Gets whether a failed delivery may be attempted again (only <see cref="NotificationStatus.Sent"/> is final otherwise).

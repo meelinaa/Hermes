@@ -1,6 +1,3 @@
-using System.Net.Sockets;
-using MailKit.Net.Smtp;
-
 namespace Hermes.Notifications.Adapters.Outbound.Email;
 
 /// <summary>

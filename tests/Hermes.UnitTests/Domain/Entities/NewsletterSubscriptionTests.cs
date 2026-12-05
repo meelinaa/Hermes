@@ -1,8 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.Entities;
 
 /// <summary>
@@ -50,7 +45,7 @@ public sealed class NewsletterSubscriptionTests
         UserId userId = new(invalidId);
 
         // Act & Assert
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => NewsletterSubscription.CreateForUser(userId));
+        ArgumentOutOfRangeException ex = Assert.Throws<ArgumentOutOfRangeException>(() => NewsletterSubscription.CreateForUser(userId));
         Assert.Contains("User ID must be positive", ex.Message);
     }
 

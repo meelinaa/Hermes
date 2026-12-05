@@ -1,24 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using System.Text.RegularExpressions;
-using FluentResults;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Observability;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Application.Ports.Outbound.Security;
-
 namespace Hermes.UnitTests.Application.Services.Users;
 
 /// <summary>
@@ -86,14 +65,14 @@ public sealed class VerificationDigestServiceTests
     public void Constructor_Should_ThrowArgumentNullException_WhenRequiredDependenciesNull()
     {
         // Arrange
-        var dummyUsers = Mock.Of<IUserPorts>();
-        var dummyMail = Mock.Of<IEmailProvider>();
-        var dummyHtml = Mock.Of<IVerificationRenderer>();
-        var dummySite = Options.Create(new HermesSiteUrlsOptions());
-        var dummyHasher = Mock.Of<IVerificationCodeHasher>();
-        var dummyNewsletter = Options.Create(new NewsletterOptions());
-        var dummyTime = TimeProvider.System;
-        var dummyLogger = NullLogger<VerificationDigestService>.Instance;
+        IUserPorts dummyUsers = Mock.Of<IUserPorts>();
+        IEmailProvider dummyMail = Mock.Of<IEmailProvider>();
+        IVerificationRenderer dummyHtml = Mock.Of<IVerificationRenderer>();
+        IOptions<HermesSiteUrlsOptions> dummySite = Options.Create(new HermesSiteUrlsOptions());
+        IVerificationCodeHasher dummyHasher = Mock.Of<IVerificationCodeHasher>();
+        IOptions<NewsletterOptions> dummyNewsletter = Options.Create(new NewsletterOptions());
+        TimeProvider dummyTime = TimeProvider.System;
+        NullLogger<VerificationDigestService> dummyLogger = NullLogger<VerificationDigestService>.Instance;
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() => new VerificationDigestService(null!, dummyUsers, dummyMail, dummyHtml, dummySite, dummyHasher, dummyNewsletter, dummyTime, dummyLogger));
@@ -113,10 +92,10 @@ public sealed class VerificationDigestServiceTests
     public async Task SendAsync_Should_Fail_WhenUserIdNotPositive(int invalidId)
     {
         // Arrange
-        var sut = CreateSut(Mock.Of<IUserPorts>());
+        VerificationDigestService sut = CreateSut(Mock.Of<IUserPorts>());
 
         // Act
-        var result = await sut.SendAsync(new UserId(invalidId));
+        Result<bool> result = await sut.SendAsync(new UserId(invalidId));
 
         // Assert
         Assert.True(result.IsFailed);
@@ -133,10 +112,10 @@ public sealed class VerificationDigestServiceTests
         Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(3), It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
         Mock<IEmailProvider> mail = new();
-        var sut = CreateSut(db.Object, mail.Object);
+        VerificationDigestService sut = CreateSut(db.Object, mail.Object);
 
         // Act
-        var result = await sut.SendAsync(new UserId(3));
+        Result<bool> result = await sut.SendAsync(new UserId(3));
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -155,10 +134,10 @@ public sealed class VerificationDigestServiceTests
         Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.GetUserEntityByIdAsync(new UserId(4), It.IsAny<CancellationToken>())).ReturnsAsync(userWithEmptyEmail);
         Mock<IEmailProvider> mail = new();
-        var sut = CreateSut(db.Object, mail.Object);
+        VerificationDigestService sut = CreateSut(db.Object, mail.Object);
 
         // Act
-        var result = await sut.SendAsync(new UserId(4));
+        Result<bool> result = await sut.SendAsync(new UserId(4));
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -218,10 +197,10 @@ public sealed class VerificationDigestServiceTests
                 Assert.Equal(new EmailRecipientDto("pat@test.dev"), msg.To);
             });
 
-        var sut = CreateSut(db.Object, mail.Object, timeProvider: new FakeTimeProvider(now));
+        VerificationDigestService sut = CreateSut(db.Object, mail.Object, timeProvider: new FakeTimeProvider(now));
 
         // Act
-        var result = await sut.SendAsync(new UserId(10));
+        Result<bool> result = await sut.SendAsync(new UserId(10));
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -378,10 +357,10 @@ public sealed class VerificationDigestServiceTests
             .Returns(new EmailBodyDto("<html>rendered</html>", "rendered"));
 
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 11, 29, 23, 30, 0, TimeSpan.Zero));
-        var sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object, timeProvider: timeProvider);
+        VerificationDigestService sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object, timeProvider: timeProvider);
 
         // Act
-        var result = await sut.SendAsync(new UserId(15));
+        Result<bool> result = await sut.SendAsync(new UserId(15));
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -406,7 +385,7 @@ public sealed class VerificationDigestServiceTests
         renderer.Setup(r => r.Render(It.IsAny<VerificationRenderRequest>()))
             .Callback<VerificationRenderRequest>(request => capturedRequest = request)
             .Returns(new EmailBodyDto("<html>rendered</html>", "rendered"));
-        var sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object,
+        VerificationDigestService sut = CreateSut(db.Object, Mock.Of<IEmailProvider>(), renderer.Object,
             timeProvider: new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 23, 30, 0, TimeSpan.Zero)));
 
         // Act
@@ -414,57 +393,5 @@ public sealed class VerificationDigestServiceTests
 
         // Assert
         Assert.Equal(new DateTime(2026, 11, 29, 18, 30, 0), capturedRequest!.LocalTime);
-    }
-}
-
-/// <summary>
-/// Contains unit tests for <see cref="VerificationDigestLoggingDecorator"/>, verifying logging and error passthrough.
-/// </summary>
-public sealed class VerificationDigestLoggingDecoratorTests
-{
-    public static TheoryData<Result<bool>> Results => [Result.Ok(true), Result.Ok(false), Result.Fail("SMTP down")];
-
-    /// <summary>
-    /// Tests that all results are returned unchanged, and not only logged.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(Results), DisableDiscoveryEnumeration = true)]
-    public async Task SendAsync_Should_ReturnResult(Result<bool> expected)
-    {
-        // Arrange
-        Mock<IVerificationDigestService> inner = new();
-        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ReturnsAsync(expected);
-        VerificationDigestLoggingDecorator sut = new(inner.Object, Mock.Of<ILogger<VerificationDigestLoggingDecorator>>());
-
-        // Act & Assert
-        Assert.Same(expected, await sut.SendAsync(new UserId(1)));
-    }
-
-    /// <summary>
-    /// Tests that unhandled exceptions from the inner service are logged and rethrown.
-    /// </summary>
-    [Fact]
-    public async Task SendAsync_Should_LogAndThrow_WhenInnerThrows()
-    {
-        // Arrange
-        Mock<IVerificationDigestService> inner = new();
-        inner.Setup(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("SMTP down"));
-        var sut = new VerificationDigestLoggingDecorator(inner.Object, Mock.Of<ILogger<VerificationDigestLoggingDecorator>>());
-
-        // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SendAsync(new UserId(1)));
-    }
-
-    /// <summary>
-    /// Tests that Hangfire notices a canceled job, so it runs again after the worker has restarted.
-    /// </summary>
-    [Fact]
-    public async Task SendAsync_Should_Rethrow_When_Canceled()
-    {
-        Mock<IVerificationDigestService> inner = new();
-        inner.Setup(service => service.SendAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException());
-        VerificationDigestLoggingDecorator sut = new(inner.Object, Mock.Of<ILogger<VerificationDigestLoggingDecorator>>());
-
-        await Assert.ThrowsAsync<OperationCanceledException>(() => sut.SendAsync(new UserId(1)));
     }
 }

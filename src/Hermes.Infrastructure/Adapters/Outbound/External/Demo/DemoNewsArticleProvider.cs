@@ -1,6 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Ports.Outbound.External;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.External.Demo;
 
 /// <summary>
@@ -35,7 +32,7 @@ public sealed class DemoNewsArticleProvider : INewsArticleProvider
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        IReadOnlyList<string> categories = query.Categories;
+        IReadOnlyList<NewsCategory> categories = query.Categories;
         string[] topics = GetTopics(query);
 
         // Uses every topic once before using the next format, because a newsletter only contains the first five articles.
@@ -47,7 +44,7 @@ public sealed class DemoNewsArticleProvider : INewsArticleProvider
                 Link: null,
                 Title: $"Demo: {_formats[i / topics.Length]} zum Thema „{topics[i % topics.Length]}“",
                 Description: DESCRIPTION,
-                Category: categories.Count > 0 ? [categories[i % categories.Count]] : null,
+                Category: categories.Count > 0 ? [NewsCategoryMapper.ToApiString(categories[i % categories.Count])] : null,
                 ImageUrl: null,
                 IsDemo: true));
         }
@@ -65,24 +62,24 @@ public sealed class DemoNewsArticleProvider : INewsArticleProvider
         return topics.Length > 0 ? topics : [GENERAL_TOPIC];
     }
 
-    private static string GetGermanName(string category) => category switch
+    private static string GetGermanName(NewsCategory category) => category switch
     {
-        "breaking" => "Eilmeldungen",
-        "business" => "Wirtschaft",
-        "crime" => "Kriminalität",
-        "domestic" => "Innenpolitik",
-        "education" => "Bildung",
-        "entertainment" => "Unterhaltung",
-        "environment" => "Umwelt",
-        "food" => "Essen und Trinken",
-        "health" => "Gesundheit",
-        "lifestyle" => "Lifestyle",
-        "politics" => "Politik",
-        "science" => "Wissenschaft",
-        "sports" => "Sport",
-        "technology" => "Technologie",
-        "tourism" => "Tourismus",
-        "world" => "Weltgeschehen",
+        NewsCategory.Breaking => "Eilmeldungen",
+        NewsCategory.Business => "Wirtschaft",
+        NewsCategory.Crime => "Kriminalität",
+        NewsCategory.Domestic => "Innenpolitik",
+        NewsCategory.Education => "Bildung",
+        NewsCategory.Entertainment => "Unterhaltung",
+        NewsCategory.Environment => "Umwelt",
+        NewsCategory.Food => "Essen und Trinken",
+        NewsCategory.Health => "Gesundheit",
+        NewsCategory.Lifestyle => "Lifestyle",
+        NewsCategory.Politics => "Politik",
+        NewsCategory.Science => "Wissenschaft",
+        NewsCategory.Sports => "Sport",
+        NewsCategory.Technology => "Technologie",
+        NewsCategory.Tourism => "Tourismus",
+        NewsCategory.World => "Weltgeschehen",
         _ => GENERAL_TOPIC
     };
 }

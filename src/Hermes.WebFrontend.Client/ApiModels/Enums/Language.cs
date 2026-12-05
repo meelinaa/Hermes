@@ -1,8 +1,7 @@
 namespace Hermes.WebFrontend.Client.ApiModels.Enums;
 
-
 /// <summary>
-/// Natural languages (identifiers in English). Each member has an ISO 639-1 code via <see cref="LanguageIsoCodeAttribute"/>.
+/// Natural languages (identifiers in English). The API sends and expects these names.
 /// </summary>
 public enum Language
 {

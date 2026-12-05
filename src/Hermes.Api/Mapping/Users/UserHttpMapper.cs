@@ -1,6 +1,3 @@
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.Services;
-
 namespace Hermes.Api.Mapping.Users;
 
 /// <summary>

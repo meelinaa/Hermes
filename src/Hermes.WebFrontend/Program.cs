@@ -1,9 +1,4 @@
-using Hermes.WebFrontend.Components;
-using Hermes.WebFrontend.Hosting;
-using Hermes.WebFrontend.Middleware;
-using Hermes.WebFrontend.Session;
-
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // The same limit as in the API (H10).
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 64 * 1024);
@@ -16,7 +11,7 @@ builder.Services.AddHermesForwardedHeaders(builder.Configuration);
 builder.Services.AddHermesApiProxy();
 builder.Services.AddHermesSession();
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 // Must run first, so everything else sees the address of the visitor and whether they use HTTPS.
 app.UseForwardedHeaders();

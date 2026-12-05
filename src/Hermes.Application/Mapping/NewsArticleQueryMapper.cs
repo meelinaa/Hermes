@@ -1,7 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-
 namespace Hermes.Application.Mapping;
 
 /// <summary>
@@ -40,8 +36,8 @@ public static class NewsArticleQueryMapper
         IEnumerable<Country>? countries) => new()
         {
             Keywords = [.. (keywords ?? []).Select(keyword => keyword.Trim()).Where(keyword => keyword.Length > 0)],
-            Categories = [.. (categories ?? []).Select(NewsCategoryMapper.ToApiString)],
-            Languages = [.. (languages ?? []).Select(LanguageIsoCodeMapper.ToIso639Code)],
-            Countries = [.. (countries ?? []).Select(CountryIsoCodeMapper.ToIso3166Alpha2)]
+            Categories = [.. categories ?? []],
+            Languages = [.. languages ?? []],
+            Countries = [.. countries ?? []]
         };
 }

@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Hermes.Domain.Services;
 
 /// <summary>

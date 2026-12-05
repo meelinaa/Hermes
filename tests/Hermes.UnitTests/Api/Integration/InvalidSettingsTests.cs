@@ -1,8 +1,3 @@
-using Hermes.Api;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Options;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>

@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Hermes.Api.Options;
 
 /// <summary>

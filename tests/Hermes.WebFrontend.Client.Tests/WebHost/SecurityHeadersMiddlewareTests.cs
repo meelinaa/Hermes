@@ -1,11 +1,3 @@
-using System.Net;
-using Hermes.WebFrontend.Middleware;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Logging;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>

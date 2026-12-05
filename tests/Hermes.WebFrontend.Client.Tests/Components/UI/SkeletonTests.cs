@@ -1,8 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.Components.News;
-using Hermes.WebFrontend.Client.Components.UI;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 
 /// <summary>
@@ -14,16 +9,16 @@ public sealed class SkeletonTests : BunitContext
     public void Skeleton_Renders_Custom_Dimensions_And_Styles()
     {
         // Act
-        var cut = Render<Skeleton>(parameters => parameters
+        IRenderedComponent<Skeleton> cut = Render<Skeleton>(parameters => parameters
             .Add(p => p.Width, "200px")
             .Add(p => p.Height, "24px")
             .Add(p => p.BorderRadius, "8px")
             .Add(p => p.Class, "test-custom-class"));
 
         // Assert
-        var el = cut.Find("div.hermes-skeleton");
+        AngleSharp.Dom.IElement el = cut.Find("div.hermes-skeleton");
         Assert.Contains("test-custom-class", el.ClassName, StringComparison.Ordinal);
-        var style = el.GetAttribute("style");
+        string? style = el.GetAttribute("style");
         Assert.Contains("width: 200px", style, StringComparison.Ordinal);
         Assert.Contains("height: 24px", style, StringComparison.Ordinal);
         Assert.Contains("border-radius: 8px", style, StringComparison.Ordinal);
@@ -33,11 +28,11 @@ public sealed class SkeletonTests : BunitContext
     public void NewsCardSkeleton_Renders_Specified_Count_Of_Cards()
     {
         // Act
-        var cut = Render<NewsCardSkeleton>(parameters => parameters
+        IRenderedComponent<NewsCardSkeleton> cut = Render<NewsCardSkeleton>(parameters => parameters
             .Add(p => p.Count, 4));
 
         // Assert
-        var cards = cut.FindAll("li.news-settings-card");
+        IReadOnlyList<AngleSharp.Dom.IElement> cards = cut.FindAll("li.news-settings-card");
         Assert.Equal(4, cards.Count);
     }
 }

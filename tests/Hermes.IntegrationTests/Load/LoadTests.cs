@@ -1,22 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Xunit.Abstractions;
-
 namespace Hermes.IntegrationTests.Load;
 
 /// <summary>
@@ -29,6 +10,11 @@ namespace Hermes.IntegrationTests.Load;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class LoadTests(MySqlApiFixture fixture, ITestOutputHelper output)
 {
+    private const int PARALLEL_USERS = 50;
+    private const int REQUESTS_PER_USER = 40;
+    private const int SCHEDULED_USERS = 200;
+    private const int NEWSLETTERS_PER_USER = 10;
+
     /// <summary>
     /// 50 users load their newsletters 40 times each, all at the same time: 2,000 requests, each with authentication, the
     /// list, and the time zone of the user. None may fail.
@@ -37,9 +23,7 @@ public sealed class LoadTests(MySqlApiFixture fixture, ITestOutputHelper output)
     public async Task Api_Should_AnswerManyParallelRequests()
     {
         // Arrange
-        const int USERS = 50;
-        const int REQUESTS_PER_USER = 40;
-        (HttpClient Client, int UserId)[] users = await Task.WhenAll(Enumerable.Range(0, USERS).Select(_ => CreateUserWithNewslettersAsync(3)));
+        (HttpClient Client, int UserId)[] users = await Task.WhenAll(Enumerable.Range(0, PARALLEL_USERS).Select(_ => CreateUserWithNewslettersAsync(3)));
         ConcurrentBag<double> durations = [];
         int failures = 0;
 
@@ -62,10 +46,10 @@ public sealed class LoadTests(MySqlApiFixture fixture, ITestOutputHelper output)
         double[] sorted = [.. durations.Order()];
         double Percentile(double share) => sorted[(int)Math.Ceiling(share * sorted.Length) - 1];
         output.WriteLine(
-            $"{sorted.Length} requests of {USERS} parallel users in {total.Elapsed.TotalSeconds:0.0} s ({sorted.Length / total.Elapsed.TotalSeconds:0} per second): "
+            $"{sorted.Length} requests of {PARALLEL_USERS} parallel users in {total.Elapsed.TotalSeconds:0.0} s ({sorted.Length / total.Elapsed.TotalSeconds:0} per second): "
             + $"median {Percentile(0.5):0} ms, p95 {Percentile(0.95):0} ms, p99 {Percentile(0.99):0} ms, slowest {sorted[^1]:0} ms");
         Assert.Equal(0, failures);
-        Assert.Equal(USERS * REQUESTS_PER_USER, sorted.Length);
+        Assert.Equal(PARALLEL_USERS * REQUESTS_PER_USER, sorted.Length);
         Assert.True(Percentile(0.95) < 2_000, $"p95 is {Percentile(0.95):0} ms.");
     }
 
@@ -77,11 +61,9 @@ public sealed class LoadTests(MySqlApiFixture fixture, ITestOutputHelper output)
     public async Task Scheduler_Should_QueueManyDueNewslettersOnceAndQuickly()
     {
         // Arrange
-        const int USERS = 200;
-        const int NEWSLETTERS_PER_USER = 10;
         DateTime now = DateTime.UtcNow;
         DateTime slot = new(now.Ticks - (now.Ticks % TimeSpan.TicksPerMinute), DateTimeKind.Utc);
-        HashSet<NewsletterId> due = await CreateDueNewslettersAsync(USERS, NEWSLETTERS_PER_USER, slot);
+        HashSet<NewsletterId> due = await CreateDueNewslettersAsync(SCHEDULED_USERS, NEWSLETTERS_PER_USER, slot);
         CountingJobs jobs = new();
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
         INewsletterSchedulerStore store = scope.ServiceProvider.GetRequiredService<INewsletterSchedulerStore>();
@@ -101,7 +83,7 @@ public sealed class LoadTests(MySqlApiFixture fixture, ITestOutputHelper output)
         // Assert: older tests may have left due newsletters, which are not counted.
         List<NewsletterId> queued = [.. jobs.Queued.Where(due.Contains)];
         output.WriteLine($"{queued.Count} due newsletters queued in {watch.Elapsed.TotalMilliseconds:0} ms.");
-        Assert.Equal(USERS * NEWSLETTERS_PER_USER, queued.Count);
+        Assert.Equal(SCHEDULED_USERS * NEWSLETTERS_PER_USER, queued.Count);
         Assert.Equal(queued.Count, queued.Distinct().Count());
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"The run took {watch.Elapsed.TotalSeconds:0.0} s.");
     }

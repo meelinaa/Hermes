@@ -1,5 +1,3 @@
-using System.Diagnostics.Metrics;
-
 namespace Hermes.Application.Observability;
 
 /// <summary>
@@ -39,12 +37,12 @@ public sealed class HermesMetrics : IDisposable
     /// </summary>
     public static readonly IReadOnlyList<double> NewsletterDurationBuckets = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 90];
 
-    private static readonly string[] NewsletterResults = [SENT, SKIPPED, FAILED];
-    private static readonly string[] MailKinds = [VERIFICATION_MAIL, PASSWORD_RESET_MAIL];
-    private static readonly string[] MailResults = [SENT, LIMITED, FAILED];
+    private static readonly string[] _newsletterResults = [SENT, SKIPPED, FAILED];
+    private static readonly string[] _mailKinds = [VERIFICATION_MAIL, PASSWORD_RESET_MAIL];
+    private static readonly string[] _mailResults = [SENT, LIMITED, FAILED];
 
-    private readonly long[] _newsletters = new long[NewsletterResults.Length];
-    private readonly long[] _mails = new long[MailKinds.Length * MailResults.Length];
+    private readonly long[] _newsletters = new long[_newsletterResults.Length];
+    private readonly long[] _mails = new long[_mailKinds.Length * _mailResults.Length];
     private readonly Histogram<double> _newsletterDuration;
     private long _schedulerRuns;
     private long _queuedNewsletters;
@@ -58,7 +56,7 @@ public sealed class HermesMetrics : IDisposable
         Meter = new Meter(METER_NAME);
         Meter.CreateObservableCounter(
             "hermes.newsletters",
-            () => NewsletterResults.Select((result, index) => new Measurement<long>(Read(_newsletters, index), Tag("result", result))),
+            () => _newsletterResults.Select((result, index) => new Measurement<long>(Read(_newsletters, index), Tag("result", result))),
             "{newsletter}",
             "Newsletters that the worker handled, by result: sent, skipped, or failed.");
         _newsletterDuration = Meter.CreateHistogram(
@@ -69,8 +67,8 @@ public sealed class HermesMetrics : IDisposable
             advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = NewsletterDurationBuckets });
         Meter.CreateObservableCounter(
             "hermes.mails",
-            () => MailKinds.SelectMany((kind, kindIndex) => MailResults.Select((result, resultIndex) => new Measurement<long>(
-                Read(_mails, (kindIndex * MailResults.Length) + resultIndex), Tag("kind", kind), Tag("result", result)))),
+            () => _mailKinds.SelectMany((kind, kindIndex) => _mailResults.Select((result, resultIndex) => new Measurement<long>(
+                Read(_mails, (kindIndex * _mailResults.Length) + resultIndex), Tag("kind", kind), Tag("result", result)))),
             "{mail}",
             "Mails with codes and links, by kind (verification, password_reset) and result (sent, limited, failed).");
         Meter.CreateObservableCounter(
@@ -103,7 +101,7 @@ public sealed class HermesMetrics : IDisposable
     /// <param name="duration">The time from the start of the attempt until its result.</param>
     public void RecordNewsletter(string result, TimeSpan duration)
     {
-        Interlocked.Increment(ref _newsletters[IndexOf(NewsletterResults, result, nameof(result))]);
+        Interlocked.Increment(ref _newsletters[IndexOf(_newsletterResults, result, nameof(result))]);
         _newsletterDuration.Record(duration.TotalSeconds, Tag("result", result));
     }
 
@@ -113,7 +111,7 @@ public sealed class HermesMetrics : IDisposable
     /// <param name="kind"><see cref="VERIFICATION_MAIL"/> or <see cref="PASSWORD_RESET_MAIL"/>.</param>
     /// <param name="result"><see cref="SENT"/>, <see cref="LIMITED"/>, or <see cref="FAILED"/>.</param>
     public void RecordMail(string kind, string result) =>
-        Interlocked.Increment(ref _mails[(IndexOf(MailKinds, kind, nameof(kind)) * MailResults.Length) + IndexOf(MailResults, result, nameof(result))]);
+        Interlocked.Increment(ref _mails[(IndexOf(_mailKinds, kind, nameof(kind)) * _mailResults.Length) + IndexOf(_mailResults, result, nameof(result))]);
 
     /// <summary>
     /// Records one run of the scheduler. A run without due newsletters counts as well, so an alert can tell that the

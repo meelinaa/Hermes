@@ -1,9 +1,3 @@
-using System.Reflection;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Domain.Events;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Messaging;
 
 /// <summary>
@@ -29,7 +23,7 @@ public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : ID
             // Without the flag, errors would be wrapped, and the outbox would only contain the text of the wrapper.
             object? handling = handleAsync.Invoke(
                 handler, BindingFlags.DoNotWrapExceptions, binder: null, [domainEvent, cancellationToken], culture: null);
-            await ((Task)handling!);
+            await (Task)handling!;
         }
     }
 }

@@ -1,13 +1,3 @@
-using Hermes.Api;
-using Hermes.Application.Options.Auth;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>

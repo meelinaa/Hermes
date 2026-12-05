@@ -1,11 +1,3 @@
-using System.Text.Json;
-using Hermes.WebFrontend.Client.Model;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Hosting;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.WebFrontend.Session;
 
 /// <summary>
@@ -36,12 +28,12 @@ public static class SessionEndpoints
     }
 
     /// <summary>
-    /// Adds the endpoints below "/session". They only accept requests of the app (see <see cref="AppHeader"/>).
+    /// Adds the endpoints below "/session" (<see cref="UserSession.PATH"/>). They only accept requests of the app (see <see cref="AppHeader"/>).
     /// </summary>
     /// <param name="app">The website.</param>
     public static void MapHermesSession(this WebApplication app)
     {
-        RouteGroupBuilder session = app.MapGroup("/session")
+        RouteGroupBuilder session = app.MapGroup("/" + UserSession.PATH)
             .AllowAnonymous()
             .WithMetadata(new SkipStatusCodePagesAttribute());
         session.AddEndpointFilter(async (invocation, next) =>
@@ -64,9 +56,9 @@ public static class SessionEndpoints
 
         session.MapGet("", GetUser);
         session.MapPost("", SignInAsync);
-        session.MapPost("/renew", RenewAsync);
+        session.MapPost("/" + UserSession.RENEW, RenewAsync);
         session.MapDelete("", SignOutAsync);
-        session.MapDelete("/all", SignOutEverywhereAsync);
+        session.MapDelete("/" + UserSession.ALL, SignOutEverywhereAsync);
     }
 
     /// <summary>
@@ -134,9 +126,3 @@ public static class SessionEndpoints
         return Results.NoContent();
     }
 }
-
-/// <summary>
-/// The email address and the password for signing in, and the code for two-factor sign-in if the user has turned it on. The
-/// API checks all of them.
-/// </summary>
-internal sealed record SignInRequest(string? Email, string? Password, string? TwoFactorCode = null);

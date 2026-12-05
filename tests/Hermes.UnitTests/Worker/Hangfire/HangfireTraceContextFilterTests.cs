@@ -1,14 +1,3 @@
-using System.Diagnostics;
-using Hangfire;
-using Hangfire.Client;
-using Hangfire.Common;
-using Hangfire.Server;
-using Hangfire.Storage;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Hermes.Worker.Filters.Hangfire;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Worker.Hangfire;
 
 /// <summary>
@@ -32,14 +21,14 @@ public sealed class HangfireTraceContextFilterTests
         if (traceParentValue != null)
         {
             string jsonValue = System.Text.Json.JsonSerializer.Serialize(traceParentValue);
-            connectionMock.Setup(x => x.GetJobParameter(It.IsAny<string>(), HangfireTraceContextServerFilter.TRACE_PARENT_PARAMETER_NAME))
+            connectionMock.Setup(x => x.GetJobParameter(It.IsAny<string>(), HangfireTraceContextClientFilter.TRACE_PARENT_PARAMETER_NAME))
                 .Returns(jsonValue);
         }
 
         if (traceStateValue != null)
         {
             string jsonState = System.Text.Json.JsonSerializer.Serialize(traceStateValue);
-            connectionMock.Setup(x => x.GetJobParameter(It.IsAny<string>(), HangfireTraceContextServerFilter.TRACE_STATE_PARAMETER_NAME))
+            connectionMock.Setup(x => x.GetJobParameter(It.IsAny<string>(), HangfireTraceContextClientFilter.TRACE_STATE_PARAMETER_NAME))
                 .Returns(jsonState);
         }
 
@@ -115,7 +104,7 @@ public sealed class HangfireTraceContextFilterTests
 
         using ActivityListener listener = new()
         {
-            ShouldListenTo = source => source.Name == HangfireTraceContextServerFilter.ACTIVITY_SOURCE_NAME,
+            ShouldListenTo = source => source.Name == ActivitySourceConstants.HANGFIRE,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded
         };
         ActivitySource.AddActivityListener(listener);
@@ -145,12 +134,12 @@ public sealed class HangfireTraceContextFilterTests
 
         using ActivityListener listener = new()
         {
-            ShouldListenTo = source => source.Name == HangfireTraceContextServerFilter.ACTIVITY_SOURCE_NAME,
+            ShouldListenTo = source => source.Name == ActivitySourceConstants.HANGFIRE,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded
         };
         ActivitySource.AddActivityListener(listener);
 
-        ActivitySource source = new(HangfireTraceContextServerFilter.ACTIVITY_SOURCE_NAME);
+        ActivitySource source = new(ActivitySourceConstants.HANGFIRE);
         Activity? activity = source.StartActivity("Hangfire TestJob");
         Assert.NotNull(activity);
 

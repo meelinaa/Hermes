@@ -1,16 +1,3 @@
-using System.Net;
-using System.Text;
-using AngleSharp.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Components.Newsletter;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.Newsletter;
 
 /// <summary>
@@ -172,7 +159,7 @@ public sealed class NewsletterActivityTests : BunitContext
         _answers[PREVIEW] = new([() => new HttpResponseMessage(HttpStatusCode.TooManyRequests)
         {
             Content = new StringContent(
-                $$"""{ "type": "{{HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED}}", "detail": "English" }""",
+                $$"""{ "type": "{{HermesProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED}}", "detail": "English" }""",
                 Encoding.UTF8,
                 "application/problem+json"),
         }]);

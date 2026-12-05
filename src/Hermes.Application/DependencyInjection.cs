@@ -1,16 +1,3 @@
-using Hermes.Application.EventHandlers;
-using Hermes.Application.Observability;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Services.Maintenance;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Application.Services.Outbox;
-using Hermes.Application.Services.Security;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Events;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-
 namespace Hermes.Application;
 
 /// <summary>

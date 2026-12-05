@@ -1,12 +1,3 @@
-using Hermes.Application.Options.Email;
-using Hermes.UnitTests.TestHelpers;
-using Hermes.Worker.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Worker;
 
 /// <summary>

@@ -1,7 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using Hermes.Application.Options.Newsletter;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Configuration;
 
 /// <summary>

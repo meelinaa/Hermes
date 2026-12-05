@@ -1,8 +1,3 @@
-using System.Text.RegularExpressions;
-using Hermes.Application.DTOs.Email;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
-using Xunit;
-
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>

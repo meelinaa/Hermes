@@ -1,9 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.ValueObjects;
 
 /// <summary>
@@ -115,14 +109,14 @@ public sealed class ScheduleWindowTests
     public void EnsureForDigestScheduling_Should_AcceptMaximumSendTimes_When_DuplicatesAreIgnored()
     {
         // Arrange
-        List<TimeOnly> times = Enumerable.Range(0, ScheduleWindow.MAX_SEND_TIMES).Select(minute => new TimeOnly(8, minute)).ToList();
+        List<TimeOnly> times = Enumerable.Range(0, NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES).Select(minute => new TimeOnly(8, minute)).ToList();
         times.AddRange(times.Select(time => time.Add(TimeSpan.FromSeconds(30))).ToList());
 
         // Act
         ScheduleWindow result = ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], times);
 
         // Assert
-        Assert.Equal(ScheduleWindow.MAX_SEND_TIMES, result.Times.Count);
+        Assert.Equal(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES, result.Times.Count);
     }
 
     /// <summary>
@@ -132,12 +126,12 @@ public sealed class ScheduleWindowTests
     public void EnsureForDigestScheduling_Should_Throw_When_TooManySendTimes()
     {
         // Arrange
-        IEnumerable<TimeOnly> times = Enumerable.Range(0, ScheduleWindow.MAX_SEND_TIMES + 1).Select(minute => new TimeOnly(8, minute));
+        IEnumerable<TimeOnly> times = Enumerable.Range(0, NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES + 1).Select(minute => new TimeOnly(8, minute));
 
         // Act & Assert
         DomainValidationException ex = Assert.Throws<DomainValidationException>(
             () => ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], times));
-        Assert.Contains($"at most {ScheduleWindow.MAX_SEND_TIMES}", ex.Message);
+        Assert.Contains($"at most {NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES}", ex.Message);
     }
 
     /// <summary>

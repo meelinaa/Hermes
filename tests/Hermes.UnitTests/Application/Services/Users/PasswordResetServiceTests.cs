@@ -1,17 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using FluentResults;
-using Hermes.Application.DTOs.User;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.Users;
 
 /// <summary>
@@ -20,8 +6,9 @@ namespace Hermes.UnitTests.Application.Services.Users;
 /// </summary>
 public sealed class PasswordResetServiceTests
 {
-    private static readonly DateTime Now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
     private const string TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde";
+
+    private static readonly DateTime Now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly Mock<IUserPorts> _users = new();
     private readonly Mock<IPasswordResetMailJobService> _jobs = new();

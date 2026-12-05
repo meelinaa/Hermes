@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Hermes.Application.Options.Newsletter;
 
 /// <summary>
@@ -9,7 +7,6 @@ public sealed class UnsubscribeOptions
 {
     public const string SECTION_NAME = "Unsubscribe";
 
-    public const int MIN_SIGNING_KEY_LENGTH = 32;
 
     /// <summary>
     /// Secret for signing unsubscribe links and for hashing verification codes (with a key that is derived from it). The
@@ -18,6 +15,6 @@ public sealed class UnsubscribeOptions
     /// must not break the links in mails that were already sent.
     /// </summary>
     [Required(ErrorMessage = "Unsubscribe:SigningKey is required. Use the same random value for the API and the worker.")]
-    [MinLength(MIN_SIGNING_KEY_LENGTH, ErrorMessage = "Unsubscribe:SigningKey must be at least 32 characters long.")]
+    [MinLength(SigningKeyConstants.MIN_LENGTH, ErrorMessage = "Unsubscribe:SigningKey must be at least {1} characters long.")]
     public string SigningKey { get; set; } = null!;
 }

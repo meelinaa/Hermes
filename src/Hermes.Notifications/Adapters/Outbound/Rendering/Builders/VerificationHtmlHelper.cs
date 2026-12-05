@@ -1,5 +1,3 @@
-using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
-
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
 
 /// <summary>
@@ -23,6 +21,7 @@ internal static class VerificationHtmlHelper
             ["INTRO"] = verificationContent.Intro,
             ["INTRO2"] = verificationContent.Intro2,
             ["VERIFICATION_CODE"] = verificationContent.VerificationCode,
+            ["VALIDITY_MINUTES"] = VerificationCodes.VALIDITY_MINUTES.ToString(CultureInfo.InvariantCulture),
             ["SUPPORTMAIL"] = verificationContent.SupportMail,
             ["INFOFOOTER"] = verificationContent.InfoFooter,
             ["SETTINGSFOOTER"] = verificationContent.SettingsUrl,

@@ -1,11 +1,3 @@
-using Hangfire;
-using Hangfire.Common;
-using Hangfire.Server;
-using Hangfire.Storage;
-using Hermes.Worker.Filters.Hangfire;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Worker.Hangfire;
 
 /// <summary>
@@ -21,7 +13,7 @@ public sealed class CorrelationIdServerFilterTests
         if (correlationIdValue != null)
         {
             string jsonValue = System.Text.Json.JsonSerializer.Serialize(correlationIdValue);
-            connectionMock.Setup(x => x.GetJobParameter(It.IsAny<string>(), CorrelationIdServerFilter.JOB_PARAMETER_NAME))
+            connectionMock.Setup(x => x.GetJobParameter(It.IsAny<string>(), CorrelationIdConstants.JOB_PARAMETER_NAME))
                 .Returns(jsonValue);
         }
 

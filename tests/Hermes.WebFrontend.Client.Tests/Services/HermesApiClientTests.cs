@@ -1,10 +1,3 @@
-using System.Net;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>
@@ -12,6 +5,8 @@ namespace Hermes.WebFrontend.Client.Tests.Services;
 /// </summary>
 public sealed class HermesApiClientTests
 {
+    private const string TYPE = HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS;
+
     private readonly FakeWebsite _website = new();
 
     private sealed class TrackedContent(string json) : StringContent(json)
@@ -90,7 +85,6 @@ public sealed class HermesApiClientTests
     public async Task SendAsync_Should_ReturnError_When_ApiRejectsRequest()
     {
         // Arrange
-        const string TYPE = HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS;
         TimeSpan retryAfter = TimeSpan.FromSeconds(42);
         _website.Answer($$"""{ "type": "{{TYPE}}" }""", HttpStatusCode.Conflict, retryAfter);
 

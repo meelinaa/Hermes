@@ -1,16 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.Options.Common;
-using Hermes.Domain.Enums;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using MySqlConnector;
-
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>

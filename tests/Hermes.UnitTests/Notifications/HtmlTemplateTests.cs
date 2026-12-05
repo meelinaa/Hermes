@@ -1,6 +1,3 @@
-using Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
-using Xunit;
-
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>

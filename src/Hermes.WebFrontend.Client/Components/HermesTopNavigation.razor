@@ -1,8 +1,3 @@
-@using Hermes.WebFrontend.Client.Components.UI
-@using Hermes.WebFrontend.Client.Services.Auth
-@using Hermes.WebFrontend.Client.Services.Navigation
-@using Hermes.WebFrontend.Client.Services.Notifications
-@using Microsoft.AspNetCore.Components.Routing
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @implements IDisposable
 @inject NavigationManager Navigation
@@ -30,10 +25,10 @@
             <NavLink href="/feed" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
                 Feed
             </NavLink>
-            <NavLink href="/news-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+            <NavLink href="@WebsitePathConstants.NEWS_SETTINGS" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
                 News
             </NavLink>
-            <NavLink href="/user-settings" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+            <NavLink href="@WebsitePathConstants.USER_SETTINGS" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
                 Benutzer
             </NavLink>
         </nav>

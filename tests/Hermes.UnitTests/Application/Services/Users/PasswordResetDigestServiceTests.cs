@@ -1,22 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using System.Text.RegularExpressions;
-using FluentResults;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Observability;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.Users;
 
 /// <summary>

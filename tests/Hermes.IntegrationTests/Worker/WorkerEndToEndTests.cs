@@ -1,26 +1,3 @@
-using System.Diagnostics;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Hangfire.MySql;
-using Hangfire.States;
-using Hangfire.Storage;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Events;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.Worker.Filters.Hangfire;
-using Hermes.Worker.Hosting;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using MimeKit;
-using MySqlConnector;
-
 namespace Hermes.IntegrationTests.Worker;
 
 /// <summary>

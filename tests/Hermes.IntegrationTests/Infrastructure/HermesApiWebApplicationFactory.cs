@@ -1,11 +1,3 @@
-using Hermes.Api;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>Full API in memory; <see cref="IWebHostBuilder.UseSetting"/> runs before DI so tests override connection/JWT.</summary>

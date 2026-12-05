@@ -1,7 +1,3 @@
-using FluentResults;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Services.NotificationLogs;
 
 /// <summary>

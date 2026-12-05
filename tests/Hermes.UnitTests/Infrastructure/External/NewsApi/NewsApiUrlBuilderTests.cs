@@ -1,10 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Mapping;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Domain.Enums;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.External.NewsApi;
 
 /// <summary>
@@ -16,16 +9,19 @@ public sealed class NewsApiUrlBuilderTests
     private const string HEADLINES = "https://newsapi.org/v2/top-headlines";
     private const string EVERYTHING = "https://newsapi.org/v2/everything";
 
-    /// <summary>Creates a query from comma-separated values.</summary>
+    /// <summary>Creates a query from comma-separated values. Categories, languages, and countries are names of the enums.</summary>
     private static NewsArticleQueryDto CreateQuery(string keywords = "", string categories = "", string languages = "", string countries = "") => new()
     {
         Keywords = Split(keywords),
-        Categories = Split(categories),
-        Languages = Split(languages),
-        Countries = Split(countries)
+        Categories = Parse<NewsCategory>(categories),
+        Languages = Parse<Language>(languages),
+        Countries = Parse<Country>(countries)
     };
 
     private static string[] Split(string values) => values.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    private static TEnum[] Parse<TEnum>(string values)
+        where TEnum : struct, Enum => [.. Split(values).Select(value => Enum.Parse<TEnum>(value, ignoreCase: true))];
 
     /// <summary>
     /// Tests that headlines are only used for English: by category, for the US, or both. The other endpoint cannot filter by
@@ -33,10 +29,10 @@ public sealed class NewsApiUrlBuilderTests
     /// </summary>
     [Theory]
     [InlineData("", "technology", "", "", "category=technology")]
-    [InlineData("", "", "", "us", "country=us")]
-    [InlineData("ai", "technology", "en", "us", "country=us&category=technology&q=ai")]
+    [InlineData("", "", "", "USA", "country=us")]
+    [InlineData("ai", "technology", "English", "USA", "country=us&category=technology&q=ai")]
     [InlineData("ai", "science,sports", "", "", "category=science&q=ai")]
-    [InlineData("ai", "", "", "de,us", "country=us&q=ai")]
+    [InlineData("ai", "", "", "Germany,USA", "country=us&q=ai")]
     public void Build_Should_UseHeadlines_When_FiltersAreSupportedInEnglish(
         string keywords, string categories, string languages, string countries, string expectedFilters)
     {
@@ -52,16 +48,16 @@ public sealed class NewsApiUrlBuilderTests
     /// </summary>
     [Theory]
     [InlineData("", "", "", "")]
-    [InlineData("", "de", "", "&language=de")]
-    [InlineData("", "", "de", "&language=de")]
-    [InlineData("technology", "", "at", "&language=de")]
-    [InlineData("technology", "de", "us", "&language=de")]
-    [InlineData("", "fr", "de", "&language=fr")]
-    [InlineData("", "en", "gb", "&language=en")]
-    [InlineData("", "", "gb", "&language=en")]
-    [InlineData("", "pl,es", "", "&language=es")]
-    [InlineData("", "", "jp,it", "&language=it")]
-    [InlineData("", "ur", "", "&language=ud")]
+    [InlineData("", "German", "", "&language=de")]
+    [InlineData("", "", "Germany", "&language=de")]
+    [InlineData("technology", "", "Austria", "&language=de")]
+    [InlineData("technology", "German", "USA", "&language=de")]
+    [InlineData("", "French", "Germany", "&language=fr")]
+    [InlineData("", "English", "UnitedKingdom", "&language=en")]
+    [InlineData("", "", "UnitedKingdom", "&language=en")]
+    [InlineData("", "Polish,Spanish", "", "&language=es")]
+    [InlineData("", "", "Japan,Italy", "&language=it")]
+    [InlineData("", "Urdu", "", "&language=ud")]
     public void Build_Should_FilterByLanguage_When_HeadlinesCannotBeUsed(
         string categories, string languages, string countries, string expectedLanguage)
     {
@@ -77,16 +73,16 @@ public sealed class NewsApiUrlBuilderTests
     [Theory]
     [InlineData("", "", "", "", NewsQuerySupport.KeywordRequired)]
     [InlineData("\"", "", "", "", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "", "de", "", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "", "en", "", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "", "", "de", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "technology", "de", "", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "technology", "", "gb", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "technology", "de", "us", NewsQuerySupport.KeywordRequired)]
-    [InlineData("klima", "", "pl", "", NewsQuerySupport.UnsupportedFilter)]
-    [InlineData("klima", "technology", "pl", "us", NewsQuerySupport.UnsupportedFilter)]
-    [InlineData("klima", "", "", "jp", NewsQuerySupport.UnsupportedFilter)]
-    [InlineData("klima", "", "", "be", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("", "", "German", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "English", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "", "Germany", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "technology", "German", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "technology", "", "UnitedKingdom", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "technology", "German", "USA", NewsQuerySupport.KeywordRequired)]
+    [InlineData("klima", "", "Polish", "", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("klima", "technology", "Polish", "USA", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("klima", "", "", "Japan", NewsQuerySupport.UnsupportedFilter)]
+    [InlineData("klima", "", "", "Belgium", NewsQuerySupport.UnsupportedFilter)]
     public void Build_Should_ReturnReason_When_NewsApiCannotAnswer(
         string keywords, string categories, string languages, string countries, NewsQuerySupport expected)
     {
@@ -142,7 +138,7 @@ public sealed class NewsApiUrlBuilderTests
         string[] used =
         [
             .. Enum.GetValues<NewsCategory>()
-                .Select(category => NewsApiUrlBuilder.Build(CreateQuery(categories: NewsCategoryMapper.ToApiString(category))).Url)
+                .Select(category => NewsApiUrlBuilder.Build(new NewsArticleQueryDto { Categories = [category] }).Url)
                 .Select(url => url!.Split("category=")[1].Split('&')[0])
         ];
 
@@ -152,18 +148,32 @@ public sealed class NewsApiUrlBuilderTests
     }
 
     /// <summary>
-    /// Tests that the codes for languages and countries match the Hermes enums. A typo would make a language or country
-    /// unsupported without anyone noticing.
+    /// Tests that NewsAPI supports 14 languages and 40 countries of Hermes. A missing case in <see cref="NewsApiFilterMapper"/>
+    /// would make a language or country unsupported without anyone noticing.
     /// </summary>
     [Fact]
     public void Build_Should_SupportExpectedNumberOfLanguagesAndCountries()
     {
         int languages = Enum.GetValues<Language>().Count(language =>
-            NewsApiUrlBuilder.Build(CreateQuery("klima", languages: LanguageIsoCodeMapper.ToIso639Code(language))).Support == NewsQuerySupport.Supported);
+            NewsApiUrlBuilder.Build(new NewsArticleQueryDto { Keywords = ["klima"], Languages = [language] }).Support == NewsQuerySupport.Supported);
         int countries = Enum.GetValues<Country>().Count(country =>
-            NewsApiUrlBuilder.Build(CreateQuery("klima", countries: CountryIsoCodeMapper.ToIso3166Alpha2(country))).Support == NewsQuerySupport.Supported);
+            NewsApiUrlBuilder.Build(new NewsArticleQueryDto { Keywords = ["klima"], Countries = [country] }).Support == NewsQuerySupport.Supported);
 
         Assert.Equal(14, languages);
         Assert.Equal(40, countries);
+    }
+
+    /// <summary>
+    /// Tests that the enums contain exactly the languages and categories in the documentation of NewsAPI, written like there.
+    /// </summary>
+    [Fact]
+    public void Enums_Should_MatchNewsApiDocumentation()
+    {
+        Assert.Equal(
+            "ar de en es fr he it nl no pt ru sv ud zh",
+            string.Join(' ', Enum.GetValues<NewsApiLanguage>().Select(NewsApiFilterMapper.ToParameter)));
+        Assert.Equal(
+            "business entertainment general health science sports technology",
+            string.Join(' ', Enum.GetValues<NewsApiCategory>().Select(NewsApiFilterMapper.ToParameter)));
     }
 }

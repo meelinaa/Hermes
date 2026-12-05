@@ -1,18 +1,9 @@
-using System.Text.Json;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 
 /// <summary>
 /// Fetches articles from NewsAPI.org. The API key is only sent in a header, as NewsAPI recommends, so it cannot end up in
 /// logs together with the URL. Callers check the daily limit first
-/// (<see cref="Hermes.Application.Ports.Outbound.Persistence.INewsApiUsageStore"/>).
+/// (<see cref="Application.Ports.Outbound.Persistence.INewsApiUsageStore"/>).
 /// </summary>
 public sealed class NewsApiClient(
     HttpClient httpClient,

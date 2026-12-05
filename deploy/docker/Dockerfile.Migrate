@@ -7,6 +7,7 @@ RUN dotnet tool install --global dotnet-ef --version 10.0.15
 
 # Copy project files for optimal layer caching
 COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
+COPY ["src/Hermes.Contracts/Hermes.Contracts.csproj", "src/Hermes.Contracts/"]
 COPY ["src/Hermes.Domain/Hermes.Domain.csproj", "src/Hermes.Domain/"]
 COPY ["src/Hermes.Application/Hermes.Application.csproj", "src/Hermes.Application/"]
 COPY ["src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "src/Hermes.Infrastructure/"]

@@ -1,13 +1,3 @@
-using FluentResults;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>

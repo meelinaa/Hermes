@@ -1,5 +1,3 @@
-using Hermes.Domain.Enums;
-
 namespace Hermes.Domain.Services;
 
 /// <summary>Computes the next UTC instant for a newsletter digest given weekday/time-of-day rules in a time zone.</summary>

@@ -1,31 +1,17 @@
-using System.Threading;
-using System.Threading.Tasks;
-using FluentResults;
-using Hermes.Application.Logging;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-
 namespace Hermes.Application.Services.Users;
 
-public sealed class VerificationDigestLoggingDecorator : IVerificationDigestService
+public sealed class VerificationDigestLoggingDecorator(
+    IVerificationDigestService inner,
+    ILogger<VerificationDigestLoggingDecorator> logger) : IVerificationDigestService
 {
-    private readonly IVerificationDigestService _inner;
-    private readonly ILogger<VerificationDigestLoggingDecorator> _logger;
-
-    public VerificationDigestLoggingDecorator(
-        IVerificationDigestService inner,
-        ILogger<VerificationDigestLoggingDecorator> logger)
-    {
-        _inner = inner;
-        _logger = logger;
-    }
+    private readonly IVerificationDigestService _inner = inner;
+    private readonly ILogger<VerificationDigestLoggingDecorator> _logger = logger;
 
     public async Task<Result<bool>> SendAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         try
         {
-            var result = await _inner.SendAsync(userId, cancellationToken);
+            Result<bool> result = await _inner.SendAsync(userId, cancellationToken);
 
             if (result.IsFailed)
             {

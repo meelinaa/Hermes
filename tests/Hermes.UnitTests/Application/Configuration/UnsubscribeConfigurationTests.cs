@@ -1,11 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
-using Hermes.Application.Options.Auth;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.UnitTests.TestHelpers;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Configuration;
 
 /// <summary>

@@ -1,5 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-
 namespace Hermes.WebFrontend.Client.ApiModels;
 
 /// <summary>News configuration row (list/detail JSON from the API).</summary>

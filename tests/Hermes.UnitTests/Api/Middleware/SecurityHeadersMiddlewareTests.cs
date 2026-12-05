@@ -1,7 +1,3 @@
-using Hermes.Api.Middleware;
-using Microsoft.AspNetCore.Http;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Middleware;
 
 public sealed class SecurityHeadersMiddlewareTests
@@ -10,10 +6,10 @@ public sealed class SecurityHeadersMiddlewareTests
     public async Task InvokeAsync_Injects_All_Standard_Security_Headers()
     {
         // Arrange
-        var context = new DefaultHttpContext();
+        DefaultHttpContext context = new DefaultHttpContext();
         context.Request.IsHttps = false;
 
-        var middleware = new SecurityHeadersMiddleware(innerContext => Task.CompletedTask);
+        SecurityHeadersMiddleware middleware = new SecurityHeadersMiddleware(innerContext => Task.CompletedTask);
 
         // Act
         await middleware.InvokeAsync(context);
@@ -33,10 +29,10 @@ public sealed class SecurityHeadersMiddlewareTests
     public async Task InvokeAsync_Injects_Hsts_Header_When_Request_Is_Https()
     {
         // Arrange
-        var context = new DefaultHttpContext();
+        DefaultHttpContext context = new DefaultHttpContext();
         context.Request.IsHttps = true;
 
-        var middleware = new SecurityHeadersMiddleware(innerContext => Task.CompletedTask);
+        SecurityHeadersMiddleware middleware = new SecurityHeadersMiddleware(innerContext => Task.CompletedTask);
 
         // Act
         await middleware.InvokeAsync(context);

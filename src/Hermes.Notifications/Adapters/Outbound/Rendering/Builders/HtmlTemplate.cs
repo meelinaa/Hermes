@@ -1,6 +1,3 @@
-using System.Net;
-using System.Text.RegularExpressions;
-
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
 
 /// <summary>

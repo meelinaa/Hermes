@@ -1,14 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>
@@ -120,10 +109,9 @@ public sealed class AuthenticatorIntegrationTests(MySqlApiFixture fixture)
 
         // Act
         using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        var stored = await scope.ServiceProvider.GetRequiredService<HermesDbContext>().Users
-            .Where(user => user.Email == Email.Parse(email))
-            .Select(user => new { user.AuthenticatorSecret, user.AuthenticatorRecoveryCodes, user.AuthenticatorPendingSecret })
-            .SingleAsync();
+        User stored = await scope.ServiceProvider.GetRequiredService<HermesDbContext>().Users
+            .AsNoTracking()
+            .SingleAsync(user => user.Email == Email.Parse(email));
 
         // Assert
         Assert.NotNull(stored.AuthenticatorSecret);

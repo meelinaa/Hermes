@@ -1,16 +1,3 @@
-using FluentValidation;
-using FluentValidation.Results;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
-using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Options;
-using Moq;
-using Xunit;
-
-using Hermes.Api.Filters;
-
 namespace Hermes.UnitTests.Api.Filters;
 
 public sealed class AutoValidationFilterEdgeCaseTests

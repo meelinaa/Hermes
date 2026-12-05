@@ -1,10 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>
@@ -33,16 +26,16 @@ public sealed class ApiResponseReaderTests
     /// Tests that problems the user can solve are explained in German instead of showing the English API text.
     /// </summary>
     [Theory]
-    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Das Passwort ist falsch.")]
-    [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.EMAIL_ALREADY_EXISTS, "Diese E-Mail-Adresse wird schon verwendet.")]
-    [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.EMAIL_ALREADY_VERIFIED, "ist schon verifiziert")]
-    [InlineData(HttpStatusCode.Forbidden, HermesApiProblemTypeConstants.EMAIL_NOT_VERIFIED, "verifiziere zuerst deine E-Mail-Adresse")]
-    [InlineData(HttpStatusCode.Conflict, HermesApiProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, "maximale Anzahl an Abos")]
-    [InlineData(HttpStatusCode.TooManyRequests, HermesApiProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED, "Neue Suchen sind etwas später wieder möglich")]
-    [InlineData(HttpStatusCode.ServiceUnavailable, HermesApiProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE, "Live-Suche ist gerade nicht verfügbar")]
-    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.NEWS_KEYWORD_REQUIRED, "Gib mindestens einen Suchbegriff ein")]
-    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.UNSUPPORTED_NEWS_FILTER, "wird leider nicht unterstützt")]
-    [InlineData(HttpStatusCode.BadRequest, HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID, "Dieser Link funktioniert nicht mehr.")]
+    [InlineData(HttpStatusCode.BadRequest, HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, "Das Passwort ist falsch.")]
+    [InlineData(HttpStatusCode.Conflict, HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS, "Diese E-Mail-Adresse wird schon verwendet.")]
+    [InlineData(HttpStatusCode.Conflict, HermesProblemTypeConstants.EMAIL_ALREADY_VERIFIED, "ist schon verifiziert")]
+    [InlineData(HttpStatusCode.Forbidden, HermesProblemTypeConstants.EMAIL_NOT_VERIFIED, "verifiziere zuerst deine E-Mail-Adresse")]
+    [InlineData(HttpStatusCode.Conflict, HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED, "maximale Anzahl an Abos")]
+    [InlineData(HttpStatusCode.TooManyRequests, HermesProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED, "Neue Suchen sind etwas später wieder möglich")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HermesProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE, "Live-Suche ist gerade nicht verfügbar")]
+    [InlineData(HttpStatusCode.BadRequest, HermesProblemTypeConstants.NEWS_KEYWORD_REQUIRED, "Gib mindestens einen Suchbegriff ein")]
+    [InlineData(HttpStatusCode.BadRequest, HermesProblemTypeConstants.UNSUPPORTED_NEWS_FILTER, "wird leider nicht unterstützt")]
+    [InlineData(HttpStatusCode.BadRequest, HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID, "Dieser Link funktioniert nicht mehr.")]
     public async Task ReadErrorAsync_Should_ReturnGermanMessage_When_ProblemTypeIsKnown(
         HttpStatusCode statusCode, string problemType, string expectedText)
     {
@@ -77,7 +70,7 @@ public sealed class ApiResponseReaderTests
         // Arrange
         using HttpResponseMessage response = CreateProblem(
             HttpStatusCode.TooManyRequests,
-            $$"""{ "type": "{{HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED}}", "detail": "English detail" }""");
+            $$"""{ "type": "{{HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED}}", "detail": "English detail" }""");
         if (retryAfterSeconds is { } seconds)
             response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(seconds));
 

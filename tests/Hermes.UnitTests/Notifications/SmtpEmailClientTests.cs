@@ -1,12 +1,3 @@
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Options.Email;
-using Hermes.Notifications.Adapters.Outbound.Email;
-using MailKit.Security;
-using Microsoft.Extensions.Logging.Abstractions;
-using MimeKit;
-using Polly.Registry;
-using Xunit;
-
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>

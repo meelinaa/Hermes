@@ -1,8 +1,3 @@
-using FluentValidation;
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.ValueObjects;
-using Hermes.Api.Validators.Users;
-
 namespace Hermes.Api.Validators.Auth;
 
 /// <summary>
@@ -17,12 +12,12 @@ public sealed class RegisterUserRequestValidator : AbstractValidator<RegisterUse
     {
         RuleFor(request => request.Name)
             .NotEmpty().WithMessage("Name is required.")
-            .MaximumLength(100).WithMessage("Name cannot exceed 100 characters.");
+            .MaximumLength(UserLimitConstants.MAX_NAME_LENGTH).WithMessage($"Name cannot exceed {UserLimitConstants.MAX_NAME_LENGTH} characters.");
 
         RuleFor(request => request.Email)
             .NotEmpty().WithMessage("Email is required.")
             .Must(Email.CanBeUsed).WithMessage("A valid email address is required.")
-            .MaximumLength(Email.MAX_LENGTH).WithMessage($"Email cannot exceed {Email.MAX_LENGTH} characters.");
+            .MaximumLength(UserLimitConstants.MAX_EMAIL_LENGTH).WithMessage($"Email cannot exceed {UserLimitConstants.MAX_EMAIL_LENGTH} characters.");
 
         RuleFor(request => request.Password).MustBeValidNewPassword("Password");
 

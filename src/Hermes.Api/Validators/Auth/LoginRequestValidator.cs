@@ -1,7 +1,3 @@
-using FluentValidation;
-using Hermes.Api.Validators.Users;
-using Hermes.Application.DTOs.Login;
-
 namespace Hermes.Api.Validators.Auth;
 
 /// <summary>
@@ -16,6 +12,6 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequestDto>
     {
         RuleFor(loginRequest => loginRequest.Email).NotEmpty();
         RuleFor(loginRequest => loginRequest.Password).NotEmpty();
-        RuleFor(loginRequest => loginRequest.TwoFactorCode).MaximumLength(AuthenticatorRequestRules.MAX_CODE_LENGTH);
+        RuleFor(loginRequest => loginRequest.TwoFactorCode).MaximumLength(UserLimitConstants.MAX_TWO_FACTOR_CODE_LENGTH);
     }
 }

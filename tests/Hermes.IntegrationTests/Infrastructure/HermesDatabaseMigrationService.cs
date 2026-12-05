@@ -1,6 +1,3 @@
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 internal static class HermesDatabaseMigrationService

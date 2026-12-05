@@ -1,6 +1,3 @@
-using FluentResults;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Ports.Inbound;
 
 public interface IVerificationDigestService

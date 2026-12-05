@@ -1,16 +1,33 @@
+@using System.Globalization
 @using System.Net.Http
 @using System.Net.Http.Json
+@using Hermes.Contracts
+@using Hermes.WebFrontend.Client
+@using Hermes.WebFrontend.Client.ApiModels
+@using Hermes.WebFrontend.Client.ApiModels.Enums
+@using Hermes.WebFrontend.Client.Components
+@using Hermes.WebFrontend.Client.Components.Auth
+@using Hermes.WebFrontend.Client.Components.Home
+@using Hermes.WebFrontend.Client.Components.News
+@using Hermes.WebFrontend.Client.Components.Newsletter
+@using Hermes.WebFrontend.Client.Components.Notifications
+@using Hermes.WebFrontend.Client.Components.UI
+@using Hermes.WebFrontend.Client.Components.UserSettings
+@using Hermes.WebFrontend.Client.Enums
+@using Hermes.WebFrontend.Client.Layout
+@using Hermes.WebFrontend.Client.Model
+@using Hermes.WebFrontend.Client.Services
+@using Hermes.WebFrontend.Client.Services.Auth
+@using Hermes.WebFrontend.Client.Services.Navigation
+@using Hermes.WebFrontend.Client.Services.Notifications
+@using Hermes.WebFrontend.Client.Services.Theme
+@using Hermes.WebFrontend.Client.ViewModels
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
-@using static Microsoft.AspNetCore.Components.Web.RenderMode
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @using Microsoft.JSInterop
-@using Hermes.WebFrontend.Client
-@using Hermes.WebFrontend.Client.Layout
-@using Hermes.WebFrontend.Client.Components
-@using Hermes.WebFrontend.Client.Services
-@using Hermes.WebFrontend.Client.ApiModels
-@using Hermes.WebFrontend.Client.ApiModels.Enums
-@using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Components.Authorization
+@using static Hermes.WebFrontend.Client.ViewModels.AuthenticatorSettingsViewModel
+@using static Microsoft.AspNetCore.Components.Web.RenderMode

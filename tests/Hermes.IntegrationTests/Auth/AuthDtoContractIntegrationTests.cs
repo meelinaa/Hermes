@@ -1,7 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using Hermes.IntegrationTests.Infrastructure;
-
 namespace Hermes.IntegrationTests.Auth;
 
 [Trait("Integration", "Docker")]

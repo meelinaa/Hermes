@@ -1,7 +1,3 @@
-using Hermes.Api.Validators.Auth;
-using Hermes.Application.DTOs.Login;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 public sealed class RefreshRequestValidatorTests

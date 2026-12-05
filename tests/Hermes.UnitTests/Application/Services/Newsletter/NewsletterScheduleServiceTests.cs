@@ -1,11 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>

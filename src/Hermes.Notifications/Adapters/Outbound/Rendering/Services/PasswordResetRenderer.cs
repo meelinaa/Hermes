@@ -1,9 +1,3 @@
-using System.Globalization;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
-using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
-
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 
 /// <summary>

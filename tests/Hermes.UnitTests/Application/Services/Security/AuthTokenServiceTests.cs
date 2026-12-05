@@ -1,18 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.Security;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.Auth;
-using Hermes.Application.Services.Security;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Security;
-
 namespace Hermes.UnitTests.Application.Services.Security;
 
 /// <summary>
@@ -418,8 +403,8 @@ public sealed class AuthTokenServiceTests
     public async Task RotateAsync_Should_DetectReplay_AndRevokeFullTokenFamilyHierarchy()
     {
         // Arrange
-        var now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        var timeProvider = new FakeTimeProvider(now);
+        DateTime now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
+        FakeTimeProvider timeProvider = new FakeTimeProvider(now);
 
         string plainOld = "revoked-compromised-token";
         string hashOld = RefreshTokenHashUtility.Hash(plainOld);
@@ -476,8 +461,8 @@ public sealed class AuthTokenServiceTests
     public async Task RotateAsync_Should_FailWithInvalidCredentials_WhenTokenExpired()
     {
         // Arrange
-        var now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        var timeProvider = new FakeTimeProvider(now);
+        DateTime now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
+        FakeTimeProvider timeProvider = new FakeTimeProvider(now);
 
         string plainOld = "expired-refresh-plain";
         string hashOld = RefreshTokenHashUtility.Hash(plainOld);

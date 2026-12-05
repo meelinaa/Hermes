@@ -1,26 +1,3 @@
-using System.Net.Http.Json;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
-using FluentValidation;
-using FluentValidation.Results;
-using Hermes.Api;
-using Hermes.Api.Constants;
-using Hermes.UnitTests.Api.Integration;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
-using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Xunit;
-
 namespace Hermes.UnitTests.Api;
 
 /// <summary>
@@ -32,12 +9,12 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
     private const string EXAMPLES = "docs/api/postman-examples";
     private const string INDEX = EXAMPLES + "/endpoints-index.json";
 
+    /// <summary>Set this variable to "true" and run the test to update the file after intended changes.</summary>
+    private const string UPDATE_DESCRIPTION = "HERMES_UPDATE_API_DESCRIPTION";
+
     private static readonly JsonSerializerOptions _web = new(JsonSerializerDefaults.Web);
 
     private static readonly string _readme = RepositoryFiles.Read("src", "Hermes.Api", "README.md");
-
-    /// <summary>Set this variable to "true" and run the test to update the file after intended changes.</summary>
-    private const string UPDATE_DESCRIPTION = "HERMES_UPDATE_API_DESCRIPTION";
 
     private static readonly JsonSerializerOptions _readable = new()
     {
@@ -93,19 +70,17 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
     }
 
     /// <summary>
-    /// Tests that the README explains all problem types of the API, and that the app knows the same ones. Otherwise, it could
-    /// only show a general message.
+    /// Tests that the README explains all problem types of the API. The app uses the same constants (Hermes.Contracts), so it
+    /// knows all of them, too.
     /// </summary>
     [Fact]
-    public void ProblemTypes_Should_BeInReadmeAndApp()
+    public void ProblemTypes_Should_BeInReadme()
     {
         IEnumerable<string> types = typeof(HermesProblemTypeConstants).GetFields()
             .Select(field => (string)field.GetRawConstantValue()!)
             .Order(StringComparer.Ordinal);
-        string app = RepositoryFiles.Read("src", "Hermes.WebFrontend.Client", "ApiModels", "HermesApiProblemTypeConstants.cs");
 
         Assert.Equal(types, FindProblemTypes(_readme));
-        Assert.Equal(types, FindProblemTypes(app));
     }
 
     /// <summary>

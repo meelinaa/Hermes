@@ -1,5 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-
 namespace Hermes.WebFrontend.Client.ApiModels;
 
 /// <summary>Body for <c>PUT /api/v1/users/newsletter-subscriptions</c>.</summary>

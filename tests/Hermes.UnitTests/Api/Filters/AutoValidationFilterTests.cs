@@ -1,17 +1,3 @@
-using FluentValidation;
-using FluentValidation.Results;
-using Hermes.Api.Filters;
-using Hermes.Application.DTOs.User;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
-using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Options;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Filters;
 
 /// <summary>
@@ -52,7 +38,7 @@ public sealed class AutoValidationFilterTests
     {
         // Arrange
         RegisterUserRequestDto model = new() { Name = "Valid", Email = "v@test.dev", Password = "pw" };
-        var (context, serviceProviderMock) = CreateActionContext(new Dictionary<string, object?>
+        (ActionExecutingContext? context, Mock<IServiceProvider>? serviceProviderMock) = CreateActionContext(new Dictionary<string, object?>
         {
             ["model"] = model
         });
@@ -83,7 +69,7 @@ public sealed class AutoValidationFilterTests
     {
         // Arrange
         RegisterUserRequestDto model = new() { Name = "Valid", Email = "v@test.dev", Password = "pw" };
-        var (context, serviceProviderMock) = CreateActionContext(new Dictionary<string, object?>
+        (ActionExecutingContext? context, Mock<IServiceProvider>? serviceProviderMock) = CreateActionContext(new Dictionary<string, object?>
         {
             ["model"] = model
         });
@@ -118,7 +104,7 @@ public sealed class AutoValidationFilterTests
     {
         // Arrange
         RegisterUserRequestDto model = new() { Name = "", Email = "v@test.dev", Password = "pw" };
-        var (context, serviceProviderMock) = CreateActionContext(new Dictionary<string, object?>
+        (ActionExecutingContext? context, Mock<IServiceProvider>? serviceProviderMock) = CreateActionContext(new Dictionary<string, object?>
         {
             ["model"] = model
         });

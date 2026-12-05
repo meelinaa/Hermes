@@ -1,13 +1,3 @@
-using System.Text.Json;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Domain.Services;
-using Microsoft.EntityFrameworkCore;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -36,57 +26,28 @@ internal sealed class NewsletterScheduleRepository(HermesDbContext db) : INewsle
         DateTime slotEnd = DateTime.SpecifyKind(slotEndUtc, DateTimeKind.Utc);
 
         // No lower bound: overdue slots (missed minutes) must stay selectable, otherwise the subscription never fires again.
-        var materialized = await db.NewsletterSubscriptions.AsNoTracking()
-            .Where(n => n.IsEnabled
-                && n.NextDigestSlotUtc != null
-                && n.NextDigestSlotUtc < slotEnd
-                && db.Users.Any(u => u.Id == n.UserId && u.IsEmailVerified))
-            .OrderBy(n => n.Id)
-            .Select(n => new { n.Id, n.UserId, Slot = n.NextDigestSlotUtc!.Value })
+        List<PlannedNewsletterRow> materialized = await (
+                from newsletter in db.NewsletterSubscriptions.AsNoTracking()
+                where newsletter.IsEnabled
+                    && newsletter.NextDigestSlotUtc != null
+                    && newsletter.NextDigestSlotUtc < slotEnd
+                    && db.Users.Any(user => user.Id == newsletter.UserId && user.IsEmailVerified)
+                orderby newsletter.Id
+                select new PlannedNewsletterRow(newsletter.Id, newsletter.UserId, newsletter.NextDigestSlotUtc!.Value))
             .ToListAsync(cancellationToken);
 
         string weekdayLabel = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(weekday, HermesJsonOptions._forEnums))!;
         string timeLabel = JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(new TimeOnly(hour, minute)))!;
         List<DueNewsScheduleSlotRow> fromJson = await db.Database
             .SqlQueryRaw<DueNewsScheduleSlotRow>(
-                """
-                SELECT n.Id AS Id, n.UserId AS UserId
-                FROM news n
-                INNER JOIN users u ON u.Id = n.UserId AND u.IsEmailVerified = 1 AND u.TimeZoneId IS NULL
-                WHERE n.Id > 0 AND n.UserId > 0
-                  AND n.IsEnabled = 1
-                  AND n.NextDigestSlotUtc IS NULL
-                  AND JSON_SEARCH(
-                    IF(
-                      n.SendOnWeekdays IS NOT NULL
-                      AND CHAR_LENGTH(TRIM(n.SendOnWeekdays)) > 0
-                      AND JSON_VALID(n.SendOnWeekdays),
-                      n.SendOnWeekdays,
-                      '[]'),
-                      'one',
-                      {0},
-                      NULL,
-                      '$[*]') IS NOT NULL
-                  AND JSON_SEARCH(
-                    IF(
-                      n.SendAtTimes IS NOT NULL
-                      AND CHAR_LENGTH(TRIM(n.SendAtTimes)) > 0
-                      AND JSON_VALID(n.SendAtTimes),
-                      n.SendAtTimes,
-                      '[]'),
-                      'one',
-                      {1},
-                      NULL,
-                      '$[*]') IS NOT NULL
-                ORDER BY n.Id
-                """,
-                weekdayLabel,
-                timeLabel)
+                SqlStatements.SelectDueNewslettersWithoutPlan,
+                new MySqlParameter("weekday", weekdayLabel),
+                new MySqlParameter("time", timeLabel))
             .ToListAsync(cancellationToken);
 
         // Both sources are disjoint (NextDigestSlotUtc set vs. NULL); the dictionary only guards against duplicates.
         Dictionary<int, (NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> merged = new();
-        foreach (var item in materialized)
+        foreach (PlannedNewsletterRow item in materialized)
             merged.TryAdd(item.Id.Value, (item.Id, item.UserId, DateTime.SpecifyKind(item.Slot, DateTimeKind.Utc)));
         foreach (DueNewsScheduleSlotRow row in fromJson)
             merged.TryAdd(row.Id, (new NewsletterId(row.Id), new UserId(row.UserId), slotStart));
@@ -106,15 +67,14 @@ internal sealed class NewsletterScheduleRepository(HermesDbContext db) : INewsle
     {
         ArgumentNullException.ThrowIfNull(newsletterTimeZone);
 
-        var schedule = await db.NewsletterSubscriptions.AsNoTracking()
-            .Where(n => n.Id == newsId && n.UserId == userId)
-            .Select(n => new
-            {
-                n.SendOnWeekdays,
-                n.SendAtTimes,
-                n.NextDigestSlotUtc,
-                TimeZoneId = db.Users.Where(u => u.Id == n.UserId).Select(u => u.TimeZoneId).FirstOrDefault(),
-            })
+        NewsletterScheduleRow? schedule = await (
+                from newsletter in db.NewsletterSubscriptions.AsNoTracking()
+                where newsletter.Id == newsId && newsletter.UserId == userId
+                select new NewsletterScheduleRow(
+                    newsletter.SendOnWeekdays,
+                    newsletter.SendAtTimes,
+                    newsletter.NextDigestSlotUtc,
+                    (from user in db.Users where user.Id == newsletter.UserId select user.TimeZoneId).FirstOrDefault()))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (schedule is null || schedule.SendOnWeekdays.Count == 0 || schedule.SendAtTimes.Count == 0)

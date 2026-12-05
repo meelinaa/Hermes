@@ -1,22 +1,3 @@
-using System.Buffers.Binary;
-using System.Net;
-using System.Reflection;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Middleware;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Moq;
-using Xunit;
-using Match = System.Text.RegularExpressions.Match;
-
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>
@@ -142,7 +123,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
 
     /// <summary>
     /// Tests that the page for a new password exists and works without signing in, because the user cannot sign in. The mail
-    /// links to it (<c>PasswordResetDigestService.RESET_PATH</c>).
+    /// links to it (<c>WebsitePathConstants.RESET_PASSWORD</c>).
     /// </summary>
     [Fact]
     public void Page_for_new_password_linked_in_mails_is_public()

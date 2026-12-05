@@ -1,26 +1,4 @@
-using Bunit;
-using Hermes.WebFrontend.Client.Components.UI;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UI;
-
-/// <summary>
-/// Helper throwing component used to simulate runtime rendering faults.
-/// </summary>
-public sealed class FaultyChildComponent : ComponentBase
-{
-    [Parameter] public bool ShouldThrow { get; set; }
-
-    protected override void BuildRenderTree(RenderTreeBuilder builder)
-    {
-        if (ShouldThrow)
-            throw new InvalidOperationException("Raw text");
-
-        builder.AddMarkupContent(0, "<div id=\"child-ok\">Inhalt erfolgreich gerendert</div>");
-    }
-}
 
 /// <summary>
 /// bUnit tests verifying exception interception, error card display, and recovery in <see cref="HermesErrorBoundary"/>.
@@ -31,7 +9,7 @@ public sealed class HermesErrorBoundaryTests : BunitContext
     public void Renders_ChildContent_When_NoException()
     {
         // Act
-        var cut = Render<HermesErrorBoundary>(parameters => parameters
+        IRenderedComponent<HermesErrorBoundary> cut = Render<HermesErrorBoundary>(parameters => parameters
             .AddChildContent<FaultyChildComponent>(child => child.Add(c => c.ShouldThrow, false)));
 
         // Assert
@@ -46,7 +24,7 @@ public sealed class HermesErrorBoundaryTests : BunitContext
     public void Renders_ErrorCard_When_ExceptionThrown()
     {
         // Act
-        var cut = Render<HermesErrorBoundary>(parameters => parameters
+        IRenderedComponent<HermesErrorBoundary> cut = Render<HermesErrorBoundary>(parameters => parameters
             .AddChildContent<FaultyChildComponent>(child => child.Add(c => c.ShouldThrow, true)));
 
         // Assert
@@ -63,7 +41,7 @@ public sealed class HermesErrorBoundaryTests : BunitContext
     public void Renders_ChildContent_When_UserOpensAnotherPage()
     {
         // Arrange
-        var cut = Render<HermesErrorBoundary>(parameters => parameters
+        IRenderedComponent<HermesErrorBoundary> cut = Render<HermesErrorBoundary>(parameters => parameters
             .AddChildContent<FaultyChildComponent>(child => child.Add(c => c.ShouldThrow, true)));
 
         // Act

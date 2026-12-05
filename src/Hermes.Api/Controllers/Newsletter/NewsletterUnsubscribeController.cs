@@ -1,15 +1,3 @@
-using System.Security.Cryptography;
-using FluentResults;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-
-using Hermes.Api.Pages;
-using Hermes.Application.Constants;
-using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Api.Controllers.Newsletter;
 
 /// <summary>
@@ -76,7 +64,7 @@ public class NewsletterUnsubscribeController(
                 StatusCodes.Status200OK);
     }
 
-    private string SettingsUrl => $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.SETTINGS_PATH}";
+    private string SettingsUrl => $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}{WebsitePathConstants.NEWS_SETTINGS}";
 
     private ContentResult InvalidLinkPage(string styleNonce) =>
         HtmlPage(

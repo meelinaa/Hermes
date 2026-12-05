@@ -1,7 +1,3 @@
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Ports.Outbound.External;
-using Microsoft.Extensions.Caching.Memory;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
 
 /// <summary>

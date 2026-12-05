@@ -1,16 +1,3 @@
-using Hangfire;
-using Hangfire.Common;
-using Hangfire.States;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Hermes.Worker.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Messaging.Hangfire;
 
 /// <summary>

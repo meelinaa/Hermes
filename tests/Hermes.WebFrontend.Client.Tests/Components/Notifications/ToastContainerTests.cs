@@ -1,12 +1,3 @@
-using AngleSharp.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.Components.Notifications;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.Notifications;
 
 /// <summary>

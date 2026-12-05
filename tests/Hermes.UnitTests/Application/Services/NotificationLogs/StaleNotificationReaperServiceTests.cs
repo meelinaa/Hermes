@@ -1,9 +1,3 @@
-using Hermes.Application.Services.NotificationLogs;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.UnitTests.Application.Services.NotificationLogs;
 
 /// <summary>

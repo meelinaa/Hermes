@@ -1,10 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Auth;
-using Hermes.Api.Validators.Users;
-using Hermes.Application.DTOs.Authenticator;
-using Hermes.Application.DTOs.Login;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 /// <summary>

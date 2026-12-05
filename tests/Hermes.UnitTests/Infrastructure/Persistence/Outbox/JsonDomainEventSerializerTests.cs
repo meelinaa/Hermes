@@ -1,8 +1,3 @@
-using Hermes.Domain.Events;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.Persistence.Outbox;
 
 /// <summary>

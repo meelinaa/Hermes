@@ -1,16 +1,3 @@
-using Hermes.UnitTests.TestHelpers;
-using FluentResults;
-using Hermes.Application.Errors;
-using Hermes.Application.Services.Users;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Security;
-
 namespace Hermes.UnitTests.Application.Services.Users;
 
 /// <summary>
@@ -255,8 +242,8 @@ public sealed class UserVerificationServiceTests
     public async Task CheckVerificationCodeAsync_Should_ReturnVerificationCodeMismatch_WhenExpired(int secondsUntilExpiry)
     {
         // Arrange
-        var now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
-        var timeProvider = new FakeTimeProvider(now);
+        DateTime now = new DateTime(2026, 8, 16, 12, 0, 0, DateTimeKind.Utc);
+        FakeTimeProvider timeProvider = new FakeTimeProvider(now);
 
         Mock<IUserPorts> db = CreateRepositoryMock();
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByIdAsync(new UserId(1), It.IsAny<CancellationToken>()))

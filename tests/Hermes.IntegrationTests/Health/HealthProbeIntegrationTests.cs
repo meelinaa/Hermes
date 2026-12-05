@@ -1,9 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.Health;
 
 [Trait("Integration", "Docker")]

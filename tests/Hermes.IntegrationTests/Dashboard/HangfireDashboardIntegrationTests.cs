@@ -1,18 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Hangfire;
-using Hangfire.States;
-using Hangfire.Storage;
-using Hermes.Api;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using MySqlConnector;
-
 namespace Hermes.IntegrationTests.Dashboard;
 
 /// <summary>
@@ -236,14 +221,4 @@ public sealed partial class HangfireDashboardIntegrationTests(MySqlApiFixture fi
 
     [GeneratedRegex("<meta name=\"csrf-token\" content=\"([^\"]+)\"")]
     private static partial Regex AntiforgeryToken();
-}
-
-/// <summary>
-/// A job for the tests. No server runs it, because it waits for a day.
-/// </summary>
-public static class DashboardTestJob
-{
-    public static void DoNothing()
-    {
-    }
 }

@@ -1,10 +1,3 @@
-using System.Globalization;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.IdentityModel.Tokens;
-
 namespace Hermes.IntegrationTests.Auth;
 
 internal static class JwtIntegrationTestTokens

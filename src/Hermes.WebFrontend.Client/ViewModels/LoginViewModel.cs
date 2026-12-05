@@ -1,9 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Microsoft.AspNetCore.Components;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
@@ -71,7 +65,7 @@ public sealed class LoginViewModel(
                 new LoginRequestDto { Email = Email.Trim(), Password = Password, TwoFactorCode = IsCodeNeeded ? Code.Trim() : null },
                 cancellationToken).ConfigureAwait(false);
 
-            if (result.ProblemType == HermesApiProblemTypeConstants.TWO_FACTOR_REQUIRED)
+            if (result.ProblemType == HermesProblemTypeConstants.TWO_FACTOR_REQUIRED)
             {
                 // Not an error: the page now asks for the code and sends everything again.
                 IsCodeNeeded = true;
@@ -81,7 +75,7 @@ public sealed class LoginViewModel(
             if (!result.IsSuccess)
             {
                 LoginError = result.ErrorMessage ?? "Anmeldung fehlgeschlagen.";
-                if (result.ProblemType == HermesApiProblemTypeConstants.INVALID_TWO_FACTOR_CODE)
+                if (result.ProblemType == HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE)
                     Code = string.Empty;
                 return false;
             }

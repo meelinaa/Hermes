@@ -1,9 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Events;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Domain.Entities;
 
 /// <summary>
@@ -60,7 +54,7 @@ public sealed class UserTests
         string passwordHash = "hash123";
 
         // Act & Assert
-        var ex = Assert.Throws<DomainValidationException>(() => User.Create(invalidName!, email, passwordHash));
+        DomainValidationException ex = Assert.Throws<DomainValidationException>(() => User.Create(invalidName!, email, passwordHash));
         Assert.Contains("Name is required", ex.Message);
     }
 
@@ -78,7 +72,7 @@ public sealed class UserTests
         Email email = Email.Parse("user@hermes.de");
 
         // Act & Assert
-        var ex = Assert.Throws<DomainValidationException>(() => User.Create("Valid Name", email, invalidHash!));
+        DomainValidationException ex = Assert.Throws<DomainValidationException>(() => User.Create("Valid Name", email, invalidHash!));
         Assert.Contains("PasswordHash is required", ex.Message);
     }
 
@@ -229,7 +223,7 @@ public sealed class UserTests
         User sut = User.Create("N", Email.Parse("a@b.c"), "hash");
 
         // Act & Assert
-        var ex = Assert.Throws<DomainValidationException>(() => sut.ReplacePasswordHash(invalidHash!));
+        DomainValidationException ex = Assert.Throws<DomainValidationException>(() => sut.ReplacePasswordHash(invalidHash!));
         Assert.Contains("Password hash cannot be empty", ex.Message);
     }
 

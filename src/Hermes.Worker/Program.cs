@@ -1,7 +1,3 @@
-using Serilog;
-
-using Hermes.Worker.Hosting;
-
 WorkerSerilogBootstrapService.InitializeBootstrapLogger();
 
 try

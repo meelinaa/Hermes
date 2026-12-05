@@ -1,9 +1,3 @@
-using System.Diagnostics;
-using Hermes.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using StackExchange.Redis;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.RateLimiting;
 
 /// <summary>

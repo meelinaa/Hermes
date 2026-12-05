@@ -1,8 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Users;
-using Hermes.Application.DTOs.User;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 public sealed class UserProfileUpdateRequestValidatorTests
@@ -192,5 +187,4 @@ public sealed class UserProfileUpdateRequestValidatorTests
             .WithErrorMessage("New password must be at least 8 characters.");
     }
 }
-
 

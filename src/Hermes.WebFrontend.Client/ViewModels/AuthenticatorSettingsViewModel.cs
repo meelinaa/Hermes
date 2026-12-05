@@ -1,8 +1,3 @@
-using System.Text;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Net.Codecrete.QrCodeGenerator;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
@@ -215,7 +210,7 @@ public sealed class AuthenticatorSettingsViewModel(IAuthenticatorApiClient api)
             return false;
 
         Error = result.ErrorMessage ?? "Das hat leider nicht geklappt. Bitte versuche es noch einmal.";
-        if (result.ProblemType == HermesApiProblemTypeConstants.INVALID_TWO_FACTOR_CODE)
+        if (result.ProblemType == HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE)
             Code = string.Empty;
         return true;
     }

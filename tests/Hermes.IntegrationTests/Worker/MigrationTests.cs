@@ -1,10 +1,3 @@
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using MySqlConnector;
-
 namespace Hermes.IntegrationTests.Worker;
 
 /// <summary>

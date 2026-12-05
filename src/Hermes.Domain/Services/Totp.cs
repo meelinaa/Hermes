@@ -1,8 +1,3 @@
-using System.Buffers.Binary;
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-
 namespace Hermes.Domain.Services;
 
 /// <summary>
@@ -25,6 +20,10 @@ public static class Totp
     /// the code takes time.
     /// </summary>
     public const int ALLOWED_DRIFT = 1;
+
+    // The codes have DIGITS digits, also with zeros at the start.
+    private static readonly int _modulus = (int)Math.Pow(10, DIGITS);
+    private static readonly string _format = "D" + DIGITS.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Returns the number of the period that contains this moment, counted from 1970.
@@ -50,7 +49,7 @@ public static class Totp
 
         int offset = hash[^1] & 0x0F;
         int binary = BinaryPrimitives.ReadInt32BigEndian(hash.Slice(offset, 4)) & 0x7FFF_FFFF;
-        return (binary % 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+        return (binary % _modulus).ToString(_format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>

@@ -1,17 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Options;
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.Services;
-
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>

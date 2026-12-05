@@ -1,7 +1,3 @@
-using System.Globalization;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-
 namespace Hermes.WebFrontend.Client.Services.Api;
 
 /// <summary>

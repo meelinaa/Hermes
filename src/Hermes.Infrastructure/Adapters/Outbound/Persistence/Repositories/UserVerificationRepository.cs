@@ -1,15 +1,3 @@
-using System.Data;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.Services;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using EmailAddress = Hermes.Domain.ValueObjects.Email;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -118,7 +106,7 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
         // Locks the user's row until the transaction ends, so reservations for the same user run one after another.
         // This also covers the address: only one user can have it at a time, and it cannot change while the row is locked.
         List<string> lockedEmails = await db.Database
-            .SqlQuery<string>($"SELECT Email FROM users WHERE Id = {userId.Value} FOR UPDATE")
+            .SqlQueryRaw<string>(SqlStatements.SelectUserEmailForUpdate, new MySqlParameter("userId", userId.Value))
             .ToListAsync(cancellationToken);
 
         if (lockedEmails.Count == 0 || EmailAddress.Parse(lockedEmails[0]) != recipient)

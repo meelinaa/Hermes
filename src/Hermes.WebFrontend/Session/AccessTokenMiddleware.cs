@@ -1,6 +1,3 @@
-using Hermes.WebFrontend.Client.Services.Auth;
-using Microsoft.Net.Http.Headers;
-
 namespace Hermes.WebFrontend.Session;
 
 /// <summary>

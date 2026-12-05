@@ -5,6 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The style rules of .editorconfig with a severity (dotnet_diagnostic.*), e.g. explicit types instead of "var". -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <!-- All rules for security and reliability, but not for the tests. src/.editorconfig contains the exceptions. -->

@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
 
 /// <summary>

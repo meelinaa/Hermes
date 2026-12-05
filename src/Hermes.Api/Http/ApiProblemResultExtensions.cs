@@ -1,9 +1,3 @@
-using System.Globalization;
-using FluentResults;
-using Hermes.Application.Errors;
-using Hermes.Api.Constants;
-using Microsoft.AspNetCore.Mvc;
-
 namespace Hermes.Api.Http;
 
 /// <summary>

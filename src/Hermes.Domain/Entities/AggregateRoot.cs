@@ -1,5 +1,3 @@
-using Hermes.Domain.Events;
-
 namespace Hermes.Domain.Entities;
 
 /// <summary>

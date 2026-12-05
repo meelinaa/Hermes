@@ -1,8 +1,3 @@
-using Hangfire;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 
 /// <summary>

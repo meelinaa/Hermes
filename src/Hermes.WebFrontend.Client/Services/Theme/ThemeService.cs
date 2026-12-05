@@ -1,5 +1,3 @@
-using Microsoft.JSInterop;
-
 namespace Hermes.WebFrontend.Client.Services.Theme;
 
 /// <summary>

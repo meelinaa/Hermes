@@ -1,20 +1,3 @@
-using System.Collections.Concurrent;
-using System.Text.Json;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Services.Outbox;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Events;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
-
 namespace Hermes.IntegrationTests.Outbox;
 
 /// <summary>
@@ -25,6 +8,8 @@ namespace Hermes.IntegrationTests.Outbox;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class OutboxIntegrationTests : IAsyncLifetime
 {
+    private const int WEEK = 7 * 24;
+
     private readonly RecordingDispatcher _dispatcher = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
     private readonly ServiceProvider _services;
@@ -224,7 +209,6 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
             return message;
         }
 
-        const int WEEK = 7 * 24;
         await UseDatabaseAsync(db =>
         {
             db.OutboxMessages.AddRange(

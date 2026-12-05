@@ -41,7 +41,7 @@
     <None Include="..\..\src\Hermes.Worker\appsettings.json" Link="worker.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
 
     <Compile Include="..\Hermes.UnitTests\TestHelpers\ApiDescription.cs" Link="Infrastructure\ApiDescription.cs" />
-    <Compile Include="..\Hermes.UnitTests\TestHelpers\CapturingLogger.cs" Link="Infrastructure\CapturingLogger.cs" />
+    <Compile Include="..\Hermes.UnitTests\TestHelpers\CapturingLogger{T}.cs" Link="Infrastructure\CapturingLogger{T}.cs" />
     <Compile Include="..\Hermes.UnitTests\TestHelpers\RepositoryFiles.cs" Link="Infrastructure\RepositoryFiles.cs" />
   </ItemGroup>
 

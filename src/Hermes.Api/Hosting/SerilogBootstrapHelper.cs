@@ -1,6 +1,3 @@
-using System.Globalization;
-using Serilog;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>

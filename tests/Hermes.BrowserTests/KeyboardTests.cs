@@ -1,6 +1,3 @@
-using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
-
 namespace Hermes.BrowserTests;
 
 /// <summary>
@@ -30,7 +27,6 @@ public sealed class KeyboardTests(BrowserFixture fixture) : BrowserTest(fixture)
               animation.finish();
             }
           }
-
 
           const getColor = (color) => color.match(/[\d.]+/g).map(Number);
           const getBackground = (e) => {
@@ -253,7 +249,7 @@ public sealed class KeyboardTests(BrowserFixture fixture) : BrowserTest(fixture)
         await AssertNothingMovesAsync();
 
         // Act & Assert: the list is loading, because the API never answers
-        await Page.RouteAsync("**/api/**", _ => Task.CompletedTask);
+        await Page.RouteAsync(API, _ => Task.CompletedTask);
         await Page.GetByLabel("Hauptmenü").GetByRole(AriaRole.Link, new() { Name = "News" }).ClickAsync();
         await Expect(Page.Locator(".hermes-skeleton").First).ToBeVisibleAsync();
         await AssertNothingMovesAsync();

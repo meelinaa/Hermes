@@ -1,9 +1,3 @@
-using Hangfire;
-using Hangfire.Dashboard;
-using Hermes.Api.Options;
-using Microsoft.Extensions.Options;
-using Serilog;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>

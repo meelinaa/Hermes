@@ -1,17 +1,3 @@
-using System.Security.Claims;
-using FluentResults;
-using Hermes.Api.Controllers.Users;
-using Hermes.Application.DTOs.User;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Moq;
-using Xunit;
-using Microsoft.Extensions.Options;
-using Hermes.Application.Options.Newsletter;
-
 namespace Hermes.UnitTests.Api.Controllers;
 
 /// <summary>
@@ -26,7 +12,7 @@ public sealed class UsersControllerTests
         IUserVerificationService? verificationService = null,
         int? authenticatedUserId = null)
     {
-        var controller = new UsersController(
+        UsersController controller = new UsersController(
             userService ?? Mock.Of<IUserService>(),
             authService ?? Mock.Of<IUserAuthenticationService>(),
             verificationService ?? Mock.Of<IUserVerificationService>(),

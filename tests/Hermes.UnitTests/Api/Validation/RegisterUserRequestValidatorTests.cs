@@ -1,9 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Auth;
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.ValueObjects;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 public sealed class RegisterUserRequestValidatorTests
@@ -113,5 +107,4 @@ public sealed class RegisterUserRequestValidatorTests
             .WithErrorMessage("Password must be at least 8 characters.");
     }
 }
-
 

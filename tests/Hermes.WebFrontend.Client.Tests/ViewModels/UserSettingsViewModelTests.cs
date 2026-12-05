@@ -1,13 +1,3 @@
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
 /// <summary>
@@ -238,7 +228,7 @@ public sealed class UserSettingsViewModelTests
         _userApiMock.Setup(u => u.UpdateUserAsync(It.IsAny<UserProfileUpdateRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<UserScopeDto>.Failure(
                 "Das aktuelle Passwort ist falsch.",
-                problemType: HermesApiProblemTypeConstants.WRONG_CURRENT_PASSWORD));
+                problemType: HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD));
 
         // Act
         bool success = await sut.UpdateProfileAsync();
@@ -422,7 +412,7 @@ public sealed class UserSettingsViewModelTests
     {
         // Arrange
         UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        SetupFailure(HermesApiProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, TimeSpan.FromSeconds(retryAfterSeconds));
+        SetupFailure(HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, TimeSpan.FromSeconds(retryAfterSeconds));
 
         // Act
         await sut.OpenEmailVerificationModalAsync();

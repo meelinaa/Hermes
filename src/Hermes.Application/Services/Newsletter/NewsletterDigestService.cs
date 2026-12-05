@@ -1,22 +1,3 @@
-using System.Collections.Specialized;
-using System.Globalization;
-using System.Text.RegularExpressions;
-using System.Web;
-using FluentResults;
-using Hermes.Application.Constants;
-using Hermes.Application.DTOs.Email;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Application.Ports.Outbound.Security;
-using Microsoft.Extensions.Options;
-using Hermes.Domain.Services;
-
 namespace Hermes.Application.Services.Newsletter;
 
 /// <summary>
@@ -42,16 +23,16 @@ public sealed class NewsletterDigestService(
     public const int MAX_ARTICLE_TEXT_LENGTH = 150;
 
     private const int MIN_TITLE_LENGTH_FOR_DEDUP = 25;
-    private static readonly CultureInfo DigestCulture = new("de-DE");
+    private static readonly CultureInfo _digestCulture = new("de-DE");
 
-    private static readonly HashSet<string> IgnoredQueryParams = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _ignoredQueryParams = new(StringComparer.OrdinalIgnoreCase)
     {
         "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
         "fbclid", "gclid", "ref", "source", "ncid", "ocid", "cmpid"
     };
 
-    private static readonly Regex PunctuationRegex = new(@"[^\w\s]", RegexOptions.Compiled);
-    private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
+    private static readonly Regex _punctuationRegex = new(@"[^\w\s]", RegexOptions.Compiled);
+    private static readonly Regex _whitespaceRegex = new(@"\s+", RegexOptions.Compiled);
 
     /// <summary>
     /// Fetches matching news articles for a user subscription, deduplicates entries across URLs and specific titles, renders the digest email, and sends it.
@@ -92,7 +73,7 @@ public sealed class NewsletterDigestService(
         IReadOnlyList<NewsletterArticleItemDto> articleItems = selection.Articles;
 
         string unsubscribeUrl = BuildUnsubscribeUrl(userId, newsId);
-        string settingsUrl = $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}/{NewsletterLinkConstants.SETTINGS_PATH}";
+        string settingsUrl = $"{siteUrls.Value.PublicBaseUrl.TrimEnd('/')}{WebsitePathConstants.NEWS_SETTINGS}";
 
         NewsletterRenderRequestDto renderRequest = new(user.Name, localTime, articleItems, unsubscribeUrl, settingsUrl);
         EmailBodyDto body = newsletterRenderer.Render(renderRequest);
@@ -137,7 +118,7 @@ public sealed class NewsletterDigestService(
     /// <param name="hasMadeUpArticles">Whether the newsletter contains made-up articles.</param>
     /// <returns>The subject.</returns>
     public static string CreateSubject(NewsletterId newsId, DateTime localTime, bool hasMadeUpArticles) =>
-        $"{(hasMadeUpArticles ? "[Demo] " : string.Empty)}Hermes Newsletter (#{newsId.Value}) — {localTime.ToString("d", DigestCulture)}";
+        $"{(hasMadeUpArticles ? "[Demo] " : string.Empty)}Hermes Newsletter (#{newsId.Value}) — {localTime.ToString("d", _digestCulture)}";
 
     /// <summary>
     /// Builds the signed link that unsubscribes exactly this user from exactly this newsletter.
@@ -198,7 +179,7 @@ public sealed class NewsletterDigestService(
         IEnumerable<string> importantParameters =
             from name in parameters.AllKeys
             from value in parameters.GetValues(name)!
-            where !IgnoredQueryParams.Contains(name ?? value)
+            where !_ignoredQueryParams.Contains(name ?? value)
             let parameter = name is null ? Uri.EscapeDataString(value) : $"{Uri.EscapeDataString(name)}={Uri.EscapeDataString(value)}"
             select parameter;
 
@@ -216,8 +197,8 @@ public sealed class NewsletterDigestService(
         if (string.IsNullOrWhiteSpace(rawTitle))
             return string.Empty;
 
-        string withoutPunctuation = PunctuationRegex.Replace(rawTitle.ToLowerInvariant(), " ");
-        return WhitespaceRegex.Replace(withoutPunctuation, " ").Trim();
+        string withoutPunctuation = _punctuationRegex.Replace(rawTitle.ToLowerInvariant(), " ");
+        return _whitespaceRegex.Replace(withoutPunctuation, " ").Trim();
     }
 
     /// <summary>

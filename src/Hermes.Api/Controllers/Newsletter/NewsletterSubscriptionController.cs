@@ -1,22 +1,3 @@
-using FluentResults;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
-
-using Hermes.Api.Constants;
-using Hermes.Api.Http;
-using Hermes.Api.Mapping.Newsletter;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.Options.Common;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.Services;
-
 namespace Hermes.Api.Controllers.Newsletter;
 
 /// <summary>

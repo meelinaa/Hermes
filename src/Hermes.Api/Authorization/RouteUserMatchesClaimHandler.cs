@@ -1,8 +1,3 @@
-using System.Globalization;
-using Hermes.Api.Http;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Routing;
-
 namespace Hermes.Api.Authorization;
 
 /// <summary>

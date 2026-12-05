@@ -1,9 +1,3 @@
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
@@ -52,7 +46,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
         DateTime slotStartUtc = new(2026, 5, 4, 7, 0, 0, DateTimeKind.Utc);
         DateTime slotEndUtc = slotStartUtc.AddMinutes(1);
 
-        var due = await scheduler.GetDueNewsScheduleForSlotAsync(
+        List<(Domain.ValueObjects.NewsletterId NewsId, Domain.ValueObjects.UserId UserId, DateTime SlotUtc)> due = await scheduler.GetDueNewsScheduleForSlotAsync(
             Weekdays.Monday,
             9,
             30,
@@ -100,7 +94,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
         DateTime slotStartUtc = new(2026, 5, 4, 7, 0, 0, DateTimeKind.Utc);
         DateTime slotEndUtc = slotStartUtc.AddMinutes(1);
 
-        var due = await scheduler.GetDueNewsScheduleForSlotAsync(
+        List<(Domain.ValueObjects.NewsletterId NewsId, Domain.ValueObjects.UserId UserId, DateTime SlotUtc)> due = await scheduler.GetDueNewsScheduleForSlotAsync(
             Weekdays.Monday,
             9,
             30,
@@ -149,7 +143,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
 
         async Task<int[]> GetDueIdsOfUserAsync()
         {
-            var due = await scheduler.GetDueNewsScheduleForSlotAsync(Weekdays.Monday, 9, 0, slotStartUtc, slotStartUtc.AddMinutes(1));
+            List<(Domain.ValueObjects.NewsletterId NewsId, Domain.ValueObjects.UserId UserId, DateTime SlotUtc)> due = await scheduler.GetDueNewsScheduleForSlotAsync(Weekdays.Monday, 9, 0, slotStartUtc, slotStartUtc.AddMinutes(1));
             return due.Where(d => d.UserId == user.Id).Select(d => d.NewsId.Value).Order().ToArray();
         }
 
@@ -195,7 +189,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
         future.SetNextDigestSlot(slotStartUtc.AddMinutes(5));
         Assert.True(await newsStore.TrySetNewsAsync(future, NewsletterSubscription.MAX_SUBSCRIPTIONS_PER_USER));
 
-        var due = await scheduler.GetDueNewsScheduleForSlotAsync(
+        List<(Domain.ValueObjects.NewsletterId NewsId, Domain.ValueObjects.UserId UserId, DateTime SlotUtc)> due = await scheduler.GetDueNewsScheduleForSlotAsync(
             Weekdays.Monday,
             9,
             0,

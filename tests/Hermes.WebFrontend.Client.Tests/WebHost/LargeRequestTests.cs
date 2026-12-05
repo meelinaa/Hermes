@@ -1,14 +1,3 @@
-using System.Net;
-using System.Text;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Middleware;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>

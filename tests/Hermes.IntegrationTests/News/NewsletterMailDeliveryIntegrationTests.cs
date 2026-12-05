@@ -1,23 +1,3 @@
-using System.Net;
-using System.Text.RegularExpressions;
-using FluentResults;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Hermes.IntegrationTests.Infrastructure;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using MimeKit;
-using Moq;
-
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>

@@ -1,19 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Middleware;
-using Hermes.WebFrontend.Session;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Microsoft.Net.Http.Headers;
-using Xunit;
-using SameSiteMode = Microsoft.Net.Http.Headers.SameSiteMode;
-
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>
@@ -32,6 +16,7 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     // Real refresh tokens also contain these characters, which have to be encoded in cookies.
     private const string REFRESH_TOKEN = "old+/token==";
     private const string NEW_REFRESH_TOKEN = "new+/token==";
+    private const string PROBLEM = """{"detail":"Ungültig"}""";
 
     private static readonly string _validToken = TestJwt.Create(TimeSpan.FromMinutes(10));
     private static readonly string _expiredToken = TestJwt.Create(TimeSpan.FromMinutes(-10));
@@ -172,7 +157,6 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     public async Task Rejected_sign_ins_stay_unchanged(HttpStatusCode status, string? retryAfter)
     {
         // Arrange
-        const string PROBLEM = """{"detail":"Ungültig"}""";
         _api.Responses[LOGIN] = context =>
         {
             context.Response.Headers.RetryAfter = retryAfter;

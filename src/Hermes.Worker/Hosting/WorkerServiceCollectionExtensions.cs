@@ -1,25 +1,3 @@
-using Hangfire;
-using Hangfire.MySql;
-using Polly;
-using Polly.Retry;
-using StackExchange.Redis;
-
-using Hermes.Application;
-using Hermes.Application.Options.Email;
-using Hermes.Application.Options.External;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Outbound.Notifications;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Application.Services.NotificationLogs;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
-using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Hermes.Notifications;
-using Hermes.Notifications.Adapters.Outbound.Email;
-using Hermes.Worker.Filters.Hangfire;
-using Hermes.Worker.Logging;
-
 namespace Hermes.Worker.Hosting;
 
 /// <summary>

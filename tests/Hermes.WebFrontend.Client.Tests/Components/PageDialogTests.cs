@@ -1,12 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Components;
-using Hermes.WebFrontend.Client.Pages;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components;
 
 /// <summary>

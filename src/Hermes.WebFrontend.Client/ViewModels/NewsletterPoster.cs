@@ -1,7 +1,3 @@
-using System.Globalization;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
@@ -41,7 +37,7 @@ public sealed record NewsletterPoster(
     public string Caption => NextTime is not null ? $"nächste Zustellung {NextDay}" : IsEnabled ? NextDay : "keine Zustellung";
 
     /// <summary>The settings of the newsletter. Saving or going back returns to the home page.</summary>
-    public string Href => $"/news-settings/{Id}?from=home";
+    public string Href => $"{WebsitePathConstants.NEWS_SETTINGS}/{Id}?from=home";
 
     /// <summary>
     /// Creates the poster of a newsletter.

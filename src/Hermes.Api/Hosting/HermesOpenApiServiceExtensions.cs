@@ -1,19 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json.Nodes;
-
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
-using Microsoft.OpenApi;
-
-using Hermes.Api.Constants;
-using Hermes.Api.Options;
-using Hermes.Application.DTOs.Login;
-using Hermes.Application.Options.Auth;
-
 namespace Hermes.Api.Hosting;
 
 /// <summary>

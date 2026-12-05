@@ -1,10 +1,3 @@
-using Hermes.Api.Validators.Auth;
-using Hermes.Api.Validators.Users;
-using Hermes.Application.DTOs.Login;
-using Hermes.Application.DTOs.User;
-using Hermes.Infrastructure.Adapters.Outbound.Security;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 /// <summary>

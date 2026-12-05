@@ -1,14 +1,3 @@
-using System.Net;
-using System.Text;
-using Bunit;
-using Bunit.TestDoubles;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Pages;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Pages;
 
 /// <summary>
@@ -118,7 +107,7 @@ public sealed class PasswordResetPageTests : BunitContext
         _website.Respond = () => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
             Content = new StringContent(
-                $$"""{ "type": "{{HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID}}" }""",
+                $$"""{ "type": "{{HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID}}" }""",
                 Encoding.UTF8,
                 "application/problem+json"),
         });
@@ -169,7 +158,7 @@ public sealed class PasswordResetPageTests : BunitContext
         _website.Respond = () => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
             Content = new StringContent(
-                $$"""{ "type": "{{HermesApiProblemTypeConstants.PASSWORD_RESET_LINK_INVALID}}", "detail": "English detail" }""",
+                $$"""{ "type": "{{HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID}}", "detail": "English detail" }""",
                 Encoding.UTF8,
                 "application/problem+json"),
         });

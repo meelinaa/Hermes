@@ -1,5 +1,3 @@
-using MySqlConnector;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 
 /// <summary>

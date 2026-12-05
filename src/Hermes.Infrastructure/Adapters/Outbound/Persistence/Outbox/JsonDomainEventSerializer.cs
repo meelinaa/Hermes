@@ -1,7 +1,3 @@
-using System.Text.Json;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Events;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox;
 
 /// <summary>

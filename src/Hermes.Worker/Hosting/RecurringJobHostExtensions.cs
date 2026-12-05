@@ -1,8 +1,3 @@
-using Hangfire;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Microsoft.Extensions.Options;
-
 namespace Hermes.Worker.Hosting;
 
 /// <summary>

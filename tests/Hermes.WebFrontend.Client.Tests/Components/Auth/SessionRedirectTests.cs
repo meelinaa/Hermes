@@ -1,15 +1,3 @@
-using Bunit;
-using Bunit.TestDoubles;
-using Hermes.WebFrontend.Client.Components.Auth;
-using Hermes.WebFrontend.Client.Model;
-using Hermes.WebFrontend.Client.Pages;
-using Hermes.WebFrontend.Client.Services.Auth;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.Auth;
 
 /// <summary>

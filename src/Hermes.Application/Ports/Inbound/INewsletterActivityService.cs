@@ -1,7 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Ports.Inbound;
 
 /// <summary>

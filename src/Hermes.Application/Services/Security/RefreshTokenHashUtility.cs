@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-
 namespace Hermes.Application.Services.Security;
 
 /// <summary>

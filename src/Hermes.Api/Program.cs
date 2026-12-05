@@ -1,12 +1,8 @@
-using Serilog;
-
-using Hermes.Api.Hosting;
-
 SerilogBootstrapHelper.InitializeGlobalLogger();
 
 try
 {
-    var builder = WebApplication.CreateBuilder(args);
+    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
     builder.AddHermesOpenTelemetry();
     builder.Host.UseHermesSerilog();
@@ -16,7 +12,7 @@ try
 
     builder.Services.AddHermesApiServices(builder.Configuration, builder.Environment);
 
-    var app = builder.Build();
+    WebApplication app = builder.Build();
     Log.Information("Built WebApplication");
 
     app.UseHermesApiPipeline();

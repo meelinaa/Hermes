@@ -1,11 +1,3 @@
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
-using Serilog;
-
-using Hermes.Api.Constants;
-using Hermes.Domain.Exceptions;
-
 namespace Hermes.Api.Middleware;
 
 /// <summary>

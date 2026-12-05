@@ -1,11 +1,3 @@
-using System.Data;
-using Hermes.Domain.Entities;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <inheritdoc />
@@ -120,10 +112,7 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask UpdateTokensAsync(CancellationToken cancellationToken = default)
-    {
-        await db.SaveChangesAsync(cancellationToken);
-    }
+    public async ValueTask UpdateTokensAsync(CancellationToken cancellationToken = default) => await db.SaveChangesAsync(cancellationToken);
 
     /// <inheritdoc />
     public async ValueTask<int> DeleteEndedSessionsAsync(DateTime nowUtc, CancellationToken cancellationToken = default) =>

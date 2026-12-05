@@ -1,11 +1,3 @@
-using Hermes.Application.EventHandlers;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Domain.Events;
-using Hermes.Domain.ValueObjects;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.EventHandlers;
 
 /// <summary>

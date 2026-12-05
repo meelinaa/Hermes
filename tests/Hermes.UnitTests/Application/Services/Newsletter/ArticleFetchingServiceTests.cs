@@ -1,21 +1,3 @@
-using FluentResults;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Errors;
-using Hermes.Application.Options.External;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
@@ -162,9 +144,9 @@ public sealed class ArticleFetchingServiceTests
         // Assert
         Assert.Single(articles);
         Assert.NotNull(capturedQuery);
-        Assert.Equal(["de", "us"], capturedQuery!.Countries);
-        Assert.Equal(["de", "en"], capturedQuery.Languages);
-        Assert.Equal(["technology"], capturedQuery.Categories);
+        Assert.Equal([Country.Germany, Country.USA], capturedQuery!.Countries);
+        Assert.Equal([Language.German, Language.English], capturedQuery.Languages);
+        Assert.Equal([NewsCategory.Technology], capturedQuery.Categories);
         Assert.Equal(["ai", "dotnet"], capturedQuery.Keywords);
     }
 
@@ -362,9 +344,9 @@ public sealed class ArticleFetchingServiceTests
         // Assert
         Assert.Equal("live-1", Assert.Single(result.Value).ArticleId);
         Assert.Equal(["ai", "dotnet"], query!.Keywords);
-        Assert.Equal(["technology"], query.Categories);
-        Assert.Equal(["de"], query.Languages);
-        Assert.Equal(["de"], query.Countries);
+        Assert.Equal([NewsCategory.Technology], query.Categories);
+        Assert.Equal([Language.German], query.Languages);
+        Assert.Equal([Country.Germany], query.Countries);
         VerifyReserved(
             Times.Once(),
             NewsApiUsageLimit.PreviewsOfUser(_userId, 10),

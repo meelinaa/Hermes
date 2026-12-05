@@ -1,17 +1,3 @@
-using AngleSharp.Dom;
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using Xunit;
-using ProfilePage = Hermes.WebFrontend.Client.Pages.UserSettings;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UserSettings;
 
 /// <summary>

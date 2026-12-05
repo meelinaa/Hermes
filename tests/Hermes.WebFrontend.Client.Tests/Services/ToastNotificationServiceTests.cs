@@ -1,7 +1,3 @@
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Microsoft.Extensions.Time.Testing;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>

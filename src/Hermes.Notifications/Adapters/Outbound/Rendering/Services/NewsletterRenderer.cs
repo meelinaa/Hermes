@@ -1,9 +1,3 @@
-using System.Globalization;
-using Hermes.Application.DTOs.Email;
-using Hermes.Notifications.Adapters.Outbound.Rendering.Builders;
-using Hermes.Notifications.Adapters.Outbound.Rendering.DTOs;
-using Hermes.Application.Ports.Outbound.Notifications;
-
 namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 
 /// <summary>
@@ -11,7 +5,6 @@ namespace Hermes.Notifications.Adapters.Outbound.Rendering.Services;
 /// </summary>
 public sealed class NewsletterRenderer : INewsletterRenderer
 {
-    private const int MAX_ARTICLES = 10;
     private static readonly CultureInfo _culture = CultureInfo.GetCultureInfo("de-DE");
 
     /// <inheritdoc />
@@ -39,7 +32,7 @@ public sealed class NewsletterRenderer : INewsletterRenderer
             Intro: intro);
 
         List<NewsletterItemContentDto> items = request.Articles
-            .Take(MAX_ARTICLES)
+            .Take(NewsletterDigestService.MAX_ARTICLES_IN_NEWSLETTER)
             .Select(a => new NewsletterItemContentDto(
                 Category: a.Category,
                 Title: a.Title,

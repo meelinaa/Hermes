@@ -1,5 +1,3 @@
-using Hermes.Domain.Events;
-
 namespace Hermes.Application.Ports.Outbound.Messaging;
 
 /// <summary>

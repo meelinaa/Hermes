@@ -1,17 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
-
-using Hermes.Api.Constants;
-using Hermes.Api.Http;
-using Hermes.Api.Mapping.Users;
-using Hermes.Application.DTOs.User;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-using FluentResults;
-using Microsoft.Extensions.Options;
-using Hermes.Application.Options.Newsletter;
-
 namespace Hermes.Api.Controllers.Users;
 
 /// <summary>

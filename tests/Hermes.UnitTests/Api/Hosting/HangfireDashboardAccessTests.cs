@@ -1,8 +1,3 @@
-using Hangfire.Dashboard;
-using Hermes.Api.Hosting;
-using Hermes.Api.Options;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Hosting;
 
 /// <summary>

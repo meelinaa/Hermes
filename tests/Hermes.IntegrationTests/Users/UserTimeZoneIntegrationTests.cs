@@ -1,16 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
@@ -150,7 +137,7 @@ public sealed class UserTimeZoneIntegrationTests(MySqlApiFixture fixture)
         DateTime slotStartUtc = new(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc);
 
         // Act: Monday, 10:00 at the server
-        var due = await scheduler.GetDueNewsScheduleForSlotAsync(Weekdays.Monday, 10, 0, slotStartUtc, slotStartUtc.AddMinutes(1));
+        List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)> due = await scheduler.GetDueNewsScheduleForSlotAsync(Weekdays.Monday, 10, 0, slotStartUtc, slotStartUtc.AddMinutes(1));
 
         // Assert
         Assert.Contains((serverZone.Id, serverUserId, slotStartUtc), due);

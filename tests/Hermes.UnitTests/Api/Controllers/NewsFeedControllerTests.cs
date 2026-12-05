@@ -1,16 +1,3 @@
-using System.Security.Claims;
-using FluentResults;
-using Hermes.Api.Constants;
-using Hermes.Api.Controllers.Newsletter;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Errors;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Domain.ValueObjects;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Controllers;
 
 /// <summary>

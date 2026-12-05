@@ -1,16 +1,3 @@
-using System.Data;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Exceptions;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Validators;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Hermes.Domain.ValueObjects;
-using Hermes.Application.Ports.Outbound.Persistence;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 
 /// <summary>
@@ -35,7 +22,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
 
         // Locks the owner's row until the transaction ends, so inserts for the same user run one after another.
         List<int> lockedOwnerIds = await db.Database
-            .SqlQuery<int>($"SELECT Id FROM users WHERE Id = {news.UserId.Value} FOR UPDATE")
+            .SqlQueryRaw<int>(SqlStatements.SelectUserIdForUpdate, new MySqlParameter("userId", news.UserId.Value))
             .ToListAsync(cancellationToken);
         if (lockedOwnerIds.Count == 0)
             throw new UserNotFoundException($"No user with id {news.UserId.Value} exists.");
@@ -67,7 +54,10 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
         // Waits for other changes, reads the result, and locks the row until the transaction ends. Do not add LINQ methods that
         // change this SQL, because EF would then wrap it in another query.
         List<NewsletterSubscription> rows = await db.NewsletterSubscriptions
-            .FromSql($"SELECT * FROM news WHERE Id = {id.Value} AND UserId = {userId.Value} FOR UPDATE")
+            .FromSqlRaw(
+                SqlStatements.SelectNewsletterForUpdate,
+                new MySqlParameter("newsletterId", id.Value),
+                new MySqlParameter("userId", userId.Value))
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         if (rows.Count == 0)
@@ -114,7 +104,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
         if (query.PageSize < 1)
             throw new ArgumentOutOfRangeException(nameof(query), query.PageSize, "Page size must be at least 1.");
 
-        var existsResult = await UserExistenceValidator.EnsureExistsAsync(db, new UserId(query.UserId), cancellationToken);
+        FluentResults.Result existsResult = await UserExistenceValidator.EnsureExistsAsync(db, new UserId(query.UserId), cancellationToken);
         if (existsResult.IsFailed)
             throw new UserNotFoundException(existsResult.Errors[0].Message);
 
@@ -163,25 +153,11 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
         string? category = query.Category is { } value ? JsonSerializer.Serialize(value, HermesJsonOptions._forEnums) : null;
         string? keywordPattern = CreateContainsPattern(query.Search);
 
-        // - CAST decodes the JSON. In the column, "ü" is stored as "\u00FC", for example.
-        // - JSON_SEARCH is case-sensitive, so both sides are lowercase. The search term uses the collation of JSON text,
-        //   because other collations convert some letters differently, e.g. "ẞ".
-        // - JSON_VALID skips old rows with an empty value. Otherwise, a single one would make the whole query fail.
-        // - Do not use a subquery with JSON_TABLE here. EF wraps this SQL in another query, and MySQL 8.0 and 8.4 then
-        //   evaluate JSON_TABLE only once instead of for each row, so matching rows are missing.
-        return db.NewsletterSubscriptions.FromSql(
-            $"""
-            SELECT *
-            FROM news
-            WHERE UserId = {query.UserId}
-              AND ({category} IS NULL OR JSON_CONTAINS(IF(JSON_VALID(Category), Category, '[]'), {category}))
-              AND ({keywordPattern} IS NULL OR JSON_SEARCH(
-                LOWER(CAST(IF(JSON_VALID(Keywords), Keywords, '[]') AS JSON)),
-                'one',
-                LOWER(CONVERT({keywordPattern} USING utf8mb4) COLLATE utf8mb4_bin),
-                '!',
-                '$[*]') IS NOT NULL)
-            """);
+        return db.NewsletterSubscriptions.FromSqlRaw(
+            SqlStatements.SelectFilteredNewslettersOfUser,
+            new MySqlParameter("userId", query.UserId),
+            new MySqlParameter("category", (object?)category ?? DBNull.Value),
+            new MySqlParameter("keywordPattern", (object?)keywordPattern ?? DBNull.Value));
     }
 
     /// <summary>

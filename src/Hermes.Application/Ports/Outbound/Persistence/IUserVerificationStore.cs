@@ -1,7 +1,3 @@
-using Hermes.Domain.Enums;
-using Hermes.Domain.Services;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
 /// <summary>

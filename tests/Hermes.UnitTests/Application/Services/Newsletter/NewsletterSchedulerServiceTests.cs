@@ -1,17 +1,3 @@
-using Hermes.Application.Observability;
-using Hermes.Application.Options.Newsletter;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Messaging;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Application.Services.Newsletter;
-using Hermes.Domain.ValueObjects;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>

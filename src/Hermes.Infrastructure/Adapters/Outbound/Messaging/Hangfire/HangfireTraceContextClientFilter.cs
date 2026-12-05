@@ -1,6 +1,3 @@
-using System.Diagnostics;
-using Hangfire.Client;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire;
 
 /// <summary>

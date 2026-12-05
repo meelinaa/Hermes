@@ -1,14 +1,3 @@
-using System.Net;
-using Bunit;
-using Hermes.WebFrontend.Client.Components.UserSettings;
-using Hermes.WebFrontend.Client.Services.Api;
-using Hermes.WebFrontend.Client.Services.Notifications;
-using Hermes.WebFrontend.Client.Services.User;
-using Hermes.WebFrontend.Client.Tests.Infrastructure;
-using Hermes.WebFrontend.Client.ViewModels;
-using Moq;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.UserSettings;
 
 /// <summary>

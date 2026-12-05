@@ -1,5 +1,3 @@
-using Hermes.WebFrontend.Client.Services.Api;
-
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>

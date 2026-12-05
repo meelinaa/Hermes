@@ -1,8 +1,3 @@
-using FluentValidation.TestHelper;
-using Hermes.Api.Validators.Auth;
-using Hermes.Application.DTOs.Login;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Validation;
 
 public sealed class LoginRequestValidatorTests
@@ -57,5 +52,4 @@ public sealed class LoginRequestValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.Password);
     }
 }
-
 

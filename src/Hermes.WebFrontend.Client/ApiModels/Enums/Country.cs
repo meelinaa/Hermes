@@ -1,9 +1,7 @@
 namespace Hermes.WebFrontend.Client.ApiModels.Enums;
 
-
-
 /// <summary>
-/// Countries in English naming. Each member has an ISO 3166-1 alpha-2 code via <see cref="CountryIsoCodeAttribute"/> (lowercase for APIs).
+/// Countries in English naming. The API sends and expects these names.
 /// </summary>
 public enum Country
 {

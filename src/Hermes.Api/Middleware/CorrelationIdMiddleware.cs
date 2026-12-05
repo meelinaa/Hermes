@@ -1,6 +1,3 @@
-using Microsoft.Extensions.Primitives;
-using Serilog.Context;
-
 namespace Hermes.Api.Middleware;
 
 /// <summary>
@@ -10,7 +7,6 @@ public class CorrelationIdMiddleware(RequestDelegate next)
 {
     public const string CORRELATION_ID_HEADER_NAME = "X-Correlation-Id";
     public const string REQUEST_ID_HEADER_NAME = "X-Request-Id";
-    public const string HTTP_CONTEXT_ITEM_KEY = "CorrelationId";
 
     /// <summary>The longest allowed ID. Longer ones are replaced.</summary>
     public const int MAX_LENGTH = 64;
@@ -26,7 +22,7 @@ public class CorrelationIdMiddleware(RequestDelegate next)
             ?? GetUsableId(context.Request.Headers[REQUEST_ID_HEADER_NAME])
             ?? Guid.NewGuid().ToString("N");
 
-        context.Items[HTTP_CONTEXT_ITEM_KEY] = correlationId;
+        context.Items[CorrelationIdConstants.HTTP_CONTEXT_ITEM_KEY] = correlationId;
         context.Response.OnStarting(() =>
         {
             if (!context.Response.Headers.ContainsKey(CORRELATION_ID_HEADER_NAME))
@@ -34,7 +30,7 @@ public class CorrelationIdMiddleware(RequestDelegate next)
             return Task.CompletedTask;
         });
 
-        using (LogContext.PushProperty("CorrelationId", correlationId))
+        using (LogContext.PushProperty(CorrelationIdConstants.LOG_PROPERTY, correlationId))
         using (LogContext.PushProperty("RequestPath", context.Request.Path))
         using (LogContext.PushProperty("RequestMethod", context.Request.Method))
         {

@@ -1,11 +1,3 @@
-using System.Diagnostics;
-using System.Threading.RateLimiting;
-using Hermes.Infrastructure.Adapters.Outbound.RateLimiting;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.Extensions.Logging;
-using StackExchange.Redis;
-using Testcontainers.Redis;
-
 namespace Hermes.IntegrationTests.RateLimiting;
 
 /// <summary>

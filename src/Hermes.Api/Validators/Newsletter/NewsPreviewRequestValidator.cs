@@ -1,6 +1,3 @@
-using FluentValidation;
-using Hermes.Application.DTOs.NewsArticle;
-
 namespace Hermes.Api.Validators.Newsletter;
 
 /// <summary>
@@ -15,7 +12,8 @@ public sealed class NewsPreviewRequestValidator : AbstractValidator<NewsPreviewR
     public NewsPreviewRequestValidator()
     {
         RuleFor(request => request.Keywords)
-            .MaximumLength(200).WithMessage("Keywords query cannot exceed 200 characters.");
+            .MaximumLength(NewsletterSubscriptionLimitConstants.MAX_SEARCH_LENGTH)
+            .WithMessage($"Keywords query cannot exceed {NewsletterSubscriptionLimitConstants.MAX_SEARCH_LENGTH} characters.");
 
         RuleFor(request => request.Categories).MustBeKnown();
         RuleFor(request => request.Languages).MustBeKnown();

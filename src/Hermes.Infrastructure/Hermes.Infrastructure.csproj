@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The SQL statements that EF cannot create from LINQ (see SqlStatements). -->
+    <EmbeddedResource Include="Adapters\Outbound\Persistence\Sql\*.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Hermes.Application\Hermes.Application.csproj" />
     <ProjectReference Include="..\Hermes.Domain\Hermes.Domain.csproj" />
   </ItemGroup>

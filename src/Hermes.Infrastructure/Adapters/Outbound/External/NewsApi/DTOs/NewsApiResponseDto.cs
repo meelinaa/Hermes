@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.DTOs;
 
 /// <summary>

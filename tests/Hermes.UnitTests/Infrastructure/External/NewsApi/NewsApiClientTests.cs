@@ -1,17 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using System.Threading.RateLimiting;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.Options.External;
-using Hermes.Application.Ports.Outbound.External;
-using Hermes.Infrastructure;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
-using Hermes.UnitTests.TestHelpers;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Xunit;
-
 namespace Hermes.UnitTests.Infrastructure.External.NewsApi;
 
 /// <summary>
@@ -259,7 +245,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     {
         // Arrange
         INewsArticleProvider sut = CreateSut();
-        NewsArticleQueryDto query = new() { Languages = ["de"] };
+        NewsArticleQueryDto query = new() { Languages = [Language.German] };
 
         // Act & Assert
         Assert.Equal(NewsQuerySupport.Supported, sut.GetSupport(_query));

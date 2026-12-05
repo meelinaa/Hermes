@@ -1,41 +1,22 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using FluentResults;
-using Hermes.Application.DTOs.NewsArticle;
-using Hermes.Application.DTOs.NewsletterSubscription;
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Enums;
-using Hermes.Domain.ValueObjects;
-using Moq;
-using Xunit;
-
 namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>
 /// Contains integration pipeline tests verifying HTTP status codes, security headers, correlation IDs,
 /// health probes, cross-account authorization restrictions, and controller query flows using <see cref="InMemoryApiWebApplicationFactory"/>.
 /// </summary>
+/// <remarks>
+/// Initializes test dependencies with the in-memory API test fixture.
+/// </remarks>
+/// <param name="factory">The shared in-memory WebApplicationFactory.</param>
 [Collection(nameof(ApiHostCollection))]
-public sealed class ApiPipelineIntegrationTests : IClassFixture<InMemoryApiWebApplicationFactory>
+public sealed class ApiPipelineIntegrationTests(InMemoryApiWebApplicationFactory factory) : IClassFixture<InMemoryApiWebApplicationFactory>
 {
     private static readonly JsonSerializerOptions _jsonWeb = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private readonly InMemoryApiWebApplicationFactory _factory;
-
-    /// <summary>
-    /// Initializes test dependencies with the in-memory API test fixture.
-    /// </summary>
-    /// <param name="factory">The shared in-memory WebApplicationFactory.</param>
-    public ApiPipelineIntegrationTests(InMemoryApiWebApplicationFactory factory)
-    {
-        _factory = factory;
-    }
+    private readonly InMemoryApiWebApplicationFactory _factory = factory;
 
     /// <summary>
     /// Tests that the liveness health probe endpoint returns HTTP 200 OK without database overhead.

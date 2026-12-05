@@ -1,22 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Hermes.Api;
-using Hermes.Application.Ports.Inbound;
-using Hermes.Application.Ports.Outbound.Persistence;
-using Hermes.Domain.Entities;
-using Hermes.Domain.Exceptions;
-using Hermes.Domain.ValueObjects;
-using Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Client;
-using Hermes.Infrastructure.Adapters.Outbound.Persistence.Data;
-using Hermes.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
-
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
@@ -103,7 +84,8 @@ public sealed class NewsPreviewLimitIntegrationTests(MySqlApiFixture fixture) : 
         await Assert.ThrowsAsync<DailyQuotaExceededException>(() => FetchNewsletterArticlesAsync(api));
         Assert.Equal(5, _newsApi.RequestCount);
         DateOnly firstDay = Today;
-        Assert.Equal((2, 5), (await GetUsageAsync(firstDay) is var usage ? (usage["preview"], usage["total"]) : default));
+        Dictionary<string, int> usage = await GetUsageAsync(firstDay);
+        Assert.Equal((2, 5), (usage["preview"], usage["total"]));
 
         // Act & Assert 2: the next day starts at zero, and the first day is kept until the day after
         _time.Advance(TimeSpan.FromDays(1));

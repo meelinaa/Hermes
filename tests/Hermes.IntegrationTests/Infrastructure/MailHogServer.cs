@@ -1,14 +1,3 @@
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using DotNet.Testcontainers.Builders;
-using DotNet.Testcontainers.Containers;
-using Hermes.Application.Options.Email;
-using Hermes.Notifications.Adapters.Outbound.Email;
-using Microsoft.Extensions.Logging.Abstractions;
-using MimeKit;
-using Polly.Registry;
-
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>

@@ -1,8 +1,3 @@
-using System.Globalization;
-using System.Security.Claims;
-using Hermes.WebFrontend.Client.Model;
-using Microsoft.AspNetCore.Components.Authorization;
-
 namespace Hermes.WebFrontend.Client.Services.Auth;
 
 /// <summary>

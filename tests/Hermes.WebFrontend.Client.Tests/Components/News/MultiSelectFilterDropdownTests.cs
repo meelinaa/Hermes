@@ -1,8 +1,3 @@
-using Bunit;
-using Hermes.WebFrontend.Client.ApiModels.Enums;
-using Hermes.WebFrontend.Client.Components.News;
-using Xunit;
-
 namespace Hermes.WebFrontend.Client.Tests.Components.News;
 
 /// <summary>
@@ -19,7 +14,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
     public void Renders_Label_And_SummaryText()
     {
         // Arrange & Act
-        var cut = Render<MultiSelectFilterDropdown<NewsCategory>>(parameters => parameters
+        IRenderedComponent<MultiSelectFilterDropdown<NewsCategory>> cut = Render<MultiSelectFilterDropdown<NewsCategory>>(parameters => parameters
             .Add(p => p.Label, "Test Kategorien")
             .Add(p => p.SummaryText, "2 ausgewählt")
             .Add(p => p.AllItems, [NewsCategory.Technology, NewsCategory.Sports])
@@ -36,7 +31,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
     public void Filters_Options_On_Search_Input()
     {
         // Arrange
-        var cut = Render<MultiSelectFilterDropdown<NewsCategory>>(parameters => parameters
+        IRenderedComponent<MultiSelectFilterDropdown<NewsCategory>> cut = Render<MultiSelectFilterDropdown<NewsCategory>>(parameters => parameters
             .Add(p => p.Label, "Kategorien")
             .Add(p => p.SummaryText, "Alle")
             .Add(p => p.AllItems, [NewsCategory.Technology, NewsCategory.Sports, NewsCategory.Business])
@@ -51,7 +46,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
             .Add(p => p.OnToggle, (_, _) => { }));
 
         // Act - search for "tech"
-        var searchInput = cut.Find("input[type='search']");
+        AngleSharp.Dom.IElement searchInput = cut.Find("input[type='search']");
         searchInput.Input("tech");
 
         // Assert
@@ -67,7 +62,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
         NewsCategory? toggledCategory = null;
         bool? toggledState = null;
 
-        var cut = Render<MultiSelectFilterDropdown<NewsCategory>>(parameters => parameters
+        IRenderedComponent<MultiSelectFilterDropdown<NewsCategory>> cut = Render<MultiSelectFilterDropdown<NewsCategory>>(parameters => parameters
             .Add(p => p.Label, "Kategorien")
             .Add(p => p.SummaryText, "Keine")
             .Add(p => p.AllItems, [NewsCategory.Technology])
@@ -80,7 +75,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
             }));
 
         // Act
-        var checkbox = cut.Find("input[type='checkbox']");
+        AngleSharp.Dom.IElement checkbox = cut.Find("input[type='checkbox']");
         checkbox.Change(true);
 
         // Assert

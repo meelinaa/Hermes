@@ -1,7 +1,3 @@
-using FluentValidation;
-using Hermes.Application.DTOs.User;
-using Hermes.Domain.ValueObjects;
-
 namespace Hermes.Api.Validators.Users;
 
 /// <summary>
@@ -19,12 +15,12 @@ public sealed class UserProfileUpdateRequestValidator : AbstractValidator<UserPr
 
         RuleFor(request => request.Name)
             .NotEmpty().WithMessage("Name is required.")
-            .MaximumLength(100).WithMessage("Name cannot exceed 100 characters.");
+            .MaximumLength(UserLimitConstants.MAX_NAME_LENGTH).WithMessage($"Name cannot exceed {UserLimitConstants.MAX_NAME_LENGTH} characters.");
 
         RuleFor(request => request.Email)
             .NotEmpty().WithMessage("Email is required.")
             .EmailAddress().WithMessage("A valid email address is required.")
-            .MaximumLength(Email.MAX_LENGTH).WithMessage($"Email cannot exceed {Email.MAX_LENGTH} characters.");
+            .MaximumLength(UserLimitConstants.MAX_EMAIL_LENGTH).WithMessage($"Email cannot exceed {UserLimitConstants.MAX_EMAIL_LENGTH} characters.");
 
         // Without a new password, the current one stays the same.
         When(request => !string.IsNullOrEmpty(request.NewPassword), () =>

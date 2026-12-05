@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Hermes.WebFrontend.Client.ApiModels;
 
 /// <summary>Body for <c>POST /api/v1/users</c> (registration).</summary>

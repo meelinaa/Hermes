@@ -1,15 +1,4 @@
-using Microsoft.Playwright;
-using static Microsoft.Playwright.Assertions;
-
 namespace Hermes.BrowserTests;
-
-/// <summary>
-/// Shares the servers and the browser between all tests.
-/// </summary>
-[CollectionDefinition(nameof(BrowserCollection))]
-public sealed class BrowserCollection : ICollectionFixture<BrowserFixture>
-{
-}
 
 /// <summary>
 /// A test that starts as a new visitor. The tests find elements by their labels and roles, like users and screen readers.
@@ -19,6 +8,25 @@ public sealed class BrowserCollection : ICollectionFixture<BrowserFixture>
 public abstract class BrowserTest(BrowserFixture fixture, string language = "de-DE") : IAsyncLifetime
 {
     protected const string PASSWORD = "Browser_Test_Pwd_1!";
+
+    /// <summary>The address pattern of all requests to the API, e.g. to make them fail.</summary>
+    protected const string API = "**/api/**";
+
+    private const string ARTICLES =
+        """
+        [
+          { "title": "Neue Züge", "description": "Sie sind schneller.", "category": ["Science"], "link": "https://news.test/1", "isDemo": false },
+          { "title": "Demo: Klima", "description": "Das ist erfunden.", "category": ["technology"], "link": null, "isDemo": true }
+        ]
+        """;
+
+    private const string PREVIEW =
+        """
+        { "subject": "Hermes Newsletter (#1) — 07.12.2026", "articles": [
+            { "category": "science", "title": "Neue Züge", "content": "Sie sind schneller.", "url": "https://news.test/1", "imageUrl": "" },
+            { "category": "Demo", "title": "Demo: Klima", "content": "Das ist erfunden.", "url": "", "imageUrl": "" }
+          ] }
+        """;
 
     /// <summary>The browser with all tabs of this visitor.</summary>
     protected IBrowserContext Browser { get; private set; } = null!;
@@ -77,13 +85,6 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     /// </summary>
     protected async Task SearchInFeedAsync()
     {
-        const string ARTICLES =
-            """
-            [
-              { "title": "Neue Züge", "description": "Sie sind schneller.", "category": ["Science"], "link": "https://news.test/1", "isDemo": false },
-              { "title": "Demo: Klima", "description": "Das ist erfunden.", "category": ["technology"], "link": null, "isDemo": true }
-            ]
-            """;
         await Page.RouteAsync("**/api/v1/news/preview", route => route.FulfillAsync(new() { ContentType = "application/json", Body = ARTICLES }));
         await Page.GotoAsync("/feed");
         await Page.GetByLabel("Suchbegriffe").FillAsync("Klima");
@@ -96,13 +97,6 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     /// </summary>
     protected Task FakeNewsletterPreviewAsync()
     {
-        const string PREVIEW =
-            """
-            { "subject": "Hermes Newsletter (#1) — 07.12.2026", "articles": [
-                { "category": "science", "title": "Neue Züge", "content": "Sie sind schneller.", "url": "https://news.test/1", "imageUrl": "" },
-                { "category": "Demo", "title": "Demo: Klima", "content": "Das ist erfunden.", "url": "", "imageUrl": "" }
-              ] }
-            """;
         return Page.RouteAsync("**/newsletter-subscriptions/*/preview", route => route.FulfillAsync(new() { ContentType = "application/json", Body = PREVIEW }));
     }
 
@@ -111,7 +105,6 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     /// </summary>
     protected async Task OpenAfterErrorAsync(string path)
     {
-        const string API = "**/api/**";
         await Page.RouteAsync(API, route => route.AbortAsync());
         await Page.GotoAsync(path);
         await Expect(Page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Hermes ist gerade nicht erreichbar.");
