@@ -16,7 +16,7 @@ public sealed class NewsletterUnsubscribeService(
             : Result.Fail(new InvalidUnsubscribeTokenError());
 
     /// <inheritdoc />
-    public async ValueTask<Result<NewsletterId>> UnsubscribeAsync(string? token, CancellationToken cancellationToken = default)
+    public async Task<Result<NewsletterId>> UnsubscribeAsync(string? token, CancellationToken cancellationToken = default)
     {
         if (!unsubscribeTokens.TryReadToken(token, out UserId userId, out NewsletterId newsletterId))
             return Result.Fail(new InvalidUnsubscribeTokenError());

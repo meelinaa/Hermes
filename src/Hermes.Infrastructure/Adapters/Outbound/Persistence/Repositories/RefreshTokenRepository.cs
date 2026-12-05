@@ -4,7 +4,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider timeProvider) : IRefreshTokenRepository
 {
     /// <inheritdoc />
-    public async ValueTask<RefreshToken?> GetRefreshTokenByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
+    public async Task<RefreshToken?> GetRefreshTokenByHashAsync(string tokenHash, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(tokenHash))
             return null;
@@ -16,7 +16,7 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> CompleteRefreshRotationAsync(RefreshToken trackedOld, RefreshToken newToken, CancellationToken cancellationToken = default)
+    public async Task<bool> CompleteRefreshRotationAsync(RefreshToken trackedOld, RefreshToken newToken, CancellationToken cancellationToken = default)
     {
         DateTime utc = timeProvider.GetUtcNow().UtcDateTime;
         int oldId = trackedOld.Id;
@@ -40,7 +40,7 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryRevokeSessionAsync(UserId userId, string tokenHash, CancellationToken cancellationToken = default)
+    public async Task<bool> TryRevokeSessionAsync(UserId userId, string tokenHash, CancellationToken cancellationToken = default)
     {
         int? tokenId = await db.RefreshTokens
             .Where(refreshToken => refreshToken.UserId == userId && refreshToken.TokenHash == tokenHash)
@@ -69,7 +69,7 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask AddRefreshTokenAsync(RefreshToken token, CancellationToken cancellationToken = default)
+    public async Task AddRefreshTokenAsync(RefreshToken token, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(token);
         await db.RefreshTokens.AddAsync(token, cancellationToken);
@@ -77,7 +77,7 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask RevokeAllRefreshTokensForUserAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task RevokeAllRefreshTokensForUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         DateTime utc = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -104,7 +104,7 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask<List<RefreshToken>> GetAllRefreshTokensForUserAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task<List<RefreshToken>> GetAllRefreshTokensForUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         return await db.RefreshTokens
             .Where(t => t.UserId == userId)
@@ -112,10 +112,10 @@ internal sealed class RefreshTokenRepository(HermesDbContext db, TimeProvider ti
     }
 
     /// <inheritdoc />
-    public async ValueTask UpdateTokensAsync(CancellationToken cancellationToken = default) => await db.SaveChangesAsync(cancellationToken);
+    public async Task UpdateTokensAsync(CancellationToken cancellationToken = default) => await db.SaveChangesAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<int> DeleteEndedSessionsAsync(DateTime nowUtc, CancellationToken cancellationToken = default) =>
+    public async Task<int> DeleteEndedSessionsAsync(DateTime nowUtc, CancellationToken cancellationToken = default) =>
         await db.RefreshTokens
             .Where(token => (token.AbsoluteExpiresAt ?? token.ExpiresAt) <= nowUtc)
             .ExecuteDeleteAsync(cancellationToken);

@@ -52,8 +52,8 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
     {
         // Arrange
         Mock<INewsletterSubscriptionService> newsServiceMock = new();
-        newsServiceMock.Setup(s => s.ChangeNewsAsync(
-                new UserId(CALLER_USER_ID), new NewsletterId(NEWS_ID), It.IsAny<Action<NewsletterSubscription>>(), It.IsAny<CancellationToken>()))
+        newsServiceMock.Setup(s => s.UpdateNewsAsync(
+                new UserId(CALLER_USER_ID), new NewsletterId(NEWS_ID), It.IsAny<UpdateNewsletterSubscriptionRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Fail(new SubscriptionNotFoundError()));
 
         ClaimsPrincipal caller = CreatePrincipalWithId(CALLER_USER_ID);
@@ -86,10 +86,8 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
         int newsId = 10;
 
         Mock<INewsletterSubscriptionService> newsServiceMock = new();
-        NewsletterSubscription ownSubscription = NewsletterSubscription.CreateForUser(new UserId(callerUserId));
-        newsServiceMock.Setup(s => s.ChangeNewsAsync(
-                new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<Action<NewsletterSubscription>>(), It.IsAny<CancellationToken>()))
-            .Callback((UserId _, NewsletterId _, Action<NewsletterSubscription> change, CancellationToken _) => change(ownSubscription))
+        newsServiceMock.Setup(s => s.UpdateNewsAsync(
+                new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<UpdateNewsletterSubscriptionRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Ok());
 
         ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
@@ -111,6 +109,6 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
 
         // Assert
         Assert.IsType<NoContentResult>(result);
-        Assert.Equal(["valid-keyword"], ownSubscription.Keywords);
+        newsServiceMock.Verify(s => s.UpdateNewsAsync(new UserId(callerUserId), new NewsletterId(newsId), request, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

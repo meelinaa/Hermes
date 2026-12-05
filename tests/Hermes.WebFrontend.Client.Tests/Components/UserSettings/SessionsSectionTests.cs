@@ -13,7 +13,7 @@ public sealed class SessionsSectionTests : BunitContext
         // The website responds as soon as the test provides the status code.
         _website.Respond = async () => new HttpResponseMessage(await _response.Task);
         UserSettingsViewModel model = new(
-            Mock.Of<IUserApiClient>(), _website.Session, new UserProfileRefreshStore(), Mock.Of<IToastNotificationService>(), TimeProvider.System);
+            Mock.Of<IUserApiClient>(), _website.Session, new UserProfileRefreshStore(NullLogger<UserProfileRefreshStore>.Instance), Mock.Of<IToastNotificationService>(), TimeProvider.System);
 
         IRenderedComponent<SessionsSection> component = Render<SessionsSection>(parameters => parameters.Add(section => section.Model, model));
         model.StateChanged += () => component.InvokeAsync(() => component.Render());

@@ -26,27 +26,6 @@ internal static class NewsletterSubscriptionHttpMapper
     }
 
     /// <summary>
-    /// Replaces the settings of a subscription. It only changes its state if the request says so.
-    /// </summary>
-    /// <param name="dto">The update request payload.</param>
-    /// <param name="subscription">The existing subscription.</param>
-    public static void ApplyTo(this UpdateNewsletterSubscriptionRequestDto dto, NewsletterSubscription subscription)
-    {
-        subscription.UpdateFilters(dto.Keywords, dto.Category, dto.Languages, dto.Countries);
-        subscription.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(dto.SendOnWeekdays, dto.SendAtTimes));
-        if (dto.IsEnabled is { } isEnabled)
-            subscription.SetEnabled(isEnabled);
-    }
-
-    /// <summary>
-    /// Turns a subscription on or off.
-    /// </summary>
-    /// <param name="dto">The patch request payload.</param>
-    /// <param name="subscription">The existing subscription.</param>
-    public static void ApplyTo(this PatchNewsletterSubscriptionRequestDto dto, NewsletterSubscription subscription) =>
-        subscription.SetEnabled(dto.IsEnabled);
-
-    /// <summary>
     /// Converts a <see cref="NewsletterSubscription"/> domain entity to a response DTO.
     /// </summary>
     /// <param name="entity">The subscription domain entity.</param>
@@ -71,12 +50,4 @@ internal static class NewsletterSubscriptionHttpMapper
                 ? NewsletterNextRunCalculator.ComputeNextOccurrenceUtcAfter(entity.SendOnWeekdays, entity.SendAtTimes, timeZone, nowUtc)
                 : null,
         };
-
-    private static void SetEnabled(this NewsletterSubscription subscription, bool isEnabled)
-    {
-        if (isEnabled)
-            subscription.Enable();
-        else
-            subscription.Disable();
-    }
 }

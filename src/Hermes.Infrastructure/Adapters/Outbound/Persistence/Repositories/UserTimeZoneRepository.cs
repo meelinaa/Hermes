@@ -6,7 +6,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class UserTimeZoneRepository(HermesDbContext db) : IUserTimeZoneStore
 {
     /// <inheritdoc />
-    public async ValueTask<bool> TryChangeTimeZoneAsync(
+    public async Task<bool> TryChangeTimeZoneAsync(
         UserId userId,
         string timeZoneId,
         TimeZoneInfo timeZone,

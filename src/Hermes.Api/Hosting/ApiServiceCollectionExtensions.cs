@@ -100,21 +100,7 @@ public static class ApiServiceCollectionExtensions
             options.DefaultPolicy = new RequestTimeoutPolicy
             {
                 Timeout = TimeSpan.FromSeconds(30),
-                WriteTimeoutResponse = async context =>
-                {
-                    IProblemDetailsService problemDetailsService = context.RequestServices.GetRequiredService<IProblemDetailsService>();
-                    context.Response.StatusCode = StatusCodes.Status504GatewayTimeout;
-                    await problemDetailsService.WriteAsync(new ProblemDetailsContext
-                    {
-                        HttpContext = context,
-                        ProblemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
-                        {
-                            Status = StatusCodes.Status504GatewayTimeout,
-                            Title = "Gateway Timeout",
-                            Detail = "The server took too long to respond."
-                        }
-                    });
-                }
+                WriteTimeoutResponse = WriteTimeoutResponseAsync,
             };
         });
 
@@ -124,30 +110,7 @@ public static class ApiServiceCollectionExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.OnRejected = async (context, cancellationToken) =>
-            {
-                IProblemDetailsService problemDetailsService = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
-                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-
-                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
-                {
-                    int seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
-                    context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
-                }
-
-                await problemDetailsService.WriteAsync(new ProblemDetailsContext
-                {
-                    HttpContext = context.HttpContext,
-                    ProblemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
-                    {
-                        // There is no default type for this status.
-                        Type = "https://tools.ietf.org/html/rfc6585#section-4",
-                        Status = StatusCodes.Status429TooManyRequests,
-                        Title = "Too many requests.",
-                        Detail = "Rate limit exceeded. Please retry later."
-                    }
-                });
-            };
+            options.OnRejected = WriteRateLimitedResponseAsync;
 
             if (rateLimitingEnabled)
             {
@@ -208,6 +171,56 @@ public static class ApiServiceCollectionExtensions
     /// loopback by default, plus <c>ForwardedHeaders:KnownProxies</c> (IP addresses) and <c>ForwardedHeaders:KnownNetworks</c> (CIDR).
     /// Without trusted proxies a client cannot spoof its IP via the header.
     /// </summary>
+    /// <summary>
+    /// Answers a request that took too long: 504 with ProblemDetails.
+    /// </summary>
+    /// <param name="context">The request.</param>
+    private static async Task WriteTimeoutResponseAsync(HttpContext context)
+    {
+        IProblemDetailsService problemDetailsService = context.RequestServices.GetRequiredService<IProblemDetailsService>();
+        context.Response.StatusCode = StatusCodes.Status504GatewayTimeout;
+        await problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context,
+            ProblemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
+            {
+                Status = StatusCodes.Status504GatewayTimeout,
+                Title = "Gateway Timeout",
+                Detail = "The server took too long to respond."
+            }
+        });
+    }
+
+    /// <summary>
+    /// Answers a request over the rate limit: 429 with ProblemDetails, and the wait time in Retry-After if it is known.
+    /// </summary>
+    /// <param name="context">The rejected request.</param>
+    /// <param name="_">Not needed: writing the answer cannot be canceled.</param>
+    private static async ValueTask WriteRateLimitedResponseAsync(OnRejectedContext context, CancellationToken _)
+    {
+        IProblemDetailsService problemDetailsService = context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+        {
+            int seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+            context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        }
+
+        await problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context.HttpContext,
+            ProblemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
+            {
+                // There is no default type for this status.
+                Type = "https://tools.ietf.org/html/rfc6585#section-4",
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = "Too many requests.",
+                Detail = "Rate limit exceeded. Please retry later."
+            }
+        });
+    }
+
     private static void AddHermesForwardedHeaders(this IServiceCollection services, IConfiguration configuration)
     {
         string[] knownProxies = configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];

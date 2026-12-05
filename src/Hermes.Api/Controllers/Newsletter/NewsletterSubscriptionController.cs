@@ -198,12 +198,12 @@ public class NewsletterSubscriptionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]
-    public Task<ActionResult> UpdateNews(
+    public async Task<ActionResult> UpdateNews(
         int userId,
         int newsId,
         [FromBody] UpdateNewsletterSubscriptionRequestDto request,
         CancellationToken cancellationToken) =>
-        ChangeAsync(userId, newsId, request.ApplyTo, cancellationToken);
+        ToNoContentResult(await newsService.UpdateNewsAsync(new UserId(userId), new NewsletterId(newsId), request, cancellationToken));
 
     /// <summary>
     /// Turns a subscription on or off without changing anything else.
@@ -219,12 +219,12 @@ public class NewsletterSubscriptionController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]
-    public Task<ActionResult> PatchNews(
+    public async Task<ActionResult> PatchNews(
         int userId,
         int newsId,
         [FromBody] PatchNewsletterSubscriptionRequestDto request,
         CancellationToken cancellationToken) =>
-        ChangeAsync(userId, newsId, request.ApplyTo, cancellationToken);
+        ToNoContentResult(await newsService.SetNewsEnabledAsync(new UserId(userId), new NewsletterId(newsId), request.IsEnabled, cancellationToken));
 
     /// <summary>
     /// Wipes all newsletter configurations for a user.
@@ -264,11 +264,6 @@ public class NewsletterSubscriptionController(
         return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
     }
 
-    private async Task<ActionResult> ChangeAsync(
-        int userId, int newsId, Action<NewsletterSubscription> change, CancellationToken cancellationToken)
-    {
-        Result result = await newsService
-            .ChangeNewsAsync(new UserId(userId), new NewsletterId(newsId), change, cancellationToken);
-        return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
-    }
+    private ActionResult ToNoContentResult(Result result) =>
+        result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors.First());
 }

@@ -6,7 +6,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class UserAuthRepository(HermesDbContext db) : IUserAuthStore
 {
     /// <inheritdoc />
-    public async ValueTask<User?> GetUserEntityForAuthenticationByEmailAsync(string email, CancellationToken cancellationToken = default)
+    public async Task<User?> GetUserEntityForAuthenticationByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email))
             return null;
@@ -20,7 +20,7 @@ internal sealed class UserAuthRepository(HermesDbContext db) : IUserAuthStore
     }
 
     /// <inheritdoc />
-    public async ValueTask<User?> GetUserEntityForAuthenticationByIdAsync(UserId id, CancellationToken cancellationToken = default)
+    public async Task<User?> GetUserEntityForAuthenticationByIdAsync(UserId id, CancellationToken cancellationToken = default)
     {
         if (id.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(id), id.Value, "User id must be greater than zero.");
@@ -32,7 +32,7 @@ internal sealed class UserAuthRepository(HermesDbContext db) : IUserAuthStore
     }
 
     /// <inheritdoc />
-    public async ValueTask ReplacePasswordHashAsync(
+    public async Task ReplacePasswordHashAsync(
         UserId userId, string oldHash, string newHash, CancellationToken cancellationToken = default) =>
         await db.Users
             .Where(user => user.Id == userId && user.PasswordHash == oldHash)

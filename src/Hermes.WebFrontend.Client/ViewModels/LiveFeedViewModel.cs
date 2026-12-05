@@ -27,13 +27,13 @@ public sealed class LiveFeedViewModel(
     public HashSet<Country> SelectedCountries { get; } = [];
 
     /// <summary>Gets summary text of selected categories for dropdown headers.</summary>
-    public string CategorySummaryText => SelectionSummary(SelectedCategories, NewsEnumGermanDisplayConstants.CategoryDe, "Alle Kategorien");
+    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsEnumGermanDisplayConstants.CategoryDe, "Alle Kategorien");
 
     /// <summary>Gets summary text of selected languages for dropdown headers.</summary>
-    public string LanguageSummaryText => SelectionSummary(SelectedLanguages, NewsEnumGermanDisplayConstants.LanguageDe, "Alle Sprachen");
+    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsEnumGermanDisplayConstants.LanguageDe, "Alle Sprachen");
 
     /// <summary>Gets summary text of selected countries for dropdown headers.</summary>
-    public string CountrySummaryText => SelectionSummary(SelectedCountries, NewsEnumGermanDisplayConstants.CountryDe, "Alle Länder");
+    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsEnumGermanDisplayConstants.CountryDe, "Alle Länder");
 
     /// <summary>Gets the list of articles retrieved for the current filter criteria.</summary>
     public IReadOnlyList<NewsArticleDto> Articles { get; private set; } = [];
@@ -284,13 +284,6 @@ public sealed class LiveFeedViewModel(
             IsSaving = false;
             NotifyStateChanged();
         }
-    }
-
-    private static string SelectionSummary<T>(HashSet<T> selected, Func<T, string> labelDe, string emptyText)
-    {
-        if (selected.Count == 0)
-            return emptyText;
-        return string.Join(", ", selected.OrderBy(labelDe).Select(labelDe));
     }
 
     private void NotifyStateChanged() => StateChanged?.Invoke();

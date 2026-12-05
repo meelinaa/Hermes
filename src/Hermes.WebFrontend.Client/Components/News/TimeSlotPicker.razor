@@ -1,18 +1,18 @@
 
 <div>
     <span class="news-sub-label">Uhrzeiten</span>
-    <p class="news-sub-hint news-sub-hint--before">Die folgenden Zeiten gelten für <strong>alle aktiven</strong> Sende-Tage, in der Zeitzone aus deinem <a href="/user-settings">Profil</a>. Du kannst mehrere Uhrzeiten hinzufügen.</p>
+    <p class="news-sub-hint news-sub-hint--before">Die folgenden Zeiten gelten für <strong>alle aktiven</strong> Sende-Tage, in der Zeitzone aus deinem <a href="@WebsitePathConstants.USER_SETTINGS">Profil</a>. Du kannst mehrere Uhrzeiten hinzufügen.</p>
     @for (int i = 0; i < SharedTimes.Count; i++)
     {
         int index = i;
         <div class="news-time-row">
             <input class="hermes-input news-sub-time" type="time" step="60" aria-label="Uhrzeit @(index + 1)"
                    value="@SharedTimes[index]"
-                   @onchange="e => OnSetTime(index, e.Value?.ToString())" />
+                   @onchange="e => OnSetTime.InvokeAsync((index, e.Value?.ToString()))" />
             @if (SharedTimes.Count > 1)
             {
                 <button type="button" class="hermes-button" aria-label="Entfernen: Uhrzeit @(index + 1)"
-                        @onclick="() => OnRemoveTimeSlot(index)">Entfernen</button>
+                        @onclick="() => OnRemoveTimeSlot.InvokeAsync(index)">Entfernen</button>
             }
         </div>
     }
@@ -30,7 +30,7 @@
 
 @code {
     [Parameter, EditorRequired] public List<string> SharedTimes { get; set; } = [];
-    [Parameter, EditorRequired] public Action<int, string?> OnSetTime { get; set; } = null!;
-    [Parameter, EditorRequired] public Action OnAddTimeSlot { get; set; } = null!;
-    [Parameter, EditorRequired] public Action<int> OnRemoveTimeSlot { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<(int Index, string? Time)> OnSetTime { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnAddTimeSlot { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> OnRemoveTimeSlot { get; set; }
 }

@@ -44,7 +44,7 @@
     private bool _hasMouse;
     private bool _hasFocus;
 
-    protected override void OnInitialized() => ToastService.OnChange += OnToastsChanged;
+    protected override void OnInitialized() => ToastService.Changed += OnToastsChanged;
 
     private void OnToastsChanged() => InvokeAsync(() =>
     {
@@ -74,7 +74,7 @@
 
     public void Dispose()
     {
-        ToastService.OnChange -= OnToastsChanged;
+        ToastService.Changed -= OnToastsChanged;
         ToastService.Resume();
     }
 }

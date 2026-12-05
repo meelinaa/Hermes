@@ -274,7 +274,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         Assert.False(loadedBeforeVerification.IsEmailVerified);
 
         await StoreChallengeAsync(fixture.Factory, id, "stored", DateTime.UtcNow.AddMinutes(10));
-        Assert.True(await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(userId, "stored")));
+        Assert.True(await fixture.Factory.Services.UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(userId, "stored")));
         Assert.True((await LoadUserAsync(id)).IsEmailVerified);
 
         // Act
@@ -301,7 +301,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         await ChangeEmailAsync(id, Email.Parse($"new-{Guid.NewGuid():N}@integration.hermes"));
 
         // Act
-        bool completed = await UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(new UserId(id), "stored"));
+        bool completed = await fixture.Factory.Services.UseVerificationStoreAsync(store => store.TryCompleteUserEmailVerificationAsync(new UserId(id), "stored"));
 
         // Assert
         Assert.False(completed);
@@ -327,7 +327,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         await ChangeEmailAsync(id, newEmail);
 
         // Act
-        Task<VerificationMailReservation> StoreCodeFor(Email recipient) => UseVerificationStoreAsync(store =>
+        Task<VerificationMailReservation> StoreCodeFor(Email recipient) => fixture.Factory.Services.UseVerificationStoreAsync(store =>
             store.TryReserveVerificationMailAsync(new UserId(id), recipient, "123456", DateTime.UtcNow.AddMinutes(15), DateTime.UtcNow));
         VerificationMailReservation forOldEmail = await StoreCodeFor(oldEmail);
         string? codeAfterOldEmail = (await LoadUserAsync(id)).TwoFactorCode;
@@ -354,11 +354,5 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
         User user = (await users.GetUserForUpdateAsync(new UserId(userId)))!;
         user.ChangePrimaryEmail(email);
         Assert.True(await users.TryUpdateUserAsync(user));
-    }
-
-    private async Task<T> UseVerificationStoreAsync<T>(Func<IUserVerificationStore, ValueTask<T>> action)
-    {
-        using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<IUserVerificationStore>());
     }
 }

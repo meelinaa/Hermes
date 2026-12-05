@@ -18,7 +18,7 @@ public interface IUserVerificationStore
     /// <param name="nowUtc">The current time (UTC).</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>Whether the mail may be sent. If not, nothing was stored.</returns>
-    ValueTask<VerificationMailReservation> TryReserveVerificationMailAsync(
+    Task<VerificationMailReservation> TryReserveVerificationMailAsync(
         UserId userId,
         Email recipient,
         string verificationCode,
@@ -31,7 +31,7 @@ public interface IUserVerificationStore
     /// </summary>
     /// <param name="mailId">The recorded mail (see <see cref="VerificationMailReservation.MailId"/>).</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    ValueTask ReleaseVerificationMailAsync(long mailId, CancellationToken cancellationToken = default);
+    Task ReleaseVerificationMailAsync(long mailId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns how long to wait until another verification mail may be sent. This is only early feedback for the user;
@@ -43,7 +43,7 @@ public interface IUserVerificationStore
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <param name="kind">What the mail is for. Each kind has its own limits.</param>
     /// <returns>The remaining wait time, or <see langword="null"/> if a mail may be sent now.</returns>
-    ValueTask<TimeSpan?> GetVerificationMailWaitTimeAsync(
+    Task<TimeSpan?> GetVerificationMailWaitTimeAsync(
         UserId userId,
         Email recipient,
         DateTime nowUtc,
@@ -62,7 +62,7 @@ public interface IUserVerificationStore
     /// <param name="nowUtc">The current time (UTC).</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>Whether the mail may be sent. If not, nothing was stored.</returns>
-    ValueTask<VerificationMailReservation> TryReservePasswordResetMailAsync(
+    Task<VerificationMailReservation> TryReservePasswordResetMailAsync(
         UserId userId,
         Email recipient,
         string tokenHash,
@@ -81,7 +81,7 @@ public interface IUserVerificationStore
     /// <param name="nowUtc">The current time (UTC).</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns><see langword="true"/> if the password was set.</returns>
-    ValueTask<bool> TryCompletePasswordResetAsync(
+    Task<bool> TryCompletePasswordResetAsync(
         UserId userId,
         string checkedTokenHash,
         string passwordHash,
@@ -94,7 +94,7 @@ public interface IUserVerificationStore
     /// <param name="cutoffUtc">The cutoff time (UTC).</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>The number of deleted records.</returns>
-    ValueTask<int> DeleteVerificationMailsUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
+    Task<int> DeleteVerificationMailsUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Marks the user's email address as verified and discards the code, but only while the checked code is still the current one.
@@ -104,7 +104,7 @@ public interface IUserVerificationStore
     /// <param name="checkedVerificationCode">The stored code (exactly as persisted) that the user's input was compared with.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns><see langword="true"/> if the address is now verified; <see langword="false"/> if the code was replaced or discarded meanwhile.</returns>
-    ValueTask<bool> TryCompleteUserEmailVerificationAsync(
+    Task<bool> TryCompleteUserEmailVerificationAsync(
         UserId userId,
         string checkedVerificationCode,
         CancellationToken cancellationToken = default);
@@ -117,5 +117,5 @@ public interface IUserVerificationStore
     /// <param name="maxAttempts">The maximum number of attempts per issued code.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns><see langword="true"/> if an attempt was granted; <see langword="false"/> if no code is issued or the limit is reached.</returns>
-    ValueTask<bool> TryConsumeVerificationAttemptAsync(UserId userId, int maxAttempts, CancellationToken cancellationToken = default);
+    Task<bool> TryConsumeVerificationAttemptAsync(UserId userId, int maxAttempts, CancellationToken cancellationToken = default);
 }

@@ -6,7 +6,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INewsletterSubscriptionStore
 {
     /// <inheritdoc />
-    public async ValueTask<bool> TrySetNewsAsync(
+    public async Task<bool> TrySetNewsAsync(
         NewsletterSubscription news,
         int maxSubscriptionsPerUser,
         CancellationToken cancellationToken = default)
@@ -39,42 +39,37 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryChangeNewsAsync(
-        UserId userId,
-        NewsletterId id,
-        Func<NewsletterSubscription, ValueTask<bool>> change,
-        CancellationToken cancellationToken = default)
+    public async Task<INewsletterSubscriptionChange?> BeginChangeAsync(
+        UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(change);
-
         // READ COMMITTED: otherwise, searching for an ID that does not exist would also block new subscriptions.
-        await using IDbContextTransaction transaction = await db.Database
-            .BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
-
-        // Waits for other changes, reads the result, and locks the row until the transaction ends. Do not add LINQ methods that
-        // change this SQL, because EF would then wrap it in another query.
-        List<NewsletterSubscription> rows = await db.NewsletterSubscriptions
-            .FromSqlRaw(
-                SqlStatements.SelectNewsletterForUpdate,
-                new MySqlParameter("newsletterId", id.Value),
-                new MySqlParameter("userId", userId.Value))
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
-        if (rows.Count == 0)
-            return false;
-
-        if (await change(rows[0]))
+        IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+        try
         {
-            db.NewsletterSubscriptions.Update(rows[0]);
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            // Waits for other changes, reads the result, and locks the row until the transaction ends. Do not add LINQ methods
+            // that change this SQL, because EF would then wrap it in another query.
+            List<NewsletterSubscription> rows = await db.NewsletterSubscriptions
+                .FromSqlRaw(
+                    SqlStatements.SelectNewsletterForUpdate,
+                    new MySqlParameter("newsletterId", id.Value),
+                    new MySqlParameter("userId", userId.Value))
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+            if (rows.Count == 1)
+                return new NewsletterSubscriptionChange(db, transaction, rows[0]);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
         }
 
-        return true;
+        await transaction.DisposeAsync();
+        return null;
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryDisableNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
+    public async Task<bool> TryDisableNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
         int updated = await db.NewsletterSubscriptions
             .Where(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId && newsEntity.IsEnabled)
@@ -83,7 +78,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryDeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
+    public async Task<bool> TryDeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
         int deleted = await db.NewsletterSubscriptions
             .Where(newsEntity => newsEntity.Id == id && newsEntity.UserId == userId)
@@ -94,7 +89,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
     /// <summary>
     /// Retrieves a paged list of newsletter subscriptions matching the query parameters.
     /// </summary>
-    public async ValueTask<NewsletterSubscriptionListResultDto> GetNewsListAsync(NewsletterSubscriptionListQueryDto query, CancellationToken cancellationToken = default)
+    public async Task<NewsletterSubscriptionListResultDto> GetNewsListAsync(NewsletterSubscriptionListQueryDto query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
         if (query.UserId <= 0)
@@ -168,7 +163,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
         string.IsNullOrWhiteSpace(search) ? null : $"%{Regex.Replace(search.Trim(), "[!%_]", "!$0")}%";
 
     /// <inheritdoc />
-    public async ValueTask<NewsletterSubscription?> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
+    public async Task<NewsletterSubscription?> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(userId), userId.Value, "User id must be greater than zero.");
@@ -182,7 +177,7 @@ internal sealed class NewsletterSubscriptionRepository(HermesDbContext db) : INe
     /// <summary>
     /// Deletes all newsletter subscriptions belonging to a user.
     /// </summary>
-    public async ValueTask<int> DeleteAllNewsByUserAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task<int> DeleteAllNewsByUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(userId), "User id must be greater than zero.");

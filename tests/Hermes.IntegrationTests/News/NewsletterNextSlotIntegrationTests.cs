@@ -32,7 +32,7 @@ public sealed class NewsletterNextSlotIntegrationTests(MySqlApiFixture fixture)
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         NewsletterId id = new(json.RootElement.GetProperty("subscriptionId").GetInt32());
         DateTime? planned = plannedMinutes is { } minutes ? _monday.AddMinutes(minutes) : null;
-        await UseDatabaseAsync(db => db.NewsletterSubscriptions.Where(news => news.Id == id)
+        await fixture.Factory.Services.UseDatabaseAsync(db => db.NewsletterSubscriptions.Where(news => news.Id == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(news => news.NextDigestSlotUtc, planned)));
 
         for (int attempt = 0; attempt < 2; attempt++)
@@ -43,17 +43,11 @@ public sealed class NewsletterNextSlotIntegrationTests(MySqlApiFixture fixture)
                 .AdvanceNextDigestSlotAsync(id, new UserId(isOwner ? userId : userId + 1), TimeZoneInfo.Utc, _monday);
 
             // Assert
-            DateTime? next = await UseDatabaseAsync(db => db.NewsletterSubscriptions.AsNoTracking()
+            DateTime? next = await fixture.Factory.Services.UseDatabaseAsync(db => db.NewsletterSubscriptions.AsNoTracking()
                 .Where(news => news.Id == id)
                 .Select(news => news.NextDigestSlotUtc)
                 .SingleAsync());
             Assert.Equal(_monday.AddMinutes(expectedMinutes), next);
         }
-    }
-
-    private async Task<T> UseDatabaseAsync<T>(Func<HermesDbContext, Task<T>> action)
-    {
-        using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<HermesDbContext>());
     }
 }

@@ -19,7 +19,7 @@ public sealed class ToastNotificationServiceTests : IDisposable
     {
         // Arrange
         int changes = 0;
-        _sut.OnChange += () => changes++;
+        _sut.Changed += () => changes++;
 
         // Act
         _sut.Show(" Text ", " Title ", ToastNotificationLevel.Warning);
@@ -64,7 +64,7 @@ public sealed class ToastNotificationServiceTests : IDisposable
         // Arrange
         _sut.Show("Text", level: level);
         int changes = 0;
-        _sut.OnChange += () => changes++;
+        _sut.Changed += () => changes++;
 
         // Act & Assert
         _time.Advance(ToastNotificationService.DisplayTime - _moment);
@@ -147,7 +147,7 @@ public sealed class ToastNotificationServiceTests : IDisposable
         _sut.ShowError("First");
         _sut.ShowError("Second");
         int changes = 0;
-        _sut.OnChange += () => changes++;
+        _sut.Changed += () => changes++;
 
         // Act
         Guid id = _sut.Toasts[0].Id;

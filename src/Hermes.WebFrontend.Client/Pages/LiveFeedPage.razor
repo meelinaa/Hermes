@@ -44,7 +44,7 @@
                                        SelectedItems="Model.SelectedCategories"
                                        GetDisplayName="NewsEnumGermanDisplayConstants.CategoryDe"
                                        SummaryText="@Model.CategorySummaryText"
-                                       OnToggle="Model.ToggleCategory" />
+                                       OnToggle="@(selection => Model.ToggleCategory(selection.Item, selection.IsSelected))" />
 
             <MultiSelectFilterDropdown TItem="Language"
                                        Label="Sprachen"
@@ -53,7 +53,7 @@
                                        SelectedItems="Model.SelectedLanguages"
                                        GetDisplayName="NewsEnumGermanDisplayConstants.LanguageDe"
                                        SummaryText="@Model.LanguageSummaryText"
-                                       OnToggle="Model.ToggleLanguage" />
+                                       OnToggle="@(selection => Model.ToggleLanguage(selection.Item, selection.IsSelected))" />
 
             <MultiSelectFilterDropdown TItem="Country"
                                        Label="Länder"
@@ -62,7 +62,7 @@
                                        SelectedItems="Model.SelectedCountries"
                                        GetDisplayName="NewsEnumGermanDisplayConstants.CountryDe"
                                        SummaryText="@Model.CountrySummaryText"
-                                       OnToggle="Model.ToggleCountry" />
+                                       OnToggle="@(selection => Model.ToggleCountry(selection.Item, selection.IsSelected))" />
         </div>
 
         <div class="live-feed-filter-actions">
@@ -184,7 +184,7 @@
                 <h3 class="modal-schedule-title">Zustellplan</h3>
                 <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
                 <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
-                                OnSetTime="Model.SetSubscriptionTime"
+                                OnSetTime="@(time => Model.SetSubscriptionTime(time.Index, time.Time))"
                                 OnAddTimeSlot="Model.AddSubscriptionTimeSlot"
                                 OnRemoveTimeSlot="Model.RemoveSubscriptionTimeSlot" />
             </div>

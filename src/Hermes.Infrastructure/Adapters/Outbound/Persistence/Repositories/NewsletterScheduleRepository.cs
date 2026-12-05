@@ -9,7 +9,7 @@ internal sealed class NewsletterScheduleRepository(HermesDbContext db) : INewsle
     /// Retrieves enabled subscriptions due up to the end of the specified slot, including overdue ones (see port docs).
     /// Uses database SQL queries for complex JSON searches (MySQL specific).
     /// </summary>
-    public async ValueTask<List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueNewsScheduleForSlotAsync(
+    public async Task<List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueNewsScheduleForSlotAsync(
         Weekdays weekday,
         int hour,
         int minute,
@@ -58,7 +58,7 @@ internal sealed class NewsletterScheduleRepository(HermesDbContext db) : INewsle
     /// <summary>
     /// Atomically calculates and advances the next digest run slot for a newsletter subscription if not already advanced past the reference time.
     /// </summary>
-    public async ValueTask AdvanceNextDigestSlotAsync(
+    public async Task AdvanceNextDigestSlotAsync(
         NewsletterId newsId,
         UserId userId,
         TimeZoneInfo newsletterTimeZone,

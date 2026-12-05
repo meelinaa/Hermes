@@ -11,7 +11,7 @@ public interface IUserAuthStore
     /// <param name="email">The email address to look up.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>The matching user entity with hashed credentials, or null if not found.</returns>
-    ValueTask<User?> GetUserEntityForAuthenticationByEmailAsync(string email, CancellationToken cancellationToken = default);
+    Task<User?> GetUserEntityForAuthenticationByEmailAsync(string email, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves the complete user domain entity by ID including hashed credentials for authentication and token validation.
@@ -19,7 +19,7 @@ public interface IUserAuthStore
     /// <param name="id">The unique user ID.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>The matching user entity with hashed credentials, or null if not found.</returns>
-    ValueTask<User?> GetUserEntityForAuthenticationByIdAsync(UserId id, CancellationToken cancellationToken = default);
+    Task<User?> GetUserEntityForAuthenticationByIdAsync(UserId id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Replaces a hash with a more secure one of the same password. This is not a new password, so all sessions stay valid.
@@ -30,6 +30,6 @@ public interface IUserAuthStore
     /// <param name="newHash">The new hash of the same password.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task that completes when the hash has been replaced.</returns>
-    ValueTask ReplacePasswordHashAsync(
+    Task ReplacePasswordHashAsync(
         UserId userId, string oldHash, string newHash, CancellationToken cancellationToken = default);
 }

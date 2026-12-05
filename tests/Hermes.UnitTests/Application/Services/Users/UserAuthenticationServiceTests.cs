@@ -39,7 +39,7 @@ public sealed class UserAuthenticationServiceTests
         Mock<IUserPorts> db = new();
         db.Setup(dataStore => dataStore.SetUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
             .Callback<User, CancellationToken>((u, _) => u.Id = new UserId(100))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         UserAuthenticationService sut = CreateService(db.Object);
         RegisterUserRequestDto user = new()
@@ -173,7 +173,7 @@ public sealed class UserAuthenticationServiceTests
     {
         // Arrange
         Mock<IUserPorts> db = new();
-        db.Setup(dataStore => dataStore.SetUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
+        db.Setup(dataStore => dataStore.SetUserAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         UserAuthenticationService sut = CreateService(db.Object);
         RegisterUserRequestDto user = new() { Name = "A", Email = "a@b.c", Password = "x" };

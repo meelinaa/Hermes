@@ -11,6 +11,8 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     private const string NEWSLETTER_SUBJECT = "Hermes Newsletter";
     private const string VERIFICATION_SUBJECT = "Hermes — Konto-Verifizierung";
 
+    private static readonly TimeSpan _workerWait = TimeSpan.FromSeconds(90);
+
     private readonly FakeNewsApi _newsApi = new();
     private string _connectionString = null!;
     private HermesApiWebApplicationFactory _api = null!;
@@ -719,17 +721,8 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     private static Task WaitUntilAsync(WorkerTestHost worker, string description, Func<bool> condition) =>
-        WaitUntilAsync(worker, description, () => Task.FromResult(condition()));
+        Poll.UntilAsync(condition, _workerWait, () => $"Timeout while waiting for {description}. {worker.DescribeErrors()}");
 
-    private static async Task WaitUntilAsync(WorkerTestHost worker, string description, Func<Task<bool>> condition)
-    {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(90));
-        while (!await condition())
-        {
-            if (timeout.IsCancellationRequested)
-                Assert.Fail($"Timeout while waiting for {description}. {worker.DescribeErrors()}");
-
-            await Task.Delay(250);
-        }
-    }
+    private static Task WaitUntilAsync(WorkerTestHost worker, string description, Func<Task<bool>> condition) =>
+        Poll.UntilAsync(condition, _workerWait, () => $"Timeout while waiting for {description}. {worker.DescribeErrors()}");
 }

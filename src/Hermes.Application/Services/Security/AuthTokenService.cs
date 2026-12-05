@@ -29,7 +29,7 @@ public sealed class AuthTokenService(
     /// meantime, the session cannot be renewed.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The tokens.</returns>
-    public async ValueTask<Result<AuthTokensResultDto>> IssueTokensAsync(
+    public async Task<Result<AuthTokensResultDto>> IssueTokensAsync(
         UserId userId, string? email, string? name, int passwordVersion, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
@@ -55,7 +55,7 @@ public sealed class AuthTokenService(
     /// <param name="refreshTokenPlain">The refresh token.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The new tokens, or an error if the session has ended.</returns>
-    public async ValueTask<Result<AuthTokensResultDto>> RotateAsync(string refreshTokenPlain, CancellationToken cancellationToken = default)
+    public async Task<Result<AuthTokensResultDto>> RotateAsync(string refreshTokenPlain, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(refreshTokenPlain))
             return Result.Fail(new InvalidCredentialsError());
@@ -133,7 +133,7 @@ public sealed class AuthTokenService(
     /// Ends the session the given refresh token belongs to, even if the token has been replaced since.
     /// Fails if the user has no such token.
     /// </summary>
-    public async ValueTask<Result> TryRevokeRefreshForUserAsync(string refreshTokenPlain, UserId userId, CancellationToken cancellationToken = default)
+    public async Task<Result> TryRevokeRefreshForUserAsync(string refreshTokenPlain, UserId userId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(refreshTokenPlain))
             return Result.Fail("Refresh token cannot be empty.");
@@ -146,7 +146,7 @@ public sealed class AuthTokenService(
     /// <summary>
     /// Revokes all refresh tokens for the given user.
     /// </summary>
-    public async ValueTask<Result> RevokeAllForUserAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task<Result> RevokeAllForUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         await db.RevokeAllRefreshTokensForUserAsync(userId, cancellationToken);
         return Result.Ok();

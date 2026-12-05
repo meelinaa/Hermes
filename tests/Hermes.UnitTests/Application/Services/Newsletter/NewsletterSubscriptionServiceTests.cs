@@ -11,7 +11,7 @@ public sealed class NewsletterSubscriptionServiceTests
     private static readonly DateTime _nextMonday = new(2026, 12, 7, 9, 0, 0, DateTimeKind.Utc);
 
     /// <summary>Whether the last change from <see cref="CreateStore"/> was saved.</summary>
-    private bool? _isSaved;
+    private bool _isSaved;
 
     /// <summary>
     /// Creates the service. By default, the subscription owner is verified and the news API supports all filters.
@@ -45,19 +45,32 @@ public sealed class NewsletterSubscriptionServiceTests
         return news;
     }
 
-    /// <summary>Creates a store with this subscription. Like the real one, it only saves successful changes.</summary>
+    /// <summary>Creates a store with this subscription. A change is only saved if the service calls SaveAsync.</summary>
     private INewsletterPorts CreateStore(NewsletterSubscription news)
     {
+        Mock<INewsletterSubscriptionChange> change = new();
+        change.Setup(locked => locked.Newsletter).Returns(news);
+        change.Setup(locked => locked.SaveAsync(It.IsAny<CancellationToken>())).Callback(() => _isSaved = true).Returns(Task.CompletedTask);
         Mock<INewsletterPorts> db = new();
-        db.Setup(store => store.TryChangeNewsAsync(
-                news.UserId, news.Id, It.IsAny<Func<NewsletterSubscription, ValueTask<bool>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (UserId _, NewsletterId _, Func<NewsletterSubscription, ValueTask<bool>> change, CancellationToken _) =>
+        db.Setup(store => store.BeginChangeAsync(news.UserId, news.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
             {
-                _isSaved = await change(news);
-                return true;
+                _isSaved = false;
+                return change.Object;
             });
         return db.Object;
     }
+
+    /// <summary>The request of a form that keeps the schedule of <see cref="CreateNews"/>.</summary>
+    private static UpdateNewsletterSubscriptionRequestDto CreateUpdate(params TimeOnly[] times) => new()
+    {
+        Keywords = ["climate"],
+        Category = [NewsCategory.Science],
+        Languages = [Language.German],
+        Countries = [Country.Austria],
+        SendOnWeekdays = [Weekdays.Monday],
+        SendAtTimes = times.Length > 0 ? [.. times] : [new TimeOnly(10, 0)],
+    };
 
     /// <summary>
     /// Tests that an active subscription is not stored if the news API cannot answer its filters, because its owner would
@@ -77,11 +90,11 @@ public sealed class NewsletterSubscriptionServiceTests
         Assert.IsType(
             expectedError, Assert.Single((await CreateSut(emptyStore.Object, support: support).SetNewsAsync(CreateNews())).Errors));
         emptyStore.VerifyNoOtherCalls();
-        Assert.IsType(expectedError, Assert.Single((await sut.ChangeNewsAsync(news.UserId, news.Id, _ => { })).Errors));
+        Assert.IsType(expectedError, Assert.Single((await sut.SetNewsEnabledAsync(news.UserId, news.Id, isEnabled: true)).Errors));
         Assert.False(_isSaved);
 
         // Act & Assert 2: paused
-        Assert.True((await sut.ChangeNewsAsync(news.UserId, news.Id, subscription => subscription.Disable())).IsSuccess);
+        Assert.True((await sut.SetNewsEnabledAsync(news.UserId, news.Id, isEnabled: false)).IsSuccess);
         Assert.True(_isSaved);
     }
 
@@ -220,14 +233,14 @@ public sealed class NewsletterSubscriptionServiceTests
     /// Tests that an unverified user can neither activate a subscription nor save an active one (H5).
     /// </summary>
     [Fact]
-    public async Task ChangeNewsAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
+    public async Task SetNewsEnabledAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
     {
         // Arrange
         NewsletterSubscription news = CreateNews(id: 3);
         NewsletterSubscriptionService sut = CreateSut(CreateStore(news), CreateUserStore(isEmailVerified: false));
 
         // Act
-        Result result = await sut.ChangeNewsAsync(news.UserId, news.Id, _ => { });
+        Result result = await sut.SetNewsEnabledAsync(news.UserId, news.Id, isEnabled: true);
 
         // Assert
         Assert.IsType<EmailNotVerifiedError>(Assert.Single(result.Errors));
@@ -238,17 +251,44 @@ public sealed class NewsletterSubscriptionServiceTests
     /// Tests that pausing always works, even after the address changed and is unverified again (H5).
     /// </summary>
     [Fact]
-    public async Task ChangeNewsAsync_Should_Succeed_When_PausingWithUnverifiedEmail()
+    public async Task SetNewsEnabledAsync_Should_Succeed_When_PausingWithUnverifiedEmail()
     {
         // Arrange
         NewsletterSubscription news = CreateNews(id: 3);
         NewsletterSubscriptionService sut = CreateSut(CreateStore(news), CreateUserStore(isEmailVerified: false));
 
         // Act
-        Result result = await sut.ChangeNewsAsync(news.UserId, news.Id, subscription => subscription.Disable());
+        Result result = await sut.SetNewsEnabledAsync(news.UserId, news.Id, isEnabled: false);
 
         // Assert
         Assert.True(result.IsSuccess);
+        Assert.True(_isSaved);
+    }
+
+    /// <summary>
+    /// Tests that the form replaces all filters and the schedule, but only changes the state if it contains one (M7).
+    /// </summary>
+    [Fact]
+    public async Task UpdateNewsAsync_Should_ReplaceSettings_AndOnlyChangeStateIfGiven()
+    {
+        // Arrange
+        NewsletterSubscription news = CreateNews(isEnabled: false, id: 4);
+        news.UpdateFilters(["markets"], [NewsCategory.Business], [Language.English], [Country.USA]);
+        NewsletterSubscriptionService sut = CreateSut(CreateStore(news));
+
+        // Act & Assert 1: without a state
+        Assert.True((await sut.UpdateNewsAsync(news.UserId, news.Id, CreateUpdate(new TimeOnly(7, 0)))).IsSuccess);
+        Assert.Equal(["climate"], news.Keywords);
+        Assert.Equal([NewsCategory.Science], news.Category);
+        Assert.Equal([Language.German], news.Languages);
+        Assert.Equal([Country.Austria], news.Countries);
+        Assert.Equal([Weekdays.Monday], news.SendOnWeekdays);
+        Assert.Equal([new TimeOnly(7, 0)], news.SendAtTimes);
+        Assert.False(news.IsEnabled);
+
+        // Act & Assert 2: with a state
+        Assert.True((await sut.UpdateNewsAsync(news.UserId, news.Id, CreateUpdate() with { IsEnabled = true })).IsSuccess);
+        Assert.True(news.IsEnabled);
         Assert.True(_isSaved);
     }
 
@@ -257,7 +297,7 @@ public sealed class NewsletterSubscriptionServiceTests
     /// one stays planned, so the worker still sends it (L7).
     /// </summary>
     [Fact]
-    public async Task ChangeNewsAsync_Should_PlanNextNewsletter_OnlyIfThereIsNone()
+    public async Task UpdateNewsAsync_Should_PlanNextNewsletter_OnlyIfThereIsNone()
     {
         // Arrange
         DateTime overdue = _nextMonday.AddDays(-7);
@@ -266,17 +306,12 @@ public sealed class NewsletterSubscriptionServiceTests
         NewsletterSubscriptionService sut = CreateSut(CreateStore(news));
 
         // Act & Assert 1: something else changes
-        Result filtersChanged = await sut.ChangeNewsAsync(
-            news.UserId, news.Id, subscription => subscription.UpdateFilters(["climate"], null, null, null));
+        Result filtersChanged = await sut.UpdateNewsAsync(news.UserId, news.Id, CreateUpdate());
         Assert.True(filtersChanged.IsSuccess);
-        Assert.Equal<(bool?, DateTime?)>((true, overdue), (_isSaved, news.NextDigestSlotUtc));
+        Assert.Equal<(bool, DateTime?)>((true, overdue), (_isSaved, news.NextDigestSlotUtc));
 
         // Act & Assert 2: the schedule changes
-        Result scheduleChanged = await sut.ChangeNewsAsync(
-            news.UserId,
-            news.Id,
-            subscription => subscription.AssignDigestSchedule(
-                ScheduleWindow.EnsureForDigestScheduling([Weekdays.Monday], [new TimeOnly(10, 0), new TimeOnly(11, 0)])));
+        Result scheduleChanged = await sut.UpdateNewsAsync(news.UserId, news.Id, CreateUpdate(new TimeOnly(10, 0), new TimeOnly(11, 0)));
         Assert.True(scheduleChanged.IsSuccess);
         Assert.Equal(_nextMonday, news.NextDigestSlotUtc);
     }
@@ -285,7 +320,7 @@ public sealed class NewsletterSubscriptionServiceTests
     /// The send times mean the local time of the owner. Monday, 10:00 in New York is 15:00 UTC in winter.
     /// </summary>
     [Fact]
-    public async Task ChangeNewsAsync_Should_PlanInTimeZoneOfOwner()
+    public async Task UpdateNewsAsync_Should_PlanInTimeZoneOfOwner()
     {
         // Arrange
         Mock<IUserStore> users = new();
@@ -295,7 +330,7 @@ public sealed class NewsletterSubscriptionServiceTests
         NewsletterSubscriptionService sut = CreateSut(CreateStore(news), users.Object);
 
         // Act
-        Result result = await sut.ChangeNewsAsync(news.UserId, news.Id, subscription => subscription.UpdateFilters(["climate"], null, null, null));
+        Result result = await sut.UpdateNewsAsync(news.UserId, news.Id, CreateUpdate());
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -307,7 +342,7 @@ public sealed class NewsletterSubscriptionServiceTests
     /// would otherwise be an unexpected error.
     /// </summary>
     [Fact]
-    public async Task ChangeNewsAsync_Should_Throw_When_ScheduleIsMissing()
+    public async Task SetNewsEnabledAsync_Should_Throw_When_ScheduleIsMissing()
     {
         // Arrange
         NewsletterSubscription news = NewsletterSubscription.CreateForUser(new UserId(1));
@@ -315,8 +350,8 @@ public sealed class NewsletterSubscriptionServiceTests
         NewsletterSubscriptionService sut = CreateSut(CreateStore(news));
 
         // Act & Assert
-        await Assert.ThrowsAsync<DomainValidationException>(() => sut.ChangeNewsAsync(news.UserId, news.Id, _ => { }).AsTask());
-        Assert.Null(_isSaved);
+        await Assert.ThrowsAsync<DomainValidationException>(() => sut.SetNewsEnabledAsync(news.UserId, news.Id, isEnabled: true));
+        Assert.False(_isSaved);
     }
 
     /// <summary>
@@ -329,7 +364,7 @@ public sealed class NewsletterSubscriptionServiceTests
         NewsletterSubscriptionService sut = CreateSut(Mock.Of<INewsletterPorts>());
 
         // Act
-        Result changed = await sut.ChangeNewsAsync(new UserId(1), new NewsletterId(5), _ => { });
+        Result changed = await sut.SetNewsEnabledAsync(new UserId(1), new NewsletterId(5), isEnabled: true);
         Result deleted = await sut.DeleteNewsAsync(new UserId(1), new NewsletterId(5));
 
         // Assert

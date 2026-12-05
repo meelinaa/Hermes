@@ -5,6 +5,9 @@ namespace Hermes.Api.Hosting;
 /// </summary>
 public static class ApiApplicationPipelineExtensions
 {
+    /// <summary>Indented, so the health report is easy to read. Created once, because creating options is expensive.</summary>
+    private static readonly JsonSerializerOptions _healthReportJson = new() { WriteIndented = true };
+
     /// <summary>
     /// Configures the HTTP request pipeline including correlation middleware, exception handling, rate limiting, authentication, and endpoint mapping.
     /// </summary>
@@ -66,7 +69,7 @@ public static class ApiApplicationPipelineExtensions
                     report.Status.ToString(),
                     [.. report.Entries.Select(entry => new HealthCheckEntryResponse(entry.Key, entry.Value.Status.ToString(), entry.Value.Description))],
                     report.TotalDuration);
-                await context.Response.WriteAsync(JsonSerializer.Serialize(response, new JsonSerializerOptions { WriteIndented = true }));
+                await context.Response.WriteAsync(JsonSerializer.Serialize(response, _healthReportJson));
             }
         });
 

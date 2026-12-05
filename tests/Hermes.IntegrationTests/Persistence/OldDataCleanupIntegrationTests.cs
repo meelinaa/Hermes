@@ -24,7 +24,7 @@ public sealed class OldDataCleanupIntegrationTests(MySqlApiFixture fixture)
         RefreshToken replacement = CreateToken("ended-replacement", _now.AddDays(1), _now);
         RefreshToken replaced = CreateToken("ended", _now.AddDays(-1), _now);
         await SaveAsync(replacement, replaced);
-        await UseDatabaseAsync(async db =>
+        await fixture.Factory.Services.UseDatabaseAsync(async db =>
         {
             RefreshToken token = await db.RefreshTokens.SingleAsync(entity => entity.Id == replaced.Id);
             token.Revoke(_now.AddDays(-2), replacement.Id);
@@ -36,11 +36,11 @@ public sealed class OldDataCleanupIntegrationTests(MySqlApiFixture fixture)
             CreateToken("old-valid", _now.AddSeconds(1), null));
 
         // Act
-        int deleted = await UseServiceAsync<IRefreshTokenRepository, int>(store => store.DeleteEndedSessionsAsync(_now));
+        int deleted = await fixture.Factory.Services.UseAsync<IRefreshTokenRepository, int>(store => store.DeleteEndedSessionsAsync(_now));
 
         // Assert
         Assert.Equal(3, deleted);
-        List<string> remaining = await UseDatabaseAsync(db => db.RefreshTokens
+        List<string> remaining = await fixture.Factory.Services.UseDatabaseAsync(db => db.RefreshTokens
             .Where(token => token.UserId == userId)
             .Select(token => token.TokenHash)
             .ToListAsync());
@@ -62,13 +62,13 @@ public sealed class OldDataCleanupIntegrationTests(MySqlApiFixture fixture)
         await SaveAsync(old, recent);
 
         // Act
-        int deleted = await UseServiceAsync<INotificationLogRepository, int>(store => store.DeleteUpToAsync(_now));
+        int deleted = await fixture.Factory.Services.UseAsync<INotificationLogRepository, int>(store => store.DeleteUpToAsync(_now));
 
         // Assert
         Assert.Equal(1, deleted);
         Assert.Equal(
             [recent.Id],
-            await UseDatabaseAsync(db => db.NotificationLogs.Where(log => log.UserId == userId).Select(log => log.Id).ToListAsync()));
+            await fixture.Factory.Services.UseDatabaseAsync(db => db.NotificationLogs.Where(log => log.UserId == userId).Select(log => log.Id).ToListAsync()));
     }
 
     private async Task<UserId> RegisterAsync()
@@ -78,21 +78,9 @@ public sealed class OldDataCleanupIntegrationTests(MySqlApiFixture fixture)
         return new UserId(userId);
     }
 
-    private Task<int> SaveAsync(params object[] entities) => UseDatabaseAsync(db =>
+    private Task<int> SaveAsync(params object[] entities) => fixture.Factory.Services.UseDatabaseAsync(db =>
     {
         db.AddRange(entities);
         return db.SaveChangesAsync();
     });
-
-    private async Task<T> UseDatabaseAsync<T>(Func<HermesDbContext, Task<T>> action)
-    {
-        using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<HermesDbContext>());
-    }
-
-    private async Task<TResult> UseServiceAsync<TService, TResult>(Func<TService, ValueTask<TResult>> action) where TService : notnull
-    {
-        using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<TService>());
-    }
 }

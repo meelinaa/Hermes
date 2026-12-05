@@ -291,25 +291,25 @@ public sealed class AuthenticatorServiceTests
         /// <summary>If set, every update fails, as if another request had always saved first.</summary>
         public Action? KeepChanging { get; set; }
 
-        public ValueTask<AuthenticatorState?> GetAsync(UserId userId, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult(userId == UserId ? State : null);
+        public Task<AuthenticatorState?> GetAsync(UserId userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(userId == UserId ? State : null);
 
-        public ValueTask<bool> TryUpdateAsync(UserId userId, int expectedVersion, AuthenticatorState state, CancellationToken cancellationToken = default)
+        public Task<bool> TryUpdateAsync(UserId userId, int expectedVersion, AuthenticatorState state, CancellationToken cancellationToken = default)
         {
             if (KeepChanging is not null)
             {
                 KeepChanging();
-                return ValueTask.FromResult(false);
+                return Task.FromResult(false);
             }
 
             Action? before = BeforeNextUpdate;
             BeforeNextUpdate = null;
             before?.Invoke();
             if (userId != UserId || State is null || State.Version != expectedVersion)
-                return ValueTask.FromResult(false);
+                return Task.FromResult(false);
 
             State = state with { Version = expectedVersion + 1 };
-            return ValueTask.FromResult(true);
+            return Task.FromResult(true);
         }
     }
 

@@ -23,7 +23,7 @@ public interface INewsletterSchedulerStore
     /// <param name="slotEndUtc">The UTC slot end timestamp.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>Due subscriptions with owner and the UTC slot that identifies the delivery.</returns>
-    ValueTask<List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueNewsScheduleForSlotAsync(
+    Task<List<(NewsletterId NewsId, UserId UserId, DateTime SlotUtc)>> GetDueNewsScheduleForSlotAsync(
         Weekdays weekday,
         int hour,
         int minute,
@@ -40,8 +40,8 @@ public interface INewsletterSchedulerStore
     /// <param name="newsletterTimeZone">The time zone of the server, for owners without their own.</param>
     /// <param name="referenceUtcExclusive">The reference timestamp for slot calculation.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
-    /// <returns>A ValueTask representing the asynchronous operation.</returns>
-    ValueTask AdvanceNextDigestSlotAsync(
+    /// <returns>A task representing the asynchronous operation.</returns>
+    Task AdvanceNextDigestSlotAsync(
         NewsletterId newsId,
         UserId userId,
         TimeZoneInfo newsletterTimeZone,

@@ -8,7 +8,7 @@ internal sealed class UserAuthenticatorRepository(HermesDbContext db) : IUserAut
     private const char SEPARATOR = ' ';
 
     /// <inheritdoc />
-    public async ValueTask<AuthenticatorState?> GetAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task<AuthenticatorState?> GetAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         AuthenticatorRow? row = await db.Users
             .AsNoTracking()
@@ -36,7 +36,7 @@ internal sealed class UserAuthenticatorRepository(HermesDbContext db) : IUserAut
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryUpdateAsync(
+    public async Task<bool> TryUpdateAsync(
         UserId userId, int expectedVersion, AuthenticatorState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);

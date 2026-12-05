@@ -20,5 +20,5 @@ public interface INewsletterUnsubscribeService
     /// <param name="token">The token from the link.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>The newsletter subscription the link belongs to, or an <see cref="InvalidUnsubscribeTokenError"/>.</returns>
-    ValueTask<Result<NewsletterId>> UnsubscribeAsync(string? token, CancellationToken cancellationToken = default);
+    Task<Result<NewsletterId>> UnsubscribeAsync(string? token, CancellationToken cancellationToken = default);
 }

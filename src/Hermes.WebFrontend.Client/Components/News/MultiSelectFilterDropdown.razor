@@ -39,7 +39,7 @@
     [Parameter, EditorRequired] public Func<TItem, string> GetDisplayName { get; set; } = null!;
 
     /// <summary>Gets or sets the callback action invoked when an item selection is toggled.</summary>
-    [Parameter, EditorRequired] public Action<TItem, bool> OnToggle { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<(TItem Item, bool IsSelected)> OnToggle { get; set; }
 
     /// <summary>Gets or sets the summarized display text rendered in the dropdown summary header.</summary>
     [Parameter, EditorRequired] public string SummaryText { get; set; } = string.Empty;
@@ -75,9 +75,6 @@
                || rawName.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void OnCheckboxChanged(TItem item, ChangeEventArgs e)
-    {
-        if (e.Value is bool isChecked)
-            OnToggle(item, isChecked);
-    }
+    private Task OnCheckboxChanged(TItem item, ChangeEventArgs e) =>
+        e.Value is bool isChecked ? OnToggle.InvokeAsync((item, isChecked)) : Task.CompletedTask;
 }

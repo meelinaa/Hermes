@@ -15,7 +15,7 @@ public interface IUserTimeZoneStore
     /// <param name="nowUtc">The current time in UTC.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns><see langword="false"/> if the user does not exist.</returns>
-    ValueTask<bool> TryChangeTimeZoneAsync(
+    Task<bool> TryChangeTimeZoneAsync(
         UserId userId,
         string timeZoneId,
         TimeZoneInfo timeZone,

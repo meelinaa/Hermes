@@ -96,7 +96,7 @@ public sealed class ArticleFetchingService(
     /// Counts a live search. The limit for all live searches keeps some requests free for newsletters, even if someone
     /// uses several accounts.
     /// </summary>
-    private ValueTask<bool> TryReservePreviewRequestAsync(UserId userId, CancellationToken cancellationToken)
+    private Task<bool> TryReservePreviewRequestAsync(UserId userId, CancellationToken cancellationToken)
     {
         NewsApiOptions options = newsApiOptions.Value;
         return usage.TryReserveRequestAsync(

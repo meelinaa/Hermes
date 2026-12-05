@@ -11,7 +11,7 @@ public sealed class TimeSlotPickerTests : BunitContext
         // Arrange & Act
         IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["08:00", "14:30"])
-            .Add(p => p.OnSetTime, (_, _) => { })
+            .Add(p => p.OnSetTime, _ => { })
             .Add(p => p.OnAddTimeSlot, () => { })
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
@@ -35,10 +35,10 @@ public sealed class TimeSlotPickerTests : BunitContext
 
         IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["09:00"])
-            .Add(p => p.OnSetTime, (index, val) =>
+            .Add(p => p.OnSetTime, time =>
             {
-                editedIndex = index;
-                editedValue = val;
+                editedIndex = time.Index;
+                editedValue = time.Time;
             })
             .Add(p => p.OnAddTimeSlot, () => { })
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
@@ -60,7 +60,7 @@ public sealed class TimeSlotPickerTests : BunitContext
 
         IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["09:00"])
-            .Add(p => p.OnSetTime, (_, _) => { })
+            .Add(p => p.OnSetTime, _ => { })
             .Add(p => p.OnAddTimeSlot, () => addInvoked = true)
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
@@ -79,7 +79,7 @@ public sealed class TimeSlotPickerTests : BunitContext
         // Arrange & Act
         IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, Enumerable.Range(0, timeCount).Select(minute => $"08:{minute:00}").ToList())
-            .Add(p => p.OnSetTime, (_, _) => { })
+            .Add(p => p.OnSetTime, _ => { })
             .Add(p => p.OnAddTimeSlot, () => { })
             .Add(p => p.OnRemoveTimeSlot, _ => { }));
 
@@ -96,7 +96,7 @@ public sealed class TimeSlotPickerTests : BunitContext
 
         IRenderedComponent<TimeSlotPicker> cut = Render<TimeSlotPicker>(parameters => parameters
             .Add(p => p.SharedTimes, ["08:00", "12:00"])
-            .Add(p => p.OnSetTime, (_, _) => { })
+            .Add(p => p.OnSetTime, _ => { })
             .Add(p => p.OnAddTimeSlot, () => { })
             .Add(p => p.OnRemoveTimeSlot, idx => removedIndex = idx));
 

@@ -12,14 +12,14 @@ public sealed class UserRepositoryTests : IAsyncDisposable
 
     [Fact]
     public async Task SetUserAsync_Should_ThrowArgumentNullException_WhenUserIsNull() =>
-        await Assert.ThrowsAsync<ArgumentNullException>(() => new UserRepository(_db).SetUserAsync(null!).AsTask());
+        await Assert.ThrowsAsync<ArgumentNullException>(() => new UserRepository(_db).SetUserAsync(null!));
 
     [Fact]
     public async Task SetUserAsync_Should_ThrowArgumentException_WhenUserIdIsNotZero()
     {
         User user = new() { Id = new UserId(42), Name = "Existing", Email = Email.Parse("existing@test.dev"), PasswordHash = "hash" };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).SetUserAsync(user).AsTask());
+        await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).SetUserAsync(user));
     }
 
     /// <summary>
@@ -30,7 +30,7 @@ public sealed class UserRepositoryTests : IAsyncDisposable
     {
         User user = new() { Id = new UserId(42), Name = "Existing", Email = Email.Parse("existing@test.dev"), PasswordHash = "hash" };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).TryUpdateUserAsync(user).AsTask());
+        await Assert.ThrowsAsync<ArgumentException>(() => new UserRepository(_db).TryUpdateUserAsync(user));
     }
 
     [Theory]
@@ -38,5 +38,5 @@ public sealed class UserRepositoryTests : IAsyncDisposable
     [InlineData(-1)]
     public async Task GetUserByIdAsync_Should_ThrowArgumentOutOfRangeException_WhenIdNotPositive(int invalidId) =>
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => new UserRepository(_db).GetUserByIdAsync(new UserId(invalidId)).AsTask());
+            () => new UserRepository(_db).GetUserByIdAsync(new UserId(invalidId)));
 }

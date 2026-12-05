@@ -17,7 +17,7 @@ public sealed class HomeViewModelTests
     private static readonly SessionUserDto _user = new(42, "someuser");
 
     private readonly Mock<IUserApiClient> _userApiMock = new();
-    private readonly UserProfileRefreshStore _profileRefresh = new();
+    private readonly UserProfileRefreshStore _profileRefresh = new(NullLogger<UserProfileRefreshStore>.Instance);
     private readonly FakeWebsite _api = new();
 
     /// <summary>Thursday, 3 December 2026, 10:00 in Berlin</summary>

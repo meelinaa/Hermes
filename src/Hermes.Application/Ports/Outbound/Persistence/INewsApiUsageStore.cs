@@ -16,7 +16,7 @@ public interface INewsApiUsageStore
     /// </param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns><see langword="true"/> if the request may be sent; <see langword="false"/> if a limit is reached.</returns>
-    ValueTask<bool> TryReserveRequestAsync(
+    Task<bool> TryReserveRequestAsync(
         DateOnly day,
         IReadOnlyList<NewsApiUsageLimit> limits,
         CancellationToken cancellationToken = default);

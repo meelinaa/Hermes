@@ -9,7 +9,7 @@ public interface IToastNotificationService
     IReadOnlyList<ToastMessage> Toasts { get; }
 
     /// <summary>Occurs if a message was added or removed.</summary>
-    event Action? OnChange;
+    event Action? Changed;
 
     /// <summary>Shows a message. If the same message is already shown, it replaces it.</summary>
     void Show(string message, string? title = null, ToastNotificationLevel level = ToastNotificationLevel.Info);

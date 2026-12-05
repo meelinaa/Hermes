@@ -6,7 +6,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider timeProvider) : INotificationLogRepository
 {
     /// <inheritdoc />
-    public async ValueTask UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)
+    public async Task UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(log);
         if (log.Id <= 0)
@@ -17,7 +17,7 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
     }
 
     /// <inheritdoc />
-    public async ValueTask<SlotReservationResult> TryReserveSlotAsync(
+    public async Task<SlotReservationResult> TryReserveSlotAsync(
         NotificationLog log,
         TimeSpan leaseDuration,
         CancellationToken cancellationToken = default)
@@ -107,20 +107,20 @@ internal sealed class NotificationLogRepository(HermesDbContext db, TimeProvider
     }
 
     /// <inheritdoc />
-    public async ValueTask<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default)
+    public async Task<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default)
     {
         DateTime cutoffUtc = timeProvider.GetUtcNow().UtcDateTime - olderThan;
         return await FailStoppedDeliveriesAsync(db.NotificationLogs, cutoffUtc, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
+    public async Task<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
         await db.NotificationLogs
             .Where(log => log.CreatedAtUtc <= cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<NotificationLog>> GetNewsletterDeliveriesAsync(
+    public async Task<IReadOnlyList<NotificationLog>> GetNewsletterDeliveriesAsync(
         UserId userId,
         NewsletterId newsId,
         int skip,

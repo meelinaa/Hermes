@@ -32,7 +32,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
 
         // Act & Assert
         Assert.Equal(VerificationMailReservationStatus.Reserved, (await ReserveAsync(userId, email, _start, "111111")).Status);
-        Assert.True(await UseStoreAsync(store => store.TryConsumeVerificationAttemptAsync(userId, User.MAX_VERIFICATION_ATTEMPTS)));
+        Assert.True(await fixture.Factory.Services.UseVerificationStoreAsync(store => store.TryConsumeVerificationAttemptAsync(userId, User.MAX_VERIFICATION_ATTEMPTS)));
 
         VerificationMailReservation tooEarly = await ReserveAsync(userId, email, _start.AddSeconds(59), "222222");
         Assert.Equal(VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(1)), tooEarly);
@@ -303,12 +303,12 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
         }
 
         // Act
-        int deleted = await UseStoreAsync(store => store.DeleteVerificationMailsUpToAsync(cutoff));
+        int deleted = await fixture.Factory.Services.UseVerificationStoreAsync(store => store.DeleteVerificationMailsUpToAsync(cutoff));
 
         // Assert
         Assert.Equal(2, deleted);
         Assert.Equal(1, await CountMailsAsync(mail => mail.UserId == userId));
-        Assert.Equal(1, await UseStoreAsync(store => store.DeleteVerificationMailsUpToAsync(cutoff.AddDays(1))));
+        Assert.Equal(1, await fixture.Factory.Services.UseVerificationStoreAsync(store => store.DeleteVerificationMailsUpToAsync(cutoff.AddDays(1))));
     }
 
     private static async Task<(UserId UserId, Email Email)> RegisterAsync(HttpClient client)
@@ -376,13 +376,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     private Task<VerificationMailReservation> ReserveAsync(UserId userId, Email recipient, DateTime nowUtc, string code = "123456") =>
-        UseStoreAsync(store => store.TryReserveVerificationMailAsync(userId, recipient, code, nowUtc.AddMinutes(15), nowUtc));
-
-    private async Task<T> UseStoreAsync<T>(Func<IUserVerificationStore, ValueTask<T>> action)
-    {
-        using IServiceScope scope = fixture.Factory.Services.CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<IUserVerificationStore>());
-    }
+        fixture.Factory.Services.UseVerificationStoreAsync(store => store.TryReserveVerificationMailAsync(userId, recipient, code, nowUtc.AddMinutes(15), nowUtc));
 
     private async Task<User> LoadUserAsync(UserId userId)
     {

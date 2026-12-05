@@ -15,7 +15,7 @@ public sealed class UserSettingsPageTests : BunitContext
         _api.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Failure("Not sent"));
         Services.AddSingleton(new UserSettingsViewModel(
-            _api.Object, new FakeWebsite(FakeWebsite.Erika).Session, new UserProfileRefreshStore(), Mock.Of<IToastNotificationService>(), TimeProvider.System));
+            _api.Object, new FakeWebsite(FakeWebsite.Erika).Session, new UserProfileRefreshStore(NullLogger<UserProfileRefreshStore>.Instance), Mock.Of<IToastNotificationService>(), TimeProvider.System));
         Services.AddTransient(_ => new TimeZoneSettingsViewModel(_api.Object, TimeProvider.System));
         Mock<IAuthenticatorApiClient> authenticator = new();
         authenticator.Setup(api => api.GetStatusAsync(42, It.IsAny<CancellationToken>()))

@@ -25,7 +25,7 @@ public sealed class ToastNotificationService(TimeProvider timeProvider) : IToast
     }
 
     /// <inheritdoc />
-    public event Action? OnChange;
+    public event Action? Changed;
 
     /// <inheritdoc />
     public void Show(string message, string? title = null, ToastNotificationLevel level = ToastNotificationLevel.Info)
@@ -44,7 +44,7 @@ public sealed class ToastNotificationService(TimeProvider timeProvider) : IToast
             StartTimer(toast);
         }
 
-        OnChange?.Invoke();
+        Changed?.Invoke();
     }
 
     /// <inheritdoc />
@@ -68,7 +68,7 @@ public sealed class ToastNotificationService(TimeProvider timeProvider) : IToast
                 return;
         }
 
-        OnChange?.Invoke();
+        Changed?.Invoke();
     }
 
     /// <inheritdoc />

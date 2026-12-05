@@ -10,7 +10,7 @@ public interface INotificationLogRepository
     /// </summary>
     /// <param name="log">The log entity with updated values.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
-    ValueTask UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default);
+    Task UpdateNotificationLogAsync(NotificationLog log, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reserves a delivery slot for exactly one job. If a previous delivery failed or stopped, it is reopened while it has
@@ -20,7 +20,7 @@ public interface INotificationLogRepository
     /// <param name="leaseDuration">How long a delivery is reserved. If it takes longer, it has stopped and counts as failed.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The outcome of the slot reservation.</returns>
-    ValueTask<SlotReservationResult> TryReserveSlotAsync(NotificationLog log, TimeSpan leaseDuration, CancellationToken cancellationToken = default);
+    Task<SlotReservationResult> TryReserveSlotAsync(NotificationLog log, TimeSpan leaseDuration, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reaps stale uncompleted pending notification logs and marks them as failed.
@@ -28,7 +28,7 @@ public interface INotificationLogRepository
     /// <param name="olderThan">The threshold duration beyond which pending entries are considered abandoned.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The number of reaped log entries.</returns>
-    ValueTask<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default);
+    Task<int> ReapStalePendingNotificationsAsync(TimeSpan olderThan, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes all entries that were created at this time or earlier.
@@ -36,7 +36,7 @@ public interface INotificationLogRepository
     /// <param name="cutoffUtc">The time in UTC.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The number of deleted entries.</returns>
-    ValueTask<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
+    Task<int> DeleteUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns the deliveries of a newsletter, the latest planned time first. The entries are not tracked.
@@ -47,7 +47,7 @@ public interface INotificationLogRepository
     /// <param name="take">The most deliveries to return.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
     /// <returns>The deliveries.</returns>
-    ValueTask<IReadOnlyList<NotificationLog>> GetNewsletterDeliveriesAsync(
+    Task<IReadOnlyList<NotificationLog>> GetNewsletterDeliveriesAsync(
         UserId userId,
         NewsletterId newsId,
         int skip,

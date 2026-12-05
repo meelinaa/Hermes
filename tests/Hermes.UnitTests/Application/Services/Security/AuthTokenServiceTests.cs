@@ -42,7 +42,7 @@ public sealed class AuthTokenServiceTests
         RefreshToken? captured = null;
         db.Setup(dataStore => dataStore.AddRefreshTokenAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()))
             .Callback<RefreshToken, CancellationToken>((row, _) => captured = row)
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         AuthTokenService sut = CreateSut(db, jwt);
 
@@ -217,7 +217,7 @@ public sealed class AuthTokenServiceTests
         Mock<IRefreshTokenRepository> db = new();
         db.Setup(store => store.AddRefreshTokenAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()))
             .Callback((RefreshToken token, CancellationToken _) => stored = token)
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
         Mock<IJwtTokenProvider> jwt = new();
         jwt.Setup(issuer => issuer.Issue(new UserId(7), "u@example.org", "Uwe"))
             .Returns(new JwtAccessTokenResultDto("access", time.GetUtcNow().AddMinutes(15)));
@@ -430,7 +430,7 @@ public sealed class AuthTokenServiceTests
         db.Setup(dataStore => dataStore.GetAllRefreshTokensForUserAsync(new UserId(7), It.IsAny<CancellationToken>()))
             .ReturnsAsync([token1, token2, token3]);
         db.Setup(dataStore => dataStore.UpdateTokensAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         Mock<ILogger<AuthTokenService>> logger = new();
         Mock<IJwtTokenProvider> jwt = new();
@@ -562,7 +562,7 @@ public sealed class AuthTokenServiceTests
     {
         // Arrange
         Mock<IRefreshTokenRepository> db = new();
-        db.Setup(dataStore => dataStore.RevokeAllRefreshTokensForUserAsync(new UserId(44), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
+        db.Setup(dataStore => dataStore.RevokeAllRefreshTokensForUserAsync(new UserId(44), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         AuthTokenService sut = CreateSut(db, new Mock<IJwtTokenProvider>());
 

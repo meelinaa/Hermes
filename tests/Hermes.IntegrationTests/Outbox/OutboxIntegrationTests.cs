@@ -10,6 +10,8 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
 {
     private const int WEEK = 7 * 24;
 
+    private static readonly TimeSpan _eventWait = TimeSpan.FromSeconds(10);
+
     private readonly RecordingDispatcher _dispatcher = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
     private readonly ServiceProvider _services;
@@ -33,7 +35,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     /// <summary>
     /// Deletes the messages of other tests, so they cannot influence these tests.
     /// </summary>
-    public Task InitializeAsync() => UseDatabaseAsync(db => db.OutboxMessages.ExecuteDeleteAsync());
+    public Task InitializeAsync() => _services.UseDatabaseAsync(db => db.OutboxMessages.ExecuteDeleteAsync());
 
     public async Task DisposeAsync() => await _services.DisposeAsync();
 
@@ -47,7 +49,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         // Act: the address changes before and after the first save, when the user gets an ID
         User user = CreateUser();
         user.ChangePrimaryEmail(CreateEmail());
-        await UseDatabaseAsync(async db =>
+        await _services.UseDatabaseAsync(async db =>
         {
             db.Users.Add(user);
             await db.SaveChangesAsync();
@@ -75,14 +77,14 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     {
         // Arrange: another user has the same address
         User otherUser = CreateUser();
-        await UseDatabaseAsync(db => SaveNewUserAsync(db, otherUser));
+        await _services.UseDatabaseAsync(db => SaveNewUserAsync(db, otherUser));
         User user = User.Create("Second", otherUser.Email, "hash");
 
         // Act: after the first attempt, the other user is deleted
         await using AsyncServiceScope scope = _services.CreateAsyncScope();
         HermesDbContext db = scope.ServiceProvider.GetRequiredService<HermesDbContext>();
         await Assert.ThrowsAsync<EmailAlreadyExistsException>(() => SaveNewUserAsync(db, user));
-        await UseDatabaseAsync(other => other.Users.Where(u => u.Id == otherUser.Id).ExecuteDeleteAsync());
+        await _services.UseDatabaseAsync(other => other.Users.Where(u => u.Id == otherUser.Id).ExecuteDeleteAsync());
         await db.SaveChangesAsync();
 
         // Assert
@@ -100,7 +102,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     public async Task Event_Should_NotBeHandled_BeforeCommit(bool commit)
     {
         // Act
-        await UseDatabaseAsync(async db =>
+        await _services.UseDatabaseAsync(async db =>
         {
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync();
             await SaveNewUserAsync(db, CreateUser());
@@ -127,12 +129,12 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _dispatcher.Release = release.Task;
         Task<int> firstWorker = RunProcessorAsync(batchSize: 10);
-        await WaitUntilAsync(() => _dispatcher.Events.Count == 1);
+        await Poll.UntilAsync(() => _dispatcher.Events.Count == 1, _eventWait, () => "The event was not handled.");
 
         // Act: the second worker either finds other messages or has nothing to do, depending on how MySQL reads the table
         Task<int> secondWorker = RunProcessorAsync(batchSize: 10);
-        await WaitUntilAsync(() => secondWorker.IsCompleted || _dispatcher.Events.Count == 2);
-        Task<int> registration = UseDatabaseAsync(db =>
+        await Poll.UntilAsync(() => secondWorker.IsCompleted || _dispatcher.Events.Count == 2, _eventWait, () => "The second worker neither finished nor handled the event.");
+        Task<int> registration = _services.UseDatabaseAsync(db =>
         {
             db.OutboxMessages.Add(CreateMessage(1000));
             return db.SaveChangesAsync();
@@ -155,7 +157,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Worker_Should_LeaveNewMessagesToApi()
     {
-        await UseDatabaseAsync(db =>
+        await _services.UseDatabaseAsync(db =>
         {
             db.OutboxMessages.Add(CreateMessage(1));
             return db.SaveChangesAsync();
@@ -173,7 +175,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     public async Task Message_Should_BeTriedFiveTimes_When_ItCannotBeHandled()
     {
         // Arrange
-        await UseDatabaseAsync(db =>
+        await _services.UseDatabaseAsync(db =>
         {
             db.OutboxMessages.Add(OutboxMessage.Create("UnknownEvent", "{}", Now.AddMinutes(-10)));
             return db.SaveChangesAsync();
@@ -209,7 +211,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
             return message;
         }
 
-        await UseDatabaseAsync(db =>
+        await _services.UseDatabaseAsync(db =>
         {
             db.OutboxMessages.AddRange(
                 CreateAged(1, WEEK + 1, isProcessed: true),
@@ -247,7 +249,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
         _dispatcher.OnDispatch = request.Cancel;
         User user = CreateUser();
 
-        int saved = await UseDatabaseAsync(db =>
+        int saved = await _services.UseDatabaseAsync(db =>
         {
             db.Users.Add(user);
             return db.SaveChangesAsync(request.Token);
@@ -266,18 +268,18 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     {
         // Act: the table for the messages is missing
         User user = CreateUser();
-        await UseDatabaseAsync(db => db.Database.ExecuteSqlAsync($"RENAME TABLE outbox_messages TO hidden_messages"));
+        await _services.UseDatabaseAsync(db => db.Database.ExecuteSqlAsync($"RENAME TABLE outbox_messages TO hidden_messages"));
         try
         {
-            await Assert.ThrowsAnyAsync<Exception>(() => UseDatabaseAsync(db => SaveNewUserAsync(db, user)));
+            await Assert.ThrowsAnyAsync<Exception>(() => _services.UseDatabaseAsync(db => SaveNewUserAsync(db, user)));
         }
         finally
         {
-            await UseDatabaseAsync(db => db.Database.ExecuteSqlAsync($"RENAME TABLE hidden_messages TO outbox_messages"));
+            await _services.UseDatabaseAsync(db => db.Database.ExecuteSqlAsync($"RENAME TABLE hidden_messages TO outbox_messages"));
         }
 
         // Assert
-        Assert.False(await UseDatabaseAsync(db => db.Users.AnyAsync(other => other.Email == user.Email)));
+        Assert.False(await _services.UseDatabaseAsync(db => db.Users.AnyAsync(other => other.Email == user.Email)));
         Assert.Empty(_dispatcher.Events);
     }
 
@@ -312,7 +314,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     {
         // Act 1
         _dispatcher.OnDispatch = () => throw new InvalidOperationException("The queue is not available.");
-        await UseDatabaseAsync(db => SaveNewUserAsync(db, CreateUser()));
+        await _services.UseDatabaseAsync(db => SaveNewUserAsync(db, CreateUser()));
 
         // Assert 1
         OutboxMessage message = Assert.Single(await GetMessagesAsync());
@@ -344,7 +346,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task AddMessagesAsync(int count)
     {
-        await UseDatabaseAsync(db =>
+        await _services.UseDatabaseAsync(db =>
         {
             db.OutboxMessages.AddRange(Enumerable.Range(1, count).Select(userId => CreateMessage(userId)));
             return db.SaveChangesAsync();
@@ -353,29 +355,16 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     }
 
     private Task<int> MakeMessagesOlderAsync() =>
-        UseDatabaseAsync(db => db.OutboxMessages.ExecuteUpdateAsync(setters =>
+        _services.UseDatabaseAsync(db => db.OutboxMessages.ExecuteUpdateAsync(setters =>
             setters.SetProperty(message => message.CreatedAtUtc, message => message.CreatedAtUtc.AddMinutes(-5))));
 
     private Task<List<OutboxMessage>> GetMessagesAsync() =>
-        UseDatabaseAsync(db => db.OutboxMessages.AsNoTracking().OrderBy(message => message.CreatedAtUtc).ToListAsync());
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        for (int i = 0; i < 200 && !condition(); i++)
-            await Task.Delay(50);
-        Assert.True(condition());
-    }
+        _services.UseDatabaseAsync(db => db.OutboxMessages.AsNoTracking().OrderBy(message => message.CreatedAtUtc).ToListAsync());
 
     private async Task<int> RunProcessorAsync(int batchSize = 20)
     {
         await using AsyncServiceScope scope = _services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IOutboxMessageProcessor>().ProcessPendingMessagesAsync(batchSize);
-    }
-
-    private async Task<T> UseDatabaseAsync<T>(Func<HermesDbContext, Task<T>> action)
-    {
-        await using AsyncServiceScope scope = _services.CreateAsyncScope();
-        return await action(scope.ServiceProvider.GetRequiredService<HermesDbContext>());
     }
 
     /// <summary>

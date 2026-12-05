@@ -7,7 +7,7 @@
         {
             bool isActive = DayActive.TryGetValue(day, out bool val) && val;
             <button type="button" class="news-dow-pill @(isActive ? "active" : "")"
-                    @onclick="() => OnToggleDay(day)" aria-pressed="@(isActive ? "true" : "false")">
+                    @onclick="() => OnToggleDay.InvokeAsync(day)" aria-pressed="@(isActive ? "true" : "false")">
                 @if (isActive)
                 {
                     <svg class="news-dow-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 7.28a.75.75 0 1 1 1.06-1.06l2.72 2.72 6.72-6.72a.75.75 0 0 1 1.06 0z"/></svg>
@@ -26,7 +26,7 @@
     private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
 
     [Parameter, EditorRequired] public Dictionary<Weekdays, bool> DayActive { get; set; } = [];
-    [Parameter, EditorRequired] public Action<Weekdays> OnToggleDay { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<Weekdays> OnToggleDay { get; set; }
 
     private static string ShortWeekdayLabel(Weekdays d) => d switch
     {

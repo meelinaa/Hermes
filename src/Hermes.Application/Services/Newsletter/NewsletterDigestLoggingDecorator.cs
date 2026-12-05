@@ -184,7 +184,7 @@ public sealed class NewsletterDigestLoggingDecorator(
     /// <param name="userId">The owner of the subscription.</param>
     /// <param name="slot">The slot that was just handled.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
-    private ValueTask AdvanceNextDigestSlotAsync(NewsletterId newsId, UserId userId, DateTime slot, CancellationToken cancellationToken)
+    private Task AdvanceNextDigestSlotAsync(NewsletterId newsId, UserId userId, DateTime slot, CancellationToken cancellationToken)
     {
         DateTime beforeCurrentSlot = NewsletterSlot.Containing(_timeProvider.GetUtcNow().UtcDateTime).AddTicks(-1);
         DateTime reference = slot > beforeCurrentSlot ? slot : beforeCurrentSlot;

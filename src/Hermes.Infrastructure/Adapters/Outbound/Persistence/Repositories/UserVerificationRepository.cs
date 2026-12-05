@@ -6,7 +6,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVerificationStore
 {
     /// <inheritdoc />
-    public async ValueTask<VerificationMailReservation> TryReserveVerificationMailAsync(
+    public async Task<VerificationMailReservation> TryReserveVerificationMailAsync(
         UserId userId,
         EmailAddress recipient,
         string verificationCode,
@@ -35,7 +35,7 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
     }
 
     /// <inheritdoc />
-    public async ValueTask<VerificationMailReservation> TryReservePasswordResetMailAsync(
+    public async Task<VerificationMailReservation> TryReservePasswordResetMailAsync(
         UserId userId,
         EmailAddress recipient,
         string tokenHash,
@@ -59,7 +59,7 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryCompletePasswordResetAsync(
+    public async Task<bool> TryCompletePasswordResetAsync(
         UserId userId,
         string checkedTokenHash,
         string passwordHash,
@@ -91,7 +91,7 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
     /// Records a mail with a secret and stores the secret's hash, but only if the user still has the address and the limits
     /// of this kind allow another mail. Parallel calls for the same user run one after another.
     /// </summary>
-    private async ValueTask<VerificationMailReservation> TryReserveMailAsync(
+    private async Task<VerificationMailReservation> TryReserveMailAsync(
         UserId userId,
         EmailAddress recipient,
         VerificationMailKind kind,
@@ -127,13 +127,13 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
     }
 
     /// <inheritdoc />
-    public async ValueTask ReleaseVerificationMailAsync(long mailId, CancellationToken cancellationToken = default) =>
+    public async Task ReleaseVerificationMailAsync(long mailId, CancellationToken cancellationToken = default) =>
         await db.VerificationMails
             .Where(mail => mail.Id == mailId)
             .ExecuteDeleteAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<TimeSpan?> GetVerificationMailWaitTimeAsync(
+    public async Task<TimeSpan?> GetVerificationMailWaitTimeAsync(
         UserId userId,
         EmailAddress recipient,
         DateTime nowUtc,
@@ -163,13 +163,13 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
     }
 
     /// <inheritdoc />
-    public async ValueTask<int> DeleteVerificationMailsUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
+    public async Task<int> DeleteVerificationMailsUpToAsync(DateTime cutoffUtc, CancellationToken cancellationToken = default) =>
         await db.VerificationMails
             .Where(mail => mail.SentAtUtc <= cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryCompleteUserEmailVerificationAsync(
+    public async Task<bool> TryCompleteUserEmailVerificationAsync(
         UserId userId,
         string checkedVerificationCode,
         CancellationToken cancellationToken = default)
@@ -191,7 +191,7 @@ internal sealed class UserVerificationRepository(HermesDbContext db) : IUserVeri
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryConsumeVerificationAttemptAsync(UserId userId, int maxAttempts, CancellationToken cancellationToken = default)
+    public async Task<bool> TryConsumeVerificationAttemptAsync(UserId userId, int maxAttempts, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(userId), userId.Value, "User id must be greater than zero.");

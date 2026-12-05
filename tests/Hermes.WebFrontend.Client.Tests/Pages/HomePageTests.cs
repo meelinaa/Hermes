@@ -121,7 +121,7 @@ public sealed class HomePageTests : BunitContext
         users.Setup(api => api.GetUserProfileAsync(42, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<Hermes.WebFrontend.Client.ApiModels.UserScopeDto>.Failure("offline"));
         Services.AddSingleton(new HomeViewModel(
-            users.Object, new NewsSubscriptionApiClient(_api.Api), new FakeWebsite(FakeWebsite.Erika).Session, new UserProfileRefreshStore(), time));
+            users.Object, new NewsSubscriptionApiClient(_api.Api), new FakeWebsite(FakeWebsite.Erika).Session, new UserProfileRefreshStore(NullLogger<UserProfileRefreshStore>.Instance), time));
 
         IRenderedComponent<Home> page = Render<Home>();
         if (waitUntilLoaded)

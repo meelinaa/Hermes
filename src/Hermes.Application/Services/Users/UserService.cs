@@ -12,7 +12,7 @@ public sealed class UserService(IUserStore db) : IUserService
     /// <param name="id">The unique user identifier.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>A Result containing the user scope DTO or a not-found error.</returns>
-    public async ValueTask<Result<UserScopeDto>> GetUserByIdAsync(UserId id, CancellationToken cancellationToken = default)
+    public async Task<Result<UserScopeDto>> GetUserByIdAsync(UserId id, CancellationToken cancellationToken = default)
     {
         if (id.Value <= 0)
             return Result.Fail(new ValidationError("Id must be greater than zero."));
@@ -30,7 +30,7 @@ public sealed class UserService(IUserStore db) : IUserService
     /// <param name="email">The email address to search for.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the async operation to complete.</param>
     /// <returns>A Result containing the user scope DTO or a not-found error.</returns>
-    public async ValueTask<Result<UserScopeDto>> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
+    public async Task<Result<UserScopeDto>> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email))
             return Result.Fail(new ValidationError("Email cannot be null or whitespace."));

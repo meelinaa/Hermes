@@ -6,7 +6,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class UserRepository(HermesDbContext db) : IUserStore
 {
     /// <inheritdoc />
-    public async ValueTask SetUserAsync(User user, CancellationToken cancellationToken = default)
+    public async Task SetUserAsync(User user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(user);
         if (user.Id.Value != 0)
@@ -22,7 +22,7 @@ internal sealed class UserRepository(HermesDbContext db) : IUserStore
     }
 
     /// <inheritdoc />
-    public async ValueTask<UserScopeDto?> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
+    public async Task<UserScopeDto?> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new ArgumentException("Email cannot be empty.", nameof(email));
@@ -35,7 +35,7 @@ internal sealed class UserRepository(HermesDbContext db) : IUserStore
     }
 
     /// <inheritdoc />
-    public async ValueTask<UserScopeDto?> GetUserByIdAsync(UserId id, CancellationToken cancellationToken = default)
+    public async Task<UserScopeDto?> GetUserByIdAsync(UserId id, CancellationToken cancellationToken = default)
     {
         if (id.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(id), id.Value, "User id must be greater than zero.");
@@ -46,7 +46,7 @@ internal sealed class UserRepository(HermesDbContext db) : IUserStore
     }
 
     /// <inheritdoc />
-    public async ValueTask<User?> GetUserEntityByIdAsync(UserId id, CancellationToken cancellationToken = default)
+    public async Task<User?> GetUserEntityByIdAsync(UserId id, CancellationToken cancellationToken = default)
     {
         if (id.Value <= 0)
             return null;
@@ -55,17 +55,17 @@ internal sealed class UserRepository(HermesDbContext db) : IUserStore
     }
 
     /// <inheritdoc />
-    public async ValueTask RenameUserAsync(UserId userId, string name, CancellationToken cancellationToken = default) =>
+    public async Task RenameUserAsync(UserId userId, string name, CancellationToken cancellationToken = default) =>
         await db.Users
             .Where(user => user.Id == userId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.Name, name), cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<User?> GetUserForUpdateAsync(UserId userId, CancellationToken cancellationToken = default) =>
+    public async Task<User?> GetUserForUpdateAsync(UserId userId, CancellationToken cancellationToken = default) =>
         await db.Users.FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryUpdateUserAsync(User user, CancellationToken cancellationToken = default)
+    public async Task<bool> TryUpdateUserAsync(User user, CancellationToken cancellationToken = default)
     {
         EntityEntry<User> entry = db.Entry(user);
         if (entry.State == EntityState.Detached)
@@ -96,7 +96,7 @@ internal sealed class UserRepository(HermesDbContext db) : IUserStore
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> TryDeleteUserAsync(
+    public async Task<bool> TryDeleteUserAsync(
         UserId userId, int passwordVersion, CancellationToken cancellationToken = default) =>
         await db.Users
             .Where(user => user.Id == userId && user.PasswordVersion == passwordVersion)

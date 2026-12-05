@@ -43,33 +43,33 @@ public sealed class AuthenticatorService(
 
         byte[] secret = RandomNumberGenerator.GetBytes(Totp.SECRET_BYTES);
         string protectedSecret = protector.Protect(userId, secret);
-        return await UpdateAsync(userId, state =>
+        return await UpdateAsync<AuthenticatorSetupDto>(userId, state =>
         {
             if (state.IsEnabled)
-                return (Result.Fail<AuthenticatorSetupDto>(new AuthenticatorAlreadyEnabledError()), null);
+                return new(Result.Fail<AuthenticatorSetupDto>(new AuthenticatorAlreadyEnabledError()), null);
 
             string encoded = Base32.Encode(secret);
-            return (Result.Ok(new AuthenticatorSetupDto(encoded, BuildUri(user.Value.Email.Value, encoded))), state with { PendingSecret = protectedSecret });
+            return new(Result.Ok(new AuthenticatorSetupDto(encoded, BuildUri(user.Value.Email.Value, encoded))), state with { PendingSecret = protectedSecret });
         }, cancellationToken);
     }
 
     /// <inheritdoc />
     public Task<Result<IReadOnlyList<string>>> EnableAsync(UserId userId, string code, CancellationToken cancellationToken = default) =>
-        UpdateAsync(userId, state =>
+        UpdateAsync<IReadOnlyList<string>>(userId, state =>
         {
             if (state.IsEnabled)
-                return (Result.Fail<IReadOnlyList<string>>(new AuthenticatorAlreadyEnabledError()), null);
+                return new(Result.Fail<IReadOnlyList<string>>(new AuthenticatorAlreadyEnabledError()), null);
             if (state.PendingSecret is null || !protector.TryUnprotect(userId, state.PendingSecret, out byte[] secret))
-                return (Result.Fail<IReadOnlyList<string>>(new AuthenticatorNotEnabledError("Start the setup of the authenticator app first.")), null);
+                return new(Result.Fail<IReadOnlyList<string>>(new AuthenticatorNotEnabledError("Start the setup of the authenticator app first.")), null);
 
             // Not counted as a wrong code: whoever can set up the app could just as well start a new setup.
             if (Totp.FindTimeStep(secret, RemoveSpaces(code), Now, lastUsedTimeStep: null) is not { } timeStep)
-                return (Result.Fail<IReadOnlyList<string>>(new InvalidTwoFactorCodeError()), null);
+                return new(Result.Fail<IReadOnlyList<string>>(new InvalidTwoFactorCodeError()), null);
 
             (IReadOnlyList<string> codes, IReadOnlyList<string> hashes) = RecoveryCodes.Create(userId);
             AuthenticatorState enabled = new(
                 state.Version, state.PendingSecret, PendingSecret: null, timeStep, FailedAttempts: 0, LockedUntilUtc: null, hashes);
-            return (Result.Ok(codes), enabled);
+            return new(Result.Ok(codes), enabled);
         }, cancellationToken);
 
     /// <inheritdoc />
@@ -79,12 +79,12 @@ public sealed class AuthenticatorService(
         if (user.IsFailed)
             return user.ToResult();
 
-        Result<bool> disabled = await UpdateAsync(userId, state =>
+        Result<bool> disabled = await UpdateAsync<bool>(userId, state =>
         {
             (Result checkedCode, AuthenticatorState? next) = CheckCode(userId, state, code);
             return checkedCode.IsFailed || next is null
-                ? (checkedCode.ToResult<bool>(), next)
-                : (Result.Ok(true), new AuthenticatorState(state.Version, null, null, null, 0, null, []));
+                ? new(checkedCode.ToResult<bool>(), next)
+                : new(Result.Ok(true), new AuthenticatorState(state.Version, null, null, null, 0, null, []));
         }, cancellationToken);
         return disabled.ToResult();
     }
@@ -97,29 +97,29 @@ public sealed class AuthenticatorService(
         if (user.IsFailed)
             return user.ToResult<IReadOnlyList<string>>();
 
-        return await UpdateAsync(userId, state =>
+        return await UpdateAsync<IReadOnlyList<string>>(userId, state =>
         {
             (Result checkedCode, AuthenticatorState? next) = CheckCode(userId, state, code);
             if (checkedCode.IsFailed || next is null)
-                return (checkedCode.ToResult<IReadOnlyList<string>>(), next);
+                return new(checkedCode.ToResult<IReadOnlyList<string>>(), next);
 
             (IReadOnlyList<string> codes, IReadOnlyList<string> hashes) = RecoveryCodes.Create(userId);
-            return (Result.Ok(codes), next with { RecoveryCodeHashes = hashes });
+            return new(Result.Ok(codes), next with { RecoveryCodeHashes = hashes });
         }, cancellationToken);
     }
 
     /// <inheritdoc />
     public async Task<Result> CheckSignInCodeAsync(UserId userId, string? code, CancellationToken cancellationToken = default)
     {
-        Result<bool> result = await UpdateAsync(userId, state =>
+        Result<bool> result = await UpdateAsync<bool>(userId, state =>
         {
             if (!state.IsEnabled)
-                return (Result.Ok(true), null);
+                return new(Result.Ok(true), null);
             if (string.IsNullOrWhiteSpace(code))
-                return (Result.Fail<bool>(new TwoFactorRequiredError()), null);
+                return new(Result.Fail<bool>(new TwoFactorRequiredError()), null);
 
             (Result checkedCode, AuthenticatorState? next) = CheckCode(userId, state, code);
-            return (checkedCode.IsFailed ? checkedCode.ToResult<bool>() : Result.Ok(true), next);
+            return new(checkedCode.IsFailed ? checkedCode.ToResult<bool>() : Result.Ok(true), next);
         }, cancellationToken);
 
         // The password was right, but the account was deleted at the same moment.
@@ -179,7 +179,7 @@ public sealed class AuthenticatorService(
     /// meantime, it starts over with the new state.
     /// </summary>
     private async Task<Result<T>> UpdateAsync<T>(
-        UserId userId, Func<AuthenticatorState, (Result<T> Result, AuthenticatorState? Next)> decide, CancellationToken cancellationToken)
+        UserId userId, Func<AuthenticatorState, Decision<T>> decide, CancellationToken cancellationToken)
     {
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
         {
@@ -215,4 +215,10 @@ public sealed class AuthenticatorService(
     }
 
     private static string RemoveSpaces(string? code) => new([.. (code ?? string.Empty).Where(character => !char.IsWhiteSpace(character))]);
+
+    /// <summary>
+    /// A decision about the state of the authenticator: the result for the caller, and the state to save, or
+    /// <see langword="null"/> if nothing changes.
+    /// </summary>
+    private readonly record struct Decision<T>(Result<T> Result, AuthenticatorState? Next);
 }

@@ -8,7 +8,7 @@ namespace Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories;
 internal sealed class NewsApiUsageRepository(HermesDbContext db) : INewsApiUsageStore
 {
     /// <inheritdoc />
-    public async ValueTask<bool> TryReserveRequestAsync(
+    public async Task<bool> TryReserveRequestAsync(
         DateOnly day,
         IReadOnlyList<NewsApiUsageLimit> limits,
         CancellationToken cancellationToken = default)

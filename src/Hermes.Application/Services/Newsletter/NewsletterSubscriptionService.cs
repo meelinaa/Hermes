@@ -11,7 +11,7 @@ public sealed class NewsletterSubscriptionService(
     IOptions<NewsletterOptions> newsletterOptions,
     TimeProvider timeProvider) : INewsletterSubscriptionService
 {
-    public async ValueTask<Result<NewsletterId>> SetNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
+    public async Task<Result<NewsletterId>> SetNewsAsync(NewsletterSubscription news, CancellationToken cancellationToken = default)
     {
         if (news is null)
             return Result.Fail("News subscription cannot be null.");
@@ -30,33 +30,61 @@ public sealed class NewsletterSubscriptionService(
         return Result.Ok(news.Id);
     }
 
-    public async ValueTask<Result> ChangeNewsAsync(
+    public async Task<Result> UpdateNewsAsync(
         UserId userId,
         NewsletterId id,
-        Action<NewsletterSubscription> change,
+        UpdateNewsletterSubscriptionRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        Result check = Result.Ok();
-        bool exists = await db
-            .TryChangeNewsAsync(
-                userId,
-                id,
-                async news =>
-                {
-                    change(news);
-                    check = await PrepareAsync(news, cancellationToken);
-                    return check.IsSuccess;
-                },
-                cancellationToken);
+        ArgumentNullException.ThrowIfNull(request);
+        await using INewsletterSubscriptionChange? change = await db.BeginChangeAsync(userId, id, cancellationToken);
+        if (change is null)
+            return Result.Fail(new SubscriptionNotFoundError());
 
-        return exists ? check : Result.Fail(new SubscriptionNotFoundError());
+        NewsletterSubscription news = change.Newsletter;
+        news.UpdateFilters(request.Keywords, request.Category, request.Languages, request.Countries);
+        news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(request.SendOnWeekdays, request.SendAtTimes));
+        if (request.IsEnabled is { } isEnabled)
+            SetEnabled(news, isEnabled);
+
+        return await SaveIfAllowedAsync(change, cancellationToken);
+    }
+
+    public async Task<Result> SetNewsEnabledAsync(UserId userId, NewsletterId id, bool isEnabled, CancellationToken cancellationToken = default)
+    {
+        await using INewsletterSubscriptionChange? change = await db.BeginChangeAsync(userId, id, cancellationToken);
+        if (change is null)
+            return Result.Fail(new SubscriptionNotFoundError());
+
+        SetEnabled(change.Newsletter, isEnabled);
+        return await SaveIfAllowedAsync(change, cancellationToken);
+    }
+
+    private static void SetEnabled(NewsletterSubscription news, bool isEnabled)
+    {
+        if (isEnabled)
+            news.Enable();
+        else
+            news.Disable();
+    }
+
+    /// <summary>
+    /// Saves a changed subscription if <see cref="PrepareAsync"/> allows it. Otherwise, the change is discarded.
+    /// </summary>
+    private async Task<Result> SaveIfAllowedAsync(INewsletterSubscriptionChange change, CancellationToken cancellationToken)
+    {
+        Result check = await PrepareAsync(change.Newsletter, cancellationToken);
+        if (check.IsSuccess)
+            await change.SaveAsync(cancellationToken);
+
+        return check;
     }
 
     /// <summary>
     /// Checks a subscription before it is saved. Also plans its next newsletter if there is none yet, e.g. after the schedule
     /// has changed. An overdue one stays planned, so the worker still sends it.
     /// </summary>
-    private async ValueTask<Result> PrepareAsync(NewsletterSubscription news, CancellationToken cancellationToken)
+    private async Task<Result> PrepareAsync(NewsletterSubscription news, CancellationToken cancellationToken)
     {
         news.AssignDigestSchedule(ScheduleWindow.EnsureForDigestScheduling(news.SendOnWeekdays, news.SendAtTimes));
 
@@ -97,13 +125,13 @@ public sealed class NewsletterSubscriptionService(
         return support.ToError() is { } error ? Result.Fail(error) : Result.Ok();
     }
 
-    public async ValueTask<Result> DeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
+    public async Task<Result> DeleteNewsAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
         bool deleted = await db.TryDeleteNewsAsync(userId, id, cancellationToken);
         return deleted ? Result.Ok() : Result.Fail(new SubscriptionNotFoundError());
     }
 
-    public async ValueTask<Result<NewsletterSubscription>> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
+    public async Task<Result<NewsletterSubscription>> GetNewsByIdAsync(UserId userId, NewsletterId id, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
             return Result.Fail("User id must be greater than zero.");
@@ -117,7 +145,7 @@ public sealed class NewsletterSubscriptionService(
         return Result.Ok(news);
     }
 
-    public async ValueTask<Result<NewsletterSubscriptionListResultDto>> GetNewsListAsync(NewsletterSubscriptionListQueryDto query, CancellationToken cancellationToken = default)
+    public async Task<Result<NewsletterSubscriptionListResultDto>> GetNewsListAsync(NewsletterSubscriptionListQueryDto query, CancellationToken cancellationToken = default)
     {
         if (query is null)
             return Result.Fail("Query cannot be null.");
@@ -134,7 +162,7 @@ public sealed class NewsletterSubscriptionService(
         return Result.Ok(result);
     }
 
-    public async ValueTask<Result<int>> DeleteAllNewsByUserAsync(UserId userId, CancellationToken cancellationToken = default)
+    public async Task<Result<int>> DeleteAllNewsByUserAsync(UserId userId, CancellationToken cancellationToken = default)
     {
         if (userId.Value <= 0)
             return Result.Fail("User id must be greater than zero.");

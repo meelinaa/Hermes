@@ -61,13 +61,13 @@ public sealed class NewsSubscriptionCardViewModel(
     public bool HasChanges => _savedInputs is not null && _savedInputs != GetInputs();
 
     /// <summary>Gets summary text of selected categories for dropdown button.</summary>
-    public string CategorySummaryText => SelectionSummary(SelectedCategories, NewsEnumGermanDisplayConstants.CategoryDe, "Noch keine Kategorie gewählt");
+    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsEnumGermanDisplayConstants.CategoryDe, "Noch keine Kategorie gewählt");
 
     /// <summary>Gets summary text of selected languages for dropdown button.</summary>
-    public string LanguageSummaryText => SelectionSummary(SelectedLanguages, NewsEnumGermanDisplayConstants.LanguageDe, "Noch keine Sprache gewählt");
+    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsEnumGermanDisplayConstants.LanguageDe, "Noch keine Sprache gewählt");
 
     /// <summary>Gets summary text of selected countries for dropdown button.</summary>
-    public string CountrySummaryText => SelectionSummary(SelectedCountries, NewsEnumGermanDisplayConstants.CountryDe, "Noch kein Land gewählt");
+    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsEnumGermanDisplayConstants.CountryDe, "Noch kein Land gewählt");
 
     /// <summary>
     /// Loads a newsletter, so the form never shows an outdated one. Without an ID, the form is empty.
@@ -321,13 +321,6 @@ public sealed class NewsSubscriptionCardViewModel(
         SharedTimes,
         IsEnabled
     });
-
-    private static string SelectionSummary<T>(HashSet<T> selected, Func<T, string> labelDe, string emptyText)
-    {
-        if (selected.Count == 0)
-            return emptyText;
-        return string.Join(", ", selected.OrderBy(labelDe).Select(labelDe));
-    }
 
     private void NotifyStateChanged() => StateChanged?.Invoke();
 }

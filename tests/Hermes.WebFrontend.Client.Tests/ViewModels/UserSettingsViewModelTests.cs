@@ -7,7 +7,7 @@ public sealed class UserSettingsViewModelTests
 {
     private readonly Mock<IUserApiClient> _userApiMock = new();
     private readonly FakeWebsite _website = new(FakeWebsite.Erika);
-    private readonly UserProfileRefreshStore _profileRefresh = new();
+    private readonly UserProfileRefreshStore _profileRefresh = new(NullLogger<UserProfileRefreshStore>.Instance);
     private readonly Mock<IToastNotificationService> _toastMock = new();
     private readonly FakeTimeProvider _time = new();
 

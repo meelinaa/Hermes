@@ -27,7 +27,7 @@ public sealed class AuthRefreshConcurrencyIntegrationTests(MySqlApiFixture fixtu
         // Assert
         string newToken = Assert.Single(newTokens.Distinct())!;
         Assert.NotEqual(token, newToken);
-        Assert.Equal(2, await UseTokensAsync(tokens => tokens.CountAsync(t => t.UserId == userId)));
+        Assert.Equal(2, await fixture.Factory.Services.UseDatabaseAsync(db => db.RefreshTokens.CountAsync(t => t.UserId == userId)));
         Assert.NotNull(await TryRefreshAsync(client, newToken));
     }
 
@@ -135,14 +135,8 @@ public sealed class AuthRefreshConcurrencyIntegrationTests(MySqlApiFixture fixtu
     {
         string hash = RefreshTokenHashUtility.Hash(refreshToken);
         DateTime now = DateTime.UtcNow;
-        return UseTokensAsync(tokens => tokens.Where(token => token.TokenHash == hash).ExecuteUpdateAsync(setters => setters
+        return fixture.Factory.Services.UseDatabaseAsync(db => db.RefreshTokens.Where(token => token.TokenHash == hash).ExecuteUpdateAsync(setters => setters
             .SetProperty(token => token.RevokedAt, now.AddSeconds(-revokedSecondsAgo))
             .SetProperty(token => token.ExpiresAt, token => isExpired ? now.AddSeconds(-1) : token.ExpiresAt)));
-    }
-
-    private async Task<T> UseTokensAsync<T>(Func<DbSet<RefreshToken>, Task<T>> action)
-    {
-        await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
-        return await action(scope.ServiceProvider.GetRequiredService<HermesDbContext>().RefreshTokens);
     }
 }

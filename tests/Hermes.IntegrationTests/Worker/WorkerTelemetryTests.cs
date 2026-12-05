@@ -44,7 +44,7 @@ public sealed class WorkerTelemetryTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
-    /// Runs an action with the settings of the worker.
+    /// Runs an action with the settings of the worker, inside a span of the source of the jobs, like a job of Hangfire.
     /// </summary>
     /// <returns>Everything that belongs to the action. Other tests may be recorded at the same time.</returns>
     private async Task<IEnumerable<Activity>> RecordAsync(Func<IServiceProvider, Task> action)
@@ -64,7 +64,7 @@ public sealed class WorkerTelemetryTests(MySqlApiFixture fixture)
         using IHost host = builder.Build();
         await host.StartAsync();
 
-        using ActivitySource source = new("Hermes.Worker");
+        using ActivitySource source = new(ActivitySourceConstants.HANGFIRE);
         ActivityTraceId traceId;
         using (Activity job = source.StartActivity("job")!)
         using (IServiceScope scope = host.Services.CreateScope())

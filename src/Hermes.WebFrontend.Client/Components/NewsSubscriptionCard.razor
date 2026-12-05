@@ -32,7 +32,7 @@
                                        AllItems="AllNewsCategories"
                                        SelectedItems="Model.SelectedCategories"
                                        GetDisplayName="NewsEnumGermanDisplayConstants.CategoryDe"
-                                       OnToggle="Model.ToggleCategory"
+                                       OnToggle="@(selection => Model.ToggleCategory(selection.Item, selection.IsSelected))"
                                        SummaryText="@Model.CategorySummaryText" />
 
             <MultiSelectFilterDropdown TItem="Language"
@@ -41,7 +41,7 @@
                                        AllItems="AllLanguages"
                                        SelectedItems="Model.SelectedLanguages"
                                        GetDisplayName="NewsEnumGermanDisplayConstants.LanguageDe"
-                                       OnToggle="Model.ToggleLanguage"
+                                       OnToggle="@(selection => Model.ToggleLanguage(selection.Item, selection.IsSelected))"
                                        SummaryText="@Model.LanguageSummaryText" />
 
             <MultiSelectFilterDropdown TItem="Country"
@@ -50,7 +50,7 @@
                                        AllItems="AllCountries"
                                        SelectedItems="Model.SelectedCountries"
                                        GetDisplayName="NewsEnumGermanDisplayConstants.CountryDe"
-                                       OnToggle="Model.ToggleCountry"
+                                       OnToggle="@(selection => Model.ToggleCountry(selection.Item, selection.IsSelected))"
                                        SummaryText="@Model.CountrySummaryText" />
 
             <div>
@@ -72,7 +72,7 @@
 
             <WeekdayPicker DayActive="Model.DayActive" OnToggleDay="Model.ToggleDay" />
             <TimeSlotPicker SharedTimes="Model.SharedTimes"
-                            OnSetTime="Model.SetSharedTime"
+                            OnSetTime="@(time => Model.SetSharedTime(time.Index, time.Time))"
                             OnAddTimeSlot="Model.AddSharedTimeSlot"
                             OnRemoveTimeSlot="Model.RemoveSharedTimeSlot" />
 

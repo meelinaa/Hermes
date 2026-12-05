@@ -20,7 +20,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
             .Add(p => p.AllItems, [NewsCategory.Technology, NewsCategory.Sports])
             .Add(p => p.SelectedItems, [NewsCategory.Technology])
             .Add(p => p.GetDisplayName, c => c.ToString())
-            .Add(p => p.OnToggle, (_, _) => { }));
+            .Add(p => p.OnToggle, _ => { }));
 
         // Assert: screen readers read both
         string[] names = cut.Find("summary").GetAttribute("aria-labelledby")!.Split(' ');
@@ -43,7 +43,7 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
                 NewsCategory.Business => "Wirtschaft",
                 _ => c.ToString()
             })
-            .Add(p => p.OnToggle, (_, _) => { }));
+            .Add(p => p.OnToggle, _ => { }));
 
         // Act - search for "tech"
         AngleSharp.Dom.IElement searchInput = cut.Find("input[type='search']");
@@ -68,10 +68,10 @@ public sealed class MultiSelectFilterDropdownTests : BunitContext
             .Add(p => p.AllItems, [NewsCategory.Technology])
             .Add(p => p.SelectedItems, [])
             .Add(p => p.GetDisplayName, c => c.ToString())
-            .Add(p => p.OnToggle, (cat, isChecked) =>
+            .Add(p => p.OnToggle, selection =>
             {
-                toggledCategory = cat;
-                toggledState = isChecked;
+                toggledCategory = selection.Item;
+                toggledState = selection.IsSelected;
             }));
 
         // Act

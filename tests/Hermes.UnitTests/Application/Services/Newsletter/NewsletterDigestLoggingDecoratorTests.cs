@@ -19,7 +19,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
                 It.IsAny<TimeZoneInfo>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
         return mock.Object;
     }
 
@@ -184,7 +184,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             .ReturnsAsync(SlotReservationResult.NewReservation(createdLog));
 
         logs.Setup(s => s.UpdateNotificationLogAsync(It.IsAny<NotificationLog>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -224,7 +224,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             .ReturnsAsync(SlotReservationResult.NewReservation(createdLog));
 
         logs.Setup(s => s.UpdateNotificationLogAsync(It.IsAny<NotificationLog>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -262,7 +262,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             .ReturnsAsync(SlotReservationResult.NewReservation(createdLog));
 
         logs.Setup(s => s.UpdateNotificationLogAsync(It.IsAny<NotificationLog>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         Mock<INewsletterPorts> newsStore = new();
         newsStore.Setup(s => s.GetNewsByIdAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<CancellationToken>()))
@@ -273,7 +273,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
                 It.IsAny<TimeZoneInfo>(),
                 It.IsAny<DateTime>(),
                 It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -402,7 +402,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
             .ReturnsAsync(SlotReservationResult.Reclaimed(stalePendingLog));
 
         logs.Setup(s => s.UpdateNotificationLogAsync(It.IsAny<NotificationLog>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+            .Returns(Task.CompletedTask);
 
         Mock<INewsletterDigestService> inner = new();
         inner.Setup(i => i.SendAsync(It.IsAny<UserId>(), It.IsAny<NewsletterId>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
