@@ -48,7 +48,6 @@ Browser (Blazor WebAssembly) ─► Website (BFF, cookies) ─► API ─► MyS
 | understand the worker and its jobs | [src/Hermes.Worker/README.md](src/Hermes.Worker/README.md) |
 | change the website or its design | [src/Hermes.WebFrontend/README.md](src/Hermes.WebFrontend/README.md) |
 | know why it is built this way | [docs/adr](docs/adr) |
-| see what a review found and what was fixed | [docs/review-report.html](docs/review-report.html), [docs/review-findings.md](docs/review-findings.md) |
 
 ## 5. Run the tests
 
