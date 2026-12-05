@@ -43,7 +43,7 @@ Browser (Blazor WebAssembly) ─► Website (BFF, cookies) ─► API ─► MyS
 
 | If you want to … | read |
 |---|---|
-| see all features, settings, and how to update | [README](README.md) |
+| see all features and settings | [README](README.md) |
 | use the API | [src/Hermes.Api/README.md](src/Hermes.Api/README.md), [docs/api/openapi.json](docs/api/openapi.json) |
 | understand the worker and its jobs | [src/Hermes.Worker/README.md](src/Hermes.Worker/README.md) |
 | change the website or its design | [src/Hermes.WebFrontend/README.md](src/Hermes.WebFrontend/README.md) |

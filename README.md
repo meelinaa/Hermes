@@ -3,7 +3,7 @@
 
   # Hermes
   
-  **A performant, personalized news digest service for tailored news updates.**
+  **Personalized news digests by email: your topics, your schedule.**
 
   [![Build Status](https://github.com/meelinaa/Hermes/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/meelinaa/Hermes/actions/workflows/ci-cd.yml)
   ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
@@ -17,21 +17,70 @@
 
 > **New here?** [Hermes in 5 minutes](QUICKSTART.md) gets it running and shows where to read on.
 
-Hermes solves the problem of daily information overload: Using a modern **Blazor Web-Frontend**, you precisely configure **which** news you care about (keywords, countries, languages, categories) and **when** you want to receive them. 
+Hermes sends personalized news digests by email. In a **Blazor web app**, you choose **which** news you care about (keywords, categories, languages, countries) and **when** you want to receive them (weekdays and several times a day, in your own time zone).
 
-Behind the scenes, a robust **.NET 10 Hexagonal Architecture** takes care of the rest: A dedicated background worker fetches the relevant articles on schedule via *NewsAPI.org*, generates clean, responsive HTML emails, and reliably delivers them to your inbox via SMTP.
+A **background worker** fetches matching articles from *NewsAPI.org* at those times, renders an HTML email with a plain-text version, and sends it via SMTP.
+
+<p align="center">
+  <img width="85%" alt="Hermes home page with one poster for each newsletter." src="docs/assets/screenshots/HomePage.png" />
+</p>
+
+---
+
+## ⭐ Highlights
+
+- **Hexagonal architecture that the build enforces.** `Hermes.Domain` and `Hermes.Application` reference no frameworks. Architecture tests check the layer rules, an exact list of project references, and code conventions ([ADR-001](docs/adr/ADR-001-hexagonal-architecture-ports-adapters.md)).
+- **No newsletter is sent twice.** Several workers can run at the same time:
+  - a unique index reserves each delivery slot;
+  - leases end deliveries that stopped;
+  - each slot gets at most three attempts ([ADR-002](docs/adr/ADR-002-two-phase-slot-reservation-and-leasing.md)).
+- **No tokens in the browser.** The website keeps the access and refresh tokens in HttpOnly cookies (Backend for Frontend). Refresh tokens rotate, and reusing an old one ends the session ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
+- **Optional two-factor sign-in** with any authenticator app (TOTP, RFC 6238). The secret is stored encrypted, and recovery codes help if the phone is lost ([ADR-005](docs/adr/ADR-005-two-factor-sign-in.md)).
+- **Expected errors are results.** Use cases return `Result` objects, and the API turns them into problem details (RFC 9457, formerly RFC 7807) ([ADR-003](docs/adr/ADR-003-functional-result-pattern-vs-exceptions.md)).
+- **Reliable background work:**
+  - a transactional outbox;
+  - Hangfire jobs that retry only temporary errors;
+  - time zones and daylight saving time handled in the domain;
+  - rate limits that all workers share in Redis.
+- **Observable.** Structured logs with correlation IDs, OpenTelemetry traces from a request into the background job it started, Prometheus alerts by mail, and a Grafana dashboard.
+- **Tested in depth.** 2,376 tests:
+  - unit and component tests;
+  - integration tests against real MySQL, Redis, MailHog, and Prometheus containers;
+  - browser tests in Microsoft Edge with accessibility checks.
+
+  Mutation tests check how good the tests are, and the CI fails below 95% line and 86% branch coverage.
+- **Secure supply chain.** Central package versions, a check for known vulnerabilities, GitHub Actions pinned to commits, and signed images with a list of their packages (SBOM).
+
+---
+
+## 🧰 Tech Stack
+
+| Area | Technologies |
+|---|---|
+| Backend | .NET 10, ASP.NET Core, EF Core 10, FluentValidation, FluentResults, BCrypt |
+| Data and jobs | MySQL 8.4, Hangfire, Redis |
+| Frontend | Blazor (interactive WebAssembly), an ASP.NET Core website with YARP, own design tokens without a CSS framework |
+| Mail | MailKit, HTML templates with a plain-text version |
+| Observability | Serilog, OpenTelemetry, Prometheus, Alertmanager, Grafana, Jaeger |
+| Tests | xUnit, Moq, bUnit, Testcontainers, Playwright, axe, NetArchTest, Stryker.NET |
+| Delivery | Docker, Docker Compose, GitHub Actions, GitHub Container Registry |
 
 ---
 
 ## ✨ Features at a Glance
 
-- **Interactive Live Feed Explorer (`/feed`):** Search and filter real-time global news across multiple categories, languages, and countries with instant previews and direct one-click conversion into automated email digests.
-- **Personalized Digest Profiles (`/news-settings`):** Subscribe to unlimited customized topics (e.g., "AI and Cloud Computing", "Economy in Europe") and tailor your news streams to your exact interests.
-- **Granular Dispatch Schedules:** Define exact delivery days of the week and multiple daily delivery times per subscription profile, in each user's own time zone.
-- **Swiss Poster Design System:** High-contrast, responsive typography with seamless light and dark mode toggling, built on its own design tokens without a CSS framework.
-- **Secure Identity & Verification:** Full profile control with JWT authentication, BCrypt password hashing, refresh token rotation, 6-digit email ownership verification, a link by mail to set a new password, and optional two-factor sign-in with an authenticator app and recovery codes.
-- **Responsive HTML Email Newsletters:** Structured, beautifully formatted email digests with full deep-link article references delivered via background workers.
-- **Complete Observability & Audit Logs:** Structured Serilog logging, correlation ID tracing, OpenTelemetry traces and metrics, a Grafana dashboard, alerts by mail (Prometheus and Alertmanager), and complete notification dispatch audit logs, which users see as the delivery history of each newsletter.
+- **Live Feed (`/feed`):** Search the news with filters for categories, languages, and countries, and save any search as a newsletter.
+- **Newsletters (`/news-settings`):** Up to ten newsletters per account, each with its own topics, weekdays, and several delivery times per day, in your own time zone. Each one shows a preview and its deliveries of the last 90 days.
+- **Accounts:**
+  - sign-in with short-lived JWTs and refresh token rotation;
+  - BCrypt password hashing;
+  - email verification with six-digit codes;
+  - a link by mail to set a new password;
+  - optional two-factor sign-in with an authenticator app and recovery codes.
+- **Email Digests:** HTML emails with a plain-text version, links to the articles, and one-click unsubscribing (RFC 8058).
+- **Swiss Poster Design System:** Own design tokens without a CSS framework, light and dark mode, and accessibility checks of all pages.
+- **Operations:** Structured Serilog logging, correlation IDs, OpenTelemetry traces and metrics, a Grafana dashboard, and alerts by mail (Prometheus and Alertmanager). Every delivery is logged, and users see these logs as the delivery history of each newsletter.
+- **Demo Mode:** Try everything without a NewsAPI key, with made-up articles that are clearly marked.
 
 ---
 
@@ -58,8 +107,18 @@ flowchart TD
 - **Hexagonal Architecture (Ports & Adapters):** Domain entities (`Hermes.Domain`) and business use cases (`Hermes.Application`) are strictly isolated from third-party libraries and storage mechanisms. Infrastructure implementations (`Hermes.Infrastructure`) implement inbound and outbound ports as pluggable adapters.
 - **Hangfire Scheduler with MySQL Storage:** Background email dispatches are scheduled and processed through Hangfire, backed by MySQL for persistence and automatic retries.
 - **Dynamic News Provider Integration:** The news client chooses the NewsAPI endpoint that supports the filters: `/v2/top-headlines` for English news by category or from the US, and `/v2/everything` for keywords in 14 languages. Live searches and newsletters use the same query, so a newsletter contains what the live search shows (see [supported searches](src/Hermes.Api/README.md#supported-searches)).
-- **Decoupled Blazor WebAssembly Client:** The frontend runs client-side in the browser and uses a dedicated MVVM pattern. Its website forwards all requests to the REST API and keeps the tokens in cookies that scripts cannot read.
+- **Blazor WebAssembly App Behind Its Own Website:** The app runs in the browser and uses an MVVM pattern. Its website (Backend for Frontend) forwards all requests to the REST API and keeps the tokens in cookies that scripts cannot read.
 - **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry. The API and the worker report what they do (e.g. sent, skipped, and failed newsletters) to Prometheus. Grafana shows it, and Alertmanager sends alerts by mail (see [Monitoring](deploy/docker/monitoring/README.md)).
+
+### Architecture Decision Records
+
+| ADR | Decision |
+|---|---|
+| [ADR-001](docs/adr/ADR-001-hexagonal-architecture-ports-adapters.md) | Hexagonal architecture (ports and adapters), enforced by architecture tests |
+| [ADR-002](docs/adr/ADR-002-two-phase-slot-reservation-and-leasing.md) | Each delivery slot is reserved once in MySQL, with leases, instead of distributed locks |
+| [ADR-003](docs/adr/ADR-003-functional-result-pattern-vs-exceptions.md) | Results for expected errors, exceptions for unexpected ones |
+| [ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md) | Session cookies on the website (Backend for Frontend) instead of tokens in the browser |
+| [ADR-005](docs/adr/ADR-005-two-factor-sign-in.md) | Two-factor sign-in with authenticator apps |
 
 ### Repository Layout
 
@@ -86,8 +145,7 @@ Hermes/
 ├── docs/
 │   ├── adr/                      Architecture Decision Records
 │   ├── api/                      API description (openapi.json) and example requests
-│   ├── assets/                   Screenshots and sample artifacts used by the READMEs
-│   └── guides/                   Longer-form guides (e.g. interview guide)
+│   └── assets/                   Screenshots and sample artifacts used by the READMEs
 ├── scripts/                      Developer tooling (dev.ps1 / dev.cmd all-in-one runner)
 ├── .config/                      Tools (Stryker.NET, ReportGenerator)
 ├── .github/workflows/            CI/CD pipeline and mutation tests
@@ -96,6 +154,7 @@ Hermes/
 ├── Directory.Packages.props      Versions of all NuGet packages
 ├── global.json                   Version of the .NET SDK
 ├── Hermes.sln / Hermes.slnx      Solution files with the same projects, in the folders src and tests (SolutionFileTests check this)
+├── QUICKSTART.md                 Getting started in five minutes
 └── README.md
 ```
 
@@ -118,33 +177,49 @@ Hermes.Notifications/
 Hermes.Api / Hermes.Worker  Driving adapters + composition roots; they only call inbound ports and compose modules
 ```
 
-These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest + DI composition checks): the core has no framework
-dependencies, controllers only use inbound ports, inbound ports are implemented only by Application use cases, and hosts do not
-reference each other. Only the job adapter, the filters of the worker, and the setup of both hosts use Hangfire. Repositories
-are internal, so other projects can only use their ports. Each repository implements exactly one small port, e.g. `IUserStore` or `IUserVerificationStore`, so each use case only depends on what it needs. The website and the app never reference the backend. They only share `Hermes.Contracts` with it, so limits, problem types, and page paths are defined once.
+These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest + DI composition checks).
+
+- The core has no framework dependencies.
+- Controllers only use inbound ports, and inbound ports are implemented only by Application use cases.
+- Hosts do not reference each other.
+- Only the job adapter, the filters of the worker, and the setup of both hosts use Hangfire.
+- Repositories are internal, so other projects can only use their ports. Each repository implements exactly one small port, e.g. `IUserStore` or `IUserVerificationStore`, so each use case only depends on what it needs.
+- The website and the app never reference the backend. They only share `Hermes.Contracts` with it, so limits, problem types, and page paths are defined once.
 
 ### Project Structure
 - **`Hermes.Contracts`:** Constants that the API, the domain, and the app must agree on: limits of inputs (`UserLimitConstants`, `NewsletterSubscriptionLimitConstants`), problem types (`HermesProblemTypeConstants`), and paths of pages (`WebsitePathConstants`). It has no dependencies, so the browser can load it.
-- **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `EmailAddress`), and enums.
+- **`Hermes.Domain`:** Core business entities (`User`, `NewsletterSubscription`, `NotificationLog`), value objects (`UserId`, `NewsletterId`, `Email`, `ScheduleWindow`), domain events, and domain services such as the time-zone-aware schedule and TOTP.
 - **`Hermes.Application`:** Use cases, service contracts (inbound/outbound ports), DTOs, and scheduling orchestration.
-- **`Hermes.Infrastructure`:** Persistence adapters (EF Core MySQL `HermesDbContext`, repositories), the NewsAPI.org client, and BCrypt password hasher.
-- **`Hermes.Api`:** REST API endpoints, JWT token provider, authorization policies, FluentValidation, and OpenAPI specifications.
+- **`Hermes.Infrastructure`:** Persistence adapters (EF Core MySQL `HermesDbContext`, repositories, outbox), the NewsAPI.org client, the Hangfire job adapters, and the security adapters (BCrypt, JWT, HMAC, AES-GCM).
+- **`Hermes.Api`:** REST API endpoints, authorization policies, FluentValidation, rate limiting, and OpenAPI specifications.
 - **`Hermes.Worker`:** Background host managing Hangfire queues, recurring jobs, and automated digest dispatching.
 - **`Hermes.Notifications`:** Emails as HTML and plain text (`NewsletterRenderer`, `VerificationRenderer`) and SMTP delivery (`SmtpEmailClient`) as outbound adapters.
-- **`Hermes.WebFrontend`:** Blazor WebAssembly client application featuring the Swiss Poster design system, MVVM architecture, and live feed explorer.
+- **`Hermes.WebFrontend`:** The website. It serves the app, keeps the session in HttpOnly cookies, and forwards `/api/…` to the API.
+- **`Hermes.WebFrontend.Client`:** The Blazor WebAssembly app with its MVVM view models and the Swiss Poster design system.
 
 ---
 
 ## 📸 Implementation Breakdown & Walkthrough
 
 > [!TIP]
-> **Universal Dark Mode Support:** All user interfaces across Hermes (Authentication, Home Dashboard, Live Feed, Subscription Management, and Profile Settings) feature a unified **Swiss Poster Design System** with instant **Light & Dark Mode** switching via the top navigation bar (`ThemeToggle`), automatically persisted in browser storage and synchronized with system preferences.
+> **Light and Dark Mode:** All pages (sign-in, home, live feed, newsletters, and profile) use the **Swiss Poster Design System**. The `ThemeToggle` in the navigation switches between light and dark mode. Your choice is saved in the browser, and the default follows the system setting.
 
 ### 1. Authentication & User Management
-- **Registration & Login:** Secure authentication with short-lived JWT tokens and opaque refresh token rotation, styled in both light and dark poster layouts. The website keeps the tokens in cookies that no script can read ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
+- **Registration & Login:** Short-lived JWT access tokens and opaque refresh tokens that rotate on each use. The website keeps the tokens in cookies that no script can read ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
 - **Email Verification:** Six-digit security codes with automated verification emails. To prevent spam, these emails are limited per user and per address (at least 60 seconds apart, at most 10 in 24 hours).
-- **Forgot Password (`/forgot-password`):** Sends a link to set a new password. It works once, for 60 minutes, and only from the newest mail. The page gives the same answer for every address, so nobody learns which ones have an account. The secret is behind `#` in the link, so it never reaches a server log, and the page removes it from the address bar. A new password ends the sessions on all devices, and the address counts as verified, because the link arrived there. These mails have their own limits (at least 60 seconds apart, at most 10 in 24 hours).
-- **Two-Factor Sign-In:** Optional, in the profile. It works with any authenticator app (TOTP, RFC 6238), e.g. Google Authenticator, Microsoft Authenticator, or 1Password: the profile shows a QR code and the key for typing it in, and the first code turns it on. From then on, the login page asks for a code after the password was right. Each code works once, also if two sign-ins use it at the same moment, and after 5 wrong codes in a row, codes are not checked for 15 minutes. 10 recovery codes, each working once, help if the phone is lost; the profile can replace them. The secret is stored encrypted (AES-GCM) and only works for its user, and the recovery codes only as hashes. If `Unsubscribe__SigningKey` changes, the codes of the apps stop working, but the recovery codes still work.
+- **Forgot Password (`/forgot-password`):** Sends a link to set a new password.
+  - The link works once, for 60 minutes, and only from the newest mail.
+  - The page gives the same answer for every address, so nobody learns which ones have an account.
+  - The secret is behind `#` in the link, so it never reaches a server log, and the page removes it from the address bar.
+  - A new password ends the sessions on all devices, and the address counts as verified, because the link arrived there.
+  - These mails have their own limits (at least 60 seconds apart, at most 10 in 24 hours).
+- **Two-Factor Sign-In:** Optional, in the profile. It works with any authenticator app (TOTP, RFC 6238), e.g. Google Authenticator, Microsoft Authenticator, or 1Password.
+  - The profile shows a QR code and the key for typing it in, and the first code turns it on. From then on, the login page asks for a code after the password was right.
+  - Each code works once, also if two sign-ins use it at the same moment.
+  - After 5 wrong codes in a row, codes are not checked for 15 minutes.
+  - 10 recovery codes, each working once, help if the phone is lost; the profile can replace them.
+  - The secret is stored encrypted (AES-GCM) and only works for its user. The recovery codes are stored only as hashes.
+  - If `Unsubscribe__SigningKey` changes, the codes of the apps stop working, but the recovery codes still work.
 - **Sign-Out:** Ends the session on this device only. The profile page can also end the sessions on all devices.
 - **Profile Security:** Changing the email address or password and deleting the account need the current password. As when signing in, 8 attempts per minute are possible.
 
@@ -175,10 +250,10 @@ are internal, so other projects can only use their ports. Each repository implem
 
 ---
 
-### 3. Interactive Live Feed Explorer (`/feed`)
-- Real-time search across global news sources with multi-select filters for categories, languages, and countries, optimized with high-contrast cards in both **Light and Dark Mode**.
+### 3. Live Feed (`/feed`)
+- Search the news with multi-select filters for categories, languages, and countries. The results are high-contrast cards in light and dark mode.
 - With a keyword, you can search in 14 languages, e.g. German, or in other countries by their main language. Without a keyword, NewsAPI only finds English news by category or from the US ([details](src/Hermes.Api/README.md#supported-searches)).
-- Direct **"Save as Newsletter Subscription"** modal enabling users to convert any live search query into a scheduled email digest with custom weekday and time settings.
+- A **"Save as Newsletter Subscription"** dialog turns the current search into a newsletter with weekdays and delivery times.
 
 ![Search results in the live feed (demo mode).](docs/assets/screenshots/LiveFeed.png)
 
@@ -186,8 +261,8 @@ are internal, so other projects can only use their ports. Each repository implem
 
 ---
 
-### 4. Personalized News Settings (`/news-settings`)
-- Overview of all active and inactive subscription profiles with pagination (10/20/50 items per page), keyword search, category sorting, and dark mode styling.
+### 4. Newsletter Settings (`/news-settings`)
+- Overview of all active and inactive newsletters with pagination (10/20/50 items per page), keyword search, and sorting.
 - Form on its own page for choosing the topics and delivery schedules (weekdays and daily timeslots). It asks before unsaved changes are lost.
 - **Delivery history:** below each saved newsletter, its deliveries of the last 90 days: sent (with the time), nothing to send, failed, or running, with the number of failed attempts.
 - **Preview:** on request, the subject and the articles that the newsletter would contain if it were sent now, chosen exactly like in the mail. It counts as a live search.
@@ -205,7 +280,7 @@ are internal, so other projects can only use their ports. Each repository implem
 ---
 
 ### 5. User Profile Settings (`/user-settings`)
-- Profile overview displaying account status, email verification badge, theme preferences, and password change form (supporting light and dark modes).
+- Profile overview with the account status, a badge for the verified email address, the time zone, two-factor sign-in, and forms for a new email address or password.
 
 ![User settings with verified e-mail.](docs/assets/screenshots/UserSettingsVerifiedMail.png)
 
@@ -214,8 +289,8 @@ are internal, so other projects can only use their ports. Each repository implem
 ---
 
 ### 6. Email Rendering & Dispatch Pipeline (`Hermes.Notifications`)
-- Newsletters are compiled as responsive, modern HTML emails featuring publication headers, categories, summaries, and direct article links.
-- Local email delivery is captured and inspectable via MailHog.
+- Newsletters are HTML emails with a header, the articles with their source, a short summary, and a link, plus a plain-text version.
+- Locally, MailHog catches all mails and shows them in its web UI.
 
 ![Newsletter with made-up articles (demo mode).](docs/assets/screenshots/NewsletterMail.png)
 
@@ -306,102 +381,6 @@ To turn it off again, repeat the steps with `false` instead of `true`.
 
 ---
 
-### Updating from an older version
-
-**Containers:** The Compose projects used to be called `docker`. Now they are called `hermes-dev` (Option A) and `hermes` (Option B). If starting fails because a container name or port is already in use, containers from the older version may still exist. Remove them once by running the matching command in `deploy/docker`. Your data is kept.
-
-```bash
-docker compose -p docker -f docker-compose.infra.yml down  # Option A
-docker compose -p docker down                              # Option B
-```
-
-- Never add `-v`, because it deletes the database.
-- Never add `--remove-orphans`, because it deletes the containers of all other projects called `docker`.
-
-After that, start Hermes as usual. Compose may warn that the volume was created for the project `docker`, which is harmless. Containers of Option A and Option B use the same ports, so only run one of them at a time.
-
-**Monitoring:** Option B now also starts Prometheus, Alertmanager, and Grafana, on the ports 9090, 9093, and 3000 of this computer. If one of these ports is already in use, change the first number of the port in `docker-compose.yml`, e.g. `"127.0.0.1:3001:3000"`. See [Monitoring](deploy/docker/monitoring/README.md).
-
-**News settings:** They used to be called `NewsDataIo`, although Hermes uses NewsAPI.org. Now they are called `NewsApi`, e.g. `NewsApi__Key`, and `NEWS_API_KEY` in `.env`. The old names still work, but the new ones take precedence.
-
-**Secrets:** `.env.example` used to contain real values, and anyone can read them in this repository. If you still use them, replace them in your `.env`:
-
-- **JWT key:** Except in development, Hermes no longer starts with a signing key that was published here. After you set a new `JWT_SIGNING_KEY`, old access tokens are no longer valid. The website replaces them automatically, so nobody has to sign in again.
-- **Database passwords:** MySQL only reads them from `.env` when it creates the database. To change them later, open the MySQL console in `deploy/docker`:
-  ```bash
-  docker compose exec hermes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
-  ```
-  Enter these commands with your new passwords (and your user name, if it is not `hermes_user`), then `exit`:
-  ```sql
-  ALTER USER 'hermes_user'@'%' IDENTIFIED BY 'new MYSQL_PASSWORD';
-  ALTER USER 'root'@'%' IDENTIFIED BY 'new MYSQL_ROOT_PASSWORD';
-  ALTER USER 'root'@'localhost' IDENTIFIED BY 'new MYSQL_ROOT_PASSWORD';
-  ```
-  Finally, enter the same passwords in `.env` and run `docker compose up -d`.
-
-**Website (Option B):** The website now also runs in Docker, at `http://localhost:7016`, and forwards all API requests. Stop your own `dotnet run` of the website before you start Docker, because both use port 7016. If your `.env` still contains `PUBLIC_WEB_BASE_URL=https://localhost:7016`, change it to `http://localhost:7016`, or the links in mails will not work. Remove `PUBLIC_API_BASE_URL` unless your API has its own public address.
-
-**Other frontends:** The Hermes website no longer needs CORS, so the API does not allow any other websites by default. Add your own ones to `Cors:AllowedOrigins`.
-
-**Sign-in:** After the update, everyone has to sign in again once, because the tokens are now in cookies instead of the browser's storage. This only works with the **email address**, because several users can have the same name. API clients must send `email` instead of `nameOrEmail`. If a proxy handles HTTPS for your website, the website must trust it (`ForwardedHeaders__KnownNetworks__0` or `ForwardedHeaders__KnownProxies__0`). Otherwise, these cookies are not marked as `Secure`. `Session:IdleTimeoutDays` is now a setting of the website instead of the app.
-
-**Verification codes:** Always update the API and the worker together, because codes are now stored in a different way. Codes from before the update are no longer valid, but users can request a new one. The setting `Security:HashEmailVerificationCodes` no longer exists.
-
-**Other API clients:**
-
-- A new email address or password now needs `currentPassword`.
-- `POST /api/v1/users/{id}/deletions` with `currentPassword` replaces `DELETE /api/v1/users/{id}`.
-- `POST /api/v1/users/{userId}/notification-logs` no longer exists.
-- If an email address is already in use, the response (**409**) has the type `email-already-exists`. Addresses can have up to 254 characters.
-- New accounts and changed addresses are rejected with **400** if mails cannot be sent to the address or would arrive at another one, e.g. `max muster@example.com` or `max@example.com (text)`. Existing accounts can keep their address.
-- Requesting a verification code for a verified address returns **409** (`email-already-verified`).
-- The API description (OpenAPI) now matches the API. Create clients again that were generated from the old one. For example, it contained wrong status codes, and numbers instead of names such as `"Monday"`.
-- Requests can have at most 64 KB (**413** otherwise). `category`, `languages`, `countries`, and `sendOnWeekdays` can have at most as many values as there are (**400** otherwise), and duplicates are removed.
-
-**Mail encryption:** With `Email:EnableSsl`, your mail server must now support encryption. Previously, Hermes sent the password and all mails without it if the server did not offer it.
-
-**Time zones:** Existing accounts keep the time zone of the server (`Newsletter:TimeZoneId`) until their users choose another one in the profile. New accounts get the one of the browser. Update the API and the worker together, because both plan newsletters.
-
-**Forgot password:** Update the API and the worker together. Otherwise the old worker cannot send the mails with the link, and these jobs fail.
-
-**Jobs:** On its first start, the worker corrects a column in Hangfire's tables so that jobs start on time. The database user needs the `ALTER` permission for this.
-
-**Stopping:** MySQL now gets up to one minute to save its data when you stop it. Docker's default can be too short. This applies as soon as Compose recreates the container, e.g. with `docker compose up -d` (Option B) or `./scripts/dev.ps1` (Option A).
-
-**Ports:** MySQL, Redis, MailHog, and Jaeger can now only be reached from your computer, and Option B does not open the Redis port at all. Previously, anyone in the same network could read the mails in MailHog, for example. Only the website can be reached from other computers. It also forwards the API requests.
-
----
-
-### Upgrading from MySQL 8.0
-
-Skip this section if you have never run Hermes with MySQL 8.0.
-
-Hermes uses MySQL 8.4 because MySQL 8.0 no longer receives updates. MySQL 8.4 converts your existing data the first time it starts. **After that, MySQL 8.0 can no longer open it, so back up your data first.** `./scripts/dev.ps1` also starts the conversion without asking.
-
-1. **Find your data volume.** It is called `hermes_data` (Option A) or `docker_hermes_data` (Option B). If yours has a different name, use that name in the commands below.
-   ```bash
-   docker volume ls --filter name=hermes_data
-   ```
-
-2. **Stop Hermes** and remove its containers, as described in [Updating from an older version](#updating-from-an-older-version).
-
-3. **Back up the volume.** Only continue if the command prints `Backup created`. Otherwise, the volume name is wrong, the backup already exists, or copying failed. In Git Bash, run `export MSYS_NO_PATHCONV=1` first.
-   ```bash
-   docker run --rm --entrypoint sh -v hermes_data:/from:ro -v hermes_data_backup_mysql80:/to mysql:8.4 -c "test -f /from/ibdata1 && test ! -e /to/ibdata1 && cp -a /from/. /to/ && echo Backup created"
-   ```
-
-4. **Start Hermes as usual.** The conversion is finished when the log says `Server upgrade from '800xx' to '804xx' completed`. This took a few seconds with about 400 MB of data. To see the log, run `docker logs hermes-mysql` (Option A) or `docker compose logs hermes-mysql` (Option B).
-
-Once everything works, you can delete the backup with `docker volume rm hermes_data_backup_mysql80`.
-
-**Going back to MySQL 8.0:** Run `./scripts/dev.ps1 -Stop` (Option A) or `docker compose down` in `deploy/docker` (Option B), and set the image in the Compose file back to `mysql:8.0`. Then restore the backup. **This deletes everything added since the upgrade.** Compose may warn that it did not create the volume, which is harmless.
-```bash
-docker volume rm hermes_data
-docker run --rm --entrypoint sh -v hermes_data_backup_mysql80:/from:ro -v hermes_data:/to mysql:8.4 -c "test -f /from/ibdata1 && test ! -e /to/ibdata1 && cp -a /from/. /to/ && echo Backup restored"
-```
-
----
-
 ### Service URLs & Dashboards
 
 | Service | URL | Description |
@@ -482,7 +461,7 @@ dotnet user-secrets set "NewsApi:Key" "your_news_api_key_here" --project src/Her
 
 ## 🧪 Testing & Quality Assurance
 
-The solution includes comprehensive unit and integration test suites covering the domain, application services, controllers, and Blazor UI components.
+The solution has unit, component, integration, and browser tests for the domain, the use cases, the API, the worker, and the Blazor app.
 
 ```bash
 # Run all unit and integration tests across backend and frontend
@@ -497,18 +476,37 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test Suite Coverage (2,279 Tests Total):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,215 automated tests covering domain validation, user authentication, JWT lifecycle, newsletter scheduler logic, News API URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and automated Hexagonal Architecture dependency boundaries (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 577 tests validating Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 412 end-to-end API, worker, database, email, monitoring, and load tests using [Testcontainers](https://dotnet.testcontainers.org/) for automated ephemeral MySQL, Redis, MailHog, and Prometheus test instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
-- **Browser Tests (`Hermes.BrowserTests`):** 54 tests of the most important steps in a real browser: registering, signing in and out, setting a new password with the link from a mail, changing the time zone, the deliveries and the preview of a newsletter, using several tabs, opening links, recovering from failures and crashes, verifying and changing the email address, managing newsletters, unsaved changes, deleting the account, using forms, dialogs, and all pages with the keyboard, messages, page titles, small screens, browsers in another language, errors while loading, and unknown addresses. [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems. [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
+**Test suites (2,376 tests in the last full run):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,290 tests. They cover domain validation, user authentication, the JWT lifecycle, the newsletter scheduler, NewsAPI URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and the boundaries of the hexagonal architecture (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 591 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 416 tests of the API, the worker, the database, mails, monitoring, and load. They use [Testcontainers](https://dotnet.testcontainers.org/) for short-lived MySQL, Redis, MailHog, and Prometheus instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
+- **Browser Tests (`Hermes.BrowserTests`):** 58 tests of the most important steps in a real browser, for example:
+  - registering, signing in and out, and setting a new password with the link from a mail;
+  - managing newsletters, their deliveries, their preview, and unsaved changes;
+  - changing the time zone, verifying and changing the email address, and deleting the account;
+  - using several tabs, all pages with the keyboard, small screens, and browsers in another language;
+  - recovering from errors, crashes, and unknown addresses.
+
+  [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems.
+
+  [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
 - **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 21 tests for the service worker, its registration, the offline page, the check for changes in other tabs, restarting the app, and the design tokens (no colors outside `swiss-tokens.css`).
 
-**Load tests:** `LoadTests` in the integration tests run with the real API and MySQL. 50 users load their newsletters 40 times each at the same time (2,000 requests), and the scheduler queues 2,000 newsletters that are due in the same minute. Measured on a developer laptop: about 2,500 requests per second with a median of 16 ms, p95 29 ms, and p99 55 ms, without errors, and 2,000 newsletters queued in 170 ms, each exactly once. Each run writes these values to its output. The limits are generous (p95 below 2 s, the scheduler below 30 s), so other work on the computer does not make them fail; they find large slowdowns, such as one query per newsletter. Run only them with `dotnet test tests/Hermes.IntegrationTests --filter Category=Load --logger "console;verbosity=detailed"`.
+**Load tests:** `LoadTests` in the integration tests run with the real API and MySQL.
+- 50 users load their newsletters 40 times each at the same time (2,000 requests). The scheduler queues 2,000 newsletters that are due in the same minute.
+- Measured on a developer laptop: about 2,500 requests per second with a median of 16 ms, p95 29 ms, and p99 55 ms, without errors. The 2,000 newsletters were queued in 170 ms, each exactly once.
+- Each run writes these values to its output.
+- The limits are generous (p95 below 2 s, the scheduler below 30 s), so other work on the computer does not make them fail. They find large slowdowns, such as one query per newsletter.
+
+Run only them with `dotnet test tests/Hermes.IntegrationTests --filter Category=Load --logger "console;verbosity=detailed"`.
 
 **Code coverage:** The CI measures the frontend, unit, and integration tests together. They must cover at least **95% of the lines and 86% of the branches**, or the build fails. Currently, it is 97.0% and 89.1%. Migrations and generated code do not count (see `Directory.Build.props`). Each run shows a summary, and the artifact `code-coverage` contains the complete report.
 
-**Mutation tests:** [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) changes the code in many places, e.g. it removes statements or replaces `<` with `<=`, and checks whether a unit test notices it. The tests notice 94% of these changes in `Hermes.Domain`, 92% in `Hermes.Application`, and 99% in the validators of `Hermes.Api`. Most of the others only affect log messages, error texts, or default values, or have no effect. The run fails below 85%. The results are in the folder `StrykerOutput`. On GitHub, you can start the workflow "Mutation Tests" as soon as it is in the default branch.
+**Mutation tests:** [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) changes the code in many places, e.g. it removes statements or replaces `<` with `<=`, and checks whether a unit test notices it.
+- The tests notice 94% of these changes in `Hermes.Domain`, 92% in `Hermes.Application`, and 99% in the validators of `Hermes.Api`.
+- Most of the others only affect log messages, error texts, or default values, or have no effect.
+- The run fails below 85%. The results are in the folder `StrykerOutput`.
+- On GitHub, you can start the workflow "Mutation Tests" as soon as it is in the default branch.
 
 ```bash
 dotnet tool restore
@@ -518,7 +516,12 @@ dotnet stryker --project Hermes.Application.csproj
 dotnet stryker --project Hermes.Api.csproj --mutate "**/Validators/**"
 ```
 
-The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Dependabot is turned off on purpose: new versions of packages (`Directory.Packages.props`) and GitHub Actions are entered by hand. So they are not forgotten, the workflow **Update Check** lists newer NuGet packages every Monday in the summary of its run, and marks new major versions. It changes nothing. Locally, `dotnet list Hermes.sln package --outdated` shows the same. Each action is pinned to a commit, with its version in a comment. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
+**Build checks:** The CI build also fails if there are compiler warnings or packages with known vulnerabilities. Warnings include all security and reliability rules of .NET, and results that depend on the language of the server or the browser (see `src/.editorconfig`). The tests do not have to follow these additional rules.
+
+**Updates:** Dependabot is turned off on purpose: new versions of packages (`Directory.Packages.props`) and GitHub Actions are entered by hand.
+- So they are not forgotten, the workflow **Update Check** lists newer NuGet packages every Monday in the summary of its run, and marks new major versions. It changes nothing.
+- Locally, `dotnet list Hermes.sln package --outdated` shows the same.
+- Each action is pinned to a commit, with its version in a comment.
 
 **Docker images:** After a push, e.g. to `main`, the CI publishes the images of the API and the worker in the GitHub Container Registry. Each of them contains a list of all its packages (SBOM). It shows whether a new vulnerability affects an image:
 
@@ -526,11 +529,25 @@ The CI build also fails if there are compiler warnings or packages with known vu
 docker buildx imagetools inspect ghcr.io/<owner>/<repository>-api:latest --format '{{ range .SBOM.SPDX.packages }}{{ .name }} {{ .versionInfo }}{{ println }}{{ end }}'
 ```
 
-The images are **signed**: the CI attests where and how each one was built (SLSA build provenance, signed with a short-lived certificate from Sigstore, without a key that could leak). Before deploying an image, check that it was built by this repository:
+The images are **signed**: the CI attests where and how each one was built. This is SLSA build provenance, signed with a short-lived certificate from Sigstore, without a key that could leak. Before deploying an image, check that it was built by this repository:
 
 ```bash
 gh attestation verify oci://ghcr.io/<owner>/<repository>-api:latest --owner <owner>
 ```
+
+---
+
+## 📚 Further Reading
+
+| Topic | Document |
+|---|---|
+| Getting started in five minutes | [QUICKSTART.md](QUICKSTART.md) |
+| REST API, errors, and supported searches | [src/Hermes.Api/README.md](src/Hermes.Api/README.md), [docs/api/openapi.json](docs/api/openapi.json) |
+| Background worker and its jobs | [src/Hermes.Worker/README.md](src/Hermes.Worker/README.md) |
+| Website, app, and design system | [src/Hermes.WebFrontend/README.md](src/Hermes.WebFrontend/README.md) |
+| Monitoring and alerts | [deploy/docker/monitoring/README.md](deploy/docker/monitoring/README.md) |
+| Why it is built this way | [docs/adr](docs/adr) |
+| Sample mail (HTML and plain text) | [docs/assets/ExampleMail.eml](docs/assets/ExampleMail.eml) |
 
 ---
 
