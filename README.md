@@ -94,7 +94,7 @@ Hermes/
 ├── Directory.Build.targets       Keeps local development settings out of published apps
 ├── Directory.Packages.props      Versions of all NuGet packages
 ├── global.json                   Version of the .NET SDK
-├── Hermes.sln / Hermes.slnx      Solution files with the same projects (SolutionFileTests check this)
+├── Hermes.sln / Hermes.slnx      Solution files with the same projects, in the folders src and tests (SolutionFileTests check this)
 └── README.md
 ```
 

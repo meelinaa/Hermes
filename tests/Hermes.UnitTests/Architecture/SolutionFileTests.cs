@@ -37,4 +37,41 @@ public sealed class SolutionFileTests
             from project in projects from configuration in new[] { "Debug", "Release" } select $"{project.Groups[2].Value}.{configuration}|Any CPU.Build.0",
             build => Assert.Contains(build, solution));
     }
+
+    /// <summary>
+    /// Tests that the folders of the solution are the folders on disk, "src" and "tests". Folders with other names, e.g.
+    /// "Core" or "Running Apps", showed a different structure in Visual Studio than in the repository.
+    /// </summary>
+    [Fact]
+    public void Slnx_Should_UseFoldersOnDisk()
+    {
+        XDocument solution = XDocument.Parse(RepositoryFiles.Read("Hermes.slnx"));
+
+        Assert.Equal(["/src/", "/tests/"], solution.Root!.Elements("Folder").Select(folder => folder.Attribute("Name")!.Value));
+        Assert.Empty(solution.Root.Elements("Project"));
+        Assert.All(solution.Root.Elements("Folder"), folder => Assert.All(
+            folder.Elements("Project"),
+            project => Assert.StartsWith(folder.Attribute("Name")!.Value.Trim('/') + "/", project.Attribute("Path")!.Value)));
+    }
+
+    /// <summary>
+    /// Tests the same for Hermes.sln: only the folders "src" and "tests", and each project in the folder that contains it on
+    /// disk.
+    /// </summary>
+    [Fact]
+    public void Sln_Should_UseFoldersOnDisk()
+    {
+        string solution = RepositoryFiles.Read("Hermes.sln");
+        Dictionary<string, string> folders = Regex.Matches(
+                solution, """^Project\("\{2150E333-8FDC-42A3-9474-1A3956D46DE8\}"\) = "([^"]+)", "[^"]+", "(\{[^}]+\})"$""", RegexOptions.Multiline)
+            .ToDictionary(folder => folder.Groups[2].Value, folder => folder.Groups[1].Value);
+        Dictionary<string, string> parents = Regex.Matches(solution, @"^\t\t(\{[^}]+\}) = (\{[^}]+\})$", RegexOptions.Multiline)
+            .ToDictionary(nested => nested.Groups[1].Value, nested => nested.Groups[2].Value);
+        MatchCollection projects = Regex.Matches(solution, """^Project.* = "[^"]+", "([^"]+csproj)", "([^"]+)"$""", RegexOptions.Multiline);
+
+        Assert.Equal(["src", "tests"], folders.Values.Order(StringComparer.Ordinal));
+        Assert.All(projects, project => Assert.Equal(
+            project.Groups[1].Value.Split('\\')[0],
+            folders[parents[project.Groups[2].Value]]));
+    }
 }
