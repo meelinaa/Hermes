@@ -27,7 +27,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
 
 ---
 
-## ⭐ Highlights
+## Highlights
 
 - **Hexagonal architecture that the build enforces.** `Hermes.Domain` and `Hermes.Application` reference no frameworks. Architecture tests check the layer rules, an exact list of project references, and code conventions ([ADR-001](docs/adr/ADR-001-hexagonal-architecture-ports-adapters.md)).
 - **No newsletter is sent twice.** Several workers can run at the same time:
@@ -53,7 +53,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 
 | Area | Technologies |
 |---|---|
@@ -67,7 +67,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
 
 ---
 
-## ✨ Features at a Glance
+## Features at a Glance
 
 - **Live Feed (`/feed`):** Search the news with filters for categories, languages, and countries, and save any search as a newsletter.
 - **Newsletters (`/news-settings`):** Up to ten newsletters per account, each with its own topics, weekdays, and several delivery times per day, in your own time zone. Each one shows a preview and its deliveries of the last 90 days.
@@ -84,7 +84,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
 
 ---
 
-## 🏗️ Architecture & Design
+## Architecture & Design
 
 Hermes is built as a modular, decoupled system following the **Hexagonal Architecture (Ports and Adapters)** pattern.
 
@@ -199,7 +199,7 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
 
 ---
 
-## 📸 Implementation Breakdown & Walkthrough
+## Implementation Breakdown & Walkthrough
 
 > [!TIP]
 > **Light and Dark Mode:** All pages (sign-in, home, live feed, newsletters, and profile) use the **Swiss Poster Design System**. The `ThemeToggle` in the navigation switches between light and dark mode. Your choice is saved in the browser, and the default follows the system setting.
@@ -298,7 +298,7 @@ Sample mail with HTML and plain text: **[`docs/assets/ExampleMail.eml`](docs/ass
 
 ---
 
-## 🚀 Quick Start (Getting Started)
+## Quick Start (Getting Started)
 
 Hermes supports both an **all-in-one local dev runner** (hybrid mode with hot reload) and a **full Docker Compose** deployment.
 
@@ -399,7 +399,7 @@ To turn it off again, repeat the steps with `false` instead of `true`.
 
 ---
 
-## ⚙️ Configuration & Environment Variables
+## Configuration & Environment Variables
 
 Hermes can be configured via environment variables, `.env` files, or `appsettings.json`. The API and the worker check their settings and do not start with invalid values.
 
@@ -459,7 +459,7 @@ dotnet user-secrets set "NewsApi:Key" "your_news_api_key_here" --project src/Her
 
 ---
 
-## 🧪 Testing & Quality Assurance
+## Testing & Quality Assurance
 
 The solution has unit, component, integration, and browser tests for the domain, the use cases, the API, the worker, and the Blazor app.
 
@@ -537,7 +537,7 @@ gh attestation verify oci://ghcr.io/<owner>/<repository>-api:latest --owner <own
 
 ---
 
-## 📚 Further Reading
+## Further Reading
 
 | Topic | Document |
 |---|---|
@@ -551,6 +551,6 @@ gh attestation verify oci://ghcr.io/<owner>/<repository>-api:latest --owner <own
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

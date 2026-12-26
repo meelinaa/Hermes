@@ -364,7 +364,7 @@ Otherwise, every new search uses a request to the news API, even if it finds not
 - **30** live searches for all users, so someone with several accounts cannot use up the requests for newsletters
 - **100** requests in total, including newsletters
 
-After that, new searches return **429**, and `Retry-After` contains the number of seconds until the limits are reset. Repeating the same search within 10 minutes uses the stored result, which does not count and works even after the limit has been reached. There is also a limit of 30 searches per minute and IP address. You can change all limits except this one (see [Configuration](../../README.md#️-configuration--environment-variables)).
+After that, new searches return **429**, and `Retry-After` contains the number of seconds until the limits are reset. Repeating the same search within 10 minutes uses the stored result, which does not count and works even after the limit has been reached. There is also a limit of 30 searches per minute and IP address. You can change all limits except this one (see [Configuration](../../README.md#configuration--environment-variables)).
 
 ---
 
