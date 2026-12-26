@@ -8,6 +8,8 @@ namespace Hermes.Infrastructure.Adapters.Outbound.External.NewsApi.Builders;
 /// <item><c>/v2/everything</c> needs a keyword and can filter by language, but not by category or country. For countries
 /// other than the US, their main language is used instead.</item>
 /// </list>
+/// The latest news in German or English need no other filter. In English, these are the headlines of the US. In German, there
+/// are no headlines, but <c>/v2/everything</c> accepts a list of websites instead of a keyword.
 /// NewsAPI only accepts one value per filter, so the first supported one is used. A selected language takes precedence over
 /// the language of a country.
 /// </summary>
@@ -18,6 +20,9 @@ public static class NewsApiUrlBuilder
 
     /// <summary>The value of the parameter <c>country</c> for the US, the only country of the headlines.</summary>
     private const string UNITED_STATES = "us";
+
+    /// <summary>The websites with the latest news in German. They publish all day and cover all topics.</summary>
+    private const string GERMAN_NEWS_SITES = "tagesschau.de,spiegel.de,zeit.de,n-tv.de,welt.de";
 
     /// <summary>NewsAPI's limit for all keywords together. Escaped characters count too, so the limit is never exceeded.</summary>
     private const int MAX_KEYWORDS_LENGTH = 500;
@@ -45,6 +50,9 @@ public static class NewsApiUrlBuilder
                 return (NewsQuerySupport.UnsupportedFilter, null);
         }
 
+        if (query.IsLatestNews && BuildLatestNewsUrl(language) is { } latestNewsUrl)
+            return (NewsQuerySupport.Supported, latestNewsUrl);
+
         string keywords = CombineKeywords(query.Keywords);
         NewsApiCategory? category = query.Categories.Count > 0 ? NewsApiFilterMapper.ToNewsApi(query.Categories[0]) : null;
 
@@ -66,6 +74,17 @@ public static class NewsApiUrlBuilder
                 ("sortBy", "publishedAt")))
             : (NewsQuerySupport.KeywordRequired, null);
     }
+
+    private static string? BuildLatestNewsUrl(NewsApiLanguage? language) => language switch
+    {
+        NewsApiLanguage.En => BuildUrl(TOP_HEADLINES, ("country", UNITED_STATES)),
+        NewsApiLanguage.De => BuildUrl(
+            EVERYTHING,
+            ("domains", GERMAN_NEWS_SITES),
+            ("language", NewsApiFilterMapper.ToParameter(NewsApiLanguage.De)),
+            ("sortBy", "publishedAt")),
+        _ => null
+    };
 
     private static string BuildUrl(string endpoint, params (string Name, string? Value)[] parameters)
     {

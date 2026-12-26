@@ -346,10 +346,13 @@ NewsAPI.org has two endpoints that support different filters. Hermes chooses the
 |---|---|
 | A category, the US, or both, optionally with keywords; no language or English | English headlines (`/v2/top-headlines`). If the US is selected, other countries are ignored. |
 | Keywords with any other combination of filters | All articles (`/v2/everything`) in the selected language. If no language is selected, the main language of the country is used. Categories are ignored. |
-| No keyword and not covered by the first row | **400** `news-keyword-required` |
+| Only German as the language and no other filter | The latest articles (`/v2/everything`) of `tagesschau.de`, `spiegel.de`, `zeit.de`, `n-tv.de`, and `welt.de` |
+| Only English as the language and no other filter | The latest English headlines of the US (`/v2/top-headlines`) |
+| No keyword and not covered by the other rows | **400** `news-keyword-required` |
 | Only languages or countries that NewsAPI does not support, e.g. Polish, Japan, or Belgium (no clear main language) | **400** `unsupported-news-filter` |
 
 - **Keywords:** Newsletters and live searches use the same query. An article only needs to match one keyword. A keyword can have several words, e.g. `Deutsche Bahn`. NewsAPI allows 500 characters in total. Hermes counts them after URL encoding and leaves out keywords that would exceed the limit.
+- **Latest news:** The live feed starts with one language and no other filter. The API reuses this result for all users for an hour (`NewsApi:LatestNewsCacheMinutes`). It only counts towards the limit of all live searches, not towards the one of the user. With a free key, NewsAPI only returns German articles that are at least 24 hours old.
 - **Languages:** Arabic, Chinese, Dutch, English, French, German, Hebrew, Italian, Norwegian, Portuguese, Russian, Spanish, Swedish, and Urdu.
 - **Categories:** Business, entertainment, health, science, sports, and technology. All others use NewsAPI's category "general".
 - **Several values:** NewsAPI only accepts one value per filter, so Hermes uses the first supported one.

@@ -19,18 +19,64 @@ public sealed class LiveFeedViewModelTests
             _toastMock.Object);
     }
 
-    [Fact]
-    public async Task InitializeAsync_Should_Not_Preselect_Categories_Or_Auto_Load_Articles()
+    /// <summary>Lets the API find one article, and returns the filters of all searches.</summary>
+    private List<NewsPreviewRequestDto> CollectSearches()
     {
+        List<NewsPreviewRequestDto> searches = [];
+        _newsFeedApiMock
+            .Setup(api => api.GetPreviewArticlesAsync(Moq.Capture.In(searches), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<IReadOnlyList<NewsArticleDto>>.Success([new() { ArticleId = "1", Title = "News" }]));
+        return searches;
+    }
+
+    private static void AssertLatestNews(NewsPreviewRequestDto search)
+    {
+        Assert.Equal([Language.German], search.Languages!);
+        Assert.Equal((null, null, null), (search.Keywords, search.Categories, search.Countries));
+    }
+
+    /// <summary>
+    /// Tests that the feed starts with the latest news and no selected filters. Words that were typed but not searched for
+    /// have no influence on them. Without filters, the button loads them again.
+    /// </summary>
+    [Fact]
+    public async Task InitializeAsync_Should_LoadLatestNews()
+    {
+        // Arrange
+        List<NewsPreviewRequestDto> searches = CollectSearches();
+        _sut.Keywords = "Not searched for";
+
+        // Act
+        await _sut.InitializeAsync();
+        _sut.Keywords = " ";
+        await _sut.LoadArticlesAsync();
+
+        // Assert
+        Assert.Equal(2, searches.Count);
+        Assert.All(searches, AssertLatestNews);
+        Assert.Single(_sut.Articles);
+        Assert.Empty(_sut.SelectedLanguages);
+        Assert.Equal((true, false, null), (_sut.ShowsLatestNews, _sut.IsLoading, _sut.ErrorMessage));
+    }
+
+    /// <summary>
+    /// Tests that users who come back to the page still see their search, without another request.
+    /// </summary>
+    [Fact]
+    public async Task InitializeAsync_Should_KeepSearch_When_UserComesBack()
+    {
+        // Arrange
+        List<NewsPreviewRequestDto> searches = CollectSearches();
+        _sut.Keywords = "Klima";
+        await _sut.LoadArticlesAsync();
+
         // Act
         await _sut.InitializeAsync();
 
         // Assert
-        Assert.Empty(_sut.SelectedCategories);
-        Assert.Empty(_sut.Articles);
-        Assert.False(_sut.HasSearched);
-        Assert.False(_sut.IsLoading);
-        Assert.Null(_sut.ErrorMessage);
+        Assert.Equal("Klima", Assert.Single(searches).Keywords);
+        Assert.Equal((false, "Klima"), (_sut.ShowsLatestNews, _sut.Keywords));
+        Assert.Single(_sut.Articles);
     }
 
     [Fact]
@@ -52,7 +98,7 @@ public sealed class LiveFeedViewModelTests
         await _sut.LoadArticlesAsync();
 
         // Assert
-        Assert.True(_sut.HasSearched);
+        Assert.False(_sut.ShowsLatestNews);
         Assert.Single(_sut.Articles);
         Assert.Equal("Tech News", _sut.Articles[0].Title);
         Assert.False(_sut.IsLoading);
@@ -187,23 +233,43 @@ public sealed class LiveFeedViewModelTests
         Assert.DoesNotContain(Country.Germany, _sut.SelectedCountries);
     }
 
+    /// <summary>
+    /// Tests that a newsletter from the latest news gets their language. Without any filter, it would never find anything.
+    /// </summary>
     [Fact]
-    public void ClearFilters_Should_Reset_Keywords_And_All_Filter_Sets()
+    public async Task SaveAsSubscriptionAsync_Should_SaveLanguage_When_FeedShowsLatestNews()
     {
         // Arrange
+        _api.Answer("""{ "userId": 42, "subscriptionId": 99 }""");
+
+        // Act
+        await _sut.SaveAsSubscriptionAsync();
+
+        // Assert
+        Assert.Null(_sut.SaveError);
+        Assert.Contains(""","languages":["german"],""", Assert.Single(_api.Requests));
+    }
+
+    [Fact]
+    public async Task ClearFiltersAsync_Should_RemoveAllFiltersAndLoadLatestNews()
+    {
+        // Arrange
+        List<NewsPreviewRequestDto> searches = CollectSearches();
         _sut.Keywords = "Quantum";
         _sut.SelectedCategories.Add(NewsCategory.Technology);
         _sut.SelectedLanguages.Add(Language.English);
         _sut.SelectedCountries.Add(Country.USA);
 
         // Act
-        _sut.ClearFilters();
+        await _sut.ClearFiltersAsync();
 
         // Assert
         Assert.Empty(_sut.Keywords);
         Assert.Empty(_sut.SelectedCategories);
         Assert.Empty(_sut.SelectedLanguages);
         Assert.Empty(_sut.SelectedCountries);
+        AssertLatestNews(Assert.Single(searches));
+        Assert.True(_sut.ShowsLatestNews);
     }
 
     [Fact]

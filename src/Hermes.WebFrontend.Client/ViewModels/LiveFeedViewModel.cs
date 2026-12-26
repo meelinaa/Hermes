@@ -1,7 +1,8 @@
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
-/// ViewModel managing live news feed exploration, multi-criteria filtering, and saving filter sets as email subscriptions.
+/// ViewModel of the live feed. It starts with the latest news. Users can search with filters, and save the search as a
+/// newsletter.
 /// </summary>
 public sealed class LiveFeedViewModel(
     INewsFeedApiClient newsFeedApi,
@@ -9,6 +10,9 @@ public sealed class LiveFeedViewModel(
     UserSession session,
     IToastNotificationService toastService)
 {
+    /// <summary>The latest news need a language, because news in all languages would not help anybody.</summary>
+    private const Language LATEST_NEWS_LANGUAGE = Language.German;
+
     private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
 
     /// <summary>Event raised whenever state changes to trigger UI re-renders.</summary>
@@ -38,8 +42,8 @@ public sealed class LiveFeedViewModel(
     /// <summary>Gets the list of articles retrieved for the current filter criteria.</summary>
     public IReadOnlyList<NewsArticleDto> Articles { get; private set; } = [];
 
-    /// <summary>Gets whether at least one search query has been executed by the user.</summary>
-    public bool HasSearched { get; private set; }
+    /// <summary>Gets whether the feed shows the latest news and not the results of a search.</summary>
+    public bool ShowsLatestNews { get; private set; } = true;
 
     /// <summary>Gets whether articles are currently being fetched.</summary>
     public bool IsLoading { get; private set; }
@@ -68,39 +72,43 @@ public sealed class LiveFeedViewModel(
     public bool SubscriptionEnabled { get; set; } = true;
 
     /// <summary>
-    /// Initializes ViewModel state without running queries or preselecting categories, keeping search purely user-driven.
-    /// </summary>
-    /// <returns>A completed task.</returns>
-    public Task InitializeAsync()
-    {
-        // Purely user-driven: do not preselect categories or auto-load articles on page entry
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Queries the API for latest articles matching active search and filter criteria. Does nothing while another search is
-    /// running, because each one counts towards the daily limit, and an older result could replace a newer one.
+    /// Loads the latest news when the user opens the page. If the user comes back to a search, its results stay.
     /// </summary>
     /// <returns>A task representing the asynchronous load operation.</returns>
-    public async Task LoadArticlesAsync()
+    public Task InitializeAsync() => ShowsLatestNews ? LoadAsync(isLatestNews: true) : Task.CompletedTask;
+
+    /// <summary>
+    /// Searches with the filters. Without any, it loads the latest news.
+    /// </summary>
+    /// <returns>A task representing the asynchronous load operation.</returns>
+    public Task LoadArticlesAsync() => LoadAsync(isLatestNews: !HasFilters);
+
+    /// <summary>
+    /// Asks the API for articles. Does nothing while another search is running, because each one counts towards the daily
+    /// limit, and an older result could replace a newer one.
+    /// </summary>
+    private async Task LoadAsync(bool isLatestNews)
     {
         if (IsLoading)
             return;
 
-        HasSearched = true;
+        ShowsLatestNews = isLatestNews;
         IsLoading = true;
         ErrorMessage = null;
         NotifyStateChanged();
 
         try
         {
-            NewsPreviewRequestDto request = new()
-            {
-                Keywords = string.IsNullOrWhiteSpace(Keywords) ? null : Keywords.Trim(),
-                Categories = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
-                Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : null,
-                Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null
-            };
+            // The user may have typed something without searching for it, so the latest news ignore the filters.
+            NewsPreviewRequestDto request = isLatestNews
+                ? new NewsPreviewRequestDto { Languages = [LATEST_NEWS_LANGUAGE] }
+                : new NewsPreviewRequestDto
+                {
+                    Keywords = string.IsNullOrWhiteSpace(Keywords) ? null : Keywords.Trim(),
+                    Categories = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
+                    Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : null,
+                    Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null
+                };
 
             ApiResult<IReadOnlyList<NewsArticleDto>> result = await newsFeedApi.GetPreviewArticlesAsync(request).ConfigureAwait(false);
             Articles = result.Value ?? Articles;
@@ -159,18 +167,16 @@ public sealed class LiveFeedViewModel(
     }
 
     /// <summary>
-    /// Clears all active search keywords, multi-select filter criteria, and retrieved results.
+    /// Removes all filters and shows the latest news again.
     /// </summary>
-    public void ClearFilters()
+    /// <returns>A task representing the asynchronous load operation.</returns>
+    public Task ClearFiltersAsync()
     {
         Keywords = string.Empty;
         SelectedCategories.Clear();
         SelectedLanguages.Clear();
         SelectedCountries.Clear();
-        Articles = [];
-        HasSearched = false;
-        ErrorMessage = null;
-        NotifyStateChanged();
+        return LoadArticlesAsync();
     }
 
     /// <summary>
@@ -263,7 +269,7 @@ public sealed class LiveFeedViewModel(
             {
                 Keywords = input.Keywords,
                 Category = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
-                Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : null,
+                Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : HasFilters ? null : [LATEST_NEWS_LANGUAGE],
                 Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null,
                 SendOnWeekdays = input.Weekdays,
                 SendAtTimes = input.Times,
@@ -285,6 +291,9 @@ public sealed class LiveFeedViewModel(
             NotifyStateChanged();
         }
     }
+
+    private bool HasFilters =>
+        !string.IsNullOrWhiteSpace(Keywords) || SelectedCategories.Count > 0 || SelectedLanguages.Count > 0 || SelectedCountries.Count > 0;
 
     private void NotifyStateChanged() => StateChanged?.Invoke();
 }

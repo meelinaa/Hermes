@@ -134,8 +134,16 @@
     transition: color 0.15s ease;
 }
 
-.live-feed-btn-clear:hover {
+.live-feed-btn-clear:hover:not(:disabled) {
     color: var(--accent-strong);
+}
+
+.live-feed-section-title {
+    margin: 0 0 1rem;
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
 }
 
 /* Demo Mode: made-up articles */
@@ -272,7 +280,7 @@
     text-decoration: underline;
 }
 
-/* Empty & Initial State */
+/* No articles */
 .live-feed-empty {
     text-align: center;
     padding: 4rem 1.5rem;

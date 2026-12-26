@@ -53,6 +53,13 @@ public sealed class NewsApiOptions : IValidatableObject
     [Range(0, 1440)]
     public int PreviewCacheMinutes { get; set; } = 10;
 
+    /// <summary>
+    /// How long the latest news are reused. The live feed shows them to every user who opens it, so they are the same for all
+    /// users and are kept longer than other results. 0 turns this off.
+    /// </summary>
+    [Range(0, 1440)]
+    public int LatestNewsCacheMinutes { get; set; } = 60;
+
     /// <inheritdoc />
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

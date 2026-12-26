@@ -52,7 +52,7 @@ public sealed class LiveFeedPageTests : BunitContext
         // Assert
         Assert.Contains("Diese Artikel sind erfunden", page.Find(".live-feed-demo-notice").TextContent);
         Assert.Equal("Demo", cards[0].QuerySelector(".live-feed-demo-badge")?.TextContent);
-        Assert.Equal("Demo: Neues", cards[0].QuerySelector("h2")?.TextContent.Trim());
+        Assert.Equal("Demo: Neues", cards[0].QuerySelector("h3")?.TextContent.Trim());
         Assert.Equal("Technologie", cards[0].QuerySelector(".live-feed-category-tag")?.TextContent);
         Assert.Empty(cards[0].QuerySelectorAll("a"));
 
@@ -81,24 +81,42 @@ public sealed class LiveFeedPageTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that resetting the filters shows the start view again without another search. A search without filters would
-    /// only return an error.
+    /// Tests that the page shows the latest news without a search, and that resetting the filters shows them again. The
+    /// heading always tells which articles these are.
     /// </summary>
     [Fact]
-    public async Task ClearButton_Should_ShowStartViewWithoutSearching()
+    public async Task Page_Should_ShowLatestNews_UntilUserSearches()
     {
-        // Arrange
+        // Act & Assert: open the page
         IRenderedComponent<LiveFeedPage> page = RenderPage(REAL_ARTICLE);
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("article.live-feed-article-card")));
+        Assert.Equal("Neueste Nachrichten", page.Find("h2").TextContent);
+
+        // Act & Assert: search
         page.Find("input[type=search]").Input("energie");
         Assert.Single(await SearchAsync(page));
+        Assert.Equal("Suchergebnisse", page.Find("h2").TextContent);
 
-        // Act
+        // Act & Assert: reset
         await page.Find(".live-feed-btn-clear").ClickAsync();
-
-        // Assert
-        Assert.Empty(page.FindAll("article.live-feed-article-card"));
-        Assert.Equal("Bereit für deine Suche", page.Find(".live-feed-empty-title").TextContent);
+        page.WaitForAssertion(() => Assert.Equal("Neueste Nachrichten", page.Find("h2").TextContent));
         Assert.Equal(string.Empty, page.Find("input[type=search]").GetAttribute("value") ?? string.Empty);
-        Assert.Single(_api.Requests);
+        Assert.Equal(3, _api.Requests.Count);
+    }
+
+    /// <summary>
+    /// Tests that the page explains why it is empty. Without filters, changing them would not help.
+    /// </summary>
+    [Fact]
+    public async Task Page_Should_ExplainMissingArticles()
+    {
+        // Act & Assert: the latest news
+        IRenderedComponent<LiveFeedPage> page = RenderPage("");
+        Assert.Contains("keine neuen Nachrichten", page.WaitForElement(".live-feed-empty-text").TextContent);
+
+        // Act & Assert: a search
+        page.Find("input[type=search]").Input("energie");
+        Assert.Empty(await SearchAsync(page));
+        Assert.Contains("weniger Filtern", page.Find(".live-feed-empty-text").TextContent);
     }
 }

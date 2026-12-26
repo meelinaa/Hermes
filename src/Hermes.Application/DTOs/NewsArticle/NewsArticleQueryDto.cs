@@ -24,4 +24,9 @@ public sealed class NewsArticleQueryDto
     /// Gets the countries.
     /// </summary>
     public IReadOnlyList<Country> Countries { get; init; } = [];
+
+    /// <summary>
+    /// Gets whether the query asks for the latest news in a language, whatever they are about. The live feed starts like this.
+    /// </summary>
+    public bool IsLatestNews => Languages.Count > 0 && Keywords.Count == 0 && Categories.Count == 0 && Countries.Count == 0;
 }

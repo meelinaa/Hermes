@@ -66,7 +66,7 @@
         </div>
 
         <div class="live-feed-filter-actions">
-            <button type="button" class="live-feed-btn-clear" @onclick="Model.ClearFilters">
+            <button type="button" class="live-feed-btn-clear" disabled="@Model.IsLoading" @onclick="Model.ClearFiltersAsync">
                 Filter zurücksetzen
             </button>
         </div>
@@ -74,6 +74,7 @@
 
     <!-- Live Feed Content Area -->
     <div class="live-feed-content">
+        <h2 class="live-feed-section-title">@(Model.ShowsLatestNews ? "Neueste Nachrichten" : "Suchergebnisse")</h2>
         @if (Model.IsLoading)
         {
             <div class="live-feed-grid">
@@ -95,18 +96,15 @@
         {
             <p class="hermes-error" role="alert">@Model.ErrorMessage</p>
         }
-        else if (!Model.HasSearched)
-        {
-            <div class="live-feed-empty">
-                <p class="live-feed-empty-title">Bereit für deine Suche</p>
-                <p class="live-feed-empty-text">Gib Suchbegriffe ein und klicke auf „Aktualisieren“. Auf Wunsch kannst du auch Sprachen und Länder auswählen. Ohne Suchbegriff gibt es nur englische Nachrichten nach Kategorie oder aus den USA.</p>
-            </div>
-        }
         else if (Model.Articles.Count == 0)
         {
             <div class="live-feed-empty">
                 <p class="live-feed-empty-title">Keine Artikel gefunden</p>
-                <p class="live-feed-empty-text">Für die ausgewählten Filterkriterien wurden aktuell keine Nachrichten gefunden. Versuche es mit anderen oder weniger Filtern.</p>
+                <p class="live-feed-empty-text">
+                    @(Model.ShowsLatestNews
+                        ? "Gerade gibt es keine neuen Nachrichten. Versuche es später noch einmal."
+                        : "Für die ausgewählten Filterkriterien wurden aktuell keine Nachrichten gefunden. Versuche es mit anderen oder weniger Filtern.")
+                </p>
             </div>
         }
         else
@@ -139,7 +137,7 @@
                                     <span class="live-feed-category-tag">@GetTags(article)</span>
                                 }
                             </div>
-                            <h2 class="live-feed-article-title">
+                            <h3 class="live-feed-article-title">
                                 @if (string.IsNullOrWhiteSpace(article.Link))
                                 {
                                     @article.Title
@@ -148,7 +146,7 @@
                                 {
                                     <a href="@article.Link" target="_blank" rel="noopener noreferrer">@article.Title</a>
                                 }
-                            </h2>
+                            </h3>
                             @if (!string.IsNullOrWhiteSpace(article.Description))
                             {
                                 <p class="live-feed-article-desc">@article.Description</p>
@@ -220,7 +218,7 @@
     private static readonly IReadOnlyList<Country> AllCountries = Enum.GetValues<Country>();
 
     /// <summary>
-    /// Subscribes to model updates and triggers initial article search.
+    /// Subscribes to model updates and loads the latest news.
     /// </summary>
     protected override async Task OnInitializedAsync()
     {

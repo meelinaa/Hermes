@@ -8,6 +8,6 @@ namespace Hermes.Application.Errors;
 /// <remarks>
 /// Initializes a new instance of the <see cref="NewsKeywordRequiredError"/> class.
 /// </remarks>
-public sealed class NewsKeywordRequiredError() : DomainError("At least one keyword is required. Without a keyword, only categories and the US are supported, in English.")
+public sealed class NewsKeywordRequiredError() : DomainError("At least one keyword is required. Without a keyword, only the latest German or English news are supported, and categories and the US in English.")
 {
 }

@@ -72,7 +72,9 @@ public sealed class ArticleFetchingService(
         if (articles is not null)
             return Result.Ok(articles);
 
-        if (!await TryReservePreviewRequestAsync(userId, cancellationToken))
+        // Everybody shares the result, and there are only a few languages. Several languages would be a way around the limit.
+        bool isSharedNews = query is { IsLatestNews: true, Languages.Count: 1 };
+        if (!await TryReservePreviewRequestAsync(isSharedNews ? null : userId, cancellationToken))
             return Result.Fail(new NewsPreviewLimitReachedError(GetTimeUntilNextDayUtc()));
 
         try
@@ -86,8 +88,9 @@ public sealed class ArticleFetchingService(
             return Result.Fail(new NewsSearchUnavailableError());
         }
 
-        if (options.PreviewCacheMinutes > 0)
-            previewCache.Set(cacheKey, articles, TimeSpan.FromMinutes(options.PreviewCacheMinutes));
+        int cacheMinutes = isSharedNews ? options.LatestNewsCacheMinutes : options.PreviewCacheMinutes;
+        if (cacheMinutes > 0)
+            previewCache.Set(cacheKey, articles, TimeSpan.FromMinutes(cacheMinutes));
 
         return Result.Ok(articles);
     }
@@ -96,17 +99,20 @@ public sealed class ArticleFetchingService(
     /// Counts a live search. The limit for all live searches keeps some requests free for newsletters, even if someone
     /// uses several accounts.
     /// </summary>
-    private Task<bool> TryReservePreviewRequestAsync(UserId userId, CancellationToken cancellationToken)
+    /// <param name="userId">The user whose limit the search counts towards, or null for news that all users share.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    private Task<bool> TryReservePreviewRequestAsync(UserId? userId, CancellationToken cancellationToken)
     {
         NewsApiOptions options = newsApiOptions.Value;
-        return usage.TryReserveRequestAsync(
-            TodayUtc(),
-            [
-                NewsApiUsageLimit.PreviewsOfUser(userId, options.MaxDailyPreviewRequestsPerUser),
-                NewsApiUsageLimit.Previews(options.MaxDailyPreviewRequests),
-                NewsApiUsageLimit.Total(options.MaxDailyRequests)
-            ],
-            cancellationToken);
+        List<NewsApiUsageLimit> limits =
+        [
+            NewsApiUsageLimit.Previews(options.MaxDailyPreviewRequests),
+            NewsApiUsageLimit.Total(options.MaxDailyRequests)
+        ];
+        if (userId is { } user)
+            limits.Insert(0, NewsApiUsageLimit.PreviewsOfUser(user, options.MaxDailyPreviewRequestsPerUser));
+
+        return usage.TryReserveRequestAsync(TodayUtc(), limits, cancellationToken);
     }
 
     private DateOnly TodayUtc() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);

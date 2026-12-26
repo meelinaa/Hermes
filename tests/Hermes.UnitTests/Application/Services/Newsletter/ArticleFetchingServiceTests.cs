@@ -24,13 +24,15 @@ public sealed class ArticleFetchingServiceTests
         INewsArticleProvider? provider = null,
         string? apiKey = "valid-api-key",
         int previewCacheMinutes = 10,
+        int latestNewsCacheMinutes = 60,
         bool demoMode = false)
     {
         IOptions<NewsApiOptions> options = Options.Create(new NewsApiOptions
         {
             Key = apiKey,
             DemoMode = demoMode,
-            PreviewCacheMinutes = previewCacheMinutes
+            PreviewCacheMinutes = previewCacheMinutes,
+            LatestNewsCacheMinutes = latestNewsCacheMinutes
         });
         return new ArticleFetchingService(provider ?? Mock.Of<INewsArticleProvider>(), _usage.Object, _cache, options, _time, _logger);
     }
@@ -430,6 +432,51 @@ public sealed class ArticleFetchingServiceTests
             new NewsApiUsageLimit("user:7", 10),
             new NewsApiUsageLimit("preview", 30),
             new NewsApiUsageLimit("total", 100));
+    }
+
+    /// <summary>
+    /// Tests that the latest news do not use up the searches of the user who opens the live feed first, and that everybody
+    /// gets the same result for longer. Several languages count for the user, because there are many combinations.
+    /// </summary>
+    [Fact]
+    public async Task FetchPreviewArticlesAsync_Should_ShareLatestNewsOfALanguage()
+    {
+        // Arrange
+        Mock<INewsArticleProvider> provider = CreateProvider();
+        ArticleFetchingService sut = CreateSut(provider.Object);
+
+        // Act & Assert 1: one language
+        Assert.True((await sut.FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Languages = [Language.German] })).IsSuccess);
+        VerifyReserved(Times.Once(), NewsApiUsageLimit.Previews(30), NewsApiUsageLimit.Total(100));
+        Assert.Equal(TimeSpan.FromMinutes(60), _cache.LastDuration);
+        Assert.True((await sut.FetchPreviewArticlesAsync(new UserId(8), new NewsPreviewRequestDto { Languages = [Language.German] })).IsSuccess);
+        VerifyRequests(provider, 1);
+
+        // Act & Assert 2: several languages
+        NewsPreviewRequestDto severalLanguages = new() { Languages = [Language.German, Language.English] };
+        Assert.True((await sut.FetchPreviewArticlesAsync(_userId, severalLanguages)).IsSuccess);
+        VerifyReserved(
+            Times.Once(), NewsApiUsageLimit.PreviewsOfUser(_userId, 10), NewsApiUsageLimit.Previews(30), NewsApiUsageLimit.Total(100));
+        Assert.Equal(TimeSpan.FromMinutes(10), _cache.LastDuration);
+    }
+
+    /// <summary>
+    /// Tests that the latest news are loaded each time if reusing them is turned off.
+    /// </summary>
+    [Fact]
+    public async Task FetchPreviewArticlesAsync_Should_NotReuseLatestNews_When_TheirCacheIsOff()
+    {
+        // Arrange
+        Mock<INewsArticleProvider> provider = CreateProvider();
+        ArticleFetchingService sut = CreateSut(provider.Object, latestNewsCacheMinutes: 0);
+
+        // Act
+        for (int i = 0; i < 2; i++)
+            await sut.FetchPreviewArticlesAsync(_userId, new NewsPreviewRequestDto { Languages = [Language.English] });
+
+        // Assert
+        VerifyRequests(provider, 2);
+        Assert.Null(_cache.LastDuration);
     }
 
     /// <summary>

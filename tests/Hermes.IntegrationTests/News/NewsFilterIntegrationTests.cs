@@ -63,6 +63,24 @@ public sealed class NewsFilterIntegrationTests(MySqlApiFixture fixture) : IAsync
     }
 
     /// <summary>
+    /// Tests that the live feed can start with the latest news: they need nothing but a language, and do not count towards the
+    /// limit of the user, because everybody shares them.
+    /// </summary>
+    [Fact]
+    public async Task Preview_Should_FindLatestNews_When_OnlyLanguageIsSelected()
+    {
+        // Act
+        using HttpResponseMessage response = await SearchAsync(new { languages = new[] { "German" } });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("/v2/everything", _newsApi.LastUrl?.AbsolutePath);
+        Assert.StartsWith("?domains=tagesschau.de,", Uri.UnescapeDataString(_newsApi.LastUrl!.Query));
+        await using HermesDbContext db = CreateDbContext();
+        Assert.DoesNotContain(await db.NewsApiUsage.Select(usage => usage.Scope).ToListAsync(), scope => scope.StartsWith("user:"));
+    }
+
+    /// <summary>
     /// Tests that a search without a keyword or with an unsupported language or country gets a problem that explains it. It
     /// must not use up a request.
     /// </summary>
@@ -73,7 +91,7 @@ public sealed class NewsFilterIntegrationTests(MySqlApiFixture fixture) : IAsync
         [
             (new { }, KEYWORD_REQUIRED),
             (new { keywords = " ,; " }, KEYWORD_REQUIRED),
-            (new { languages = new[] { "German" } }, KEYWORD_REQUIRED),
+            (new { languages = new[] { "French" } }, KEYWORD_REQUIRED),
             (new { categories = new[] { "Technology" }, countries = new[] { "Germany" } }, KEYWORD_REQUIRED),
             (new { keywords = "energie", countries = new[] { "Japan" } }, UNSUPPORTED_FILTER),
             (new { keywords = "energie", languages = new[] { "Polish" } }, UNSUPPORTED_FILTER),
@@ -124,8 +142,8 @@ public sealed class NewsFilterIntegrationTests(MySqlApiFixture fixture) : IAsync
     [Fact]
     public async Task Newsletter_Should_OnlySendRequest_When_NewsApiSupportsItsFilters()
     {
-        // Act & Assert 1: only a language
-        Assert.Empty(await FetchNewsletterArticlesAsync(keywords: null, [Language.German], countries: null));
+        // Act & Assert 1: only a language without the latest news
+        Assert.Empty(await FetchNewsletterArticlesAsync(keywords: null, [Language.French], countries: null));
         Assert.Equal(0, _newsApi.RequestCount);
         Assert.Equal(0, await CountUsageAsync());
 
@@ -134,6 +152,10 @@ public sealed class NewsFilterIntegrationTests(MySqlApiFixture fixture) : IAsync
         Assert.Equal("/v2/everything", _newsApi.LastUrl?.AbsolutePath);
         Assert.StartsWith("?q=\"Deutsche Bahn\"&language=de&", Uri.UnescapeDataString(_newsApi.LastUrl!.Query));
         Assert.Equal(1, await CountUsageAsync());
+
+        // Act & Assert 3: the latest news
+        Assert.Single(await FetchNewsletterArticlesAsync(keywords: null, [Language.English], countries: null));
+        Assert.Equal("/v2/top-headlines?country=us&pageSize=30", _newsApi.LastUrl?.PathAndQuery);
     }
 
     private Task<HttpResponseMessage> SearchAsync(object filters) => _client.PostAsJsonAsync("/api/v1/news/preview", filters);
@@ -148,7 +170,7 @@ public sealed class NewsFilterIntegrationTests(MySqlApiFixture fixture) : IAsync
     {
         id,
         keywords,
-        languages = new[] { "German" },
+        languages = new[] { "French" },
         sendOnWeekdays = new[] { "Monday" },
         sendAtTimes = new[] { "09:00:00" },
         isEnabled,

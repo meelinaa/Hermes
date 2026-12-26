@@ -245,7 +245,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     {
         // Arrange
         INewsArticleProvider sut = CreateSut();
-        NewsArticleQueryDto query = new() { Languages = [Language.German] };
+        NewsArticleQueryDto query = new() { Languages = [Language.French] };
 
         // Act & Assert
         Assert.Equal(NewsQuerySupport.Supported, sut.GetSupport(_query));

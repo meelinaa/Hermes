@@ -69,7 +69,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
 
 ## Features at a Glance
 
-- **Live Feed (`/feed`):** Search the news with filters for categories, languages, and countries, and save any search as a newsletter.
+- **Live Feed (`/feed`):** Starts with the latest news. Search with filters for categories, languages, and countries, and save any search as a newsletter.
 - **Newsletters (`/news-settings`):** Up to ten newsletters per account, each with its own topics, weekdays, and several delivery times per day, in your own time zone. Each one shows a preview and its deliveries of the last 90 days.
 - **Accounts:**
   - sign-in with short-lived JWTs and refresh token rotation;
@@ -106,7 +106,7 @@ flowchart TD
 ### Key Architectural Decisions
 - **Hexagonal Architecture (Ports & Adapters):** Domain entities (`Hermes.Domain`) and business use cases (`Hermes.Application`) are strictly isolated from third-party libraries and storage mechanisms. Infrastructure implementations (`Hermes.Infrastructure`) implement inbound and outbound ports as pluggable adapters.
 - **Hangfire Scheduler with MySQL Storage:** Background email dispatches are scheduled and processed through Hangfire, backed by MySQL for persistence and automatic retries.
-- **Dynamic News Provider Integration:** The news client chooses the NewsAPI endpoint that supports the filters: `/v2/top-headlines` for English news by category or from the US, and `/v2/everything` for keywords in 14 languages. Live searches and newsletters use the same query, so a newsletter contains what the live search shows (see [supported searches](src/Hermes.Api/README.md#supported-searches)).
+- **Dynamic News Provider Integration:** The news client chooses the NewsAPI endpoint that supports the filters: `/v2/top-headlines` for English news by category or from the US, and `/v2/everything` for keywords in 14 languages and the latest German news. Live searches and newsletters use the same query, so a newsletter contains what the live search shows (see [supported searches](src/Hermes.Api/README.md#supported-searches)).
 - **Blazor WebAssembly App Behind Its Own Website:** The app runs in the browser and uses an MVVM pattern. Its website (Backend for Frontend) forwards all requests to the REST API and keeps the tokens in cookies that scripts cannot read.
 - **Built-in Observability:** Default integration of structured logging (Serilog), correlation IDs, health checks (`/health/live`, `/health/ready`), and OpenTelemetry. The API and the worker report what they do (e.g. sent, skipped, and failed newsletters) to Prometheus. Grafana shows it, and Alertmanager sends alerts by mail (see [Monitoring](deploy/docker/monitoring/README.md)).
 
@@ -251,8 +251,9 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
 ---
 
 ### 3. Live Feed (`/feed`)
+- The page opens with the **latest news**, without any filter. All users share them for an hour, so they do not use up anybody's own searches.
 - Search the news with multi-select filters for categories, languages, and countries. The results are high-contrast cards in light and dark mode.
-- With a keyword, you can search in 14 languages, e.g. German, or in other countries by their main language. Without a keyword, NewsAPI only finds English news by category or from the US ([details](src/Hermes.Api/README.md#supported-searches)).
+- With a keyword, you can search in 14 languages, e.g. German, or in other countries by their main language. Without a keyword, there are only the latest German or English news, and English news by category or from the US ([details](src/Hermes.Api/README.md#supported-searches)).
 - A **"Save as Newsletter Subscription"** dialog turns the current search into a newsletter with weekdays and delivery times.
 
 ![Search results in the live feed (demo mode).](docs/assets/screenshots/LiveFeed.png)
@@ -418,6 +419,7 @@ Hermes can be configured via environment variables, `.env` files, or `appsetting
 | `NewsApi__MaxDailyPreviewRequests` | Integer | `30` | Optional | API only: how many of these requests all live searches together may use. The rest is reserved for newsletters. `0` turns off new live searches. |
 | `NewsApi__MaxDailyPreviewRequestsPerUser` | Integer | `10` | Optional | API only: how many requests one user may use for live searches per day. |
 | `NewsApi__PreviewCacheMinutes` | Integer | `10` | Optional | API only: how long the result of a live search is reused when the search is repeated. Reused results do not count. `0` turns this off. |
+| `NewsApi__LatestNewsCacheMinutes` | Integer | `60` | Optional | API only: how long the latest news of the live feed are reused for all users. They only count towards the limit of all live searches, not towards the one of a user. `0` turns reusing off. |
 | `HttpResilience__TotalRequestTimeoutSeconds` | Integer | API: `20`, worker: `30` | Optional | Longest wait for the news API in seconds, including retries. Use **at most 25 for the API**, which cancels its own requests after 30 seconds. Otherwise, live searches return a general timeout error (504) instead of their own message. |
 | `Newsletter__TimeZoneId` | String | `"Europe/Berlin"` | Optional | Time zone (IANA name) for users who have not chosen their own: for their send times and for the date and greeting in their mails. Use **the same value for the API and the worker**. They do not start if the name is unknown. |
 | `Email__Host` | String | `"localhost"` | Optional | Address of the mail server (`localhost` for MailHog). The worker sends all mails. |

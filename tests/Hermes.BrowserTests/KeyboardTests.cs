@@ -102,7 +102,7 @@ public sealed class KeyboardTests(BrowserFixture fixture) : BrowserTest(fixture)
         // Act & Assert: feed
         await Page.GotoAsync("/feed");
         await FillAndSendAsync("Suchbegriffe", "Klima");
-        await Expect(Page.GetByText("Bereit für deine Suche")).ToBeHiddenAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Suchergebnisse" })).ToBeVisibleAsync();
 
         // Act & Assert: newsletter form
         await _fixture.VerifyEmailAsync(email);

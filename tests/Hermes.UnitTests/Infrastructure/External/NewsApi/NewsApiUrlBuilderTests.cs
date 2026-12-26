@@ -68,13 +68,28 @@ public sealed class NewsApiUrlBuilderTests
     }
 
     /// <summary>
+    /// Tests that the latest news need nothing but a language. The live feed starts like this. There are no headlines in German,
+    /// so the search uses a list of German websites instead.
+    /// </summary>
+    [Theory]
+    [InlineData("English", HEADLINES + "?country=us&pageSize=30")]
+    [InlineData("Polish,English", HEADLINES + "?country=us&pageSize=30")]
+    [InlineData("German", EVERYTHING + "?domains=tagesschau.de%2Cspiegel.de%2Czeit.de%2Cn-tv.de%2Cwelt.de&language=de&sortBy=publishedAt&pageSize=30")]
+    public void Build_Should_FindLatestNews_When_OnlyLanguageIsSelected(string languages, string expectedUrl)
+    {
+        Assert.Equal((NewsQuerySupport.Supported, expectedUrl), NewsApiUrlBuilder.Build(CreateQuery(languages: languages)));
+    }
+
+    /// <summary>
     /// Tests the queries that NewsAPI cannot answer, or that would never find anything.
     /// </summary>
     [Theory]
     [InlineData("", "", "", "", NewsQuerySupport.KeywordRequired)]
     [InlineData("\"", "", "", "", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "", "German", "", NewsQuerySupport.KeywordRequired)]
-    [InlineData("", "", "English", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("\"", "", "German", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "French", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "French,German", "", NewsQuerySupport.KeywordRequired)]
+    [InlineData("", "", "German", "Germany", NewsQuerySupport.KeywordRequired)]
     [InlineData("", "", "", "Germany", NewsQuerySupport.KeywordRequired)]
     [InlineData("", "technology", "German", "", NewsQuerySupport.KeywordRequired)]
     [InlineData("", "technology", "", "UnitedKingdom", NewsQuerySupport.KeywordRequired)]
