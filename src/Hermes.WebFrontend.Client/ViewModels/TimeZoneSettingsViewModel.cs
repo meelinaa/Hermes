@@ -72,12 +72,12 @@ public sealed class TimeZoneSettingsViewModel(IUserApiClient userApi, TimeProvid
             ApiResult<UserScopeDto> result = await userApi.ChangeTimeZoneAsync(_userId, SelectedTimeZone, cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess || result.Value is null)
             {
-                Error = result.ErrorMessage ?? "Die Zeitzone konnte nicht gespeichert werden.";
+                Error = result.ErrorMessage ?? Texts.TimeZoneFailed;
                 return;
             }
 
             ShowSaved(result.Value.TimeZone, IanaTimeZones.GetId(timeProvider.LocalTimeZone));
-            SavedMessage = $"Gespeichert. Deine Newsletter kommen jetzt zu ihren Uhrzeiten in {SavedTimeZone}.";
+            SavedMessage = Texts.TimeZoneSaved.With(SavedTimeZone);
         }
         finally
         {

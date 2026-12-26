@@ -4,19 +4,19 @@
 @inject NavigationMenu Menu
 
 <header class="hermes-top-nav @(Menu.IsOpen ? "hermes-top-nav--open" : null)" @onkeydown="OnKeyDownAsync">
-    <NavLink href="/home" class="hermes-top-nav__brand" Match="NavLinkMatch.All" aria-label="Hermes – zur Startseite">
+    <NavLink href="/home" class="hermes-top-nav__brand" Match="NavLinkMatch.All" aria-label="@Texts.NavigationBrand">
         <HermesBrand />
     </NavLink>
 
     @* Only visible on small screens. There, the menu opens below the bar. *@
     <button type="button" class="hermes-top-nav__burger" @ref="burger" @onclick="Menu.Toggle"
             aria-expanded="@(Menu.IsOpen ? "true" : "false")" aria-controls="hermes-top-nav-panel"
-            aria-label="@(Menu.IsOpen ? "Menü schließen" : "Menü öffnen")">
+            aria-label="@(Menu.IsOpen ? Texts.MenuClose : Texts.MenuOpen)">
         <span class="hermes-top-nav__burger-bars" aria-hidden="true"></span>
     </button>
 
     <div id="hermes-top-nav-panel" class="hermes-top-nav__panel">
-        <nav class="hermes-top-nav__menu" aria-label="Hauptmenü">
+        <nav class="hermes-top-nav__menu" aria-label="@Texts.NavigationMenu">
             <NavLink href="/home" class="hermes-top-nav__item" Match="NavLinkMatch.All">
                 Home
             </NavLink>
@@ -27,11 +27,12 @@
                 News
             </NavLink>
             <NavLink href="@WebsitePathConstants.USER_SETTINGS" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
-                Benutzer
+                @Texts.NavigationAccount
             </NavLink>
         </nav>
 
         <div class="hermes-top-nav__actions">
+            <LanguageToggle />
             <ThemeToggle />
         </div>
     </div>

@@ -28,7 +28,7 @@ public sealed class ForgotPasswordViewModel(IAuthApiClient authApi)
         string email = Email.Trim();
         if (!email.Contains('@', StringComparison.Ordinal))
         {
-            Error = "Bitte gib die E-Mail-Adresse deines Kontos ein.";
+            Error = Texts.ForgotPasswordEmailMissing;
             return;
         }
 
@@ -39,7 +39,7 @@ public sealed class ForgotPasswordViewModel(IAuthApiClient authApi)
             if (result.IsSuccess)
                 SentTo = email;
             else
-                Error = result.ErrorMessage ?? "Das hat nicht geklappt. Bitte versuche es noch einmal.";
+                Error = result.ErrorMessage ?? Texts.ErrorTryAgain;
         }
         finally
         {

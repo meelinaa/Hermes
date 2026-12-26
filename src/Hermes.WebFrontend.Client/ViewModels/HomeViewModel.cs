@@ -21,7 +21,7 @@ public sealed class HomeViewModel(
     public event Action? StateChanged;
 
     /// <summary>Gets the greeting. It only contains a name if it is known.</summary>
-    public string WelcomeLine { get; private set; } = "Willkommen.";
+    public string WelcomeLine { get; private set; } = Texts.HomeWelcome;
 
     /// <summary>Gets the posters of the user's newsletters, in the order in which they were created.</summary>
     public IReadOnlyList<NewsletterPoster> Posters { get; private set; } = [];
@@ -60,7 +60,7 @@ public sealed class HomeViewModel(
                 name = result.Value.Name;
         }
 
-        WelcomeLine = string.IsNullOrWhiteSpace(name) ? "Willkommen." : $"Willkommen {name.Trim()}.";
+        WelcomeLine = string.IsNullOrWhiteSpace(name) ? Texts.HomeWelcome : Texts.HomeWelcomeName.With(name.Trim());
         NotifyStateChanged();
     }
 
@@ -75,7 +75,7 @@ public sealed class HomeViewModel(
 
         int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         ApiResult<NewsListPageDto> result = userId is null
-            ? ApiResult<NewsListPageDto>.Failure("Bitte erneut anmelden.")
+            ? ApiResult<NewsListPageDto>.Failure(Texts.SignInAgain)
             : await newsletters.GetPageAsync(userId.Value, 1, PAGE_SIZE, sortDescending: false, search: null, category: null, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -83,7 +83,7 @@ public sealed class HomeViewModel(
         List<NewsSubscriptionDto> items = result.Value?.Items ?? [];
         Posters = items.Select((newsletter, index) => NewsletterPoster.Create(newsletter, index + 1, now, timeProvider.LocalTimeZone)).ToList();
         HasMoreNewsletters = result.Value?.HasNextPage ?? false;
-        PostersError = result.IsSuccess ? null : result.ErrorMessage ?? "Die Newsletter konnten nicht geladen werden.";
+        PostersError = result.IsSuccess ? null : result.ErrorMessage ?? Texts.HomeNewslettersFailed;
         PostersLoading = false;
         NotifyStateChanged();
     }

@@ -5,16 +5,16 @@
 @implements IDisposable
 @inject UserSettingsViewModel Model
 
-<PageTitle>Profil — Hermes</PageTitle>
+<PageTitle>@Texts.Profile — Hermes</PageTitle>
 
 <div class="home-content">
     <div class="user-profile-head">
-        <h1 class="home-welcome">Profil &amp; Sicherheit</h1>
+        <h1 class="home-welcome">@Texts.ProfileHeading</h1>
         <SignOutButton />
     </div>
 
     <section class="home-panel user-profile-panel">
-        <h2 class="user-profile-title">Persönliche Daten und Sicherheit</h2>
+        <h2 class="user-profile-title">@Texts.ProfileTitle</h2>
 
         @if (Model.LoadError is not null)
         {
@@ -22,7 +22,7 @@
         }
         else if (!Model.IsLoaded)
         {
-            <p class="user-profile-field-hint" role="status">Dein Profil wird geladen …</p>
+            <p class="user-profile-field-hint" role="status">@Texts.ProfileLoading</p>
         }
         else
         {
@@ -40,7 +40,7 @@
                             class="@Model.ProfileSubmitButtonClass"
                             disabled="@Model.ProfileBusy"
                             aria-busy="@(Model.ProfileBusy ? "true" : "false")">
-                        @(Model.ProfileBusy ? "Speichern…" : "Profil aktualisieren")
+                        @(Model.ProfileBusy ? Texts.Saving : Texts.ProfileSave)
                     </button>
                 </div>
             </form>
@@ -60,7 +60,7 @@
                 class="user-profile-delete-account__btn"
                 disabled="@(Model.ProfileUserId is null || Model.DeleteAccountBusy)"
                 @onclick="Model.OpenDeleteAccountModal">
-            Benutzer löschen
+            @Texts.AccountDelete
         </button>
     </div>
 </div>

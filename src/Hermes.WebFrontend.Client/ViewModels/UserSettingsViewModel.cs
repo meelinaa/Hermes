@@ -11,8 +11,6 @@ public sealed class UserSettingsViewModel(
     IToastNotificationService toastService,
     TimeProvider timeProvider)
 {
-    private const string WRONG_OR_EXPIRED_CODE_MESSAGE = "Der Code ist falsch oder nicht mehr gültig. Prüfe ihn, oder fordere einen neuen an.";
-
     /// <summary>How long users have to wait for another code, like in the API.</summary>
     private static readonly TimeSpan _codeCooldown = TimeSpan.FromMinutes(1);
 
@@ -171,7 +169,7 @@ public sealed class UserSettingsViewModel(
 
         ProfileUserId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         ApiResult<UserScopeDto> result = ProfileUserId is null
-            ? ApiResult<UserScopeDto>.Failure("Bitte erneut anmelden.")
+            ? ApiResult<UserScopeDto>.Failure(Texts.SignInAgain)
             : await userApi.GetUserProfileAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
 
         LoadError = result.ErrorMessage;
@@ -194,21 +192,21 @@ public sealed class UserSettingsViewModel(
 
         if (ProfileUserId is null)
         {
-            SaveError = "Bitte erneut anmelden.";
+            SaveError = Texts.SignInAgain;
             NotifyStateChanged();
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(ProfileName) || string.IsNullOrWhiteSpace(ProfileEmail))
         {
-            SaveError = "Name und E-Mail dürfen nicht leer sein.";
+            SaveError = Texts.ProfileNameOrEmailMissing;
             NotifyStateChanged();
             return false;
         }
 
         if (HasNewEmail && !EmailRules.IsValid(ProfileEmail))
         {
-            SaveError = EmailRules.ERROR;
+            SaveError = Texts.EmailInvalid;
             NotifyStateChanged();
             return false;
         }
@@ -217,14 +215,14 @@ public sealed class UserSettingsViewModel(
         string? curPw = CurrentPassword.Length == 0 ? null : CurrentPassword;
         if (NeedsCurrentPassword && curPw is null)
         {
-            CurrentPasswordError = "Gib dein aktuelles Passwort ein, um deine E-Mail-Adresse oder dein Passwort zu ändern.";
+            CurrentPasswordError = Texts.CurrentPasswordMissing;
             NotifyStateChanged();
             return false;
         }
 
         if (newPw is not null && !PasswordRules.AreMet(newPw))
         {
-            SaveError = $"Das neue Passwort erfüllt nicht alle Anforderungen: {PasswordRules.Description}.";
+            SaveError = Texts.NewPasswordInvalid.With(PasswordRules.Description);
             NotifyStateChanged();
             return false;
         }
@@ -256,7 +254,7 @@ public sealed class UserSettingsViewModel(
 
             CurrentPassword = string.Empty;
             NewPassword = string.Empty;
-            toastService.ShowSuccess("Profil erfolgreich gespeichert.", "Profil");
+            toastService.ShowSuccess(Texts.ProfileSaved, Texts.Profile);
 
             if (result.Value is not null)
                 ShowProfile(result.Value);
@@ -328,9 +326,9 @@ public sealed class UserSettingsViewModel(
     /// <summary>Returns the text of the button that sends another code.</summary>
     public string GetSendCodeText() => (IsSendingCode, SecondsUntilNextCode) switch
     {
-        (true, _) => "Wird gesendet…",
-        (_, int seconds) when seconds > 0 && seconds < _maxCountdown.TotalSeconds => $"Neuer Code in {FormatMmSs(seconds)}",
-        _ => "Neuen Code senden"
+        (true, _) => Texts.VerificationSending,
+        (_, int seconds) when seconds > 0 && seconds < _maxCountdown.TotalSeconds => Texts.VerificationNewCodeIn.With(FormatMmSs(seconds)),
+        _ => Texts.VerificationNewCode
     };
 
     /// <summary>Submits the entered verification OTP code to confirm email ownership.</summary>
@@ -340,7 +338,7 @@ public sealed class UserSettingsViewModel(
         string code = string.Concat(VerificationCodeInput.Where(character => !char.IsWhiteSpace(character)));
         if (ProfileUserId is null || code.Length == 0)
         {
-            VerificationCodeError = ProfileUserId is null ? "Bitte erneut anmelden." : "Gib den Code aus der E-Mail ein.";
+            VerificationCodeError = ProfileUserId is null ? Texts.SignInAgain : Texts.VerificationCodeMissing;
             NotifyStateChanged();
             return false;
         }
@@ -354,13 +352,13 @@ public sealed class UserSettingsViewModel(
             if (!result.IsSuccess)
             {
                 VerificationCodeError = result.StatusCode is 400 or 404 or 422
-                    ? WRONG_OR_EXPIRED_CODE_MESSAGE
+                    ? Texts.VerificationCodeWrong
                     : result.ErrorMessage;
                 return false;
             }
 
             CloseEmailVerificationModal();
-            toastService.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail");
+            toastService.ShowSuccess(Texts.VerificationDone, Texts.Email);
 
             if (result.Value is not null)
                 ShowProfile(result.Value);
@@ -402,7 +400,7 @@ public sealed class UserSettingsViewModel(
 
         if (ProfileUserId is null || DeleteAccountPassword.Length == 0)
         {
-            DeleteAccountError = ProfileUserId is null ? "Bitte erneut anmelden." : "Gib dein Passwort ein.";
+            DeleteAccountError = ProfileUserId is null ? Texts.SignInAgain : Texts.AccountDeletePasswordMissing;
             NotifyStateChanged();
             return false;
         }
@@ -445,7 +443,7 @@ public sealed class UserSettingsViewModel(
         try
         {
             if (!await session.TrySignOutEverywhereAsync().ConfigureAwait(false))
-                SignOutEverywhereError = "Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.";
+                SignOutEverywhereError = Texts.SignOutFailed;
         }
         finally
         {

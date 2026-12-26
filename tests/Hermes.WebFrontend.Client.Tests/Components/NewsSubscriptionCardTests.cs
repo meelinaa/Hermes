@@ -107,7 +107,7 @@ public sealed class NewsSubscriptionCardTests : BunitContext, IAsyncLifetime
         // Arrange
         _website.Fail("offline");
         IRenderedComponent<NewsSubscriptionCard> form = RenderForm(7);
-        form.WaitForAssertion(() => Assert.Contains(ConnectionProblem.MESSAGE, form.Find("[role=alert]").TextContent));
+        form.WaitForAssertion(() => Assert.Contains(ConnectionProblem.Message, form.Find("[role=alert]").TextContent));
         Assert.Empty(form.FindAll(KEYWORDS));
 
         // Act
@@ -137,7 +137,7 @@ public sealed class NewsSubscriptionCardTests : BunitContext, IAsyncLifetime
         // Act & Assert: error. This waits until everything is done.
         _website.Fail("offline");
         await form.Find(".user-profile-submit").ClickAsync();
-        Assert.Equal(ConnectionProblem.MESSAGE, form.Find("[role=alert]").TextContent);
+        Assert.Equal(ConnectionProblem.Message, form.Find("[role=alert]").TextContent);
         Assert.Empty(form.FindAll(".hermes-dialog__title"));
         Assert.Equal("http://localhost/news-settings/new", navigation.Uri);
 

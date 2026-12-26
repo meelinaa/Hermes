@@ -83,7 +83,7 @@ public sealed class AuthenticatorSettingsViewModel(IAuthenticatorApiClient api)
         ApiResult<AuthenticatorStatusDto> result = await api.GetStatusAsync(userId, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess || result.Value is null)
         {
-            LoadError = result.ErrorMessage ?? "Die Zwei-Faktor-Anmeldung konnte nicht geladen werden.";
+            LoadError = result.ErrorMessage ?? Texts.TwoFactorLoadFailed;
             return;
         }
 
@@ -139,7 +139,7 @@ public sealed class AuthenticatorSettingsViewModel(IAuthenticatorApiClient api)
                         return;
                     ShowStatus(isEnabled: false, recoveryCodesLeft: 0);
                     GoTo(Step.Overview);
-                    Message = "Die Zwei-Faktor-Anmeldung ist ausgeschaltet. Zum Anmelden reicht jetzt dein Passwort.";
+                    Message = Texts.TwoFactorDisabled;
                     break;
                 case Step.ReplaceRecoveryCodes:
                     ShowRecoveryCodes(
@@ -187,16 +187,16 @@ public sealed class AuthenticatorSettingsViewModel(IAuthenticatorApiClient api)
         QrCodeImage = null;
         GoTo(Step.RecoveryCodes);
         Message = enabled
-            ? "Die Zwei-Faktor-Anmeldung ist eingeschaltet. Ab jetzt brauchst du beim Anmelden einen Code aus deiner App."
-            : "Deine alten Wiederherstellungscodes gelten nicht mehr.";
+            ? Texts.TwoFactorEnabled
+            : Texts.TwoFactorRecoveryCodesReplaced;
     }
 
     private string? Validate() => CurrentStep switch
     {
-        Step.Password when string.IsNullOrEmpty(Password) => "Bitte gib dein Passwort ein.",
-        Step.Setup when string.IsNullOrWhiteSpace(Code) => "Bitte gib den 6-stelligen Code aus deiner App ein.",
+        Step.Password when string.IsNullOrEmpty(Password) => Texts.TwoFactorPasswordMissing,
+        Step.Setup when string.IsNullOrWhiteSpace(Code) => Texts.TwoFactorCodeMissing,
         Step.Disable or Step.ReplaceRecoveryCodes when string.IsNullOrEmpty(Password) || string.IsNullOrWhiteSpace(Code) =>
-            "Bitte gib dein Passwort und einen Code aus deiner App oder einen Wiederherstellungscode ein.",
+            Texts.TwoFactorPasswordOrCodeMissing,
         _ => null,
     };
 

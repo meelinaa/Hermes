@@ -5,7 +5,8 @@ namespace Hermes.WebFrontend.Client.Services.Api;
 /// </summary>
 public static class ConnectionProblem
 {
-    public const string MESSAGE = "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.";
+    /// <summary>The message for the user.</summary>
+    public static string Message => Texts.ErrorNotReachable;
 
     /// <summary>
     /// Returns whether Hermes could not be reached, took too long, or the answer was not from Hermes but e.g. from the login

@@ -75,7 +75,7 @@ public sealed class HermesApiClient(HttpClient http, ILogger<HermesApiClient> lo
         catch (Exception exception) when (exception.IsConnectionProblem(cancellationToken))
         {
             logger.LogWarning(exception, "There was no usable answer to {Method} {Path}.", method, path);
-            return new TResult { ErrorMessage = ConnectionProblem.MESSAGE };
+            return new TResult { ErrorMessage = ConnectionProblem.Message };
         }
     }
 }

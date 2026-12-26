@@ -8,8 +8,8 @@ public static class PasswordRules
     /// <summary>
     /// All rules as one sentence, e.g. for error messages.
     /// </summary>
-    public static string Description { get; } =
-        $"{UserLimitConstants.MIN_PASSWORD_LENGTH} bis {UserLimitConstants.MAX_PASSWORD_BYTES} Zeichen, Groß- und Kleinbuchstaben, mindestens eine Zahl und ein Symbol";
+    public static string Description =>
+        Texts.PasswordRules.With(UserLimitConstants.MIN_PASSWORD_LENGTH, UserLimitConstants.MAX_PASSWORD_BYTES);
 
     /// <summary>Checks the minimum length.</summary>
     public static bool IsLongEnough(string password) => password.Length >= UserLimitConstants.MIN_PASSWORD_LENGTH;

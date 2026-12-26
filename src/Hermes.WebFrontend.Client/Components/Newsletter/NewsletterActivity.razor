@@ -2,20 +2,19 @@
 
 @* The preview and the delivery history of a saved newsletter. *@
 <section class="nl-activity" aria-labelledby="nl-preview-title">
-    <h2 id="nl-preview-title" class="nl-activity__title">Vorschau</h2>
+    <h2 id="nl-preview-title" class="nl-activity__title">@Texts.PreviewTitle</h2>
     <p class="nl-activity__hint">
-        So sähe dieser Newsletter aus, wenn er jetzt verschickt würde: dieselben Artikel, genauso ausgewählt.
-        Sie gilt für den gespeicherten Stand und zählt wie eine Suche im Live-Feed.
+        @Texts.PreviewHint
     </p>
 
     @* The button stays while loading, so keyboard users keep their place. The view model ignores further clicks. *@
     <button type="button" class="hermes-button nl-activity__action" @onclick="LoadPreviewAsync">
-        @(Model.Preview is null ? "Vorschau laden" : "Vorschau aktualisieren")
+        @(Model.Preview is null ? Texts.PreviewLoad : Texts.PreviewRefresh)
     </button>
 
     @if (Model.IsLoadingPreview)
     {
-        <p class="nl-activity__hint" role="status">Vorschau wird geladen …</p>
+        <p class="nl-activity__hint" role="status">@Texts.PreviewLoading</p>
     }
     else if (Model.PreviewError is { } previewError)
     {
@@ -24,10 +23,10 @@
     else if (Model.Preview is { } preview)
     {
         <div class="nl-preview">
-            <p class="nl-preview__subject"><span class="nl-preview__label">Betreff</span> @preview.Subject</p>
+            <p class="nl-preview__subject"><span class="nl-preview__label">@Texts.PreviewSubject</span> @preview.Subject</p>
             @if (preview.Articles.Count == 0)
             {
-                <p class="nl-activity__hint" role="status">Gerade gibt es keine passenden Artikel. Jetzt würde keine Mail verschickt.</p>
+                <p class="nl-activity__hint" role="status">@Texts.PreviewEmpty</p>
             }
             else
             {
@@ -64,8 +63,8 @@
 </section>
 
 <section class="nl-activity" aria-labelledby="nl-history-title">
-    <h2 id="nl-history-title" class="nl-activity__title">Versandhistorie</h2>
-    <p class="nl-activity__hint">Die geplanten Zustellungen der letzten 90 Tage, die neueste zuerst. Uhrzeiten in deiner Zeitzone.</p>
+    <h2 id="nl-history-title" class="nl-activity__title">@Texts.DeliveriesTitle</h2>
+    <p class="nl-activity__hint">@Texts.DeliveriesHint</p>
 
     @if (Model.Deliveries.Count > 0)
     {
@@ -86,7 +85,7 @@
 
     @if (Model.IsLoadingDeliveries)
     {
-        <p class="nl-activity__hint" role="status">Versandhistorie wird geladen …</p>
+        <p class="nl-activity__hint" role="status">@Texts.DeliveriesLoading</p>
     }
     else if (Model.DeliveriesError is { } deliveriesError)
     {
@@ -94,11 +93,11 @@
     }
     else if (Model.Deliveries.Count == 0)
     {
-        <p class="nl-activity__hint">Noch keine Zustellungen. Sie erscheinen hier, sobald der Newsletter zum ersten Mal fällig war.</p>
+        <p class="nl-activity__hint">@Texts.DeliveriesEmpty</p>
     }
     else if (Model.HasMoreDeliveries)
     {
-        <button type="button" class="hermes-button" @onclick="LoadMoreDeliveriesAsync">Ältere laden</button>
+        <button type="button" class="hermes-button" @onclick="LoadMoreDeliveriesAsync">@Texts.DeliveriesMore</button>
     }
 </section>
 

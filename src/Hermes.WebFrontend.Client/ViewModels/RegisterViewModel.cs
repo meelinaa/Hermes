@@ -67,7 +67,7 @@ public sealed class RegisterViewModel(
             ApiResult<UserScopeDto> regResult = await authApi.RegisterAsync(regBody, cancellationToken).ConfigureAwait(false);
             if (!regResult.IsSuccess)
             {
-                RegisterError = regResult.ErrorMessage ?? "Registrierung fehlgeschlagen.";
+                RegisterError = regResult.ErrorMessage ?? Texts.SignUpFailed;
                 return false;
             }
 
@@ -78,11 +78,11 @@ public sealed class RegisterViewModel(
             if (!loginResult.IsSuccess)
             {
                 // The reason alone would sound as if there was no account. Users would then register again.
-                RegisterError = "Dein Konto ist angelegt, aber die Anmeldung hat nicht geklappt. Bitte melde dich auf der Anmeldeseite an.";
+                RegisterError = Texts.SignUpSignInFailed;
                 return false;
             }
 
-            toastService.ShowSuccess("Konto erfolgreich erstellt! Willkommen bei Hermes.", "Registrierung");
+            toastService.ShowSuccess(Texts.SignUpDone, Texts.SignUpDoneTitle);
             navigation.NavigateTo("/home", replace: true);
             return true;
         }

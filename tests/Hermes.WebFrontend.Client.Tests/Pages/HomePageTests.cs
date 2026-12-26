@@ -73,7 +73,7 @@ public sealed class HomePageTests : BunitContext
         // Arrange
         _api.Fail("offline");
         IRenderedComponent<Home> page = RenderPage(null);
-        Assert.Equal(ConnectionProblem.MESSAGE, page.Find(".hermes-error p").TextContent);
+        Assert.Equal(ConnectionProblem.Message, page.Find(".hermes-error p").TextContent);
         Assert.Empty(page.FindAll(".home-posters__count"));
 
         // Act

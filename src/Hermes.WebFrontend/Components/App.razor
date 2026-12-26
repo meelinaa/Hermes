@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="@AppLanguages.Current">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d90429" />
-    <meta name="description" content="Hermes verschickt personalisierte Nachrichten als Newsletter." />
+    <meta name="description" content="@Texts.AppDescription" />
     <base href="/" />
     <ResourcePreloader />
     <link rel="manifest" href="manifest.json" />
@@ -27,23 +27,24 @@
 <body>
     <Routes @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
     <div id="hermes-start" role="status">
-        <p>Hermes wird geladen …</p>
+        <p>@Texts.StartLoading</p>
         <div class="hermes-start__help">
-            <p>Das dauert länger als sonst.</p>
-            <button type="button" class="hermes-button">Seite neu laden</button>
+            <p>@Texts.StartSlow</p>
+            <button type="button" class="hermes-button">@Texts.StartReload</button>
         </div>
     </div>
     <SessionMonitor @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
     <div id="blazor-error-ui" role="alert">
-        In Hermes ist ein Fehler aufgetreten. Lade die Seite bitte neu.
-        <button type="button" class="reload hermes-button">Neu laden</button>
-        <button type="button" class="dismiss" aria-label="Meldung schließen">×</button>
+        @Texts.AppError
+        <button type="button" class="reload hermes-button">@Texts.AppErrorReload</button>
+        <button type="button" class="dismiss" aria-label="@Texts.AppErrorClose">×</button>
     </div>
     <script src="@Assets["hermes-dialog.js"]"></script>
     <script src="@Assets["hermes-dropdown.js"]"></script>
+    <script src="@Assets["hermes-language.js"]"></script>
     <script src="@Assets["hermes-session.js"]"></script>
     <script src="@Assets["hermes-start.js"]"></script>
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
     <script src="@Assets["hermes-pwa.js"]" data-version="@Assets["offline.html"]"></script>
 </body>
 

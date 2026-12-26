@@ -1,12 +1,11 @@
 
-<HermesDialog Title="E-Mail-Adresse verifizieren" IsOpen="Model.ShowVerificationModal" OnClose="Model.CloseEmailVerificationModal">
+<HermesDialog Title="@Texts.VerificationTitle" IsOpen="Model.ShowVerificationModal" OnClose="Model.CloseEmailVerificationModal">
     <form @onsubmit="() => Model.ConfirmVerificationCodeAsync()">
         <p class="hermes-dialog__text">
-            Gib den Code aus der E-Mail an <strong>@Model.SavedEmail</strong> ein.
-            Ist sie nach ein paar Minuten noch nicht da, sieh auch im Spam-Ordner nach, oder fordere einen neuen Code an.
+            <FormattedText Text="@Texts.VerificationText"><strong>@Model.SavedEmail</strong></FormattedText>
         </p>
 
-        <label class="user-profile-label" for="verify-code-input">Code</label>
+        <label class="user-profile-label" for="verify-code-input">@Texts.Code</label>
         <div class="user-profile-input-wrap">
             <input id="verify-code-input" class="user-profile-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"
                    autofocus @bind="Model.VerificationCodeInput" @bind:event="oninput" />
@@ -30,7 +29,7 @@
                 @Model.GetSendCodeText()
             </button>
             <button type="submit" class="hermes-dialog__button hermes-dialog__button--primary" disabled="@Model.ConfirmCodeBusy">
-                @(Model.ConfirmCodeBusy ? "Wird geprüft…" : "Bestätigen")
+                @(Model.ConfirmCodeBusy ? Texts.VerificationChecking : Texts.VerificationCheck)
             </button>
         </div>
     </form>

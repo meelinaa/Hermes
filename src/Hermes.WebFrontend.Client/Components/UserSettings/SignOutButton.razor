@@ -2,7 +2,7 @@
 @inject IToastNotificationService Toasts
 
 <button type="button" class="sign-out-button" @onclick="SignOutAsync" disabled="@_isBusy">
-    @(_isBusy ? "…" : "Abmelden")
+    @(_isBusy ? "…" : Texts.SignOut)
 </button>
 
 @code {
@@ -20,7 +20,7 @@
         try
         {
             if (!await Session.TrySignOutAsync())
-                Toasts.ShowError("Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.", "Abmelden");
+                Toasts.ShowError(Texts.SignOutFailed, Texts.SignOut);
         }
         finally
         {

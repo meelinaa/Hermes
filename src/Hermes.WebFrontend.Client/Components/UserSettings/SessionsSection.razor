@@ -1,9 +1,9 @@
 
 <section class="home-panel user-profile-panel user-profile-sessions" aria-labelledby="sessions-title">
-    <h2 id="sessions-title" class="user-profile-title">Sitzungen</h2>
+    <h2 id="sessions-title" class="user-profile-title">@Texts.Sessions</h2>
 
     <p class="user-profile-sessions__text">
-        Beendet deine Sitzungen auf allen Geräten, auch auf diesem. Auf anderen Geräten kann das einige Minuten dauern.
+        @Texts.SessionsText
     </p>
 
     @if (!string.IsNullOrEmpty(Model.SignOutEverywhereError))
@@ -17,7 +17,7 @@
                 disabled="@Model.SignOutEverywhereBusy"
                 aria-busy="@(Model.SignOutEverywhereBusy ? "true" : "false")"
                 @onclick="() => Model.SignOutEverywhereAsync()">
-            @(Model.SignOutEverywhereBusy ? "Wird abgemeldet…" : "Auf allen Geräten abmelden")
+            @(Model.SignOutEverywhereBusy ? Texts.SigningOut : Texts.SignOutEverywhere)
         </button>
     </div>
 </section>

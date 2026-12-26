@@ -1,36 +1,16 @@
 namespace Hermes.WebFrontend.Client.Services.Api;
 
 /// <summary>
-/// Explains in German why a request failed. The texts of the API are English and do not tell users what they can do.
+/// Explains in the language of the app why a request failed. The texts of the API are English and do not tell users what they can do.
 /// </summary>
 public static partial class ApiResponseReader
 {
-    /// <summary>The inputs as the API names them, and their labels in the app.</summary>
-    private static readonly Dictionary<string, string> _labels = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Name"] = "Name",
-        ["Email"] = "E-Mail-Adresse",
-        ["Password"] = "Passwort",
-        ["CurrentPassword"] = "Aktuelles Passwort",
-        ["NewPassword"] = "Neues Passwort",
-        ["Code"] = "Code",
-        ["TwoFactorCode"] = "Code",
-        ["Keywords"] = "Schlagworte",
-        ["Category"] = "Kategorien",
-        ["Categories"] = "Kategorien",
-        ["Languages"] = "Sprachen",
-        ["Countries"] = "Länder",
-        ["SendOnWeekdays"] = "Sende-Tage",
-        ["SendAtTimes"] = "Sende-Zeiten",
-        ["TimeZone"] = "Zeitzone"
-    };
-
     /// <summary>
     /// Returns a message for the user and the type of the problem.
     /// </summary>
     /// <param name="response">The response of a failed request.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>A German message, and the type of the problem if the API returned one.</returns>
+    /// <returns>A message for the user, and the type of the problem if the API returned one.</returns>
     public static async Task<(string Message, string? ProblemType)> ReadErrorAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken = default)
@@ -54,37 +34,37 @@ public static partial class ApiResponseReader
     private static string? GetMessage(string? problemType, TimeSpan? retryAfter) => problemType switch
     {
         HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD =>
-            "Das Passwort ist falsch.",
+            Texts.ErrorWrongPassword,
         HermesProblemTypeConstants.EMAIL_ALREADY_EXISTS =>
-            "Diese E-Mail-Adresse wird schon verwendet.",
+            Texts.ErrorEmailAlreadyExists,
         HermesProblemTypeConstants.EMAIL_ALREADY_VERIFIED =>
-            "Deine E-Mail-Adresse ist schon verifiziert. Lade die Seite neu, um das zu sehen.",
+            Texts.ErrorEmailAlreadyVerified,
         HermesProblemTypeConstants.EMAIL_NOT_VERIFIED =>
-            "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.",
+            Texts.ErrorEmailNotVerified,
         HermesProblemTypeConstants.SUBSCRIPTION_LIMIT_REACHED =>
-            "Du hast schon die maximale Anzahl an Abos. Lösche eines, um ein neues anzulegen.",
+            Texts.ErrorSubscriptionLimit,
         HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED =>
-            $"Vor Kurzem wurde schon ein Code verschickt. Ein neuer kann {FormatWaitTime(retryAfter)} angefordert werden.",
+            Texts.ErrorVerificationMailLimit.With(FormatWaitTime(retryAfter)),
         HermesProblemTypeConstants.NEWS_PREVIEW_LIMIT_REACHED =>
-            $"Das Tageslimit für die Live-Suche ist erreicht. Neue Suchen sind {FormatWaitTime(retryAfter)} wieder möglich. Für Newsletter bleiben eigene Abfragen reserviert.",
+            Texts.ErrorNewsPreviewLimit.With(FormatWaitTime(retryAfter)),
         HermesProblemTypeConstants.NEWS_SEARCH_UNAVAILABLE =>
-            "Die Live-Suche ist gerade nicht verfügbar. Bitte versuche es später noch einmal.",
+            Texts.ErrorNewsUnavailable,
         HermesProblemTypeConstants.NEWS_KEYWORD_REQUIRED =>
-            "Gib mindestens einen Suchbegriff ein. Ohne Suchbegriff gibt es nur die neuesten Nachrichten auf Deutsch oder Englisch und englische Nachrichten nach Kategorie oder aus den USA.",
+            Texts.ErrorNewsKeywordRequired,
         HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID =>
-            $"Dieser Link funktioniert nicht mehr. Er gilt {UserLimitConstants.PASSWORD_RESET_LINK_VALIDITY_MINUTES} Minuten, nur einmal und nur, wenn er aus der neuesten Mail stammt. Fordere bitte einen neuen an.",
+            Texts.ErrorPasswordResetLink.With(UserLimitConstants.PASSWORD_RESET_LINK_VALIDITY_MINUTES),
         HermesProblemTypeConstants.UNSUPPORTED_NEWS_FILTER =>
-            "Diese Sprache oder dieses Land wird leider nicht unterstützt. Wähle bitte etwas anderes aus.",
+            Texts.ErrorUnsupportedNewsFilter,
         HermesProblemTypeConstants.TWO_FACTOR_REQUIRED =>
-            "Gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.",
+            Texts.ErrorTwoFactorRequired,
         HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE =>
-            "Der Code stimmt nicht, ist abgelaufen oder wurde schon verwendet. Nimm den aktuellen Code aus deiner App.",
+            Texts.ErrorTwoFactorCode,
         HermesProblemTypeConstants.TWO_FACTOR_LOCKED =>
-            $"Das waren zu viele falsche Codes. Versuche es {FormatWaitTime(retryAfter)} noch einmal.",
+            Texts.ErrorTwoFactorLocked.With(FormatWaitTime(retryAfter)),
         HermesProblemTypeConstants.AUTHENTICATOR_ALREADY_ENABLED =>
-            "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet. Lade die Seite neu, um das zu sehen.",
+            Texts.ErrorAuthenticatorAlreadyEnabled,
         HermesProblemTypeConstants.AUTHENTICATOR_NOT_ENABLED =>
-            "Die Zwei-Faktor-Anmeldung ist nicht eingerichtet. Lade die Seite neu und beginne von vorn.",
+            Texts.ErrorAuthenticatorNotEnabled,
         _ => null
     };
 
@@ -95,41 +75,62 @@ public static partial class ApiResponseReader
     private static string? GetMessage(Dictionary<string, JsonElement>? errors)
     {
         IEnumerable<string> labels = (errors?.Keys ?? Enumerable.Empty<string>())
-            .Select(input => _labels.GetValueOrDefault(InputName().Match(input).Value))
+            .Select(input => GetLabel(InputName().Match(input).Value))
             .OfType<string>()
             .Distinct();
         string text = string.Join(", ", labels);
-        return text.Length > 0 ? $"Bitte prüfe diese Angaben: {text}." : null;
+        return text.Length > 0 ? Texts.ErrorCheckInputs.With(text) : null;
     }
+
+    /// <summary>
+    /// Returns how the app names an input of the API, or <see langword="null"/> if it does not show it.
+    /// </summary>
+    private static string? GetLabel(string input) => input.ToUpperInvariant() switch
+    {
+        "NAME" => Texts.Name,
+        "EMAIL" => Texts.EmailAddress,
+        "PASSWORD" => Texts.Password,
+        "CURRENTPASSWORD" => Texts.CurrentPassword,
+        "NEWPASSWORD" => Texts.NewPassword,
+        "CODE" or "TWOFACTORCODE" => Texts.Code,
+        "KEYWORDS" => Texts.Keywords,
+        "CATEGORY" or "CATEGORIES" => Texts.Categories,
+        "LANGUAGES" => Texts.Languages,
+        "COUNTRIES" => Texts.Countries,
+        "SENDONWEEKDAYS" => Texts.SendDays,
+        "SENDATTIMES" => Texts.SendTimes,
+        "TIMEZONE" => Texts.TimeZone,
+        _ => null
+    };
 
     private static string GetMessage(HttpStatusCode status, TimeSpan? retryAfter) => status switch
     {
         HttpStatusCode.BadRequest =>
-            "Bitte prüfe deine Angaben.",
+            Texts.ErrorCheckInput,
         HttpStatusCode.Unauthorized =>
-            "Hermes konnte deine Anmeldung nicht prüfen. Versuche es noch einmal, oder melde dich neu an.",
+            Texts.ErrorUnauthorized,
         HttpStatusCode.NotFound =>
-            "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht.",
+            Texts.ErrorNotFound,
         HttpStatusCode.TooManyRequests =>
-            $"Das waren zu viele Versuche. Bitte versuche es {FormatWaitTime(retryAfter)} noch einmal.",
+            Texts.ErrorTooManyAttempts.With(FormatWaitTime(retryAfter)),
         HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout =>
-            ConnectionProblem.MESSAGE,
+            ConnectionProblem.Message,
         _ =>
-            $"Das hat leider nicht geklappt (Fehler {(int)status}). Bitte versuche es später noch einmal."
+            Texts.ErrorUnexpected.With((int)status)
     };
 
     /// <summary>
-    /// Describes a wait time in German. Always rounds up, so a retry is never too early.
+    /// Describes a wait time. Always rounds up, so a retry is never too early.
     /// </summary>
     /// <param name="waitTime">The wait time, if known.</param>
     /// <returns>For example "in 45 Sekunden" or "in etwa 3 Stunden".</returns>
     private static string FormatWaitTime(TimeSpan? waitTime) => waitTime switch
     {
-        null => "etwas später",
-        { TotalSeconds: <= 1 } => "in 1 Sekunde",
-        { TotalMinutes: < 2 } time => $"in {Math.Ceiling(time.TotalSeconds)} Sekunden",
-        { TotalHours: <= 2 } time => $"in etwa {Math.Ceiling(time.TotalMinutes)} Minuten",
-        { } time => $"in etwa {Math.Ceiling(time.TotalHours)} Stunden"
+        null => Texts.WaitALittle,
+        { TotalSeconds: <= 1 } => Texts.WaitOneSecond,
+        { TotalMinutes: < 2 } time => Texts.WaitSeconds.With(Math.Ceiling(time.TotalSeconds)),
+        { TotalHours: <= 2 } time => Texts.WaitMinutes.With(Math.Ceiling(time.TotalMinutes)),
+        { } time => Texts.WaitHours.With(Math.Ceiling(time.TotalHours))
     };
 
     [GeneratedRegex("[A-Za-z]+")]

@@ -10,12 +10,12 @@
 <div class="live-feed-root">
     <div class="live-feed-header">
         <div>
-            <span class="live-feed-kicker">Echtzeit-Nachrichten &amp; Newsletter-Vorschau</span>
+            <span class="live-feed-kicker">@Texts.FeedKicker</span>
             <h1 class="live-feed-title">Live News Feed</h1>
         </div>
-        <button type="button" class="live-feed-save-cta" @onclick="Model.OpenSaveModal" title="Filter als Newsletter speichern">
+        <button type="button" class="live-feed-save-cta" @onclick="Model.OpenSaveModal" title="@Texts.FeedSaveTooltip">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-            <span>Als E-Mail-Abonnement speichern</span>
+            <span>@Texts.FeedSave</span>
         </button>
     </div>
 
@@ -25,56 +25,56 @@
             <div class="live-feed-search-input-wrap">
                 <input type="search"
                        class="hermes-input"
-                       placeholder="Suchbegriffe, mit Komma getrennt (z. B. KI, Deutsche Bahn)…"
-                       aria-label="Suchbegriffe"
+                       placeholder="@Texts.FeedKeywordsPlaceholder"
+                       aria-label="@Texts.FeedKeywords"
                        maxlength="@NewsletterSubscriptionLimitConstants.MAX_SEARCH_LENGTH"
                        @bind="Model.Keywords"
                        @bind:event="oninput" />
             </div>
             <button type="submit" class="live-feed-btn-search" disabled="@Model.IsLoading">
-                @(Model.IsLoading ? "Lädt…" : "Aktualisieren")
+                @(Model.IsLoading ? Texts.FeedLoading : Texts.FeedRefresh)
             </button>
         </form>
 
         <div class="live-feed-dropdowns-grid">
             <MultiSelectFilterDropdown TItem="NewsCategory"
-                                       Label="Kategorien"
-                                       Placeholder="Kategorien durchsuchen…"
+                                       Label="@Texts.Categories"
+                                       Placeholder="@Texts.SearchCategories"
                                        AllItems="AllNewsCategories"
                                        SelectedItems="Model.SelectedCategories"
-                                       GetDisplayName="NewsEnumGermanDisplayConstants.CategoryDe"
+                                       GetDisplayName="NewsLabels.Category"
                                        SummaryText="@Model.CategorySummaryText"
                                        OnToggle="@(selection => Model.ToggleCategory(selection.Item, selection.IsSelected))" />
 
             <MultiSelectFilterDropdown TItem="Language"
-                                       Label="Sprachen"
-                                       Placeholder="Sprachen durchsuchen…"
+                                       Label="@Texts.Languages"
+                                       Placeholder="@Texts.SearchLanguages"
                                        AllItems="AllLanguages"
                                        SelectedItems="Model.SelectedLanguages"
-                                       GetDisplayName="NewsEnumGermanDisplayConstants.LanguageDe"
+                                       GetDisplayName="NewsLabels.Language"
                                        SummaryText="@Model.LanguageSummaryText"
                                        OnToggle="@(selection => Model.ToggleLanguage(selection.Item, selection.IsSelected))" />
 
             <MultiSelectFilterDropdown TItem="Country"
-                                       Label="Länder"
-                                       Placeholder="Länder durchsuchen…"
+                                       Label="@Texts.Countries"
+                                       Placeholder="@Texts.SearchCountries"
                                        AllItems="AllCountries"
                                        SelectedItems="Model.SelectedCountries"
-                                       GetDisplayName="NewsEnumGermanDisplayConstants.CountryDe"
+                                       GetDisplayName="NewsLabels.Country"
                                        SummaryText="@Model.CountrySummaryText"
                                        OnToggle="@(selection => Model.ToggleCountry(selection.Item, selection.IsSelected))" />
         </div>
 
         <div class="live-feed-filter-actions">
             <button type="button" class="live-feed-btn-clear" disabled="@Model.IsLoading" @onclick="Model.ClearFiltersAsync">
-                Filter zurücksetzen
+                @Texts.FeedClearFilters
             </button>
         </div>
     </div>
 
     <!-- Live Feed Content Area -->
     <div class="live-feed-content">
-        <h2 class="live-feed-section-title">@(Model.ShowsLatestNews ? "Neueste Nachrichten" : "Suchergebnisse")</h2>
+        <h2 class="live-feed-section-title">@(Model.ShowsLatestNews ? Texts.FeedLatestNews : Texts.FeedResults)</h2>
         @if (Model.IsLoading)
         {
             <div class="live-feed-grid">
@@ -99,11 +99,11 @@
         else if (Model.Articles.Count == 0)
         {
             <div class="live-feed-empty">
-                <p class="live-feed-empty-title">Keine Artikel gefunden</p>
+                <p class="live-feed-empty-title">@Texts.FeedNoResultsTitle</p>
                 <p class="live-feed-empty-text">
                     @(Model.ShowsLatestNews
-                        ? "Gerade gibt es keine neuen Nachrichten. Versuche es später noch einmal."
-                        : "Für die ausgewählten Filterkriterien wurden aktuell keine Nachrichten gefunden. Versuche es mit anderen oder weniger Filtern.")
+                        ? Texts.FeedNoLatestNews
+                        : Texts.FeedNoResults)
                 </p>
             </div>
         }
@@ -112,7 +112,7 @@
             @if (Model.Articles.Any(article => article.IsDemo))
             {
                 <p class="live-feed-demo-notice" role="status">
-                    <strong>Demo-Modus:</strong> Diese Artikel sind erfunden. Sie zeigen nur, wie Hermes mit echten Nachrichten aussieht.
+                    <strong>@Texts.FeedDemoTitle</strong> @Texts.FeedDemoText
                 </p>
             }
             <div class="live-feed-grid">
@@ -155,7 +155,7 @@
                             {
                                 <div class="live-feed-article-footer">
                                     <a href="@article.Link" target="_blank" rel="noopener noreferrer" class="live-feed-article-link">
-                                        Originalartikel lesen ↗
+                                        @Texts.FeedReadArticle
                                     </a>
                                 </div>
                             }
@@ -168,18 +168,18 @@
 
 </div>
 
-<HermesDialog Title="Als Newsletter-Abonnement speichern"
+<HermesDialog Title="@Texts.FeedSaveTitle"
               IsOpen="Model.ShowSaveModal"
               IsBusy="Model.IsSaving"
               OnClose="Model.CloseSaveModal">
     <form novalidate @onsubmit="Model.SaveAsSubscriptionAsync">
         <div class="hermes-modal-body">
             <p class="hermes-modal-desc">
-                Erstelle basierend auf deiner aktuellen Suche einen automatischen E-Mail-Digest:
+                @Texts.FeedSaveText
             </p>
 
             <div class="modal-schedule-card">
-                <h3 class="modal-schedule-title">Zustellplan</h3>
+                <h3 class="modal-schedule-title">@Texts.FeedSaveSchedule</h3>
                 <WeekdayPicker DayActive="Model.SubscriptionDays" OnToggleDay="Model.ToggleSubscriptionDay" />
                 <TimeSlotPicker SharedTimes="Model.SubscriptionTimes"
                                 OnSetTime="@(time => Model.SetSubscriptionTime(time.Index, time.Time))"
@@ -192,7 +192,7 @@
                     <input id="feed-subscription-enabled" type="checkbox" class="hermes-toggle-switch__input" role="switch" @bind="Model.SubscriptionEnabled" />
                     <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
                 </label>
-                <label class="hermes-toggle-switch-caption" for="feed-subscription-enabled">E-Mail-Versand sofort aktivieren</label>
+                <label class="hermes-toggle-switch-caption" for="feed-subscription-enabled">@Texts.FeedSaveEnabled</label>
             </div>
 
             @if (!string.IsNullOrWhiteSpace(Model.SaveError))
@@ -203,10 +203,10 @@
 
         <div class="hermes-dialog__actions">
             <button type="button" class="hermes-dialog__button" disabled="@Model.IsSaving" @onclick="Model.CloseSaveModal">
-                Abbrechen
+                @Texts.Cancel
             </button>
             <button type="submit" class="hermes-dialog__button hermes-dialog__button--primary" disabled="@Model.IsSaving">
-                @(Model.IsSaving ? "Speichert…" : "Abonnement erstellen")
+                @(Model.IsSaving ? Texts.Saving : Texts.FeedSaveCreate)
             </button>
         </div>
     </form>
@@ -231,7 +231,7 @@
     // Only made-up articles have categories. Real ones have the name of their source instead, e.g. of the journal Science.
     private static string GetTags(NewsArticleDto article) => string.Join(", ", article.Category!.Select(tag =>
         article.IsDemo && Enum.TryParse(tag, ignoreCase: true, out NewsCategory category)
-            ? NewsEnumGermanDisplayConstants.CategoryDe(category)
+            ? NewsLabels.Category(category)
             : tag));
 
     /// <summary>

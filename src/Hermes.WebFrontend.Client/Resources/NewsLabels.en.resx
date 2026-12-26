@@ -1,0 +1,483 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Category_Breaking" xml:space="preserve">
+    <value>Breaking news</value>
+  </data>
+  <data name="Category_Business" xml:space="preserve">
+    <value>Business</value>
+  </data>
+  <data name="Category_Crime" xml:space="preserve">
+    <value>Crime</value>
+  </data>
+  <data name="Category_Domestic" xml:space="preserve">
+    <value>Domestic politics</value>
+  </data>
+  <data name="Category_Education" xml:space="preserve">
+    <value>Education</value>
+  </data>
+  <data name="Category_Entertainment" xml:space="preserve">
+    <value>Entertainment</value>
+  </data>
+  <data name="Category_Environment" xml:space="preserve">
+    <value>Environment</value>
+  </data>
+  <data name="Category_Food" xml:space="preserve">
+    <value>Food &amp; drink</value>
+  </data>
+  <data name="Category_Health" xml:space="preserve">
+    <value>Health</value>
+  </data>
+  <data name="Category_Lifestyle" xml:space="preserve">
+    <value>Lifestyle</value>
+  </data>
+  <data name="Category_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Category_Politics" xml:space="preserve">
+    <value>Politics</value>
+  </data>
+  <data name="Category_Science" xml:space="preserve">
+    <value>Science</value>
+  </data>
+  <data name="Category_Sports" xml:space="preserve">
+    <value>Sports</value>
+  </data>
+  <data name="Category_Technology" xml:space="preserve">
+    <value>Technology</value>
+  </data>
+  <data name="Category_Top" xml:space="preserve">
+    <value>Top stories</value>
+  </data>
+  <data name="Category_Tourism" xml:space="preserve">
+    <value>Tourism</value>
+  </data>
+  <data name="Category_World" xml:space="preserve">
+    <value>World</value>
+  </data>
+  <data name="Language_Albanian" xml:space="preserve">
+    <value>Albanian</value>
+  </data>
+  <data name="Language_Arabic" xml:space="preserve">
+    <value>Arabic</value>
+  </data>
+  <data name="Language_Armenian" xml:space="preserve">
+    <value>Armenian</value>
+  </data>
+  <data name="Language_Azerbaijani" xml:space="preserve">
+    <value>Azerbaijani</value>
+  </data>
+  <data name="Language_Basque" xml:space="preserve">
+    <value>Basque</value>
+  </data>
+  <data name="Language_Belarusian" xml:space="preserve">
+    <value>Belarusian</value>
+  </data>
+  <data name="Language_Bengali" xml:space="preserve">
+    <value>Bengali</value>
+  </data>
+  <data name="Language_Bosnian" xml:space="preserve">
+    <value>Bosnian</value>
+  </data>
+  <data name="Language_Bulgarian" xml:space="preserve">
+    <value>Bulgarian</value>
+  </data>
+  <data name="Language_Catalan" xml:space="preserve">
+    <value>Catalan</value>
+  </data>
+  <data name="Language_Chinese" xml:space="preserve">
+    <value>Chinese</value>
+  </data>
+  <data name="Language_Croatian" xml:space="preserve">
+    <value>Croatian</value>
+  </data>
+  <data name="Language_Czech" xml:space="preserve">
+    <value>Czech</value>
+  </data>
+  <data name="Language_Danish" xml:space="preserve">
+    <value>Danish</value>
+  </data>
+  <data name="Language_Dutch" xml:space="preserve">
+    <value>Dutch</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_Estonian" xml:space="preserve">
+    <value>Estonian</value>
+  </data>
+  <data name="Language_Finnish" xml:space="preserve">
+    <value>Finnish</value>
+  </data>
+  <data name="Language_French" xml:space="preserve">
+    <value>French</value>
+  </data>
+  <data name="Language_Galician" xml:space="preserve">
+    <value>Galician</value>
+  </data>
+  <data name="Language_German" xml:space="preserve">
+    <value>German</value>
+  </data>
+  <data name="Language_Greek" xml:space="preserve">
+    <value>Greek</value>
+  </data>
+  <data name="Language_Hebrew" xml:space="preserve">
+    <value>Hebrew</value>
+  </data>
+  <data name="Language_Hindi" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
+  <data name="Language_Hungarian" xml:space="preserve">
+    <value>Hungarian</value>
+  </data>
+  <data name="Language_Icelandic" xml:space="preserve">
+    <value>Icelandic</value>
+  </data>
+  <data name="Language_Indonesian" xml:space="preserve">
+    <value>Indonesian</value>
+  </data>
+  <data name="Language_Irish" xml:space="preserve">
+    <value>Irish</value>
+  </data>
+  <data name="Language_Italian" xml:space="preserve">
+    <value>Italian</value>
+  </data>
+  <data name="Language_Japanese" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="Language_Korean" xml:space="preserve">
+    <value>Korean</value>
+  </data>
+  <data name="Language_Latvian" xml:space="preserve">
+    <value>Latvian</value>
+  </data>
+  <data name="Language_Lithuanian" xml:space="preserve">
+    <value>Lithuanian</value>
+  </data>
+  <data name="Language_Macedonian" xml:space="preserve">
+    <value>Macedonian</value>
+  </data>
+  <data name="Language_Maltese" xml:space="preserve">
+    <value>Maltese</value>
+  </data>
+  <data name="Language_Malay" xml:space="preserve">
+    <value>Malay</value>
+  </data>
+  <data name="Language_Norwegian" xml:space="preserve">
+    <value>Norwegian</value>
+  </data>
+  <data name="Language_Persian" xml:space="preserve">
+    <value>Persian (Farsi)</value>
+  </data>
+  <data name="Language_Polish" xml:space="preserve">
+    <value>Polish</value>
+  </data>
+  <data name="Language_Portuguese" xml:space="preserve">
+    <value>Portuguese</value>
+  </data>
+  <data name="Language_Romanian" xml:space="preserve">
+    <value>Romanian</value>
+  </data>
+  <data name="Language_Russian" xml:space="preserve">
+    <value>Russian</value>
+  </data>
+  <data name="Language_Serbian" xml:space="preserve">
+    <value>Serbian</value>
+  </data>
+  <data name="Language_Slovak" xml:space="preserve">
+    <value>Slovak</value>
+  </data>
+  <data name="Language_Slovenian" xml:space="preserve">
+    <value>Slovenian</value>
+  </data>
+  <data name="Language_Spanish" xml:space="preserve">
+    <value>Spanish</value>
+  </data>
+  <data name="Language_Swedish" xml:space="preserve">
+    <value>Swedish</value>
+  </data>
+  <data name="Language_Thai" xml:space="preserve">
+    <value>Thai</value>
+  </data>
+  <data name="Language_Turkish" xml:space="preserve">
+    <value>Turkish</value>
+  </data>
+  <data name="Language_Ukrainian" xml:space="preserve">
+    <value>Ukrainian</value>
+  </data>
+  <data name="Language_Urdu" xml:space="preserve">
+    <value>Urdu</value>
+  </data>
+  <data name="Language_Vietnamese" xml:space="preserve">
+    <value>Vietnamese</value>
+  </data>
+  <data name="Language_Welsh" xml:space="preserve">
+    <value>Welsh</value>
+  </data>
+  <data name="Country_Albania" xml:space="preserve">
+    <value>Albania</value>
+  </data>
+  <data name="Country_Andorra" xml:space="preserve">
+    <value>Andorra</value>
+  </data>
+  <data name="Country_Austria" xml:space="preserve">
+    <value>Austria</value>
+  </data>
+  <data name="Country_Belarus" xml:space="preserve">
+    <value>Belarus</value>
+  </data>
+  <data name="Country_Belgium" xml:space="preserve">
+    <value>Belgium</value>
+  </data>
+  <data name="Country_BosniaHerzegovina" xml:space="preserve">
+    <value>Bosnia and Herzegovina</value>
+  </data>
+  <data name="Country_Bulgaria" xml:space="preserve">
+    <value>Bulgaria</value>
+  </data>
+  <data name="Country_Croatia" xml:space="preserve">
+    <value>Croatia</value>
+  </data>
+  <data name="Country_Cyprus" xml:space="preserve">
+    <value>Cyprus</value>
+  </data>
+  <data name="Country_CzechRepublic" xml:space="preserve">
+    <value>Czechia</value>
+  </data>
+  <data name="Country_Denmark" xml:space="preserve">
+    <value>Denmark</value>
+  </data>
+  <data name="Country_Estonia" xml:space="preserve">
+    <value>Estonia</value>
+  </data>
+  <data name="Country_Finland" xml:space="preserve">
+    <value>Finland</value>
+  </data>
+  <data name="Country_France" xml:space="preserve">
+    <value>France</value>
+  </data>
+  <data name="Country_Germany" xml:space="preserve">
+    <value>Germany</value>
+  </data>
+  <data name="Country_Greece" xml:space="preserve">
+    <value>Greece</value>
+  </data>
+  <data name="Country_Hungary" xml:space="preserve">
+    <value>Hungary</value>
+  </data>
+  <data name="Country_Iceland" xml:space="preserve">
+    <value>Iceland</value>
+  </data>
+  <data name="Country_Ireland" xml:space="preserve">
+    <value>Ireland</value>
+  </data>
+  <data name="Country_Italy" xml:space="preserve">
+    <value>Italy</value>
+  </data>
+  <data name="Country_Kosovo" xml:space="preserve">
+    <value>Kosovo</value>
+  </data>
+  <data name="Country_Latvia" xml:space="preserve">
+    <value>Latvia</value>
+  </data>
+  <data name="Country_Liechtenstein" xml:space="preserve">
+    <value>Liechtenstein</value>
+  </data>
+  <data name="Country_Lithuania" xml:space="preserve">
+    <value>Lithuania</value>
+  </data>
+  <data name="Country_Luxembourg" xml:space="preserve">
+    <value>Luxembourg</value>
+  </data>
+  <data name="Country_Malta" xml:space="preserve">
+    <value>Malta</value>
+  </data>
+  <data name="Country_Moldova" xml:space="preserve">
+    <value>Moldova</value>
+  </data>
+  <data name="Country_Monaco" xml:space="preserve">
+    <value>Monaco</value>
+  </data>
+  <data name="Country_Montenegro" xml:space="preserve">
+    <value>Montenegro</value>
+  </data>
+  <data name="Country_Netherlands" xml:space="preserve">
+    <value>Netherlands</value>
+  </data>
+  <data name="Country_NorthMacedonia" xml:space="preserve">
+    <value>North Macedonia</value>
+  </data>
+  <data name="Country_Norway" xml:space="preserve">
+    <value>Norway</value>
+  </data>
+  <data name="Country_Poland" xml:space="preserve">
+    <value>Poland</value>
+  </data>
+  <data name="Country_Portugal" xml:space="preserve">
+    <value>Portugal</value>
+  </data>
+  <data name="Country_Romania" xml:space="preserve">
+    <value>Romania</value>
+  </data>
+  <data name="Country_Russia" xml:space="preserve">
+    <value>Russia</value>
+  </data>
+  <data name="Country_SanMarino" xml:space="preserve">
+    <value>San Marino</value>
+  </data>
+  <data name="Country_Serbia" xml:space="preserve">
+    <value>Serbia</value>
+  </data>
+  <data name="Country_Slovakia" xml:space="preserve">
+    <value>Slovakia</value>
+  </data>
+  <data name="Country_Slovenia" xml:space="preserve">
+    <value>Slovenia</value>
+  </data>
+  <data name="Country_Spain" xml:space="preserve">
+    <value>Spain</value>
+  </data>
+  <data name="Country_Sweden" xml:space="preserve">
+    <value>Sweden</value>
+  </data>
+  <data name="Country_Switzerland" xml:space="preserve">
+    <value>Switzerland</value>
+  </data>
+  <data name="Country_Ukraine" xml:space="preserve">
+    <value>Ukraine</value>
+  </data>
+  <data name="Country_UnitedKingdom" xml:space="preserve">
+    <value>United Kingdom</value>
+  </data>
+  <data name="Country_VaticanCity" xml:space="preserve">
+    <value>Vatican City</value>
+  </data>
+  <data name="Country_China" xml:space="preserve">
+    <value>China</value>
+  </data>
+  <data name="Country_Japan" xml:space="preserve">
+    <value>Japan</value>
+  </data>
+  <data name="Country_Mexico" xml:space="preserve">
+    <value>Mexico</value>
+  </data>
+  <data name="Country_SouthKorea" xml:space="preserve">
+    <value>South Korea</value>
+  </data>
+  <data name="Country_USA" xml:space="preserve">
+    <value>USA</value>
+  </data>
+  <data name="Country_Argentina" xml:space="preserve">
+    <value>Argentina</value>
+  </data>
+  <data name="Country_Armenia" xml:space="preserve">
+    <value>Armenia</value>
+  </data>
+  <data name="Country_Australia" xml:space="preserve">
+    <value>Australia</value>
+  </data>
+  <data name="Country_Azerbaijan" xml:space="preserve">
+    <value>Azerbaijan</value>
+  </data>
+  <data name="Country_Bangladesh" xml:space="preserve">
+    <value>Bangladesh</value>
+  </data>
+  <data name="Country_Brazil" xml:space="preserve">
+    <value>Brazil</value>
+  </data>
+  <data name="Country_Canada" xml:space="preserve">
+    <value>Canada</value>
+  </data>
+  <data name="Country_Chile" xml:space="preserve">
+    <value>Chile</value>
+  </data>
+  <data name="Country_Colombia" xml:space="preserve">
+    <value>Colombia</value>
+  </data>
+  <data name="Country_Egypt" xml:space="preserve">
+    <value>Egypt</value>
+  </data>
+  <data name="Country_Georgia" xml:space="preserve">
+    <value>Georgia</value>
+  </data>
+  <data name="Country_India" xml:space="preserve">
+    <value>India</value>
+  </data>
+  <data name="Country_Indonesia" xml:space="preserve">
+    <value>Indonesia</value>
+  </data>
+  <data name="Country_Israel" xml:space="preserve">
+    <value>Israel</value>
+  </data>
+  <data name="Country_Malaysia" xml:space="preserve">
+    <value>Malaysia</value>
+  </data>
+  <data name="Country_NewZealand" xml:space="preserve">
+    <value>New Zealand</value>
+  </data>
+  <data name="Country_Nigeria" xml:space="preserve">
+    <value>Nigeria</value>
+  </data>
+  <data name="Country_Pakistan" xml:space="preserve">
+    <value>Pakistan</value>
+  </data>
+  <data name="Country_Philippines" xml:space="preserve">
+    <value>Philippines</value>
+  </data>
+  <data name="Country_SaudiArabia" xml:space="preserve">
+    <value>Saudi Arabia</value>
+  </data>
+  <data name="Country_Singapore" xml:space="preserve">
+    <value>Singapore</value>
+  </data>
+  <data name="Country_SouthAfrica" xml:space="preserve">
+    <value>South Africa</value>
+  </data>
+  <data name="Country_Taiwan" xml:space="preserve">
+    <value>Taiwan</value>
+  </data>
+  <data name="Country_Thailand" xml:space="preserve">
+    <value>Thailand</value>
+  </data>
+  <data name="Country_Turkey" xml:space="preserve">
+    <value>Turkey</value>
+  </data>
+  <data name="Country_UnitedArabEmirates" xml:space="preserve">
+    <value>United Arab Emirates</value>
+  </data>
+  <data name="Country_Vietnam" xml:space="preserve">
+    <value>Vietnam</value>
+  </data>
+  <data name="Weekday_Monday" xml:space="preserve">
+    <value>Mon</value>
+  </data>
+  <data name="Weekday_Tuesday" xml:space="preserve">
+    <value>Tue</value>
+  </data>
+  <data name="Weekday_Wednesday" xml:space="preserve">
+    <value>Wed</value>
+  </data>
+  <data name="Weekday_Thursday" xml:space="preserve">
+    <value>Thu</value>
+  </data>
+  <data name="Weekday_Friday" xml:space="preserve">
+    <value>Fri</value>
+  </data>
+  <data name="Weekday_Saturday" xml:space="preserve">
+    <value>Sat</value>
+  </data>
+  <data name="Weekday_Sunday" xml:space="preserve">
+    <value>Sun</value>
+  </data>
+</root>

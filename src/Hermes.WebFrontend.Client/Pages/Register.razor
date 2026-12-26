@@ -3,7 +3,7 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @inject RegisterViewModel Model
 
-<PageTitle>Registrieren — Hermes</PageTitle>
+<PageTitle>@Texts.SignUp — Hermes</PageTitle>
 
 <div class="auth-split">
     <main class="auth-split__left">
@@ -11,34 +11,34 @@
             <div class="hermes-auth-brand-row">
                 <HermesBrand />
             </div>
-            <h1 class="hermes-auth-title">Registrieren</h1>
-            <p class="hermes-auth-subtitle">Neues Konto für Hermes anlegen.</p>
+            <h1 class="hermes-auth-title">@Texts.SignUp</h1>
+            <p class="hermes-auth-subtitle">@Texts.SignUpSubtitle</p>
 
             <form novalidate @onsubmit="() => Model.RegisterAsync()">
                 <div class="hermes-auth-fields">
                     <div class="hermes-auth-field">
-                        <label class="hermes-auth-label" for="reg-username">Name</label>
+                        <label class="hermes-auth-label" for="reg-username">@Texts.Name</label>
                         <input id="reg-username" class="hermes-auth-input" type="text" autocomplete="name"
                                maxlength="@UserLimitConstants.MAX_NAME_LENGTH"
-                               placeholder="Name" @bind="Model.Username" @bind:event="oninput" />
+                               placeholder="@Texts.Name" @bind="Model.Username" @bind:event="oninput" />
                     </div>
                     <div class="hermes-auth-field">
-                        <label class="hermes-auth-label" for="reg-email">E-Mail</label>
+                        <label class="hermes-auth-label" for="reg-email">@Texts.Email</label>
                         <input id="reg-email" class="hermes-auth-input" type="email" autocomplete="email"
                                maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
-                               placeholder="name@beispiel.de" @bind="Model.Email" @bind:event="oninput" />
+                               placeholder="@Texts.EmailPlaceholder" @bind="Model.Email" @bind:event="oninput" />
                         @if (Model.ShowEmailFormatError)
                         {
-                            <p class="hermes-reg-hint hermes-reg-hint--error" role="status">@EmailRules.ERROR</p>
+                            <p class="hermes-reg-hint hermes-reg-hint--error" role="status">@Texts.EmailInvalid</p>
                         }
                     </div>
                     <div class="hermes-auth-field">
-                        <label class="hermes-auth-label" for="reg-password">Passwort</label>
+                        <label class="hermes-auth-label" for="reg-password">@Texts.Password</label>
                         <div class="hermes-auth-input-wrap">
                             <input id="reg-password" class="hermes-auth-input hermes-auth-input--in-wrap"
                                    type="@(_isPasswordVisible ? "text" : "password")"
                                    autocomplete="new-password"
-                                   placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                                   placeholder="@Texts.Password" @bind="Model.Password" @bind:event="oninput" />
                             <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
                         </div>
                         <PasswordRuleList Password="@Model.Password" />
@@ -50,11 +50,11 @@
                     <p class="hermes-auth-error" role="alert">@Model.RegisterError</p>
                 }
 
-                <button type="submit" class="hermes-auth-submit" disabled="@(!Model.CanRegister || Model.IsBusy)">Registrieren</button>
+                <button type="submit" class="hermes-auth-submit" disabled="@(!Model.CanRegister || Model.IsBusy)">@Texts.SignUp</button>
             </form>
 
             <p class="hermes-auth-footer">
-                <a href="/login">Zurück zur Anmeldung</a>
+                <a href="/login">@Texts.BackToSignIn</a>
             </p>
         </div>
     </main>

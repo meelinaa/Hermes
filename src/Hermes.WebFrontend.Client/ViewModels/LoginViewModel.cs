@@ -48,13 +48,13 @@ public sealed class LoginViewModel(
         LoginError = null;
         if (!Email.Contains('@') || string.IsNullOrWhiteSpace(Password))
         {
-            LoginError = "Bitte gib deine E-Mail-Adresse und dein Passwort ein.";
+            LoginError = Texts.SignInCredentialsMissing;
             return false;
         }
 
         if (IsCodeNeeded && string.IsNullOrWhiteSpace(Code))
         {
-            LoginError = "Bitte gib den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.";
+            LoginError = Texts.SignInCodeMissing;
             return false;
         }
 
@@ -74,13 +74,13 @@ public sealed class LoginViewModel(
 
             if (!result.IsSuccess)
             {
-                LoginError = result.ErrorMessage ?? "Anmeldung fehlgeschlagen.";
+                LoginError = result.ErrorMessage ?? Texts.SignInFailed;
                 if (result.ProblemType == HermesProblemTypeConstants.INVALID_TWO_FACTOR_CODE)
                     Code = string.Empty;
                 return false;
             }
 
-            toastService.ShowSuccess("Erfolgreich angemeldet. Willkommen zurück!", "Login");
+            toastService.ShowSuccess(Texts.SignInDone, Texts.SignInDoneTitle);
             OpenNextPage();
             return true;
         }

@@ -201,7 +201,7 @@ public sealed class LiveFeedViewModelTests
         await _sut.SaveAsSubscriptionAsync();
 
         // Assert
-        Assert.Equal((true, false, ConnectionProblem.MESSAGE), (_sut.ShowSaveModal, _sut.IsSaving, _sut.SaveError));
+        Assert.Equal((true, false, ConnectionProblem.Message), (_sut.ShowSaveModal, _sut.IsSaving, _sut.SaveError));
         _toastMock.VerifyNoOtherCalls();
     }
 

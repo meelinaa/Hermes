@@ -4,12 +4,12 @@
    or the page is reloaded, only the browser itself can ask. *@
 <NavigationLock ConfirmExternalNavigation="@HasChanges()" OnBeforeInternalNavigation="AskBeforeLeaving" />
 
-<HermesDialog Title="Änderungen verwerfen?" IsOpen="_nextPage is not null" OnClose="Stay">
-    <p class="hermes-dialog__text">Deine Änderungen sind noch nicht gespeichert und gehen sonst verloren.</p>
+<HermesDialog Title="@Texts.UnsavedChangesTitle" IsOpen="_nextPage is not null" OnClose="Stay">
+    <p class="hermes-dialog__text">@Texts.UnsavedChangesText</p>
 
     <div class="hermes-dialog__actions">
-        <button type="button" class="hermes-dialog__button hermes-dialog__button--danger" @onclick="Leave">Verwerfen</button>
-        <button type="button" class="hermes-dialog__button hermes-dialog__button--primary" autofocus @onclick="Stay">Weiter bearbeiten</button>
+        <button type="button" class="hermes-dialog__button hermes-dialog__button--danger" @onclick="Leave">@Texts.UnsavedChangesDiscard</button>
+        <button type="button" class="hermes-dialog__button hermes-dialog__button--primary" autofocus @onclick="Stay">@Texts.UnsavedChangesKeep</button>
     </div>
 </HermesDialog>
 

@@ -184,11 +184,13 @@ public sealed class AccessibilityTests(BrowserFixture fixture) : BrowserTest(fix
     /// Collects the problems of all pages, so one test run shows them all. Each page needs exactly one main heading (A11Y-3).
     /// Messages disappear after some seconds, and their animation would change the contrast, so this skips all animations
     /// first. It also scrolls to the top. Otherwise, axe reports fields that are halfway below the links of the navigation,
-    /// but users can scroll them. axe ignores empty ARIA attributes, although screen readers cannot use them (A11Y-13).
+    /// but users can scroll them. Then, the mouse is no longer over the button that was clicked last, which starts another
+    /// animation, so the test moves it before. axe ignores empty ARIA attributes, although screen readers cannot use them (A11Y-13).
     /// </summary>
     private async Task CheckAsync(string page)
     {
         await Page.EvaluateAsync("window.scrollTo({ top: 0, behavior: 'instant' })");
+        await Page.Mouse.MoveAsync(0, 0);
         await Page.EvaluateAsync("document.getAnimations().forEach(animation => { try { animation.finish(); } catch { animation.cancel(); } })");
         if (await Page.Locator("h1").CountAsync() is int headings and not 1)
             _problems.Add($"{page}: {headings} main headings instead of one");

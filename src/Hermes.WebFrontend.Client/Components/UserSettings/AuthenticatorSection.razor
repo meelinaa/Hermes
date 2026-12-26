@@ -1,7 +1,7 @@
 @inject AuthenticatorSettingsViewModel Model
 
 <section class="home-panel user-profile-panel user-profile-sessions" aria-labelledby="authenticator-title">
-    <h2 id="authenticator-title" class="user-profile-title" tabindex="-1" @ref="_title">Zwei-Faktor-Anmeldung</h2>
+    <h2 id="authenticator-title" class="user-profile-title" tabindex="-1" @ref="_title">@Texts.TwoFactor</h2>
 
     @if (Model.LoadError is not null)
     {
@@ -9,7 +9,7 @@
     }
     else if (!Model.IsLoaded)
     {
-        <p class="user-profile-field-hint" role="status">Wird geladen …</p>
+        <p class="user-profile-field-hint" role="status">@Texts.Loading</p>
     }
     else
     {
@@ -19,15 +19,11 @@
                 <p class="user-profile-sessions__text" data-testid="authenticator-status">
                     @if (Model.IsEnabled)
                     {
-                        <text>Eingeschaltet. Zum Anmelden brauchst du dein Passwort und einen Code aus deiner Authenticator-App.
-                        Du hast noch @Model.RecoveryCodesLeft @(Model.RecoveryCodesLeft == 1 ? "Wiederherstellungscode" : "Wiederherstellungscodes"),
-                        falls du dein Handy verlierst.</text>
+                        @(Model.RecoveryCodesLeft == 1 ? Texts.TwoFactorStatusOnOneCode : Texts.TwoFactorStatusOn.With(Model.RecoveryCodesLeft))
                     }
                     else
                     {
-                        <text>Ausgeschaltet. Mit einer Authenticator-App, z. B. Google Authenticator, Microsoft Authenticator oder
-                        1Password, brauchst du zum Anmelden zusätzlich einen Code von deinem Handy. Wer nur dein Passwort kennt,
-                        kommt dann nicht in dein Konto.</text>
+                        @Texts.TwoFactorStatusOff
                     }
                 </p>
 
@@ -39,12 +35,12 @@
                 <div class="user-profile-actions authenticator-actions">
                     @if (Model.IsEnabled)
                     {
-                        <button type="button" class="user-profile-submit" @onclick="Model.BeginReplaceRecoveryCodes">Neue Wiederherstellungscodes</button>
-                        <button type="button" class="hermes-button" @onclick="Model.BeginDisable">Ausschalten</button>
+                        <button type="button" class="user-profile-submit" @onclick="Model.BeginReplaceRecoveryCodes">@Texts.TwoFactorNewRecoveryCodes</button>
+                        <button type="button" class="hermes-button" @onclick="Model.BeginDisable">@Texts.TwoFactorDisable</button>
                     }
                     else
                     {
-                        <button type="button" class="user-profile-submit" @onclick="Model.BeginSetup">Einrichten</button>
+                        <button type="button" class="user-profile-submit" @onclick="Model.BeginSetup">@Texts.TwoFactorSetup</button>
                     }
                 </div>
                 break;
@@ -52,18 +48,17 @@
             case Step.RecoveryCodes:
                 <p class="user-profile-field-hint" role="status">@Model.Message</p>
                 <p class="user-profile-sessions__text">
-                    <strong>Speichere diese Wiederherstellungscodes jetzt</strong>, z. B. in deinem Passwort-Manager. Wenn du dein
-                    Handy verlierst, kannst du dich mit jedem Code einmal anmelden. Hermes zeigt sie nur dieses eine Mal.
+                    <FormattedText Text="@Texts.TwoFactorSaveText"><strong>@Texts.TwoFactorSaveNow</strong></FormattedText>
                 </p>
-                <ol class="authenticator-codes" aria-label="Wiederherstellungscodes">
+                <ol class="authenticator-codes" aria-label="@Texts.TwoFactorRecoveryCodes">
                     @foreach (string recoveryCode in Model.RecoveryCodes)
                     {
                         <li>@recoveryCode</li>
                     }
                 </ol>
                 <div class="user-profile-actions authenticator-actions">
-                    <a class="hermes-button" download="hermes-wiederherstellungscodes.txt" href="@RecoveryCodesFile">Als Datei speichern</a>
-                    <button type="button" class="user-profile-submit" @onclick="Model.ConfirmRecoveryCodesSaved">Ich habe sie gespeichert</button>
+                    <a class="hermes-button" download="@Texts.TwoFactorFileName" href="@RecoveryCodesFile">@Texts.TwoFactorSaveAsFile</a>
+                    <button type="button" class="user-profile-submit" @onclick="Model.ConfirmRecoveryCodesSaved">@Texts.TwoFactorRecoveryCodesSaved</button>
                 </div>
                 break;
 
@@ -72,16 +67,15 @@
                     @if (Model.CurrentStep == Step.Setup)
                     {
                         <ol class="authenticator-setup">
-                            <li>Öffne deine Authenticator-App und füge ein Konto hinzu.</li>
+                            <li>@Texts.TwoFactorSetupOpenApp</li>
                             <li>
-                                Scanne diesen QR-Code. Auf diesem Handy kannst du auch
-                                <a href="@Model.SetupUri">Hermes direkt in der App öffnen</a>.
+                                <FormattedText Text="@Texts.TwoFactorSetupScan"><a href="@Model.SetupUri">@Texts.TwoFactorSetupLink</a></FormattedText>
                                 <img class="authenticator-qr" src="@Model.QrCodeImage" width="200" height="200"
-                                     alt="QR-Code für deine Authenticator-App" />
-                                Oder gib diesen Schlüssel von Hand ein:
+                                     alt="@Texts.TwoFactorSetupQrCode" />
+                                @Texts.TwoFactorSetupSecret
                                 <code class="authenticator-secret" data-testid="authenticator-secret">@Model.Secret</code>
                             </li>
-                            <li>Gib den 6-stelligen Code ein, den die App für Hermes anzeigt.</li>
+                            <li>@Texts.TwoFactorSetupCode</li>
                         </ol>
                     }
                     else
@@ -89,14 +83,14 @@
                         <p class="user-profile-sessions__text">
                             @(Model.CurrentStep switch
                             {
-                                Step.Password => "Bestätige mit deinem Passwort, dass du die Zwei-Faktor-Anmeldung einrichten willst.",
-                                Step.Disable => "Bestätige mit deinem Passwort und einem Code aus deiner App oder einem Wiederherstellungscode. Danach reicht zum Anmelden wieder dein Passwort.",
-                                _ => "Bestätige mit deinem Passwort und einem Code aus deiner App oder einem Wiederherstellungscode. Deine bisherigen Wiederherstellungscodes gelten danach nicht mehr.",
+                                Step.Password => Texts.TwoFactorConfirmSetup,
+                                Step.Disable => Texts.TwoFactorConfirmDisable,
+                                _ => Texts.TwoFactorConfirmReplace,
                             })
                         </p>
 
                         <div class="user-profile-field">
-                            <label class="user-profile-label" for="authenticator-password">Passwort</label>
+                            <label class="user-profile-label" for="authenticator-password">@Texts.Password</label>
                             <input id="authenticator-password" class="hermes-input" type="password" autocomplete="current-password"
                                    @ref="_firstField" @bind="Model.Password" @bind:event="oninput" />
                         </div>
@@ -106,7 +100,7 @@
                     {
                         <div class="user-profile-field">
                             <label class="user-profile-label" for="authenticator-code">
-                                @(Model.CurrentStep == Step.Setup ? "Code aus der App" : "Code aus der App oder Wiederherstellungscode")
+                                @(Model.CurrentStep == Step.Setup ? Texts.TwoFactorCode : Texts.TwoFactorCodeOrRecoveryCode)
                             </label>
                             <input id="authenticator-code" class="hermes-input" type="text" autocomplete="one-time-code"
                                    inputmode="@(Model.CurrentStep == Step.Setup ? "numeric" : "text")" maxlength="@UserLimitConstants.MAX_TWO_FACTOR_CODE_LENGTH" spellcheck="false"
@@ -123,13 +117,13 @@
                         <button type="submit" class="user-profile-submit" disabled="@Model.IsBusy" aria-busy="@(Model.IsBusy ? "true" : "false")">
                             @(Model.CurrentStep switch
                             {
-                                Step.Password => "Weiter",
-                                Step.Setup => "Einschalten",
-                                Step.Disable => "Ausschalten",
-                                _ => "Neue Codes erstellen",
+                                Step.Password => Texts.Continue,
+                                Step.Setup => Texts.TwoFactorEnable,
+                                Step.Disable => Texts.TwoFactorDisable,
+                                _ => Texts.TwoFactorCreateCodes,
                             })
                         </button>
-                        <button type="button" class="hermes-button" @onclick="Model.Cancel">Abbrechen</button>
+                        <button type="button" class="hermes-button" @onclick="Model.Cancel">@Texts.Cancel</button>
                     </div>
                 </form>
                 break;
@@ -149,7 +143,7 @@
 
     /// <summary>The recovery codes as a text file, one per line.</summary>
     private string RecoveryCodesFile =>
-        "data:text/plain;charset=utf-8," + Uri.EscapeDataString(string.Join("\r\n", ["Hermes – Wiederherstellungscodes", .. Model.RecoveryCodes]) + "\r\n");
+        "data:text/plain;charset=utf-8," + Uri.EscapeDataString(string.Join("\r\n", [$"Hermes – {Texts.TwoFactorRecoveryCodes}", .. Model.RecoveryCodes]) + "\r\n");
 
     protected override Task OnInitializedAsync() => Model.LoadAsync(UserId);
 

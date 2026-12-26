@@ -1,16 +1,15 @@
 
-<HermesDialog Title="Benutzerkonto löschen"
+<HermesDialog Title="@Texts.AccountDeleteTitle"
               IsOpen="Model.ShowDeleteAccountModal"
               IsBusy="Model.DeleteAccountBusy"
               OnClose="Model.CloseDeleteAccountModal">
     <form @onsubmit="() => Model.ConfirmDeleteAccountAsync()">
         <p class="hermes-dialog__text">
-            Dein Konto und alle deine Newsletter werden sofort gelöscht. Das lässt sich nicht rückgängig machen.
-            Gib dein Passwort ein, um das Löschen zu bestätigen.
+            @Texts.AccountDeleteText
         </p>
 
         <PasswordField Id="delete-account-pw"
-                       Label="Passwort"
+                       Label="@Texts.Password"
                        Error="@Model.DeleteAccountError"
                        PreventAutofill
                        HasAutofocus
@@ -18,10 +17,10 @@
 
         <div class="hermes-dialog__actions">
             <button type="button" class="hermes-dialog__button" disabled="@Model.DeleteAccountBusy" @onclick="Model.CloseDeleteAccountModal">
-                Abbrechen
+                @Texts.Cancel
             </button>
             <button type="submit" class="hermes-dialog__button hermes-dialog__button--danger" disabled="@Model.DeleteAccountBusy">
-                @(Model.DeleteAccountBusy ? "Wird gelöscht…" : "Endgültig löschen")
+                @(Model.DeleteAccountBusy ? Texts.Deleting : Texts.AccountDeleteConfirm)
             </button>
         </div>
     </form>

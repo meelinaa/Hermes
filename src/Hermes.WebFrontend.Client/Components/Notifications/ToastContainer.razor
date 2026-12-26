@@ -3,7 +3,7 @@
 
 @* Screen readers read each new message once, without interrupting the user (A11Y-6). Without the keys, removing a message
    would change the text of the next ones, so they would be read again. *@
-<div class="toast-container" role="log" aria-live="polite" aria-label="Meldungen"
+<div class="toast-container" role="log" aria-live="polite" aria-label="@Texts.Notifications"
      @onmouseenter="() => SetReading(hasMouse: true)" @onmouseleave="() => SetReading(hasMouse: false)"
      @onfocusin="() => SetReading(hasFocus: true)" @onfocusout="() => SetReading(hasFocus: false)">
     @foreach (ToastMessage toast in ToastService.Toasts)
@@ -33,7 +33,7 @@
                 }
                 <p class="toast-item__message">@toast.Message</p>
             </div>
-            <button type="button" class="toast-item__close" @onclick="() => Dismiss(toast.Id)" aria-label="Benachrichtigung schließen">
+            <button type="button" class="toast-item__close" @onclick="() => Dismiss(toast.Id)" aria-label="@Texts.CloseNotification">
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
             </button>
         </div>

@@ -87,7 +87,7 @@ public sealed class NewsSettingsViewModel(
 
         int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         ApiResult<NewsListPageDto> result = userId is null
-            ? ApiResult<NewsListPageDto>.Failure("Bitte erneut anmelden.")
+            ? ApiResult<NewsListPageDto>.Failure(Texts.SignInAgain)
             : await newsletters.GetPageAsync(
                 userId.Value,
                 CurrentPage,
@@ -182,7 +182,7 @@ public sealed class NewsSettingsViewModel(
         int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         if (userId is null)
         {
-            LoadError = "Bitte erneut anmelden.";
+            LoadError = Texts.SignInAgain;
             NotifyStateChanged();
             return;
         }
@@ -196,12 +196,12 @@ public sealed class NewsSettingsViewModel(
             ApiResult result = await newsletters.SetEnabledAsync(userId.Value, n.Id, targetEnabled, cancellationToken).ConfigureAwait(false);
             if (result.IsSuccess)
             {
-                toastService.ShowInfo($"Abonnement #{n.Id} {(targetEnabled ? "aktiviert" : "deaktiviert")}.", "News-Abonnements");
+                toastService.ShowInfo((targetEnabled ? Texts.ListEnabled : Texts.ListDisabled).With(n.Id), Texts.ListHeading);
             }
             else
             {
                 n.IsEnabled = !targetEnabled;
-                toastService.ShowError(result.ErrorMessage!, "News-Abonnements");
+                toastService.ShowError(result.ErrorMessage!, Texts.ListHeading);
             }
         }
         finally
@@ -246,7 +246,7 @@ public sealed class NewsSettingsViewModel(
             DeleteError = result.ErrorMessage;
             if (result.IsSuccess)
             {
-                toastService.ShowSuccess($"„{TitleFor(NewsletterToDelete)}“ wurde gelöscht.", "Newsletter");
+                toastService.ShowSuccess(Texts.ListDeleted.With(TitleFor(NewsletterToDelete)), Texts.Newsletter);
                 NewsletterToDelete = null;
                 await LoadListAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -263,48 +263,35 @@ public sealed class NewsSettingsViewModel(
 
     /// <summary>Generates the title of a newsletter with these keywords.</summary>
     public static string TitleFor(List<string>? keywords) =>
-        keywords is { Count: > 0 } ? string.Join(", ", keywords) : "Ohne Schlagworte";
+        keywords is { Count: > 0 } ? string.Join(", ", keywords) : Texts.ListNoKeywords;
 
     /// <summary>Formats keywords list for display.</summary>
     public static string FormatKeywords(NewsSubscriptionDto n) =>
         n.Keywords is { Count: > 0 } ? string.Join(", ", n.Keywords) : "—";
 
-    /// <summary>Formats categories list for display in German.</summary>
+    /// <summary>Formats categories list for display.</summary>
     public static string FormatCategories(NewsSubscriptionDto n) =>
         n.Category is { Count: > 0 }
-            ? string.Join(", ", n.Category.OrderBy(c => c.ToString()).Select(c => NewsEnumGermanDisplayConstants.CategoryDe(c)))
+            ? string.Join(", ", n.Category.OrderBy(c => c.ToString()).Select(c => NewsLabels.Category(c)))
             : "—";
 
-    /// <summary>Formats languages list for display in German.</summary>
+    /// <summary>Formats languages list for display.</summary>
     public static string FormatLanguages(NewsSubscriptionDto n) =>
         n.Languages is { Count: > 0 }
-            ? string.Join(", ", n.Languages.OrderBy(l => l.ToString()).Select(l => NewsEnumGermanDisplayConstants.LanguageDe(l)))
+            ? string.Join(", ", n.Languages.OrderBy(l => l.ToString()).Select(l => NewsLabels.Language(l)))
             : "—";
 
-    /// <summary>Formats countries list for display in German.</summary>
+    /// <summary>Formats countries list for display.</summary>
     public static string FormatCountries(NewsSubscriptionDto n) =>
         n.Countries is { Count: > 0 }
-            ? string.Join(", ", n.Countries.OrderBy(c => c.ToString()).Select(c => NewsEnumGermanDisplayConstants.CountryDe(c)))
+            ? string.Join(", ", n.Countries.OrderBy(c => c.ToString()).Select(c => NewsLabels.Country(c)))
             : "—";
 
     /// <summary>Formats weekdays list for display.</summary>
     public static string FormatWeekdays(NewsSubscriptionDto n) =>
         n.SendOnWeekdays is { Count: > 0 } w
-            ? string.Join(", ", w.OrderBy(d => (int)d).Select(ShortWeekday))
+            ? string.Join(", ", w.OrderBy(d => (int)d).Select(NewsLabels.ShortWeekday))
             : "—";
-
-    /// <summary>Returns localized short weekday name.</summary>
-    public static string ShortWeekday(Weekdays d) => d switch
-    {
-        Weekdays.Monday => "Mo",
-        Weekdays.Tuesday => "Di",
-        Weekdays.Wednesday => "Mi",
-        Weekdays.Thursday => "Do",
-        Weekdays.Friday => "Fr",
-        Weekdays.Saturday => "Sa",
-        Weekdays.Sunday => "So",
-        _ => d.ToString()
-    };
 
     /// <summary>Formats times list for display.</summary>
     public static string FormatTimes(NewsSubscriptionDto n) =>

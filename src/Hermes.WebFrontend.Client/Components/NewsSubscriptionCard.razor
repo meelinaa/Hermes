@@ -4,13 +4,13 @@
 
 <section class="news-sub">
     <div>
-        <a class="hermes-button" href="@ReturnPath">@(ReturnToHome ? "← Zurück zur Startseite" : "← Zurück zur Übersicht")</a>
+        <a class="hermes-button" href="@ReturnPath">@(ReturnToHome ? Texts.NewsletterBackToHome : Texts.NewsletterBackToList)</a>
     </div>
     <h2 class="news-sub-title">@Model.EditingLabel</h2>
 
     @if (Model.IsLoading)
     {
-        <p class="news-sub-hint" role="status">Newsletter wird geladen …</p>
+        <p class="news-sub-hint" role="status">@Texts.NewsletterLoading</p>
     }
     else if (Model.LoadError is not null)
     {
@@ -20,41 +20,41 @@
     {
         <form class="news-sub-form" novalidate @onsubmit="SaveAsync">
             <div>
-                <label class="news-sub-label" for="ns-keywords">Schlagworte</label>
+                <label class="news-sub-label" for="ns-keywords">@Texts.Keywords</label>
                 <input id="ns-keywords" class="hermes-input news-sub-input" type="text"
-                       placeholder="Mit Komma getrennt, z. B. Klima, Deutsche Bahn" @bind="Model.KeywordsRaw" @bind:event="oninput" />
-                <p class="news-sub-hint">Mehrere Begriffe durch <strong>Komma</strong> trennen.</p>
+                       placeholder="@Texts.NewsletterKeywordsPlaceholder" @bind="Model.KeywordsRaw" @bind:event="oninput" />
+                <p class="news-sub-hint"><FormattedText Text="@Texts.NewsletterKeywordsHint"><strong>@Texts.NewsletterKeywordsComma</strong></FormattedText></p>
             </div>
 
             <MultiSelectFilterDropdown TItem="NewsCategory"
-                                       Label="Nachrichten-Kategorien"
-                                       Placeholder="Kategorien durchsuchen…"
+                                       Label="@Texts.NewsletterCategories"
+                                       Placeholder="@Texts.SearchCategories"
                                        AllItems="AllNewsCategories"
                                        SelectedItems="Model.SelectedCategories"
-                                       GetDisplayName="NewsEnumGermanDisplayConstants.CategoryDe"
+                                       GetDisplayName="NewsLabels.Category"
                                        OnToggle="@(selection => Model.ToggleCategory(selection.Item, selection.IsSelected))"
                                        SummaryText="@Model.CategorySummaryText" />
 
             <MultiSelectFilterDropdown TItem="Language"
-                                       Label="Sprachen"
-                                       Placeholder="Sprachen durchsuchen…"
+                                       Label="@Texts.Languages"
+                                       Placeholder="@Texts.SearchLanguages"
                                        AllItems="AllLanguages"
                                        SelectedItems="Model.SelectedLanguages"
-                                       GetDisplayName="NewsEnumGermanDisplayConstants.LanguageDe"
+                                       GetDisplayName="NewsLabels.Language"
                                        OnToggle="@(selection => Model.ToggleLanguage(selection.Item, selection.IsSelected))"
                                        SummaryText="@Model.LanguageSummaryText" />
 
             <MultiSelectFilterDropdown TItem="Country"
-                                       Label="Länder"
-                                       Placeholder="Länder durchsuchen…"
+                                       Label="@Texts.Countries"
+                                       Placeholder="@Texts.SearchCountries"
                                        AllItems="AllCountries"
                                        SelectedItems="Model.SelectedCountries"
-                                       GetDisplayName="NewsEnumGermanDisplayConstants.CountryDe"
+                                       GetDisplayName="NewsLabels.Country"
                                        OnToggle="@(selection => Model.ToggleCountry(selection.Item, selection.IsSelected))"
                                        SummaryText="@Model.CountrySummaryText" />
 
             <div>
-                <span class="news-sub-label">E-Mail-Versand</span>
+                <span class="news-sub-label">@Texts.NewsletterEnabledTitle</span>
                 <div class="hermes-toggle-switch-row">
                     <label class="hermes-toggle-switch @(Model.IsSaving ? "hermes-toggle-switch--disabled" : string.Empty)">
                         <input class="hermes-toggle-switch__input"
@@ -65,9 +65,9 @@
                                @bind="Model.IsEnabled" />
                         <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
                     </label>
-                    <label class="hermes-toggle-switch-caption" for="ns-enabled">Newsletter für diese Konfiguration senden</label>
+                    <label class="hermes-toggle-switch-caption" for="ns-enabled">@Texts.NewsletterEnabled</label>
                 </div>
-                <p class="news-sub-hint">Ausgeschaltet bleibt die Konfiguration erhalten; es werden nur keine E-Mails mehr verschickt.</p>
+                <p class="news-sub-hint">@Texts.NewsletterEnabledHint</p>
             </div>
 
             <WeekdayPicker DayActive="Model.DayActive" OnToggleDay="Model.ToggleDay" />
@@ -83,7 +83,7 @@
 
             <div class="user-profile-actions">
                 <button type="submit" class="user-profile-submit" disabled="@Model.IsSaving">
-                    @(Model.IsSaving ? "Wird gespeichert…" : "News-Konfiguration speichern")
+                    @(Model.IsSaving ? Texts.Saving : Texts.NewsletterSave)
                 </button>
             </div>
         </form>

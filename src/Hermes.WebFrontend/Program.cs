@@ -17,6 +17,12 @@ WebApplication app = builder.Build();
 app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
+// The language that the visitor chose (hermes-language.js), or else the one of their browser.
+app.UseRequestLocalization(options => options
+    .SetDefaultCulture(AppLanguages.All[0])
+    .AddSupportedCultures([.. AppLanguages.All])
+    .AddSupportedUICultures([.. AppLanguages.All]));
+
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();

@@ -18,13 +18,13 @@
     </div>
 
     <div class="poster-home__main">
-        <p class="poster-home__kicker">personalisierter news service</p>
+        <p class="poster-home__kicker">@Texts.HomeKicker</p>
 
         <h1 class="poster-home__title">@Model.WelcomeLine</h1>
 
         <section class="home-posters" aria-labelledby="home-posters-title" aria-busy="@(Model.PostersLoading ? "true" : "false")">
             <div class="home-posters__head">
-                <h2 id="home-posters-title" class="home-posters__title">Deine Newsletter</h2>
+                <h2 id="home-posters-title" class="home-posters__title">@Texts.HomeNewsletters</h2>
                 @if (!Model.PostersLoading && Model.PostersError is null)
                 {
                     <p class="home-posters__count" aria-hidden="true">@Model.Posters.Count.ToString("00", CultureInfo.InvariantCulture)<span>.</span></p>
@@ -33,7 +33,7 @@
 
             @if (Model.PostersLoading)
             {
-                <p class="hermes-visually-hidden" role="status">Newsletter werden geladen …</p>
+                <p class="hermes-visually-hidden" role="status">@Texts.HomeNewslettersLoading</p>
                 <ul class="home-posters__grid" aria-hidden="true">
                     <li class="home-posters__skeleton"></li>
                     <li class="home-posters__skeleton"></li>
@@ -46,8 +46,8 @@
             else if (Model.Posters.Count == 0)
             {
                 <div class="home-posters__empty">
-                    <p>Noch kein Newsletter. Lege fest, welche Nachrichten du an welchen Tagen und zu welcher Uhrzeit per E-Mail bekommst.</p>
-                    <a class="home-posters__cta" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">Ersten Newsletter anlegen</a>
+                    <p>@Texts.HomeEmpty</p>
+                    <a class="home-posters__cta" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">@Texts.HomeFirstNewsletter</a>
                 </div>
             }
             else
@@ -60,29 +60,26 @@
                     <li>
                         <a class="home-posters__add" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">
                             <span class="home-posters__plus" aria-hidden="true">+</span>
-                            Neuer Newsletter
+                            @Texts.HomeNewNewsletter
                         </a>
                     </li>
                 </ul>
                 @if (Model.HasMoreNewsletters)
                 {
-                    <a class="home-posters__more" href="@WebsitePathConstants.NEWS_SETTINGS">Alle Newsletter anzeigen</a>
+                    <a class="home-posters__more" href="@WebsitePathConstants.NEWS_SETTINGS">@Texts.HomeAllNewsletters</a>
                 }
             }
         </section>
 
         <section class="poster-home__about" aria-labelledby="home-about-title">
-            <h2 id="home-about-title" class="poster-home__subtitle">Eigenes Fullstack-Projekt zur Personalisierung von News-Inhalten</h2>
+            <h2 id="home-about-title" class="poster-home__subtitle">@Texts.HomeAboutTitle</h2>
 
             <p class="poster-home__body">
-                Hermes aggregiert und filtert Nachrichten basierend auf individuellen Präferenzen.
-                Themen, Kategorien, Sprachen und Regionen lassen sich gezielt konfigurieren.
-                Die Zustellung erfolgt zeitgesteuert als kompakter, strukturierter News-Feed per E-Mail.
+                @Texts.HomeAboutFeatures
             </p>
 
             <p class="poster-home__body">
-                Technisch basiert die Anwendung auf einem Blazor WebAssembly-Frontend mit Authentifizierung sowie einer ASP.NET Web API.
-                Die Architektur folgt einer klaren Trennung von Domain, Application und Infrastructure (inkl. Entity Framework Core) und ist auf Erweiterbarkeit ausgelegt.
+                @Texts.HomeAboutTechnology
             </p>
 
             <div class="poster-home__hairline" aria-hidden="true"></div>

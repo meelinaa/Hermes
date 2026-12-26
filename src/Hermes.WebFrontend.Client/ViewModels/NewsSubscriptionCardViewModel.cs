@@ -22,7 +22,7 @@ public sealed class NewsSubscriptionCardViewModel(
     public bool IsEditing => EditingId > 0;
 
     /// <summary>Gets the localized header title text for the card.</summary>
-    public string EditingLabel => IsEditing ? "News-Einstellungen bearbeiten" : "Neue News-Einstellung";
+    public string EditingLabel => IsEditing ? Texts.NewsletterEdit : Texts.NewsletterCreate;
 
     /// <summary>Gets or sets raw comma-separated keywords input.</summary>
     public string KeywordsRaw { get; set; } = string.Empty;
@@ -61,13 +61,13 @@ public sealed class NewsSubscriptionCardViewModel(
     public bool HasChanges => _savedInputs is not null && _savedInputs != GetInputs();
 
     /// <summary>Gets summary text of selected categories for dropdown button.</summary>
-    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsEnumGermanDisplayConstants.CategoryDe, "Noch keine Kategorie gewählt");
+    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsLabels.Category, Texts.NewsletterNoCategory);
 
     /// <summary>Gets summary text of selected languages for dropdown button.</summary>
-    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsEnumGermanDisplayConstants.LanguageDe, "Noch keine Sprache gewählt");
+    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsLabels.Language, Texts.NewsletterNoLanguage);
 
     /// <summary>Gets summary text of selected countries for dropdown button.</summary>
-    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsEnumGermanDisplayConstants.CountryDe, "Noch kein Land gewählt");
+    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsLabels.Country, Texts.NewsletterNoCountry);
 
     /// <summary>
     /// Loads a newsletter, so the form never shows an outdated one. Without an ID, the form is empty.
@@ -86,7 +86,7 @@ public sealed class NewsSubscriptionCardViewModel(
 
         int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         ApiResult<NewsSubscriptionDto> result = userId is null
-            ? ApiResult<NewsSubscriptionDto>.Failure("Bitte erneut anmelden.")
+            ? ApiResult<NewsSubscriptionDto>.Failure(Texts.SignInAgain)
             : await newsletters.GetAsync(userId.Value, id.Value, cancellationToken).ConfigureAwait(false);
 
         IsLoading = false;
@@ -257,7 +257,7 @@ public sealed class NewsSubscriptionCardViewModel(
         {
             int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
             ApiResult result = userId is null
-                ? ApiResult.Failure("Bitte erneut anmelden.")
+                ? ApiResult.Failure(Texts.SignInAgain)
                 : await SaveAsync(userId.Value, input, cancellationToken).ConfigureAwait(false);
 
             SaveError = result.ErrorMessage;
@@ -265,7 +265,7 @@ public sealed class NewsSubscriptionCardViewModel(
                 return false;
 
             _savedInputs = GetInputs();
-            toastService.ShowSuccess($"„{NewsSettingsViewModel.TitleFor(input.Keywords)}“ wurde gespeichert.", "Newsletter");
+            toastService.ShowSuccess(Texts.NewsletterSaved.With(NewsSettingsViewModel.TitleFor(input.Keywords)), Texts.Newsletter);
             return true;
         }
         finally

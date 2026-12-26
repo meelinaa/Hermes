@@ -78,7 +78,7 @@ public sealed class NewsSettingsPanelTests : BunitContext
     {
         // Arrange
         IRenderedComponent<NewsSettingsPanel> panel = RenderPanel(answer: null);
-        Assert.Equal(ConnectionProblem.MESSAGE, panel.Find(".hermes-error p").TextContent);
+        Assert.Equal(ConnectionProblem.Message, panel.Find(".hermes-error p").TextContent);
         Assert.Empty(panel.FindAll(".news-settings-card"));
 
         // Act

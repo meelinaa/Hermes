@@ -3,7 +3,7 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @inject LoginViewModel Model
 
-<PageTitle>Anmelden — Hermes</PageTitle>
+<PageTitle>@Texts.SignIn — Hermes</PageTitle>
 
 <div class="auth-split">
     <main class="auth-split__left">
@@ -11,43 +11,42 @@
             <div class="hermes-auth-brand-row">
                 <HermesBrand />
             </div>
-            <h1 class="hermes-auth-title">Anmelden</h1>
-            <p class="hermes-auth-subtitle">Hermes — personalisierte News.</p>
+            <h1 class="hermes-auth-title">@Texts.SignIn</h1>
+            <p class="hermes-auth-subtitle">@Texts.SignInSubtitle</p>
 
             <form novalidate @onsubmit="LoginAsync">
                 @if (Model.IsCodeNeeded)
                 {
                     <div class="hermes-auth-fields">
                         <p class="hermes-auth-hint" id="login-code-hint">
-                            Für @Model.Email ist die Zwei-Faktor-Anmeldung eingeschaltet. Gib den 6-stelligen Code aus deiner
-                            Authenticator-App ein, oder einen deiner Wiederherstellungscodes.
+                            @Texts.SignInCodeHint.With(Model.Email)
                         </p>
-                        <label class="hermes-auth-label" for="login-code">Code</label>
+                        <label class="hermes-auth-label" for="login-code">@Texts.Code</label>
                         <input id="login-code" class="hermes-auth-input" type="text" inputmode="text" autocomplete="one-time-code"
                                spellcheck="false" autocapitalize="off" maxlength="@UserLimitConstants.MAX_TWO_FACTOR_CODE_LENGTH" aria-describedby="login-code-hint"
                                @ref="_codeInput" @bind="Model.Code" @bind:event="oninput" />
                         <p class="hermes-auth-forgot">
-                            <button type="button" class="hermes-auth-text-button" @onclick="ChangeCredentials">Andere E-Mail-Adresse oder anderes Passwort</button>
+                            <button type="button" class="hermes-auth-text-button" @onclick="ChangeCredentials">@Texts.SignInChangeCredentials</button>
                         </p>
                     </div>
                 }
                 else
                 {
                     <div class="hermes-auth-fields">
-                        <label class="hermes-visually-hidden" for="login-email">E-Mail-Adresse</label>
+                        <label class="hermes-visually-hidden" for="login-email">@Texts.EmailAddress</label>
                         <input id="login-email" class="hermes-auth-input" type="email" autocomplete="username"
                                maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
-                               placeholder="E-Mail-Adresse" @bind="Model.Email" @bind:event="oninput" />
+                               placeholder="@Texts.EmailAddress" @bind="Model.Email" @bind:event="oninput" />
 
-                        <label class="hermes-visually-hidden" for="login-pass">Passwort</label>
+                        <label class="hermes-visually-hidden" for="login-pass">@Texts.Password</label>
                         <div class="hermes-auth-input-wrap">
                             <input id="login-pass" class="hermes-auth-input hermes-auth-input--in-wrap"
                                    type="@(_isPasswordVisible ? "text" : "password")"
                                    autocomplete="current-password" @ref="_passwordInput"
-                                   placeholder="Passwort" @bind="Model.Password" @bind:event="oninput" />
+                                   placeholder="@Texts.Password" @bind="Model.Password" @bind:event="oninput" />
                             <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
                         </div>
-                        <p class="hermes-auth-forgot"><a href="/forgot-password">Passwort vergessen?</a></p>
+                        <p class="hermes-auth-forgot"><a href="/forgot-password">@Texts.ForgotPasswordLink</a></p>
                     </div>
                 }
 
@@ -56,11 +55,11 @@
                     <p class="hermes-auth-error" role="alert">@Model.LoginError</p>
                 }
 
-                <button type="submit" class="hermes-auth-submit" disabled="@Model.IsBusy">Anmelden</button>
+                <button type="submit" class="hermes-auth-submit" disabled="@Model.IsBusy">@Texts.SignIn</button>
             </form>
 
             <p class="hermes-auth-footer">
-                Noch kein Account? <a href="/register">Jetzt registrieren</a>
+                @Texts.SignInNoAccount <a href="/register">@Texts.SignUpNow</a>
             </p>
         </div>
     </main>

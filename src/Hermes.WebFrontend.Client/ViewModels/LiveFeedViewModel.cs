@@ -10,10 +10,10 @@ public sealed class LiveFeedViewModel(
     UserSession session,
     IToastNotificationService toastService)
 {
-    /// <summary>The latest news need a language, because news in all languages would not help anybody.</summary>
-    private const Language LATEST_NEWS_LANGUAGE = Language.German;
-
     private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
+
+    /// <summary>The latest news are in the language of the app, because news in all languages would not help anybody.</summary>
+    private static Language LatestNewsLanguage => AppLanguages.Current == AppLanguages.ENGLISH ? Language.English : Language.German;
 
     /// <summary>Event raised whenever state changes to trigger UI re-renders.</summary>
     public event Action? StateChanged;
@@ -31,13 +31,13 @@ public sealed class LiveFeedViewModel(
     public HashSet<Country> SelectedCountries { get; } = [];
 
     /// <summary>Gets summary text of selected categories for dropdown headers.</summary>
-    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsEnumGermanDisplayConstants.CategoryDe, "Alle Kategorien");
+    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsLabels.Category, Texts.AllCategories);
 
     /// <summary>Gets summary text of selected languages for dropdown headers.</summary>
-    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsEnumGermanDisplayConstants.LanguageDe, "Alle Sprachen");
+    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsLabels.Language, Texts.AllLanguages);
 
     /// <summary>Gets summary text of selected countries for dropdown headers.</summary>
-    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsEnumGermanDisplayConstants.CountryDe, "Alle Länder");
+    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsLabels.Country, Texts.AllCountries);
 
     /// <summary>Gets the list of articles retrieved for the current filter criteria.</summary>
     public IReadOnlyList<NewsArticleDto> Articles { get; private set; } = [];
@@ -101,7 +101,7 @@ public sealed class LiveFeedViewModel(
         {
             // The user may have typed something without searching for it, so the latest news ignore the filters.
             NewsPreviewRequestDto request = isLatestNews
-                ? new NewsPreviewRequestDto { Languages = [LATEST_NEWS_LANGUAGE] }
+                ? new NewsPreviewRequestDto { Languages = [LatestNewsLanguage] }
                 : new NewsPreviewRequestDto
                 {
                     Keywords = string.IsNullOrWhiteSpace(Keywords) ? null : Keywords.Trim(),
@@ -252,7 +252,7 @@ public sealed class LiveFeedViewModel(
         (NewsletterInput? input, SaveError) = NewsletterInput.Check(Keywords, SubscriptionDays, SubscriptionTimes);
         int? userId = (await session.GetUserAsync().ConfigureAwait(false))?.UserId;
         if (input is not null && userId is null)
-            SaveError = "Sitzung abgelaufen. Bitte erneut anmelden.";
+            SaveError = Texts.FeedSaveSignInAgain;
 
         if (input is null || userId is null)
         {
@@ -269,7 +269,7 @@ public sealed class LiveFeedViewModel(
             {
                 Keywords = input.Keywords,
                 Category = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
-                Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : HasFilters ? null : [LATEST_NEWS_LANGUAGE],
+                Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : HasFilters ? null : [LatestNewsLanguage],
                 Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null,
                 SendOnWeekdays = input.Weekdays,
                 SendAtTimes = input.Times,
@@ -282,7 +282,7 @@ public sealed class LiveFeedViewModel(
             if (result.IsSuccess)
             {
                 ShowSaveModal = false;
-                toastService.ShowSuccess("News-Abonnement erfolgreich erstellt! Du erhältst diese Updates nun per E-Mail.", "Abonnement aktiv");
+                toastService.ShowSuccess(Texts.FeedSaved, Texts.FeedSavedTitle);
             }
         }
         finally

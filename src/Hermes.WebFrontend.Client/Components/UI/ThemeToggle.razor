@@ -2,7 +2,7 @@
 @inject IThemeService Theme
 
 <button type="button"
-        class="hermes-theme-toggle @Class"
+        class="hermes-icon-button hermes-theme-toggle @Class"
         title="@ThemeTooltip"
         aria-label="@ThemeTooltip"
         @onclick="ToggleThemeAsync">
@@ -38,12 +38,12 @@
 
     private string ThemeLabel => Theme.CurrentTheme switch
     {
-        AppTheme.Light => "Hell",
-        AppTheme.Dark => "Dunkel",
-        _ => "System"
+        AppTheme.Light => Texts.ThemeLight,
+        AppTheme.Dark => Texts.ThemeDark,
+        _ => Texts.ThemeSystem
     };
 
-    private string ThemeTooltip => $"Design: {ThemeLabel} (Klicken zum Wechseln)";
+    private string ThemeTooltip => Texts.ThemeTooltip.With(ThemeLabel);
 
     /// <summary>Initializes theme state and subscribes to theme changes.</summary>
     protected override async Task OnInitializedAsync()

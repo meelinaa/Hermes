@@ -223,13 +223,27 @@ Registration is public in the API. Everything else that the app uses requires th
 
 ## Error messages
 
-Users always see a German message that tells them what they can do. Details for developers are in the browser's console.
+Users always see a message in their language that tells them what they can do. Details for developers are in the browser's console.
 
 - **`HermesApiClient`** sends all requests to the API. The other clients only describe their requests. There is one message for all requests without a usable answer: no connection, a timeout, or an answer that is not from Hermes, e.g. from the login page of a Wi-Fi network (`ConnectionProblem`).
-- **`ApiResponseReader`** explains errors of the API, whose own texts are English. It uses the problem type, the names of the rejected inputs, or the status code, in this order. **New problem types and inputs need a German text there.** A test checks this for inputs.
+- **`ApiResponseReader`** explains errors of the API, whose own texts are English. It uses the problem type, the names of the rejected inputs, or the status code, in this order. **New problem types and inputs need a text there.** A test checks this for inputs.
 - **`HermesErrorBoundary`** replaces the page after an unexpected error. Trying again or opening another page shows the content again.
 - **`#blazor-error-ui`** in `App.razor` appears if the app crashes, and Blazor makes its buttons work. **`#hermes-start`** is visible until the app has started. After 10 seconds, it also shows a button for reloading the page (`hermes-start.js`). It does not need Blazor, so it also helps if the app does not start at all.
 - **`error.html`** appears after an unexpected error on the website. It is deliberately not a Blazor page: after an error, Blazor runs all components on the server, where the services of the app are missing. So it would only cause another error. In development, ASP.NET Core shows the details instead.
+
+---
+
+## Languages
+
+The website is in German or English. The button with the flag in the navigation (`LanguageToggle`) shows the current language and changes to the other one.
+
+- **Texts:** `Resources/Texts.resx` (German) and `Texts.en.resx` contain all texts of the app. The build creates the class `Texts` from them, so a missing text is a build error: `@Texts.SignIn`. **New texts need both files.** `NewsLabels` contains the names of categories, languages, countries, and weekdays.
+- **Values in sentences:** `Texts.ListDelete.With(title)` fills in texts and numbers. The component `FormattedText` fills in links and emphasized words. Do not join parts of sentences, because the word order can be different in the other language.
+- **Which language:** the website reads the cookie `.AspNetCore.Culture` that the button writes (`hermes-language.js`), or else the languages of the browser. Visitors who speak neither of them see German. `<html lang>` contains the result, and `hermes-start.js` starts the app with it.
+- **Changing it** loads the page again, because .NET only loads the texts of one language when the app starts. If there are unsaved changes, the browser asks first.
+- **Latest news:** the live feed starts with news in the language of the app.
+- **Not translated:** the mails and the page for unsubscribing, because they come from the API and the worker, which do not know the language. `offline.html` and `error.html` cannot know it either, so they contain both languages.
+- **Tests:** `languages.test.mjs` checks that both languages have the same texts and placeholders, that every text is used, and that no component contains a German text. The other tests expect German texts. `[English]` runs a test with the English app.
 
 ---
 
@@ -239,7 +253,7 @@ Users always see a German message that tells them what they can do. Details for 
 - **No CSS framework:** `wwwroot/css/hermes-base.css` contains the base styles for all elements (based on the "Reboot" of Bootstrap 5.3, but only what Hermes uses) and `.hermes-input` for text fields. Bootstrap is not loaded any more. When it was removed, screenshots of 18 states of all pages, in both designs, on a computer and a phone, were compared before and after: all 70 matched.
 - **Component styles:** `Name.razor.css` only applies to the elements in `Name.razor`, not to those of other components that it uses. Styles for several components belong in the global files. `StylesheetTests` finds styles that a component needs but that only exist for another one, and unused styles.
 - **Global styles:** `swiss-tokens.css`, `hermes-base.css`, `swiss-hermes.css`, `app.css`, `hermes-app-pages.css`, in this order.
-- **Navigation:** the name of the app is on the left, the pages are in the middle, and the settings of the app are on the right. All links and buttons have the same height (`--nav-control-height`). The bar stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 900 px), a **burger button** replaces the links. The menu opens below the bar (`aria-expanded`). Choosing a page, Escape (the focus returns to the button), and Tab or a click into the page close it, so it never covers fields that the user works in (`NavigationMenu`, `AppHomeLayout`).
+- **Navigation:** the name of the app is on the left, the pages are in the middle, and the settings of the app (language and design) are on the right. All links and buttons have the same height (`--nav-control-height`). The bar stays at the top (`sticky`) but takes its own space, so it never hides the page. On small screens (up to 900 px), a **burger button** replaces the links. The menu opens below the bar (`aria-expanded`). Choosing a page, Escape (the focus returns to the button), and Tab or a click into the page close it, so it never covers fields that the user works in (`NavigationMenu`, `AppHomeLayout`).
 
 ![The open burger menu on a phone.](../../docs/assets/screenshots/NavigationMenuPhone.png)
 - **Titles:** each page needs its own `<PageTitle>`. This only works if `HeadOutlet` in `App.razor` has the same render mode as `Routes`. `<title>Hermes</title>` is only visible until the app has started. `HeadOutlet` then removes it, and only uses its text for pages without their own title.
@@ -292,6 +306,7 @@ src/
 └── Hermes.WebFrontend.Client/        ← Blazor WebAssembly client
     ├── Components/           auth, news, navigation, …
     ├── Layout/               AuthLayout, AppHomeLayout
+    ├── Resources/            texts in German and English
     ├── Pages/                Login, Register, Home, LiveFeed, UserSettings, NewsSettings, Newsletter, NotFound, RootRedirect
     ├── Services/             auth, news, user, …
     ├── wwwroot/appsettings*.json
@@ -299,7 +314,7 @@ src/
 
 tests/
 ├── Hermes.WebFrontend.Client.Tests/  ← app (bUnit) and website
-└── Hermes.WebFrontend.JsTests/       ← service worker and hermes-session.js (Node.js)
+└── Hermes.WebFrontend.JsTests/       ← scripts, design tokens, and languages (Node.js)
 ```
 
 ---

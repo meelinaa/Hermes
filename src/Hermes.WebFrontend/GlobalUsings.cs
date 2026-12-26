@@ -8,6 +8,7 @@ global using System.Security.Cryptography;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
 global using Hermes.WebFrontend.Client.Model;
+global using Hermes.WebFrontend.Client.Resources;
 global using Hermes.WebFrontend.Client.Services.Auth;
 global using Hermes.WebFrontend.Components;
 global using Hermes.WebFrontend.Hosting;

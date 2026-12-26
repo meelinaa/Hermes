@@ -34,7 +34,7 @@ public sealed record NewsletterPoster(
     public string BigText => NextTime ?? (IsEnabled ? "—" : "Pause");
 
     /// <summary>The line below <see cref="BigText"/>.</summary>
-    public string Caption => NextTime is not null ? $"nächste Zustellung {NextDay}" : IsEnabled ? NextDay : "keine Zustellung";
+    public string Caption => NextTime is not null ? Texts.PosterNextDelivery.With(NextDay) : IsEnabled ? NextDay : Texts.PosterNoDelivery;
 
     /// <summary>The settings of the newsletter. Saving or going back returns to the home page.</summary>
     public string Href => $"{WebsitePathConstants.NEWS_SETTINGS}/{Id}?from=home";
@@ -60,7 +60,7 @@ public sealed record NewsletterPoster(
             nextDay,
             FormatDays(newsletter.SendOnWeekdays),
             FormatTimes(newsletter.SendAtTimes),
-            newsletter.Category is { Count: > 0 } ? NewsSettingsViewModel.FormatCategories(newsletter) : "Alle Kategorien",
+            newsletter.Category is { Count: > 0 } ? NewsSettingsViewModel.FormatCategories(newsletter) : Texts.AllCategories,
             newsletter.SendAtTimes
                 .Distinct()
                 .Order()
@@ -71,17 +71,17 @@ public sealed record NewsletterPoster(
     private static (string? Time, string Day) DescribeNextDelivery(NewsSubscriptionDto newsletter, DateTimeOffset now, TimeZoneInfo timeZone)
     {
         if (!newsletter.IsEnabled)
-            return (null, "pausiert");
+            return (null, Texts.Paused);
         if (newsletter.NextDeliveryUtc is not DateTime nextUtc)
-            return (null, "kein Termin");
+            return (null, Texts.PosterNoDate);
 
         DateTime next = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(nextUtc, DateTimeKind.Utc), timeZone);
         int days = next.Date.Subtract(TimeZoneInfo.ConvertTime(now, timeZone).Date).Days;
         string day = days switch
         {
-            <= 0 => "heute",
-            1 => "morgen",
-            _ => $"{ShortDay(next.DayOfWeek)} {next.Day.ToString(CultureInfo.InvariantCulture)}.{next.Month.ToString(CultureInfo.InvariantCulture)}.",
+            <= 0 => Texts.PosterToday,
+            1 => Texts.PosterTomorrow,
+            _ => $"{NewsLabels.ShortWeekday(next.DayOfWeek)} {next.ToString(Texts.PosterDateFormat, CultureInfo.InvariantCulture)}",
         };
         return (next.ToString("HH:mm", CultureInfo.InvariantCulture), day);
     }
@@ -89,35 +89,21 @@ public sealed record NewsletterPoster(
     private static string FormatDays(IReadOnlyCollection<Weekdays> days)
     {
         if (days.Count == 0)
-            return "keine Tage";
+            return Texts.PosterDaysNone;
         if (days.Distinct().Count() == 7)
-            return "täglich";
+            return Texts.PosterDaysDaily;
         if (days.Distinct().Order().SequenceEqual(Workdays))
-            return "Mo–Fr";
-        return string.Join(", ", days.Distinct().Order().Select(NewsSettingsViewModel.ShortWeekday));
+            return Texts.PosterDaysWorkdays;
+        return string.Join(", ", days.Distinct().Order().Select(NewsLabels.ShortWeekday));
     }
 
     private static string FormatTimes(IReadOnlyCollection<TimeOnly> times)
     {
         List<string> sorted = times.Distinct().Order().Select(time => time.ToString("HH:mm", CultureInfo.InvariantCulture)).ToList();
         if (sorted.Count == 0)
-            return "keine Uhrzeit";
+            return Texts.PosterTimesNone;
         return sorted.Count <= MAX_TIMES_SHOWN
             ? string.Join(" · ", sorted)
-            : $"{string.Join(" · ", sorted.Take(MAX_TIMES_SHOWN - 1))} und {(sorted.Count - MAX_TIMES_SHOWN + 1).ToString(CultureInfo.InvariantCulture)} weitere";
+            : Texts.PosterTimesMore.With(string.Join(" · ", sorted.Take(MAX_TIMES_SHOWN - 1)), sorted.Count - MAX_TIMES_SHOWN + 1);
     }
-
-    /// <summary>
-    /// Returns the German short name of a weekday. The app does not rely on the culture data of the browser.
-    /// </summary>
-    internal static string ShortDay(DayOfWeek day) => day switch
-    {
-        DayOfWeek.Monday => "Mo",
-        DayOfWeek.Tuesday => "Di",
-        DayOfWeek.Wednesday => "Mi",
-        DayOfWeek.Thursday => "Do",
-        DayOfWeek.Friday => "Fr",
-        DayOfWeek.Saturday => "Sa",
-        _ => "So",
-    };
 }

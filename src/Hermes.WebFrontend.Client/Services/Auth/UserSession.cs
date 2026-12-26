@@ -94,7 +94,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
 
                 // The password is right, but two-factor sign-in also needs a code. Any other 401 means wrong credentials.
                 if (response.StatusCode == HttpStatusCode.Unauthorized && problemType != HermesProblemTypeConstants.TWO_FACTOR_REQUIRED)
-                    return ApiResult.Failure("E-Mail-Adresse oder Passwort ist falsch.", statusCode: (int)response.StatusCode);
+                    return ApiResult.Failure(Texts.SignInCredentialsWrong, statusCode: (int)response.StatusCode);
                 return ApiResult.Failure(message, problemType, (int)response.StatusCode);
             }
 
@@ -104,7 +104,7 @@ public sealed class UserSession(IHttpClientFactory clients, TimeProvider timePro
         catch (Exception exception) when (exception.IsConnectionProblem(cancellationToken))
         {
             logger.LogWarning(exception, "Signing in failed.");
-            return ApiResult.Failure(ConnectionProblem.MESSAGE);
+            return ApiResult.Failure(ConnectionProblem.Message);
         }
     }
 

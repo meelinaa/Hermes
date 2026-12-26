@@ -1,0 +1,1098 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="AllCategories" xml:space="preserve">
+    <value>All categories</value>
+  </data>
+  <data name="AllCountries" xml:space="preserve">
+    <value>All countries</value>
+  </data>
+  <data name="AllLanguages" xml:space="preserve">
+    <value>All languages</value>
+  </data>
+  <data name="BackToHome" xml:space="preserve">
+    <value>Back to the home page</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Categories" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Countries" xml:space="preserve">
+    <value>Countries</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Deleting" xml:space="preserve">
+    <value>Deleting…</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="EmailAddress" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="GoToHome" xml:space="preserve">
+    <value>Go to the home page</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>Keywords</value>
+  </data>
+  <data name="Languages" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Newsletter" xml:space="preserve">
+    <value>Newsletter</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="SendDays" xml:space="preserve">
+    <value>Delivery days</value>
+  </data>
+  <data name="SendTimes" xml:space="preserve">
+    <value>Delivery times</value>
+  </data>
+  <data name="SignInAgain" xml:space="preserve">
+    <value>Please sign in again.</value>
+  </data>
+  <data name="TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="AppDescription" xml:space="preserve">
+    <value>Hermes sends personalized news as newsletters.</value>
+  </data>
+  <data name="AppError" xml:space="preserve">
+    <value>An error has occurred in Hermes. Please reload the page.</value>
+  </data>
+  <data name="AppErrorClose" xml:space="preserve">
+    <value>Close message</value>
+  </data>
+  <data name="AppErrorReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting to Hermes…</value>
+  </data>
+  <data name="ErrorPageText" xml:space="preserve">
+    <value>An error prevented this page from loading completely.</value>
+  </data>
+  <data name="ErrorPageTitle" xml:space="preserve">
+    <value>An unexpected error has occurred</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="NotFoundText" xml:space="preserve">
+    <value>The requested page does not exist or has been moved.</value>
+  </data>
+  <data name="NotFoundTitle" xml:space="preserve">
+    <value>404 — Page not found</value>
+  </data>
+  <data name="StartLoading" xml:space="preserve">
+    <value>Loading Hermes…</value>
+  </data>
+  <data name="StartReload" xml:space="preserve">
+    <value>Reload page</value>
+  </data>
+  <data name="StartSlow" xml:space="preserve">
+    <value>This is taking longer than usual.</value>
+  </data>
+  <data name="CloseDialog" xml:space="preserve">
+    <value>Close dialog</value>
+  </data>
+  <data name="CloseNotification" xml:space="preserve">
+    <value>Close message</value>
+  </data>
+  <data name="LanguageTooltip" xml:space="preserve">
+    <value>Language: English (click to change)</value>
+  </data>
+  <data name="MenuClose" xml:space="preserve">
+    <value>Close menu</value>
+  </data>
+  <data name="MenuOpen" xml:space="preserve">
+    <value>Open menu</value>
+  </data>
+  <data name="NavigationAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="NavigationBrand" xml:space="preserve">
+    <value>Hermes – go to the home page</value>
+  </data>
+  <data name="NavigationMenu" xml:space="preserve">
+    <value>Main menu</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="ThemeTooltip" xml:space="preserve">
+    <value>Theme: {0} (click to change)</value>
+  </data>
+  <data name="UnsavedChangesDiscard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="UnsavedChangesKeep" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="UnsavedChangesText" xml:space="preserve">
+    <value>Your changes have not been saved yet and would be lost.</value>
+  </data>
+  <data name="UnsavedChangesTitle" xml:space="preserve">
+    <value>Discard changes?</value>
+  </data>
+  <data name="ErrorAuthenticatorAlreadyEnabled" xml:space="preserve">
+    <value>Two-factor authentication is already turned on. Reload the page to see this.</value>
+  </data>
+  <data name="ErrorAuthenticatorNotEnabled" xml:space="preserve">
+    <value>Two-factor authentication is not set up. Reload the page and start again.</value>
+  </data>
+  <data name="ErrorCheckInput" xml:space="preserve">
+    <value>Please check your input.</value>
+  </data>
+  <data name="ErrorCheckInputs" xml:space="preserve">
+    <value>Please check these inputs: {0}.</value>
+  </data>
+  <data name="ErrorEmailAlreadyExists" xml:space="preserve">
+    <value>This email address is already in use.</value>
+  </data>
+  <data name="ErrorEmailAlreadyVerified" xml:space="preserve">
+    <value>Your email address is already verified. Reload the page to see this.</value>
+  </data>
+  <data name="ErrorEmailNotVerified" xml:space="preserve">
+    <value>Please verify your email address first (menu “Account”). Until then, you can only save newsletters with email delivery turned off.</value>
+  </data>
+  <data name="ErrorNewsKeywordRequired" xml:space="preserve">
+    <value>Enter at least one search term. Without one, there are only the latest news in German or English, and English news by category or from the USA.</value>
+  </data>
+  <data name="ErrorNewsPreviewLimit" xml:space="preserve">
+    <value>The daily limit for the live search has been reached. You can search again {0}. Newsletters have their own reserved requests.</value>
+  </data>
+  <data name="ErrorNewsUnavailable" xml:space="preserve">
+    <value>The live search is not available right now. Please try again later.</value>
+  </data>
+  <data name="ErrorNotFound" xml:space="preserve">
+    <value>This no longer exists. Maybe you deleted it in another tab.</value>
+  </data>
+  <data name="ErrorNotReachable" xml:space="preserve">
+    <value>Hermes cannot be reached right now. Please try again in a few minutes.</value>
+  </data>
+  <data name="ErrorPasswordResetLink" xml:space="preserve">
+    <value>This link no longer works. It is valid for {0} minutes, only once, and only if it is from the latest email. Please request a new one.</value>
+  </data>
+  <data name="ErrorSubscriptionLimit" xml:space="preserve">
+    <value>You already have the maximum number of newsletters. Delete one to create a new one.</value>
+  </data>
+  <data name="ErrorTooManyAttempts" xml:space="preserve">
+    <value>Those were too many attempts. Please try again {0}.</value>
+  </data>
+  <data name="ErrorTryAgain" xml:space="preserve">
+    <value>That did not work. Please try again.</value>
+  </data>
+  <data name="ErrorTwoFactorCode" xml:space="preserve">
+    <value>The code is wrong, has expired, or has already been used. Use the current code from your app.</value>
+  </data>
+  <data name="ErrorTwoFactorLocked" xml:space="preserve">
+    <value>Those were too many wrong codes. Try again {0}.</value>
+  </data>
+  <data name="ErrorTwoFactorRequired" xml:space="preserve">
+    <value>Enter the code from your authenticator app or a recovery code.</value>
+  </data>
+  <data name="ErrorUnauthorized" xml:space="preserve">
+    <value>Hermes could not check your sign-in. Try again, or sign in again.</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Unfortunately, that did not work (error {0}). Please try again later.</value>
+  </data>
+  <data name="ErrorUnsupportedNewsFilter" xml:space="preserve">
+    <value>Unfortunately, this language or country is not supported. Please choose something else.</value>
+  </data>
+  <data name="ErrorVerificationMailLimit" xml:space="preserve">
+    <value>A code was already sent a short time ago. You can request a new one {0}.</value>
+  </data>
+  <data name="ErrorWrongPassword" xml:space="preserve">
+    <value>The password is wrong.</value>
+  </data>
+  <data name="WaitALittle" xml:space="preserve">
+    <value>a little later</value>
+  </data>
+  <data name="WaitHours" xml:space="preserve">
+    <value>in about {0} hours</value>
+  </data>
+  <data name="WaitMinutes" xml:space="preserve">
+    <value>in about {0} minutes</value>
+  </data>
+  <data name="WaitOneSecond" xml:space="preserve">
+    <value>in 1 second</value>
+  </data>
+  <data name="WaitSeconds" xml:space="preserve">
+    <value>in {0} seconds</value>
+  </data>
+  <data name="AuthPosterBody" xml:space="preserve">
+    <value>Development of a modular system for aggregating news and delivering it in a personalized way. Focus on a scalable architecture, clear API structures, and configurable user preferences.</value>
+  </data>
+  <data name="AuthPosterLabel" xml:space="preserve">
+    <value>About the Hermes project</value>
+  </data>
+  <data name="AuthPosterSubtitle" xml:space="preserve">
+    <value>Portfolio project</value>
+  </data>
+  <data name="BackToSignIn" xml:space="preserve">
+    <value>Back to sign-in</value>
+  </data>
+  <data name="EmailInvalid" xml:space="preserve">
+    <value>Please enter a valid email address.</value>
+  </data>
+  <data name="EmailPlaceholder" xml:space="preserve">
+    <value>name@example.com</value>
+  </data>
+  <data name="ForgotPassword" xml:space="preserve">
+    <value>Forgot password</value>
+  </data>
+  <data name="ForgotPasswordEmailMissing" xml:space="preserve">
+    <value>Please enter the email address of your account.</value>
+  </data>
+  <data name="ForgotPasswordLink" xml:space="preserve">
+    <value>Forgot your password?</value>
+  </data>
+  <data name="ForgotPasswordSendLink" xml:space="preserve">
+    <value>Send link</value>
+  </data>
+  <data name="ForgotPasswordSent" xml:space="preserve">
+    <value>If there is an account for {0}, we have sent you a link. It works for {1} minutes. Please also check your spam folder.</value>
+  </data>
+  <data name="ForgotPasswordText" xml:space="preserve">
+    <value>We will send you a link for setting a new password.</value>
+  </data>
+  <data name="PasswordHide" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="PasswordRuleCase" xml:space="preserve">
+    <value>uppercase and lowercase letters</value>
+  </data>
+  <data name="PasswordRuleDigit" xml:space="preserve">
+    <value>at least one number</value>
+  </data>
+  <data name="PasswordRuleMaxLength" xml:space="preserve">
+    <value>at most {0} characters (accented letters and emojis count more than once)</value>
+  </data>
+  <data name="PasswordRuleMinLength" xml:space="preserve">
+    <value>at least {0} characters</value>
+  </data>
+  <data name="PasswordRules" xml:space="preserve">
+    <value>{0} to {1} characters, uppercase and lowercase letters, at least one number, and one symbol</value>
+  </data>
+  <data name="PasswordRulesLabel" xml:space="preserve">
+    <value>Password requirements</value>
+  </data>
+  <data name="PasswordRuleSymbol" xml:space="preserve">
+    <value>at least one symbol</value>
+  </data>
+  <data name="PasswordShow" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="ResetPasswordDone" xml:space="preserve">
+    <value>Your new password is saved. For security reasons, you are now signed out on all devices.</value>
+  </data>
+  <data name="ResetPasswordGoToSignIn" xml:space="preserve">
+    <value>Go to sign-in</value>
+  </data>
+  <data name="ResetPasswordLinkIncomplete" xml:space="preserve">
+    <value>This link is incomplete. Please open it directly from the email, or request a new one.</value>
+  </data>
+  <data name="ResetPasswordNewLink" xml:space="preserve">
+    <value>Request a new link</value>
+  </data>
+  <data name="ResetPasswordSave" xml:space="preserve">
+    <value>Save password</value>
+  </data>
+  <data name="ResetPasswordText" xml:space="preserve">
+    <value>Set a new password for your Hermes account.</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignInChangeCredentials" xml:space="preserve">
+    <value>Use another email address or password</value>
+  </data>
+  <data name="SignInCodeHint" xml:space="preserve">
+    <value>Two-factor authentication is turned on for {0}. Enter the 6-digit code from your authenticator app, or one of your recovery codes.</value>
+  </data>
+  <data name="SignInCodeMissing" xml:space="preserve">
+    <value>Please enter the code from your authenticator app or a recovery code.</value>
+  </data>
+  <data name="SignInCredentialsMissing" xml:space="preserve">
+    <value>Please enter your email address and your password.</value>
+  </data>
+  <data name="SignInCredentialsWrong" xml:space="preserve">
+    <value>The email address or the password is wrong.</value>
+  </data>
+  <data name="SignInDone" xml:space="preserve">
+    <value>You are signed in. Welcome back!</value>
+  </data>
+  <data name="SignInDoneTitle" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="SignInFailed" xml:space="preserve">
+    <value>Signing in failed.</value>
+  </data>
+  <data name="SignInNoAccount" xml:space="preserve">
+    <value>No account yet?</value>
+  </data>
+  <data name="SignInSubtitle" xml:space="preserve">
+    <value>Hermes — personalized news.</value>
+  </data>
+  <data name="SignUp" xml:space="preserve">
+    <value>Sign up</value>
+  </data>
+  <data name="SignUpDone" xml:space="preserve">
+    <value>Your account has been created. Welcome to Hermes!</value>
+  </data>
+  <data name="SignUpDoneTitle" xml:space="preserve">
+    <value>Sign-up</value>
+  </data>
+  <data name="SignUpFailed" xml:space="preserve">
+    <value>Signing up failed.</value>
+  </data>
+  <data name="SignUpNow" xml:space="preserve">
+    <value>Sign up now</value>
+  </data>
+  <data name="SignUpSignInFailed" xml:space="preserve">
+    <value>Your account has been created, but signing in did not work. Please sign in on the sign-in page.</value>
+  </data>
+  <data name="SignUpSubtitle" xml:space="preserve">
+    <value>Create a new Hermes account.</value>
+  </data>
+  <data name="HomeAboutFeatures" xml:space="preserve">
+    <value>Hermes aggregates and filters news based on individual preferences. Topics, categories, languages, and regions can be configured precisely. The news arrives on schedule by email, as a compact and structured feed.</value>
+  </data>
+  <data name="HomeAboutTechnology" xml:space="preserve">
+    <value>Technically, the application consists of a Blazor WebAssembly frontend with authentication and an ASP.NET Web API. The architecture clearly separates domain, application, and infrastructure (including Entity Framework Core) and is designed to be extended.</value>
+  </data>
+  <data name="HomeAboutTitle" xml:space="preserve">
+    <value>A personal full-stack project for personalized news</value>
+  </data>
+  <data name="HomeAllNewsletters" xml:space="preserve">
+    <value>Show all newsletters</value>
+  </data>
+  <data name="HomeEmpty" xml:space="preserve">
+    <value>No newsletter yet. Choose which news you get by email, on which days, and at what time.</value>
+  </data>
+  <data name="HomeFirstNewsletter" xml:space="preserve">
+    <value>Create your first newsletter</value>
+  </data>
+  <data name="HomeKicker" xml:space="preserve">
+    <value>personalized news service</value>
+  </data>
+  <data name="HomeNewNewsletter" xml:space="preserve">
+    <value>New newsletter</value>
+  </data>
+  <data name="HomeNewsletters" xml:space="preserve">
+    <value>Your newsletters</value>
+  </data>
+  <data name="HomeNewslettersFailed" xml:space="preserve">
+    <value>The newsletters could not be loaded.</value>
+  </data>
+  <data name="HomeNewslettersLoading" xml:space="preserve">
+    <value>Loading newsletters…</value>
+  </data>
+  <data name="HomeWelcome" xml:space="preserve">
+    <value>Welcome.</value>
+  </data>
+  <data name="HomeWelcomeName" xml:space="preserve">
+    <value>Welcome {0}.</value>
+  </data>
+  <data name="PosterDateFormat" xml:space="preserve">
+    <value>d MMM</value>
+  </data>
+  <data name="PosterDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="PosterDaysDaily" xml:space="preserve">
+    <value>daily</value>
+  </data>
+  <data name="PosterDaysNone" xml:space="preserve">
+    <value>no days</value>
+  </data>
+  <data name="PosterDaysWorkdays" xml:space="preserve">
+    <value>Mon–Fri</value>
+  </data>
+  <data name="PosterEdit" xml:space="preserve">
+    <value>– edit</value>
+  </data>
+  <data name="PosterEnabled" xml:space="preserve">
+    <value>active</value>
+  </data>
+  <data name="PosterNextDelivery" xml:space="preserve">
+    <value>next delivery {0}</value>
+  </data>
+  <data name="PosterNoDate" xml:space="preserve">
+    <value>not scheduled</value>
+  </data>
+  <data name="PosterNoDelivery" xml:space="preserve">
+    <value>no delivery</value>
+  </data>
+  <data name="PosterTimes" xml:space="preserve">
+    <value>Times</value>
+  </data>
+  <data name="PosterTimesMore" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="PosterTimesNone" xml:space="preserve">
+    <value>no time</value>
+  </data>
+  <data name="PosterToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="PosterTomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+  </data>
+  <data name="PosterTopics" xml:space="preserve">
+    <value>Topics</value>
+  </data>
+  <data name="FeedClearFilters" xml:space="preserve">
+    <value>Reset filters</value>
+  </data>
+  <data name="FeedDemoText" xml:space="preserve">
+    <value>These articles are made up. They only show what Hermes looks like with real news.</value>
+  </data>
+  <data name="FeedDemoTitle" xml:space="preserve">
+    <value>Demo mode:</value>
+  </data>
+  <data name="FeedKeywords" xml:space="preserve">
+    <value>Search terms</value>
+  </data>
+  <data name="FeedKeywordsPlaceholder" xml:space="preserve">
+    <value>Search terms, separated by commas (e.g. AI, space travel)…</value>
+  </data>
+  <data name="FeedKicker" xml:space="preserve">
+    <value>Real-time news &amp; newsletter preview</value>
+  </data>
+  <data name="FeedLatestNews" xml:space="preserve">
+    <value>Latest news</value>
+  </data>
+  <data name="FeedLoading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="FeedNoLatestNews" xml:space="preserve">
+    <value>There is no news right now. Try again later.</value>
+  </data>
+  <data name="FeedNoResults" xml:space="preserve">
+    <value>There is currently no news for the chosen filters. Try other or fewer filters.</value>
+  </data>
+  <data name="FeedNoResultsTitle" xml:space="preserve">
+    <value>No articles found</value>
+  </data>
+  <data name="FeedReadArticle" xml:space="preserve">
+    <value>Read the original article ↗</value>
+  </data>
+  <data name="FeedRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="FeedResults" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="FeedSave" xml:space="preserve">
+    <value>Save as email subscription</value>
+  </data>
+  <data name="FeedSaveCreate" xml:space="preserve">
+    <value>Create subscription</value>
+  </data>
+  <data name="FeedSaved" xml:space="preserve">
+    <value>Your subscription has been created. You now get this news by email.</value>
+  </data>
+  <data name="FeedSavedTitle" xml:space="preserve">
+    <value>Subscription active</value>
+  </data>
+  <data name="FeedSaveEnabled" xml:space="preserve">
+    <value>Turn on email delivery right away</value>
+  </data>
+  <data name="FeedSaveSchedule" xml:space="preserve">
+    <value>Delivery schedule</value>
+  </data>
+  <data name="FeedSaveSignInAgain" xml:space="preserve">
+    <value>Your session has expired. Please sign in again.</value>
+  </data>
+  <data name="FeedSaveText" xml:space="preserve">
+    <value>Create an automatic email digest based on your current search:</value>
+  </data>
+  <data name="FeedSaveTitle" xml:space="preserve">
+    <value>Save as newsletter subscription</value>
+  </data>
+  <data name="FeedSaveTooltip" xml:space="preserve">
+    <value>Save the filters as a newsletter</value>
+  </data>
+  <data name="SearchCategories" xml:space="preserve">
+    <value>Search categories…</value>
+  </data>
+  <data name="SearchCountries" xml:space="preserve">
+    <value>Search countries…</value>
+  </data>
+  <data name="SearchLanguages" xml:space="preserve">
+    <value>Search languages…</value>
+  </data>
+  <data name="ListDelete" xml:space="preserve">
+    <value>Delete “{0}”</value>
+  </data>
+  <data name="ListDeleted" xml:space="preserve">
+    <value>“{0}” has been deleted.</value>
+  </data>
+  <data name="ListDeleteText" xml:space="preserve">
+    <value>Do you really want to delete the newsletter “{0}”? This cannot be undone.</value>
+  </data>
+  <data name="ListDeleteTitle" xml:space="preserve">
+    <value>Delete newsletter</value>
+  </data>
+  <data name="ListDisabled" xml:space="preserve">
+    <value>Subscription #{0} turned off.</value>
+  </data>
+  <data name="ListEdit" xml:space="preserve">
+    <value>Edit “{0}”</value>
+  </data>
+  <data name="ListEmpty" xml:space="preserve">
+    <value>No newsletter yet. Tap {0} to create one.</value>
+  </data>
+  <data name="ListEnabled" xml:space="preserve">
+    <value>Subscription #{0} turned on.</value>
+  </data>
+  <data name="ListEntries" xml:space="preserve">
+    <value>{0} entries</value>
+  </data>
+  <data name="ListEntry" xml:space="preserve">
+    <value>1 entry</value>
+  </data>
+  <data name="ListFilter" xml:space="preserve">
+    <value>Filter newsletters</value>
+  </data>
+  <data name="ListFilterHide" xml:space="preserve">
+    <value>Hide filters</value>
+  </data>
+  <data name="ListFilterShow" xml:space="preserve">
+    <value>Show filters</value>
+  </data>
+  <data name="ListFilterTooltip" xml:space="preserve">
+    <value>Search and list filters</value>
+  </data>
+  <data name="ListHeading" xml:space="preserve">
+    <value>News subscriptions</value>
+  </data>
+  <data name="ListLoading" xml:space="preserve">
+    <value>Loading newsletters…</value>
+  </data>
+  <data name="ListNextPage" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="ListNoKeywords" xml:space="preserve">
+    <value>No keywords</value>
+  </data>
+  <data name="ListNoMatches" xml:space="preserve">
+    <value>No entries for the current filters.</value>
+  </data>
+  <data name="ListPage" xml:space="preserve">
+    <value>Page {0} of {1} ({2})</value>
+  </data>
+  <data name="ListPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="ListPageSize" xml:space="preserve">
+    <value>Per page</value>
+  </data>
+  <data name="ListPreviousPage" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="ListSearch" xml:space="preserve">
+    <value>Search (keywords)</value>
+  </data>
+  <data name="ListSearchPlaceholder" xml:space="preserve">
+    <value>Filter by text…</value>
+  </data>
+  <data name="ListSearchSubmit" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="ListSendTimes" xml:space="preserve">
+    <value>Delivery time</value>
+  </data>
+  <data name="ListSort" xml:space="preserve">
+    <value>Sort order</value>
+  </data>
+  <data name="ListSortAscending" xml:space="preserve">
+    <value>ID ascending</value>
+  </data>
+  <data name="ListSortDescending" xml:space="preserve">
+    <value>ID descending</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>News settings</value>
+  </data>
+  <data name="ListToggle" xml:space="preserve">
+    <value>Email delivery for “{0}”</value>
+  </data>
+  <data name="NewsletterBackToHome" xml:space="preserve">
+    <value>← Back to the home page</value>
+  </data>
+  <data name="NewsletterBackToList" xml:space="preserve">
+    <value>← Back to the overview</value>
+  </data>
+  <data name="NewsletterCategories" xml:space="preserve">
+    <value>News categories</value>
+  </data>
+  <data name="NewsletterCreate" xml:space="preserve">
+    <value>New newsletter</value>
+  </data>
+  <data name="NewsletterDayMissing" xml:space="preserve">
+    <value>Choose at least one delivery day.</value>
+  </data>
+  <data name="NewsletterDays" xml:space="preserve">
+    <value>Weekdays</value>
+  </data>
+  <data name="NewsletterDaysHint" xml:space="preserve">
+    <value>Choose the days on which emails should be sent.</value>
+  </data>
+  <data name="NewsletterEdit" xml:space="preserve">
+    <value>Edit newsletter</value>
+  </data>
+  <data name="NewsletterEnabled" xml:space="preserve">
+    <value>Send a newsletter with these settings</value>
+  </data>
+  <data name="NewsletterEnabledHint" xml:space="preserve">
+    <value>If this is turned off, the settings stay. There are just no more emails.</value>
+  </data>
+  <data name="NewsletterEnabledTitle" xml:space="preserve">
+    <value>Email delivery</value>
+  </data>
+  <data name="NewsletterKeywordsComma" xml:space="preserve">
+    <value>commas</value>
+  </data>
+  <data name="NewsletterKeywordsHint" xml:space="preserve">
+    <value>Separate several terms with {0}.</value>
+  </data>
+  <data name="NewsletterKeywordsPlaceholder" xml:space="preserve">
+    <value>Separated by commas, e.g. climate, space travel</value>
+  </data>
+  <data name="NewsletterKeywordTooLong" xml:space="preserve">
+    <value>A keyword can have at most {0} characters. Separate several ones with commas.</value>
+  </data>
+  <data name="NewsletterLoading" xml:space="preserve">
+    <value>Loading the newsletter…</value>
+  </data>
+  <data name="NewsletterNoCategory" xml:space="preserve">
+    <value>No category chosen yet</value>
+  </data>
+  <data name="NewsletterNoCountry" xml:space="preserve">
+    <value>No country chosen yet</value>
+  </data>
+  <data name="NewsletterNoLanguage" xml:space="preserve">
+    <value>No language chosen yet</value>
+  </data>
+  <data name="NewsletterSave" xml:space="preserve">
+    <value>Save newsletter</value>
+  </data>
+  <data name="NewsletterSaved" xml:space="preserve">
+    <value>“{0}” has been saved.</value>
+  </data>
+  <data name="NewsletterTime" xml:space="preserve">
+    <value>Time {0}</value>
+  </data>
+  <data name="NewsletterTimeAdd" xml:space="preserve">
+    <value>+ another time</value>
+  </data>
+  <data name="NewsletterTimeInvalid" xml:space="preserve">
+    <value>“{0}” is not a valid time.</value>
+  </data>
+  <data name="NewsletterTimeMissing" xml:space="preserve">
+    <value>Enter at least one time.</value>
+  </data>
+  <data name="NewsletterTimeRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="NewsletterTimeRemoveLabel" xml:space="preserve">
+    <value>Remove: time {0}</value>
+  </data>
+  <data name="NewsletterTimes" xml:space="preserve">
+    <value>Times</value>
+  </data>
+  <data name="NewsletterTimesHint" xml:space="preserve">
+    <value>The following times apply to {0} delivery days, in the time zone from your {1}. You can add several times.</value>
+  </data>
+  <data name="NewsletterTimesHintDays" xml:space="preserve">
+    <value>all active</value>
+  </data>
+  <data name="NewsletterTimesHintProfile" xml:space="preserve">
+    <value>profile</value>
+  </data>
+  <data name="NewsletterTimesLimit" xml:space="preserve">
+    <value>More than {0} times per newsletter are not possible.</value>
+  </data>
+  <data name="NewsletterTooManyKeywords" xml:space="preserve">
+    <value>At most {0} keywords are possible.</value>
+  </data>
+  <data name="DeliveriesEmpty" xml:space="preserve">
+    <value>No deliveries yet. They appear here once the newsletter was due for the first time.</value>
+  </data>
+  <data name="DeliveriesFailed" xml:space="preserve">
+    <value>The delivery history could not be loaded.</value>
+  </data>
+  <data name="DeliveriesHint" xml:space="preserve">
+    <value>The scheduled deliveries of the last 90 days, the latest first. The times are in your time zone.</value>
+  </data>
+  <data name="DeliveriesLoading" xml:space="preserve">
+    <value>Loading the delivery history…</value>
+  </data>
+  <data name="DeliveriesMore" xml:space="preserve">
+    <value>Load older ones</value>
+  </data>
+  <data name="DeliveriesTitle" xml:space="preserve">
+    <value>Delivery history</value>
+  </data>
+  <data name="DeliveryAttempt" xml:space="preserve">
+    <value>1 failed attempt</value>
+  </data>
+  <data name="DeliveryAttempts" xml:space="preserve">
+    <value>{0} failed attempts</value>
+  </data>
+  <data name="DeliveryDateFormat" xml:space="preserve">
+    <value>d MMM yyyy, HH:mm</value>
+  </data>
+  <data name="DeliveryFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="DeliveryFailedDetail" xml:space="preserve">
+    <value>Not sent after {0}.</value>
+  </data>
+  <data name="DeliveryPending" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="DeliveryRetrying" xml:space="preserve">
+    <value>Trying again</value>
+  </data>
+  <data name="DeliveryRetryingDetail" xml:space="preserve">
+    <value>{0} attempts have failed. The next one follows automatically.</value>
+  </data>
+  <data name="DeliveryRetryingOnceDetail" xml:space="preserve">
+    <value>One attempt has failed. The next one follows automatically.</value>
+  </data>
+  <data name="DeliverySent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="DeliverySentAfter" xml:space="preserve">
+    <value>After {0}.</value>
+  </data>
+  <data name="DeliverySentAt" xml:space="preserve">
+    <value>Sent at {0}.</value>
+  </data>
+  <data name="DeliverySentAtAfter" xml:space="preserve">
+    <value>Sent at {0}, after {1}.</value>
+  </data>
+  <data name="DeliverySkipped" xml:space="preserve">
+    <value>Nothing sent</value>
+  </data>
+  <data name="DeliverySkippedDetail" xml:space="preserve">
+    <value>There were no matching articles, the newsletter was paused, or the address was not verified.</value>
+  </data>
+  <data name="DeliveryUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PreviewEmpty" xml:space="preserve">
+    <value>There are no matching articles right now, so no email would be sent.</value>
+  </data>
+  <data name="PreviewFailed" xml:space="preserve">
+    <value>The preview could not be loaded.</value>
+  </data>
+  <data name="PreviewHint" xml:space="preserve">
+    <value>This is what the newsletter would look like if it were sent now: the same articles, chosen in the same way. The preview uses the saved settings and counts like a search in the live feed.</value>
+  </data>
+  <data name="PreviewLoad" xml:space="preserve">
+    <value>Load preview</value>
+  </data>
+  <data name="PreviewLoading" xml:space="preserve">
+    <value>Loading the preview…</value>
+  </data>
+  <data name="PreviewRefresh" xml:space="preserve">
+    <value>Refresh preview</value>
+  </data>
+  <data name="PreviewSubject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="PreviewTitle" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="AccountDelete" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="AccountDeleteConfirm" xml:space="preserve">
+    <value>Delete permanently</value>
+  </data>
+  <data name="AccountDeletePasswordMissing" xml:space="preserve">
+    <value>Enter your password.</value>
+  </data>
+  <data name="AccountDeleteText" xml:space="preserve">
+    <value>Your account and all your newsletters will be deleted right away. This cannot be undone. Enter your password to confirm this.</value>
+  </data>
+  <data name="AccountDeleteTitle" xml:space="preserve">
+    <value>Delete your account</value>
+  </data>
+  <data name="CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="CurrentPasswordHint" xml:space="preserve">
+    <value>Only needed if you change your email address or your password.</value>
+  </data>
+  <data name="CurrentPasswordMissing" xml:space="preserve">
+    <value>Enter your current password to change your email address or your password.</value>
+  </data>
+  <data name="EmailNotVerified" xml:space="preserve">
+    <value>Not verified</value>
+  </data>
+  <data name="EmailNotVerifiedText" xml:space="preserve">
+    <value>Your email address has not been verified yet. You can only get newsletters after that.</value>
+  </data>
+  <data name="EmailVerified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="NewPasswordInvalid" xml:space="preserve">
+    <value>The new password does not meet all requirements: {0}.</value>
+  </data>
+  <data name="ProfileHeading" xml:space="preserve">
+    <value>Profile &amp; security</value>
+  </data>
+  <data name="ProfileLoading" xml:space="preserve">
+    <value>Loading your profile…</value>
+  </data>
+  <data name="ProfileNameOrEmailMissing" xml:space="preserve">
+    <value>The name and the email address must not be empty.</value>
+  </data>
+  <data name="ProfileSave" xml:space="preserve">
+    <value>Update profile</value>
+  </data>
+  <data name="ProfileSaved" xml:space="preserve">
+    <value>Your profile has been saved.</value>
+  </data>
+  <data name="ProfileTitle" xml:space="preserve">
+    <value>Personal data and security</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="SessionsText" xml:space="preserve">
+    <value>Ends your sessions on all devices, including this one. On other devices, this can take a few minutes.</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="SignOutEverywhere" xml:space="preserve">
+    <value>Sign out on all devices</value>
+  </data>
+  <data name="SignOutFailed" xml:space="preserve">
+    <value>Signing out did not work. Please try again.</value>
+  </data>
+  <data name="SigningOut" xml:space="preserve">
+    <value>Signing out…</value>
+  </data>
+  <data name="TimeZoneBrowser" xml:space="preserve">
+    <value>Your browser is in the time zone {0}.</value>
+  </data>
+  <data name="TimeZoneFailed" xml:space="preserve">
+    <value>The time zone could not be saved.</value>
+  </data>
+  <data name="TimeZoneSave" xml:space="preserve">
+    <value>Save time zone</value>
+  </data>
+  <data name="TimeZoneSaved" xml:space="preserve">
+    <value>Saved. Your newsletters now arrive at their times in {0}.</value>
+  </data>
+  <data name="TimeZoneText" xml:space="preserve">
+    <value>The times of your newsletters are in this time zone, and so are the dates in your emails.</value>
+  </data>
+  <data name="TimeZoneUseBrowser" xml:space="preserve">
+    <value>Use this one</value>
+  </data>
+  <data name="VerificationCheck" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="VerificationChecking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="VerificationCodeMissing" xml:space="preserve">
+    <value>Enter the code from the email.</value>
+  </data>
+  <data name="VerificationCodeWrong" xml:space="preserve">
+    <value>The code is wrong or no longer valid. Check it, or request a new one.</value>
+  </data>
+  <data name="VerificationDone" xml:space="preserve">
+    <value>Your email address has been verified.</value>
+  </data>
+  <data name="VerificationNewCode" xml:space="preserve">
+    <value>Send a new code</value>
+  </data>
+  <data name="VerificationNewCodeIn" xml:space="preserve">
+    <value>New code in {0}</value>
+  </data>
+  <data name="VerificationOpen" xml:space="preserve">
+    <value>Verify email</value>
+  </data>
+  <data name="VerificationSending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="VerificationText" xml:space="preserve">
+    <value>Enter the code from the email to {0}. If it has not arrived after a few minutes, also check your spam folder, or request a new code.</value>
+  </data>
+  <data name="VerificationTitle" xml:space="preserve">
+    <value>Verify your email address</value>
+  </data>
+  <data name="TwoFactor" xml:space="preserve">
+    <value>Two-factor authentication</value>
+  </data>
+  <data name="TwoFactorCode" xml:space="preserve">
+    <value>Code from the app</value>
+  </data>
+  <data name="TwoFactorCodeMissing" xml:space="preserve">
+    <value>Please enter the 6-digit code from your app.</value>
+  </data>
+  <data name="TwoFactorCodeOrRecoveryCode" xml:space="preserve">
+    <value>Code from the app or recovery code</value>
+  </data>
+  <data name="TwoFactorConfirmDisable" xml:space="preserve">
+    <value>Confirm this with your password and a code from your app or a recovery code. After that, your password is enough for signing in again.</value>
+  </data>
+  <data name="TwoFactorConfirmReplace" xml:space="preserve">
+    <value>Confirm this with your password and a code from your app or a recovery code. After that, your current recovery codes are no longer valid.</value>
+  </data>
+  <data name="TwoFactorConfirmSetup" xml:space="preserve">
+    <value>Confirm with your password that you want to set up two-factor authentication.</value>
+  </data>
+  <data name="TwoFactorCreateCodes" xml:space="preserve">
+    <value>Create new codes</value>
+  </data>
+  <data name="TwoFactorDisable" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="TwoFactorDisabled" xml:space="preserve">
+    <value>Two-factor authentication is turned off. Your password is now enough for signing in.</value>
+  </data>
+  <data name="TwoFactorEnable" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="TwoFactorEnabled" xml:space="preserve">
+    <value>Two-factor authentication is turned on. From now on, you need a code from your app when you sign in.</value>
+  </data>
+  <data name="TwoFactorFileName" xml:space="preserve">
+    <value>hermes-recovery-codes.txt</value>
+  </data>
+  <data name="TwoFactorLoadFailed" xml:space="preserve">
+    <value>Two-factor authentication could not be loaded.</value>
+  </data>
+  <data name="TwoFactorNewRecoveryCodes" xml:space="preserve">
+    <value>New recovery codes</value>
+  </data>
+  <data name="TwoFactorPasswordMissing" xml:space="preserve">
+    <value>Please enter your password.</value>
+  </data>
+  <data name="TwoFactorPasswordOrCodeMissing" xml:space="preserve">
+    <value>Please enter your password and a code from your app or a recovery code.</value>
+  </data>
+  <data name="TwoFactorRecoveryCodes" xml:space="preserve">
+    <value>Recovery codes</value>
+  </data>
+  <data name="TwoFactorRecoveryCodesReplaced" xml:space="preserve">
+    <value>Your old recovery codes are no longer valid.</value>
+  </data>
+  <data name="TwoFactorRecoveryCodesSaved" xml:space="preserve">
+    <value>I have saved them</value>
+  </data>
+  <data name="TwoFactorSaveAsFile" xml:space="preserve">
+    <value>Save as a file</value>
+  </data>
+  <data name="TwoFactorSaveNow" xml:space="preserve">
+    <value>Save these recovery codes now</value>
+  </data>
+  <data name="TwoFactorSaveText" xml:space="preserve">
+    <value>{0}, e.g. in your password manager. If you lose your phone, you can sign in once with each code. Hermes only shows them this one time.</value>
+  </data>
+  <data name="TwoFactorSetup" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="TwoFactorSetupCode" xml:space="preserve">
+    <value>Enter the 6-digit code that the app shows for Hermes.</value>
+  </data>
+  <data name="TwoFactorSetupLink" xml:space="preserve">
+    <value>open Hermes directly in the app</value>
+  </data>
+  <data name="TwoFactorSetupOpenApp" xml:space="preserve">
+    <value>Open your authenticator app and add an account.</value>
+  </data>
+  <data name="TwoFactorSetupQrCode" xml:space="preserve">
+    <value>QR code for your authenticator app</value>
+  </data>
+  <data name="TwoFactorSetupScan" xml:space="preserve">
+    <value>Scan this QR code. On this phone, you can also {0}.</value>
+  </data>
+  <data name="TwoFactorSetupSecret" xml:space="preserve">
+    <value>Or enter this key by hand:</value>
+  </data>
+  <data name="TwoFactorStatusOff" xml:space="preserve">
+    <value>Turned off. With an authenticator app, e.g. Google Authenticator, Microsoft Authenticator, or 1Password, you also need a code from your phone to sign in. Then, nobody can get into your account with just your password.</value>
+  </data>
+  <data name="TwoFactorStatusOn" xml:space="preserve">
+    <value>Turned on. To sign in, you need your password and a code from your authenticator app. You still have {0} recovery codes in case you lose your phone.</value>
+  </data>
+  <data name="TwoFactorStatusOnOneCode" xml:space="preserve">
+    <value>Turned on. To sign in, you need your password and a code from your authenticator app. You still have 1 recovery code in case you lose your phone.</value>
+  </data>
+</root>

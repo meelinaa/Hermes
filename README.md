@@ -43,7 +43,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
   - time zones and daylight saving time handled in the domain;
   - rate limits that all workers share in Redis.
 - **Observable.** Structured logs with correlation IDs, OpenTelemetry traces from a request into the background job it started, Prometheus alerts by mail, and a Grafana dashboard.
-- **Tested in depth.** 2,376 tests:
+- **Tested in depth.** 2,417 tests:
   - unit and component tests;
   - integration tests against real MySQL, Redis, MailHog, and Prometheus containers;
   - browser tests in Microsoft Edge with accessibility checks.
@@ -79,6 +79,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
   - optional two-factor sign-in with an authenticator app and recovery codes.
 - **Email Digests:** HTML emails with a plain-text version, links to the articles, and one-click unsubscribing (RFC 8058).
 - **Swiss Poster Design System:** Own design tokens without a CSS framework, light and dark mode, and accessibility checks of all pages.
+- **Two languages:** The web app is available in German and English. The button with the flag changes the language. The mails are in German.
 - **Operations:** Structured Serilog logging, correlation IDs, OpenTelemetry traces and metrics, a Grafana dashboard, and alerts by mail (Prometheus and Alertmanager). Every delivery is logged, and users see these logs as the delivery history of each newsletter.
 - **Demo Mode:** Try everything without a NewsAPI key, with made-up articles that are clearly marked.
 
@@ -203,6 +204,8 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
 
 > [!TIP]
 > **Light and Dark Mode:** All pages (sign-in, home, live feed, newsletters, and profile) use the **Swiss Poster Design System**. The `ThemeToggle` in the navigation switches between light and dark mode. Your choice is saved in the browser, and the default follows the system setting.
+>
+> **German and English:** The flag next to it shows the current language, and a click changes to the other one. The default follows the language of the browser.
 
 ### 1. Authentication & User Management
 - **Registration & Login:** Short-lived JWT access tokens and opaque refresh tokens that rotate on each use. The website keeps the tokens in cookies that no script can read ([ADR-004](docs/adr/ADR-004-session-cookies-backend-for-frontend.md)).
@@ -478,21 +481,21 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test suites (2,376 tests in the last full run):**
-- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,290 tests. They cover domain validation, user authentication, the JWT lifecycle, the newsletter scheduler, NewsAPI URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and the boundaries of the hexagonal architecture (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 591 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
-- **Integration Tests (`Hermes.IntegrationTests`):** 416 tests of the API, the worker, the database, mails, monitoring, and load. They use [Testcontainers](https://dotnet.testcontainers.org/) for short-lived MySQL, Redis, MailHog, and Prometheus instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
-- **Browser Tests (`Hermes.BrowserTests`):** 58 tests of the most important steps in a real browser, for example:
+**Test suites (2,417 tests in the last full run):**
+- **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,297 tests. They cover domain validation, user authentication, the JWT lifecycle, the newsletter scheduler, NewsAPI URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and the boundaries of the hexagonal architecture (NetArchTest).
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 614 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Integration Tests (`Hermes.IntegrationTests`):** 417 tests of the API, the worker, the database, mails, monitoring, and load. They use [Testcontainers](https://dotnet.testcontainers.org/) for short-lived MySQL, Redis, MailHog, and Prometheus instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
+- **Browser Tests (`Hermes.BrowserTests`):** 62 tests of the most important steps in a real browser, for example:
   - registering, signing in and out, and setting a new password with the link from a mail;
   - managing newsletters, their deliveries, their preview, and unsaved changes;
   - changing the time zone, verifying and changing the email address, and deleting the account;
-  - using several tabs, all pages with the keyboard, small screens, and browsers in another language;
+  - using several tabs, all pages with the keyboard, small screens, changing the language, and browsers in another language;
   - recovering from errors, crashes, and unknown addresses.
 
   [axe](https://github.com/dequelabs/axe-core) also checks all pages in both designs, including most dialogs, with its rules for WCAG 2.2 (levels A and AA) and best practices, and the WCAG rules for both mails. Automatic checks only find some of the problems.
 
   [Playwright](https://playwright.dev/dotnet/) controls the installed Microsoft Edge. The API, the website, and MySQL (in a container) are real as well.
-- **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 21 tests for the service worker, its registration, the offline page, the check for changes in other tabs, restarting the app, and the design tokens (no colors outside `swiss-tokens.css`).
+- **JavaScript Tests (`Hermes.WebFrontend.JsTests`):** 27 tests for the service worker, its registration, the offline page, the check for changes in other tabs, restarting the app, the design tokens (no colors outside `swiss-tokens.css`), and the languages (every text exists in German and English).
 
 **Load tests:** `LoadTests` in the integration tests run with the real API and MySQL.
 - 50 users load their newsletters 40 times each at the same time (2,000 requests). The scheduler queues 2,000 newsletters that are due in the same minute.

@@ -1,8 +1,8 @@
 
 <div>
-    <span class="news-sub-label">Sende-Tage</span>
-    <p class="news-sub-hint news-sub-hint--before">Tage auswählen, an denen Benachrichtigungen gesendet werden sollen.</p>
-    <div class="news-dow-row" role="group" aria-label="Wochentage">
+    <span class="news-sub-label">@Texts.SendDays</span>
+    <p class="news-sub-hint news-sub-hint--before">@Texts.NewsletterDaysHint</p>
+    <div class="news-dow-row" role="group" aria-label="@Texts.NewsletterDays">
         @foreach (Weekdays day in AllWeekdays)
         {
             bool isActive = DayActive.TryGetValue(day, out bool val) && val;
@@ -16,7 +16,7 @@
                 {
                     <svg class="news-dow-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/></svg>
                 }
-                <span>@ShortWeekdayLabel(day)</span>
+                <span>@NewsLabels.ShortWeekday(day)</span>
             </button>
         }
     </div>
@@ -27,16 +27,4 @@
 
     [Parameter, EditorRequired] public Dictionary<Weekdays, bool> DayActive { get; set; } = [];
     [Parameter, EditorRequired] public EventCallback<Weekdays> OnToggleDay { get; set; }
-
-    private static string ShortWeekdayLabel(Weekdays d) => d switch
-    {
-        Weekdays.Monday => "Mo",
-        Weekdays.Tuesday => "Di",
-        Weekdays.Wednesday => "Mi",
-        Weekdays.Thursday => "Do",
-        Weekdays.Friday => "Fr",
-        Weekdays.Saturday => "Sa",
-        Weekdays.Sunday => "So",
-        _ => d.ToString()
-    };
 }

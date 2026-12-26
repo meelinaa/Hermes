@@ -358,8 +358,8 @@ public sealed class NewsSubscriptionCardViewModelTests
     /// Tests that the user learns why saving failed and can try again. The form used to show raw texts (F16).
     /// </summary>
     [Theory]
-    [InlineData(false, "offline", ConnectionProblem.MESSAGE)]
-    [InlineData(true, "offline", ConnectionProblem.MESSAGE)]
+    [InlineData(false, "offline", "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.")]
+    [InlineData(true, "offline", "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.")]
     [InlineData(true, "404", "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht.")]
     public async Task SaveAsync_Should_ShowError_When_Failing(bool isEditing, string problem, string expectedError)
     {

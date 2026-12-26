@@ -23,25 +23,25 @@ public sealed record NewsletterDeliveryRow(string Status, string Tone, string Wh
 
         DateTime scheduledUtc = DateTime.SpecifyKind(delivery.ScheduledAtUtc, DateTimeKind.Utc);
         DateTime scheduled = TimeZoneInfo.ConvertTimeFromUtc(scheduledUtc, timeZone);
-        string when = $"{NewsletterPoster.ShortDay(scheduled.DayOfWeek)}, {scheduled.ToString("dd.MM.yyyy, HH:mm", CultureInfo.InvariantCulture)}";
+        string when = $"{NewsLabels.ShortWeekday(scheduled.DayOfWeek)}, {scheduled.ToString(Texts.DeliveryDateFormat, CultureInfo.InvariantCulture)}";
         string machineTime = scheduledUtc.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         string attempts = delivery.FailedAttempts == 1
-            ? "1 Fehlversuch"
-            : delivery.FailedAttempts.ToString(CultureInfo.InvariantCulture) + " Fehlversuchen";
+            ? Texts.DeliveryAttempt
+            : Texts.DeliveryAttempts.With(delivery.FailedAttempts);
 
         return delivery.Status switch
         {
-            "Sent" => new("Verschickt", "sent", when, machineTime, DescribeSending(delivery, timeZone, attempts)),
-            "Skipped" => new("Nichts verschickt", "skipped", when, machineTime,
-                "Es gab keine passenden Artikel, der Newsletter war pausiert, oder die Adresse war nicht bestätigt."),
-            "Failed" => new("Fehlgeschlagen", "failed", when, machineTime,
-                $"Nach {attempts} nicht verschickt."),
-            "Pending" when delivery.FailedAttempts > 0 => new("Wird wiederholt", "pending", when, machineTime,
+            "Sent" => new(Texts.DeliverySent, "sent", when, machineTime, DescribeSending(delivery, timeZone, attempts)),
+            "Skipped" => new(Texts.DeliverySkipped, "skipped", when, machineTime,
+                Texts.DeliverySkippedDetail),
+            "Failed" => new(Texts.DeliveryFailed, "failed", when, machineTime,
+                Texts.DeliveryFailedDetail.With(attempts)),
+            "Pending" when delivery.FailedAttempts > 0 => new(Texts.DeliveryRetrying, "pending", when, machineTime,
                 delivery.FailedAttempts == 1
-                    ? "Ein Versuch ist fehlgeschlagen. Der nächste folgt automatisch."
-                    : delivery.FailedAttempts.ToString(CultureInfo.InvariantCulture) + " Versuche sind fehlgeschlagen. Der nächste folgt automatisch."),
-            "Pending" => new("Läuft", "pending", when, machineTime, null),
-            _ => new("Unbekannt", "pending", when, machineTime, null),
+                    ? Texts.DeliveryRetryingOnceDetail
+                    : Texts.DeliveryRetryingDetail.With(delivery.FailedAttempts)),
+            "Pending" => new(Texts.DeliveryPending, "pending", when, machineTime, null),
+            _ => new(Texts.DeliveryUnknown, "pending", when, machineTime, null),
         };
     }
 
@@ -53,9 +53,9 @@ public sealed record NewsletterDeliveryRow(string Status, string Tone, string Wh
         return (sentAt, delivery.FailedAttempts) switch
         {
             (null, 0) => null,
-            (null, _) => $"Nach {attempts}.",
-            (_, 0) => $"Um {sentAt} verschickt.",
-            _ => $"Um {sentAt} verschickt, nach {attempts}.",
+            (null, _) => Texts.DeliverySentAfter.With(attempts),
+            (_, 0) => Texts.DeliverySentAt.With(sentAt),
+            _ => Texts.DeliverySentAtAfter.With(sentAt, attempts),
         };
     }
 }

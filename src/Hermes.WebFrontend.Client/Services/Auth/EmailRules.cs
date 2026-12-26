@@ -6,9 +6,6 @@ namespace Hermes.WebFrontend.Client.Services.Auth;
 /// </summary>
 public static class EmailRules
 {
-    /// <summary>The message for an invalid address.</summary>
-    public const string ERROR = "Bitte eine gültige E-Mail-Adresse eingeben.";
-
     /// <summary>
     /// Checks an address. Spaces at the start and end do not matter.
     /// </summary>

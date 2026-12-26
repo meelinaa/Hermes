@@ -82,7 +82,7 @@ public sealed class ResetPasswordViewModel(IAuthApiClient authApi)
             }
 
             NeedsNewLink = result.ProblemType == HermesProblemTypeConstants.PASSWORD_RESET_LINK_INVALID;
-            Error = result.ErrorMessage ?? "Das hat nicht geklappt. Bitte versuche es noch einmal.";
+            Error = result.ErrorMessage ?? Texts.ErrorTryAgain;
         }
         finally
         {

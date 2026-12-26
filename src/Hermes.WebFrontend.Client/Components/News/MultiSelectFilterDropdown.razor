@@ -27,7 +27,7 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the placeholder text for the internal search input.</summary>
-    [Parameter] public string Placeholder { get; set; } = "Durchsuchen…";
+    [Parameter, EditorRequired] public string Placeholder { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the complete list of available selectable items.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<TItem> AllItems { get; set; } = [];

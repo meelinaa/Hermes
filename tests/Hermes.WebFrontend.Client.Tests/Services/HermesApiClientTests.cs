@@ -75,7 +75,7 @@ public sealed class HermesApiClientTests
         ApiResult<NewsListPageDto> result = await _website.Api.SendAsync<NewsListPageDto>(HttpMethod.Get, "test");
 
         // Assert
-        Assert.Equal(ApiResult<NewsListPageDto>.Failure(ConnectionProblem.MESSAGE), result);
+        Assert.Equal(ApiResult<NewsListPageDto>.Failure(ConnectionProblem.Message), result);
     }
 
     /// <summary>

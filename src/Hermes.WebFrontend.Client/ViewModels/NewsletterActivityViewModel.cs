@@ -8,8 +8,6 @@ public sealed class NewsletterActivityViewModel(NewsSubscriptionApiClient newsle
     /// <summary>How many deliveries are loaded at once.</summary>
     public const int PAGE_SIZE = 10;
 
-    private const string SIGN_IN_AGAIN = "Bitte melde dich erneut an.";
-
     private readonly List<NewsletterDeliveryRow> _deliveries = [];
     private int _newsletterId;
     private int _loadedPages;
@@ -67,12 +65,12 @@ public sealed class NewsletterActivityViewModel(NewsSubscriptionApiClient newsle
         {
             int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
             ApiResult<NewsletterDeliveryPageDto> result = userId is null
-                ? ApiResult<NewsletterDeliveryPageDto>.Failure(SIGN_IN_AGAIN)
+                ? ApiResult<NewsletterDeliveryPageDto>.Failure(Texts.SignInAgain)
                 : await newsletters.GetDeliveriesAsync(userId.Value, _newsletterId, _loadedPages + 1, PAGE_SIZE, cancellationToken)
                     .ConfigureAwait(false);
             if (!result.IsSuccess || result.Value is null)
             {
-                DeliveriesError = result.ErrorMessage ?? "Die Versandhistorie konnte nicht geladen werden.";
+                DeliveriesError = result.ErrorMessage ?? Texts.DeliveriesFailed;
                 return;
             }
 
@@ -101,12 +99,12 @@ public sealed class NewsletterActivityViewModel(NewsSubscriptionApiClient newsle
         {
             int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
             ApiResult<NewsletterPreviewDto> result = userId is null
-                ? ApiResult<NewsletterPreviewDto>.Failure(SIGN_IN_AGAIN)
+                ? ApiResult<NewsletterPreviewDto>.Failure(Texts.SignInAgain)
                 : await newsletters.GetPreviewAsync(userId.Value, _newsletterId, cancellationToken).ConfigureAwait(false);
             if (result.IsSuccess && result.Value is not null)
                 Preview = result.Value;
             else
-                PreviewError = result.ErrorMessage ?? "Die Vorschau konnte nicht geladen werden.";
+                PreviewError = result.ErrorMessage ?? Texts.PreviewFailed;
         }
         finally
         {

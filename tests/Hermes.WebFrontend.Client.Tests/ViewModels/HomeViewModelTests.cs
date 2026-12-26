@@ -157,7 +157,7 @@ public sealed class HomeViewModelTests
 
         // Act & Assert
         await sut.LoadNewslettersAsync();
-        Assert.Equal(ConnectionProblem.MESSAGE, sut.PostersError);
+        Assert.Equal(ConnectionProblem.Message, sut.PostersError);
         Assert.Empty(sut.Posters);
         Assert.False(sut.PostersLoading);
 

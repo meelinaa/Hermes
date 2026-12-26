@@ -46,6 +46,33 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     }
 
     /// <summary>
+    /// Tests that the page is in the language of the browser, until the visitor chooses another one with the button. Then,
+    /// the app also starts in the language of the page.
+    /// </summary>
+    [Theory]
+    [InlineData("en-US,en;q=0.9,de;q=0.8", null, "en", "Loading Hermes…")]
+    [InlineData("de-AT,en;q=0.8", null, "de", "Hermes wird geladen …")]
+    [InlineData("da-DK,fr;q=0.9", null, "de", "Hermes wird geladen …")]
+    [InlineData("de-DE", "c%3Den%7Cuic%3Den", "en", "Loading Hermes…")]
+    [InlineData("en-GB", "c%3Dde%7Cuic%3Dde", "de", "Hermes wird geladen …")]
+    [InlineData("en-GB", "c%3Dfr%7Cuic%3Dfr", "en", "Loading Hermes…")]
+    public async Task Page_is_in_the_chosen_language_or_the_one_of_the_browser(string browserLanguages, string? chosen, string language, string text)
+    {
+        // Arrange
+        using HttpClient client = factory.CreateClient(_clientOptions);
+        client.DefaultRequestHeaders.Add("Accept-Language", browserLanguages);
+        if (chosen is not null)
+            client.DefaultRequestHeaders.Add("Cookie", $".AspNetCore.Culture={chosen}");
+
+        // Act
+        string html = await client.GetStringAsync("/login");
+
+        // Assert
+        Assert.Contains($"<html lang=\"{language}\">", html);
+        Assert.Contains($"<p>{text}</p>", WebUtility.HtmlDecode(html));
+    }
+
+    /// <summary>
     /// Tests that unknown addresses return 404 with the app, which then shows its own page (F10). They used to cause an
     /// error, because the server had another page with the same route. The second address is used by browser tools.
     /// </summary>

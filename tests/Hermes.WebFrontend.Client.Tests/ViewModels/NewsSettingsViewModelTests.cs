@@ -71,7 +71,7 @@ public sealed class NewsSettingsViewModelTests
         await sut.LoadListAsync();
         Assert.Empty(sut.Items);
         Assert.Equal(
-            (3, null, null, false, ConnectionProblem.MESSAGE),
+            (3, null, null, false, ConnectionProblem.Message),
             (sut.CurrentPage, sut.TotalCount, sut.TotalPages, sut.HasNextPage, sut.LoadError));
         Assert.False(sut.Loading);
     }
@@ -238,7 +238,7 @@ public sealed class NewsSettingsViewModelTests
     /// error used to replace the whole page.
     /// </summary>
     [Theory]
-    [InlineData("offline", ConnectionProblem.MESSAGE)]
+    [InlineData("offline", "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.")]
     [InlineData("404", "Das gibt es nicht mehr. Vielleicht hast du es in einem anderen Tab gelöscht.")]
     [InlineData("unverified", "Bitte verifiziere zuerst deine E-Mail-Adresse (Menü „Benutzer“). Bis dahin kannst du Abos nur mit ausgeschaltetem E-Mail-Versand speichern.")]
     public async Task ToggleEnabledAsync_Should_ResetSwitchAndKeepList_When_Failing(string problem, string expectedError)

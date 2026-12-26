@@ -583,3 +583,31 @@ body:has(.hermes-dialog[open]) {
     color: var(--ink);
     line-height: 1.35;
 }
+
+/* The buttons for the language and the design, as high as the links next to them */
+.hermes-icon-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: var(--nav-control-height);
+    min-width: var(--nav-control-height);
+    padding: 0 0.5rem;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-primary);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hermes-icon-button:hover {
+    background: var(--ink);
+    color: var(--paper);
+}

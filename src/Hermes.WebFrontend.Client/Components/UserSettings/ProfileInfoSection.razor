@@ -1,26 +1,26 @@
 
 <div class="user-profile-field">
-    <label class="user-profile-label" for="pf-name">Name</label>
+    <label class="user-profile-label" for="pf-name">@Texts.Name</label>
     <div class="user-profile-input-wrap">
         <span class="user-profile-input-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.42 0-8 1.79-8 4v2h16v-2c0-2.21-3.58-4-8-4Z"/></svg>
         </span>
         <input id="pf-name" class="user-profile-input" type="text" autocomplete="name"
                maxlength="@UserLimitConstants.MAX_NAME_LENGTH"
-               placeholder="Name" @bind="Model.ProfileName" @bind:event="oninput" />
+               placeholder="@Texts.Name" @bind="Model.ProfileName" @bind:event="oninput" />
     </div>
 </div>
 
 <div class="user-profile-field">
     <div class="user-profile-label-row">
-        <label class="user-profile-label" for="pf-email">E-Mail</label>
+        <label class="user-profile-label" for="pf-email">@Texts.Email</label>
         @if (Model.ProfileEmailVerified)
         {
-            <span class="user-profile-email-badge user-profile-email-badge--verified">Verifiziert</span>
+            <span class="user-profile-email-badge user-profile-email-badge--verified">@Texts.EmailVerified</span>
         }
         else
         {
-            <span class="user-profile-email-badge user-profile-email-badge--unverified">Nicht verifiziert</span>
+            <span class="user-profile-email-badge user-profile-email-badge--unverified">@Texts.EmailNotVerified</span>
         }
     </div>
     <div class="user-profile-input-wrap">
@@ -37,11 +37,11 @@
 {
     <div class="user-profile-verify-warning" role="status">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2 1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 16v2h2v-2h-2zm0-6v4h2v-4h-2z"/></svg>
-        <span>Deine E-Mail-Adresse ist noch nicht verifiziert. Erst danach kannst du Newsletter bekommen.</span>
+        <span>@Texts.EmailNotVerifiedText</span>
     </div>
 
     <button type="button" class="user-profile-verify-btn--cta" @onclick="() => Model.OpenEmailVerificationModalAsync()">
-        E-Mail verifizieren
+        @Texts.VerificationOpen
     </button>
 }
 

@@ -1,7 +1,7 @@
 @* Tells the user why something could not be loaded, and lets them try again. *@
 <div class="hermes-error" role="alert">
     <p>@Message</p>
-    <button type="button" class="hermes-button" @onclick="OnRetry">Erneut versuchen</button>
+    <button type="button" class="hermes-button" @onclick="OnRetry">@Texts.TryAgain</button>
 </div>
 
 @code {
