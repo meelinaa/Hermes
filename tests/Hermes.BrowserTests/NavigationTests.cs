@@ -67,17 +67,56 @@ public sealed class NavigationTests(BrowserFixture fixture) : BrowserTest(fixtur
     }
 
     /// <summary>
-    /// Tests that computers show the links of the navigation and no burger button.
+    /// Tests that computers show no burger button, but the name of the app on the left, the links in the middle, and the
+    /// settings on the right. All links and buttons have the same height and are on the same level.
+    /// </summary>
+    [Theory]
+    [InlineData(920)]
+    [InlineData(1280)]
+    [InlineData(1920)]
+    public async Task Links_are_in_the_middle_on_a_computer(int width)
+    {
+        // Arrange
+        await Page.SetViewportSizeAsync(width, 720);
+        await RegisterAsync();
+        await Expect(Page.Locator(".hermes-top-nav__burger")).ToBeHiddenAsync();
+
+        // Act
+        LocatorBoundingBoxResult brand = await GetBoxAsync(Page.Locator(".hermes-top-nav__brand"));
+        LocatorBoundingBoxResult menu = await GetBoxAsync(Page.GetByLabel("Hauptmenü"));
+        LocatorBoundingBoxResult[] controls = await Task.WhenAll(
+            (await Page.Locator(".hermes-top-nav__item, .hermes-top-nav__actions button").AllAsync()).Select(GetBoxAsync));
+
+        // Assert
+        float right = controls.Max(control => control.X + control.Width);
+        Assert.Equal(24, brand.X, tolerance: 1);
+        Assert.Equal(width / 2.0, menu.X + (menu.Width / 2.0), tolerance: 1);
+        Assert.Equal(width - 24, right, tolerance: 1);
+        Assert.All(controls, control => Assert.Equal((48, controls[0].Y), (control.Height, control.Y)));
+    }
+
+    /// <summary>
+    /// Tests that the button for signing out is on the right, on the same level as the title of the profile page.
     /// </summary>
     [Fact]
-    public async Task Links_are_shown_on_a_computer()
+    public async Task Sign_out_is_next_to_the_title_of_the_profile()
     {
+        // Arrange
         await Page.SetViewportSizeAsync(1280, 720);
         await RegisterAsync();
+        await Page.GotoAsync("/user-settings");
 
-        await Expect(Page.GetByLabel("Hauptmenü")).ToBeVisibleAsync();
-        await Expect(Page.Locator(".hermes-top-nav__burger")).ToBeHiddenAsync();
+        // Act
+        LocatorBoundingBoxResult title = await GetBoxAsync(Page.GetByRole(AriaRole.Heading, new() { Name = "Profil & Sicherheit" }));
+        LocatorBoundingBoxResult button = await GetBoxAsync(Button("Abmelden"));
+
+        // Assert: the content is 1100 pixels wide, with a margin of 24 pixels inside.
+        Assert.Equal(title.Y + (title.Height / 2), button.Y + (button.Height / 2), tolerance: 1);
+        Assert.Equal(title.X + 1052, button.X + button.Width, tolerance: 1);
     }
+
+    private static async Task<LocatorBoundingBoxResult> GetBoxAsync(ILocator element) =>
+        await element.BoundingBoxAsync() ?? throw new InvalidOperationException("The element is not visible.");
 
     /// <summary>
     /// Tests that each page has its own title (F28), and that opening it moves the focus to its heading (A11Y-3), so screen

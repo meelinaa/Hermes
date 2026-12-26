@@ -66,14 +66,19 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     }
 
     /// <summary>
-    /// Signs out and waits until the app has restarted. It does this so that no data of the user remains (F13). Opening
-    /// another page of the app does not trigger this event.
+    /// Signs out on the profile page and waits until the app has restarted. It does this so that no data of the user remains
+    /// (F13). Opening another page of the app does not trigger this event.
     /// </summary>
     protected static async Task SignOutAsync(IPage page)
     {
         TaskCompletionSource restart = new(TaskCreationOptions.RunContinuationsAsynchronously);
         page.Load += (_, _) => restart.TrySetResult();
-        await OpenMenuIfFoldedAsync(page);
+        if (!page.Url.EndsWith("/user-settings", StringComparison.Ordinal))
+        {
+            await OpenMenuIfFoldedAsync(page);
+            await page.GetByLabel("Hauptmenü").GetByRole(AriaRole.Link, new() { Name = "Benutzer" }).ClickAsync();
+        }
+
         await Button(page, "Abmelden").ClickAsync();
         await restart.Task.WaitAsync(TimeSpan.FromSeconds(30));
         await Expect(page).ToHaveURLAsync("/login");

@@ -220,7 +220,7 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
   - 10 recovery codes, each working once, help if the phone is lost; the profile can replace them.
   - The secret is stored encrypted (AES-GCM) and only works for its user. The recovery codes are stored only as hashes.
   - If `Unsubscribe__SigningKey` changes, the codes of the apps stop working, but the recovery codes still work.
-- **Sign-Out:** Ends the session on this device only. The profile page can also end the sessions on all devices.
+- **Sign-Out:** The button is next to the title of the profile page and ends the session on this device only. The same page can also end the sessions on all devices.
 - **Profile Security:** Changing the email address or password and deleting the account need the current password. As when signing in, 8 attempts per minute are possible.
 
 ![Hermes login page in the auth layout.](docs/assets/screenshots/LoginPage.png)

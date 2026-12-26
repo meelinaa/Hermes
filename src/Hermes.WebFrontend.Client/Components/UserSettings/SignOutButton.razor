@@ -1,0 +1,30 @@
+@inject UserSession Session
+@inject IToastNotificationService Toasts
+
+<button type="button" class="sign-out-button" @onclick="SignOutAsync" disabled="@_isBusy">
+    @(_isBusy ? "…" : "Abmelden")
+</button>
+
+@code {
+    private bool _isBusy;
+
+    /// <summary>
+    /// Signs the user out on this device. <see cref="SessionMonitor"/> then loads the login page.
+    /// </summary>
+    private async Task SignOutAsync()
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            if (!await Session.TrySignOutAsync())
+                Toasts.ShowError("Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.", "Abmelden");
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

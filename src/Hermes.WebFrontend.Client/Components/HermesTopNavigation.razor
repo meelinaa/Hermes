@@ -1,8 +1,6 @@
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @implements IDisposable
 @inject NavigationManager Navigation
-@inject UserSession Session
-@inject IToastNotificationService Toasts
 @inject NavigationMenu Menu
 
 <header class="hermes-top-nav @(Menu.IsOpen ? "hermes-top-nav--open" : null)" @onkeydown="OnKeyDownAsync">
@@ -35,15 +33,11 @@
 
         <div class="hermes-top-nav__actions">
             <ThemeToggle />
-            <button type="button" class="hermes-top-nav__logout" @onclick="OnLogoutAsync" disabled="@logoutBusy">
-                @(logoutBusy ? "…" : "Abmelden")
-            </button>
         </div>
     </div>
 </header>
 
 @code {
-    private bool logoutBusy;
     private ElementReference burger;
 
     protected override void OnInitialized()
@@ -70,24 +64,5 @@
             return;
         Menu.Close();
         await burger.FocusAsync();
-    }
-
-    /// <summary>
-    /// Signs the user out on this device. <see cref="SessionMonitor"/> then loads the login page.
-    /// </summary>
-    private async Task OnLogoutAsync()
-    {
-        if (logoutBusy)
-            return;
-        logoutBusy = true;
-        try
-        {
-            if (!await Session.TrySignOutAsync())
-                Toasts.ShowError("Das Abmelden hat nicht geklappt. Bitte versuche es noch einmal.", "Abmelden");
-        }
-        finally
-        {
-            logoutBusy = false;
-        }
     }
 }

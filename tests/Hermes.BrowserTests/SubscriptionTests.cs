@@ -65,7 +65,7 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
 
     /// <summary>
     /// Tests that messages do not cover the navigation (A11Y-6), and that users can scroll the end of the page above them.
-    /// They used to cover the button for signing out. Closing one does not change the next one. Otherwise, screen readers
+    /// They used to cover its last button. Closing one does not change the next one. Otherwise, screen readers
     /// would read it again.
     /// </summary>
     [Theory]
@@ -90,7 +90,7 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
         // Act & Assert: only check whether clicking would be possible. On the phone, the burger button opens the links.
         await OpenMenuIfFoldedAsync(Page);
         await Page.GetByRole(AriaRole.Link, new() { Name = "Benutzer" }).ClickAsync(new() { Trial = true });
-        await Button("Abmelden").ClickAsync(new() { Trial = true });
+        await Page.Locator(".hermes-top-nav__actions button").Last.ClickAsync(new() { Trial = true });
         await Page.GetByText("Seite 1 von 1").ClickAsync(new() { Trial = true });
 
         // Act & Assert: close the error
@@ -213,8 +213,8 @@ public sealed class SubscriptionTests(BrowserFixture fixture) : BrowserTest(fixt
     {
         // Arrange
         await RegisterAsync();
-        await Page.GotoAsync("/news-settings/new");
-        await Keywords.FillAsync("Klima");
+        await Page.GotoAsync("/user-settings");
+        await Page.GetByLabel("Name").FillAsync("Max");
         Page.Dialog += async (_, browserDialog) => await browserDialog.DismissAsync();
 
         // Act & Assert

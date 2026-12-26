@@ -4,8 +4,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    height: 42px;
-    min-width: 42px;
+    height: var(--nav-control-height);
+    min-width: var(--nav-control-height);
     padding: 0 0.65rem;
     border: 2px solid var(--ink);
     border-radius: 0;

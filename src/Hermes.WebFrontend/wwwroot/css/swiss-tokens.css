@@ -136,9 +136,11 @@
   --space-s: 16px;
   --space-m: 24px;
   --space-l: 48px;
-  --space-xl: 72px;
 
   --top-nav-height: 80px;
+
+  /* All links and buttons in the navigation have the same height. */
+  --nav-control-height: 3rem;
 
   /* Auth poster (login/register right panel). Only black texts are readable on all of its colors. */
   --auth-poster-sun: #f3a81e;

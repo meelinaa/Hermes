@@ -29,6 +29,20 @@
     border: 2px solid var(--panel-border);
 }
 
+/* The title is on the left, and the button for signing out is on the right, on the same level. */
+.user-profile-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.user-profile-head .home-welcome {
+    margin: 0;
+}
+
 .user-profile-panel {
     max-width: 520px;
     margin: 0 auto;

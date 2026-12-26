@@ -36,6 +36,7 @@ public sealed class SessionTests(BrowserFixture fixture) : BrowserTest(fixture)
     {
         // Arrange
         await RegisterAsync();
+        await Page.GotoAsync("/user-settings");
         List<string> pages = [];
         Page.FrameNavigated += (_, frame) => pages.Add(new Uri(frame.Url).PathAndQuery);
 
