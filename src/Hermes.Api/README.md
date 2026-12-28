@@ -99,7 +99,7 @@ Configuration for signing and validation lives under the `Jwt` section (see `app
 | Verification code wrong or expired                                       | **400** | *(no stable `type`; use status + `title`/`detail`)*   |
 
 
-All texts are English and written for developers. The app shows its own German messages instead (`ApiResponseReader`), so **new types also need a message there**.
+All texts are English and written for developers. The app shows its own messages in German or English instead (`ApiResponseReader`), so **new types also need a message there**.
 
 ---
 

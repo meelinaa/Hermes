@@ -119,11 +119,11 @@
                 @foreach (NewsArticleDto article in Model.Articles)
                 {
                     <article class="live-feed-article-card">
-                        @if (!string.IsNullOrWhiteSpace(article.ImageUrl))
+                        @* Made-up articles never have an image. *@
+                        @if (!article.IsDemo)
                         {
                             <div class="live-feed-article-img-wrap">
-                                @* The title is right below, so screen readers skip the image. *@
-                                <img src="@article.ImageUrl" alt="" class="live-feed-article-img" loading="lazy" />
+                                <ArticleImage Url="@article.ImageUrl" />
                             </div>
                         }
                         <div class="live-feed-article-body">

@@ -63,7 +63,12 @@
   --button-solid-hover: var(--accent-strong);
   --on-button-solid: #ffffff;
 
-  /* The vertical words on the home page */
+  /* The vertical words on the home page. They have the same colors in both designs. */
+  --rail-background: #0d0d0d;
+  --rail-line: #f2efe8;
+  --rail-accent: #e03616;
+  --rail-highlight: #ff6b00;
+  --rail-sun: #f3a81e;
   --rail-contrast: #f5f2eb;
   --rail-edge: rgba(13, 13, 13, 0.08);
 
@@ -142,6 +147,9 @@
   /* All links and buttons in the navigation have the same height. */
   --nav-control-height: 3rem;
 
+  /* The left half of the pages for signing in and registering */
+  --auth-page: #ffffff;
+
   /* Auth poster (login/register right panel). Only black texts are readable on all of its colors. */
   --auth-poster-sun: #f3a81e;
   --auth-poster-stone: #e1e4d8;
@@ -170,60 +178,63 @@
 }
 
 [data-theme="dark"] {
+  /* The page is really black, and all greys are neutral. */
   color-scheme: dark;
 
-  --surface: #16161c;
-  --surface-field: #1e1e26;
-  --surface-subtle: #20202a;
-  --surface-sunken: #14141a;
-  --surface-hover: #282834;
-  --surface-muted: #272730;
+  --surface: #0d0d0d;
+  --surface-field: #161616;
+  --surface-subtle: #1a1a1a;
+  --surface-sunken: #080808;
+  --surface-hover: #262626;
+  --surface-muted: #1f1f1f;
   --surface-inverse: #ffffff;
-  --poster-card: #18181f;
+  --poster-card: #0d0d0d;
 
-  --text: #f4f4f5;
-  --text-muted: #a1a1aa;
+  --text: #f5f5f5;
+  --text-muted: #a3a3a3;
   --text-error: #f87171;
   --text-success: #6ee7a0;
   --link: #7cc4ff;
-  --border-strong: #3f3f46;
-  --border-subtle: #3f3f46;
-  --border-hover: #71717a;
-  --divider: #272730;
+  --border-strong: #404040;
+  --border-subtle: #404040;
+  --border-hover: #737373;
+  --divider: #262626;
 
   --brand-red: #ff3b30;
   --highlight: #ff9500;
-  --switch-off: #3f3f46;
+  --switch-off: #404040;
 
   --emphasis: var(--accent-strong);
   --on-emphasis: var(--on-accent);
   --panel-border: var(--border-strong);
 
-  --button-solid: #272730;
-  --button-solid-border: #3f3f46;
-  --button-solid-hover: #3a3a46;
-
-  --rail-contrast: #0d0d0d;
+  --button-solid: #262626;
+  --button-solid-border: #404040;
+  --button-solid-hover: #3a3a3a;
 
   --shadow-raised: none;
   --shadow-raised-hover: none;
+  --backdrop: rgba(0, 0, 0, 0.7);
 
-  /* Auth poster in dark */
+  --toast-background: #1f1f1f;
+
+  /* Pages for signing in and registering */
+  --auth-page: #000000;
   --auth-poster-sun: #f59e0b;
-  --auth-poster-stone: #27272a;
+  --auth-poster-stone: #262626;
 
   /* Swiss poster */
-  --paper: #0f0f14;
-  --ink: #f4f4f5;
-  --on-ink: #0d0d0d;
+  --paper: #000000;
+  --ink: #f5f5f5;
+  --on-ink: #000000;
   --accent: #ff453a;
   --accent-strong: #ff453a;
-  --on-accent: #0d0d0d;
+  --on-accent: #000000;
 
   /* Text fields */
   --input-text: var(--ink);
-  --input-background: #1a1a22;
-  --input-background-focus: #1e1e28;
+  --input-background: #121212;
+  --input-background-focus: #1a1a1a;
   --input-border: var(--border-strong);
   --input-placeholder: var(--text-muted);
   --input-disabled-background: var(--divider);

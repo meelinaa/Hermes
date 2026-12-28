@@ -12,6 +12,9 @@ public sealed class LiveFeedPageTests : BunitContext
           "imageUrl": "https://news.example.com/1.jpg" }
         """;
 
+    private const string ARTICLE_WITHOUT_IMAGE =
+        """{ "title": "Ohne Bild", "category": ["Focus"], "link": "https://news.example.com/2", "isDemo": false }""";
+
     private const string DEMO_ARTICLE =
         """{ "title": "Demo: Neues", "category": ["technology"], "link": null, "isDemo": true }""";
 
@@ -78,6 +81,25 @@ public sealed class LiveFeedPageTests : BunitContext
         // Assert
         Assert.Empty(page.FindAll(".live-feed-demo-notice"));
         Assert.Empty(page.FindAll(".live-feed-demo-badge"));
+    }
+
+    /// <summary>
+    /// Tests that real articles without an image get a drawing instead, so all cards look alike. Made-up articles never have
+    /// an image, so a drawing on each of them would only take space.
+    /// </summary>
+    [Fact]
+    public async Task Page_Should_ReplaceMissingImages_OfRealArticles()
+    {
+        // Arrange
+        IRenderedComponent<LiveFeedPage> page = RenderPage($"{REAL_ARTICLE}, {ARTICLE_WITHOUT_IMAGE}, {DEMO_ARTICLE}");
+
+        // Act
+        IReadOnlyList<IElement> cards = await SearchAsync(page);
+
+        // Assert
+        Assert.Equal("https://news.example.com/1.jpg", cards[0].QuerySelector("img")?.GetAttribute("src"));
+        Assert.Equal([0, 1, 0], cards.Select(card => card.QuerySelectorAll(".article-image--missing").Length));
+        Assert.Null(cards[2].QuerySelector(".article-image"));
     }
 
     /// <summary>

@@ -3,16 +3,16 @@
 @keyframes poster-home-accent-cycle {
     0%,
     100% {
-        color: var(--accent);
+        color: var(--rail-accent);
     }
     25% {
-        color: var(--highlight);
+        color: var(--rail-highlight);
     }
     50% {
-        color: var(--auth-poster-sun);
+        color: var(--rail-sun);
     }
     75% {
-        color: var(--highlight);
+        color: var(--rail-highlight);
     }
 }
 
@@ -31,7 +31,7 @@
 .poster-home__rail {
     container-type: size;
     container-name: poster-rail;
-    background: var(--ink);
+    background: var(--rail-background);
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -52,7 +52,7 @@
     right: 0;
     bottom: 0.75rem;
     width: 1px;
-    background: var(--paper);
+    background: var(--rail-line);
     opacity: 0.35;
 }
 
@@ -85,14 +85,14 @@
 .poster-home__vertical--part1 {
     z-index: 3;
     opacity: 80%;
-    color: var(--accent);
+    color: var(--rail-accent);
     transform: translate(-0.1em, 0.2em);
     animation: poster-home-accent-cycle 7s ease-in-out infinite;
 }
 
 .poster-home__vertical--part2 {
     z-index: 1;
-    color: var(--accent);
+    color: var(--rail-accent);
     transform: translate(0.1em, -0.2em);
     animation: poster-home-accent-cycle 7s ease-in-out infinite;
     animation-delay: -1.4s;

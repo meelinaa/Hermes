@@ -199,14 +199,12 @@
     background: var(--surface-muted);
 }
 
-.live-feed-article-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+/* The images are created by ArticleImage, so their styles need "::deep". */
+.live-feed-article-img-wrap ::deep img {
     transition: transform 0.3s ease;
 }
 
-.live-feed-article-card:hover .live-feed-article-img {
+.live-feed-article-card:hover ::deep img {
     transform: scale(1.04);
 }
 

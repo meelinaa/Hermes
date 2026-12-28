@@ -15,7 +15,8 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     private const string ARTICLES =
         """
         [
-          { "title": "Neue Züge", "description": "Sie sind schneller.", "category": ["Science"], "link": "https://news.test/1", "isDemo": false },
+          { "title": "Neue Züge", "description": "Sie sind schneller.", "category": ["Science"], "link": "https://news.test/1", "isDemo": false,
+            "imageUrl": "https://news.test/missing.jpg" },
           { "title": "Demo: Klima", "description": "Das ist erfunden.", "category": ["technology"], "link": null, "isDemo": true }
         ]
         """;
@@ -85,8 +86,8 @@ public abstract class BrowserTest(BrowserFixture fixture, string language = "de-
     }
 
     /// <summary>
-    /// Searches in the feed, and shows an article with a link and a made-up one. These tests have no source for news, so this
-    /// replaces the answer of the API.
+    /// Searches in the feed, and shows an article with a link and a made-up one. The image of the first one does not exist.
+    /// These tests have no source for news, so this replaces the answer of the API.
     /// </summary>
     protected async Task SearchInFeedAsync()
     {

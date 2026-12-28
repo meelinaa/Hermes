@@ -43,7 +43,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
   - time zones and daylight saving time handled in the domain;
   - rate limits that all workers share in Redis.
 - **Observable.** Structured logs with correlation IDs, OpenTelemetry traces from a request into the background job it started, Prometheus alerts by mail, and a Grafana dashboard.
-- **Tested in depth.** 2,417 tests:
+- **Tested in depth.** 2,422 tests:
   - unit and component tests;
   - integration tests against real MySQL, Redis, MailHog, and Prometheus containers;
   - browser tests in Microsoft Edge with accessibility checks.
@@ -247,6 +247,8 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
 
 ![Hermes home in the dark design.](docs/assets/screenshots/HomePageDark.png)
 
+![Hermes home in English.](docs/assets/screenshots/HomePageEnglish.png)
+
 ![Hermes home on a phone.](docs/assets/screenshots/HomePagePhone.png)
 
 ![The open burger menu on a phone.](docs/assets/screenshots/NavigationMenuPhone.png)
@@ -255,11 +257,13 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
 
 ### 3. Live Feed (`/feed`)
 - The page opens with the **latest news**, without any filter. All users share them for an hour, so they do not use up anybody's own searches.
-- Search the news with multi-select filters for categories, languages, and countries. The results are high-contrast cards in light and dark mode.
+- Search the news with multi-select filters for categories, languages, and countries. The results are high-contrast cards in light and dark mode. If an article has no image, or its website does not let others show it, a drawing in the colors of the design replaces it.
 - With a keyword, you can search in 14 languages, e.g. German, or in other countries by their main language. Without a keyword, there are only the latest German or English news, and English news by category or from the US ([details](src/Hermes.Api/README.md#supported-searches)).
 - A **"Save as Newsletter Subscription"** dialog turns the current search into a newsletter with weekdays and delivery times.
 
-![Search results in the live feed (demo mode).](docs/assets/screenshots/LiveFeed.png)
+![Real search results in the live feed: the keyword "News", in German, with the category Lifestyle.](docs/assets/screenshots/LiveFeed.png)
+
+*The articles are real results. Only their photos have been replaced in this screenshot, because press photos are protected by copyright: [piggy bank](https://commons.wikimedia.org/wiki/File:Golden_piggy_bank.jpg), [cemetery](https://commons.wikimedia.org/wiki/File:Autumn_landscape,_Homewood_Cemetery,_2021-11-06,_03.jpg), and [lasagne](https://commons.wikimedia.org/wiki/File:Lasagnes_de_courgettes_grill%C3%A9es.jpg), all free to use (CC0) from Wikimedia Commons.*
 
 ![Dialog for saving a search as a newsletter, in the dark design.](docs/assets/screenshots/SaveSearchDark.png)
 
@@ -296,7 +300,9 @@ These rules are enforced by `tests/Hermes.UnitTests/Architecture` (NetArchTest +
 - Newsletters are HTML emails with a header, the articles with their source, a short summary, and a link, plus a plain-text version.
 - Locally, MailHog catches all mails and shows them in its web UI.
 
-![Newsletter with made-up articles (demo mode).](docs/assets/screenshots/NewsletterMail.png)
+![Newsletter with real articles for the same search as in the live feed.](docs/assets/screenshots/NewsletterMail.png)
+
+*Here, too, the free photos from the screenshot of the live feed replace those of the articles.*
 
 Sample mail with HTML and plain text: **[`docs/assets/ExampleMail.eml`](docs/assets/ExampleMail.eml)**.
 
@@ -481,11 +487,11 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test suites (2,417 tests in the last full run):**
+**Test suites (2,422 tests in the last full run):**
 - **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,297 tests. They cover domain validation, user authentication, the JWT lifecycle, the newsletter scheduler, NewsAPI URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and the boundaries of the hexagonal architecture (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 614 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 618 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 417 tests of the API, the worker, the database, mails, monitoring, and load. They use [Testcontainers](https://dotnet.testcontainers.org/) for short-lived MySQL, Redis, MailHog, and Prometheus instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
-- **Browser Tests (`Hermes.BrowserTests`):** 62 tests of the most important steps in a real browser, for example:
+- **Browser Tests (`Hermes.BrowserTests`):** 63 tests of the most important steps in a real browser, for example:
   - registering, signing in and out, and setting a new password with the link from a mail;
   - managing newsletters, their deliveries, their preview, and unsaved changes;
   - changing the time zone, verifying and changing the email address, and deleting the account;

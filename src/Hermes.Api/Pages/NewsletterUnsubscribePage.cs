@@ -67,7 +67,7 @@ internal static class NewsletterUnsubscribePage
             <title>{{Encode(heading)}} – Hermes</title>
             <style nonce="{{Encode(styleNonce)}}">
                 :root { color-scheme: light dark; --text: #111; --background: #fff; --accent: #b00000; --on-accent: #fff; }
-                @media (prefers-color-scheme: dark) { :root { --text: #f4f4f5; --background: #16161c; --accent: #ff8a80; --on-accent: #16161c; } }
+                @media (prefers-color-scheme: dark) { :root { --text: #f5f5f5; --background: #000; --accent: #ff8a80; --on-accent: #000; } }
                 body { margin: 0; padding: 48px 24px; background: var(--background); color: var(--text); font: 18px/1.6 system-ui, sans-serif; }
                 main { max-width: 560px; margin: 0 auto; }
                 .brand { margin: 0 0 48px; font-size: 14px; font-weight: 700; letter-spacing: .2em; }

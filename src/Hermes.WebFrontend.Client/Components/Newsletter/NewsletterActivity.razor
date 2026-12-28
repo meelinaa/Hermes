@@ -36,8 +36,9 @@
                         <li class="nl-preview__item">
                             @if (!string.IsNullOrWhiteSpace(article.ImageUrl))
                             {
-                                @* The title is right below, so screen readers skip the image. *@
-                                <img class="nl-preview__image" src="@article.ImageUrl" alt="" loading="lazy" />
+                                <div class="nl-preview__image">
+                                    <ArticleImage Url="@article.ImageUrl" />
+                                </div>
                             }
                             <p class="nl-preview__category">@article.Category</p>
                             <h3 class="nl-preview__title">

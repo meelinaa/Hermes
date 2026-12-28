@@ -28,7 +28,11 @@ All PNGs live under **[`docs/assets/screenshots/`](../../docs/assets/screenshots
 
 ![Hermes home in the dark design.](../../docs/assets/screenshots/HomePageDark.png)
 
-*The same page in the **dark design**. The navigation contains a button for switching.*
+*The same page in the **dark design**. The navigation contains a button for switching. The "hermes" rail has the same colors in both designs.*
+
+![Hermes home in English.](../../docs/assets/screenshots/HomePageEnglish.png)
+
+*The same page in **English**. The flag in the navigation shows the current language and switches to the other one (see **Languages**).*
 
 ### Login (`/login`)
 
@@ -82,9 +86,13 @@ _**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-acti
 
 ### Live feed (`/feed`)
 
-![Search results in the live feed (demo mode).](../../docs/assets/screenshots/LiveFeed.png)
+![Real search results in the live feed: the keyword "News", in German, with the category Lifestyle.](../../docs/assets/screenshots/LiveFeed.png)
 
-*The results of a search. In demo mode, the API returns made-up articles.*
+*The articles are real results. Only their photos have been replaced in this screenshot, because press photos are protected by copyright: [piggy bank](https://commons.wikimedia.org/wiki/File:Golden_piggy_bank.jpg), [cemetery](https://commons.wikimedia.org/wiki/File:Autumn_landscape,_Homewood_Cemetery,_2021-11-06,_03.jpg), and [lasagne](https://commons.wikimedia.org/wiki/File:Lasagnes_de_courgettes_grill%C3%A9es.jpg), all free to use (CC0) from Wikimedia Commons.*
+
+*NewsAPI can only filter English news by category, so the keyword and the language decide here (see [supported searches](../Hermes.Api/README.md#supported-searches)). In demo mode, the API returns made-up articles instead.*
+
+*`ArticleImage` shows the images of articles, here and in the preview of a newsletter. Some news websites do not let others show their images, and some articles have none. A drawing in the colors of the design then replaces the image. In the preview, articles without an image stay without one, like in the mail.*
 
 ![Dialog for saving a search as a newsletter, in the dark design.](../../docs/assets/screenshots/SaveSearchDark.png)
 
@@ -102,13 +110,15 @@ _**`NewsSettingsPanel`** exposes a focused empty state with a clear call-to-acti
 
 ### Generated newsletter preview (MailHog or browser tools)
 
-![Newsletter with made-up articles (demo mode).](../../docs/assets/screenshots/NewsletterMail.png)
+![Newsletter with real articles for the same search as in the live feed.](../../docs/assets/screenshots/NewsletterMail.png)
+
+*Here, too, the free photos from the screenshot of the live feed replace those of the articles.*
 
 *Output assembled by **`NewsletterRenderer`**, usually inspected inside **MailHog** or dev tools—header, repeating article rows, and footer.*
 
 ### Raw MIME sample (not a PNG)
 
-Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) to see the headers, the plain text, and the HTML of a real newsletter. The worker sent it in demo mode.
+Open [`../../docs/assets/ExampleMail.eml`](../../docs/assets/ExampleMail.eml) to see the headers, the plain text, and the HTML of a real newsletter. The worker sent it for the search in the screenshot of the live feed. It does not contain the photos of the articles, only links to them.
 
 ---
 
@@ -249,7 +259,7 @@ The website is in German or English. The button with the flag in the navigation 
 
 ## UI / design
 
-- **Design tokens:** `wwwroot/css/swiss-tokens.css` is the only file with colors (and shadows). Its tokens are named by their role, so the names are right in both designs: `--paper` (page), `--surface` (cards, panels, dialogs), `--surface-field` (fields and pills), `--ink` (texts, lines, and solid elements in the poster style) with `--on-ink` on top of it, `--text` and `--text-muted`, `--border-subtle` and `--divider`, `--accent` with `--accent-strong` for normal texts and behind texts, which then need `--on-accent`, as well as tokens for states (`--danger`, `--badge-*`, `--notice-*`) and messages (`--toast-*`). `[data-theme="dark"]` only changes their values, so a component never needs its own rule for the dark design. All of them are readable in both designs (at least 4.5:1, or 3:1 for large texts). `design-tokens.test.mjs` fails if a style sheet contains a color, uses a token that does not exist, hides a missing one with a fallback (`var(--x, #fff)`), if the dark design defines a token of its own, or if a token is not used.
+- **Design tokens:** `wwwroot/css/swiss-tokens.css` is the only file with colors (and shadows). Its tokens are named by their role, so the names are right in both designs: `--paper` (page), `--surface` (cards, panels, dialogs), `--surface-field` (fields and pills), `--ink` (texts, lines, and solid elements in the poster style) with `--on-ink` on top of it, `--text` and `--text-muted`, `--border-subtle` and `--divider`, `--accent` with `--accent-strong` for normal texts and behind texts, which then need `--on-accent`, as well as tokens for states (`--danger`, `--badge-*`, `--notice-*`) and messages (`--toast-*`). `[data-theme="dark"]` only changes their values, so a component never needs its own rule for the dark design. The dark design uses real black (`#000000`) and neutral greys. Only the vertical words on the home page have the same colors in both designs (`--rail-*`). All of them are readable in both designs (at least 4.5:1, or 3:1 for large texts). `design-tokens.test.mjs` fails if a style sheet contains a color, uses a token that does not exist, hides a missing one with a fallback (`var(--x, #fff)`), if the dark design defines a token of its own, or if a token is not used.
 - **No CSS framework:** `wwwroot/css/hermes-base.css` contains the base styles for all elements (based on the "Reboot" of Bootstrap 5.3, but only what Hermes uses) and `.hermes-input` for text fields. Bootstrap is not loaded any more. When it was removed, screenshots of 18 states of all pages, in both designs, on a computer and a phone, were compared before and after: all 70 matched.
 - **Component styles:** `Name.razor.css` only applies to the elements in `Name.razor`, not to those of other components that it uses. Styles for several components belong in the global files. `StylesheetTests` finds styles that a component needs but that only exist for another one, and unused styles.
 - **Global styles:** `swiss-tokens.css`, `hermes-base.css`, `swiss-hermes.css`, `app.css`, `hermes-app-pages.css`, in this order.
