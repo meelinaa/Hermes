@@ -1,0 +1,81 @@
+namespace Hermes.WebFrontend.Client.Tests.Components;
+
+/// <summary>
+/// bUnit tests verifying the burger menu of <see cref="HermesTopNavigation"/>.
+/// </summary>
+public sealed class HermesTopNavigationTests : BunitContext
+{
+    public HermesTopNavigationTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton<IThemeService>(new ThemeService(JSInterop.JSRuntime));
+        Services.AddScoped<NavigationMenu>();
+    }
+
+    /// <summary>
+    /// On small screens, the burger button opens and closes the menu. Screen readers hear whether it is open.
+    /// </summary>
+    [Fact]
+    public void Burger_Should_OpenAndCloseMenu()
+    {
+        // Arrange
+        IRenderedComponent<HermesTopNavigation> component = Render<HermesTopNavigation>();
+        AngleSharp.Dom.IElement burger = component.Find(".hermes-top-nav__burger");
+        Assert.Equal(("false", "Menü öffnen", "hermes-top-nav-panel"),
+            (burger.GetAttribute("aria-expanded"), burger.GetAttribute("aria-label"), burger.GetAttribute("aria-controls")));
+        Assert.NotNull(component.Find("#hermes-top-nav-panel nav a[href='/news-settings']"));
+
+        // Act & Assert
+        component.Find(".hermes-top-nav__burger").Click();
+        Assert.Equal(("true", "Menü schließen"), MenuState(component));
+
+        component.Find(".hermes-top-nav__burger").Click();
+        Assert.Equal(("false", "Menü öffnen"), MenuState(component));
+    }
+
+    /// <summary>
+    /// Like a dialog, Escape closes the menu, and the keyboard continues at the button.
+    /// </summary>
+    [Fact]
+    public async Task Escape_Should_CloseMenu_AndFocusButton()
+    {
+        // Arrange
+        IRenderedComponent<HermesTopNavigation> component = Render<HermesTopNavigation>();
+        await component.Find("header").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+        component.Find(".hermes-top-nav__burger").Click();
+
+        // Act & Assert: other keys keep it open
+        await component.Find("header").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal(("true", "Menü schließen"), MenuState(component));
+
+        await component.Find("header").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        Assert.Equal(("false", "Menü öffnen"), MenuState(component));
+        JSInterop.VerifyFocusAsyncInvoke();
+    }
+
+    /// <summary>
+    /// After choosing a link, the menu closes, so it does not cover the new page.
+    /// </summary>
+    [Fact]
+    public void Menu_Should_Close_When_PageChanges()
+    {
+        // Arrange
+        IRenderedComponent<HermesTopNavigation> component = Render<HermesTopNavigation>();
+        component.Find(".hermes-top-nav__burger").Click();
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/feed");
+
+        // Assert
+        component.WaitForAssertion(() => Assert.Equal(("false", "Menü öffnen"), MenuState(component)));
+    }
+
+    private static (string?, string?) MenuState(IRenderedComponent<HermesTopNavigation> component)
+    {
+        AngleSharp.Dom.IElement burger = component.Find(".hermes-top-nav__burger");
+        bool open = component.Find("header").ClassList.Contains("hermes-top-nav--open");
+        Assert.Equal(burger.GetAttribute("aria-expanded") == "true", open);
+        return (burger.GetAttribute("aria-expanded"), burger.GetAttribute("aria-label"));
+    }
+}

@@ -1,0 +1,28 @@
+@inject IJSRuntime JS
+
+@* Shows the flag of the current language, and changes to the other one. The page then loads again, because .NET only loads the
+   texts of one language when the app starts. The flags are drawings, because Windows has none in its fonts. *@
+<button type="button" class="hermes-icon-button" title="@Texts.LanguageTooltip" aria-label="@Texts.LanguageTooltip" @onclick="ChangeLanguageAsync">
+    <svg class="hermes-language-toggle__flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-language="@AppLanguages.Current">
+        @if (AppLanguages.Current == AppLanguages.ENGLISH)
+        {
+            <clipPath id="language-flag-diagonals"><path d="M30 15h30v15zv15H0zH0V0zV0h30z" /></clipPath>
+            <path fill="#012169" d="M0 0h60v30H0z" />
+            <path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30" />
+            <path stroke="#c8102e" stroke-width="4" clip-path="url(#language-flag-diagonals)" d="M0 0l60 30m0-30L0 30" />
+            <path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60" />
+            <path stroke="#c8102e" stroke-width="6" d="M30 0v30M0 15h60" />
+        }
+        else
+        {
+            <path fill="#000" d="M0 0h60v10H0z" />
+            <path fill="#d00" d="M0 10h60v10H0z" />
+            <path fill="#ffce00" d="M0 20h60v10H0z" />
+        }
+    </svg>
+</button>
+
+@code {
+    private async Task ChangeLanguageAsync() =>
+        await JS.InvokeVoidAsync("hermesLanguage.change", AppLanguages.All.First(language => language != AppLanguages.Current));
+}

@@ -1,0 +1,129 @@
+/* Swiss-style poster panel (reference: asymmetric bars + lowercase type) */
+
+/* Panel-Hintergrund wie Poster: Rot → Orange → Gelb → Orange → Rot */
+@keyframes auth-poster-bg-accent-cycle {
+    0%,
+    100% {
+        background-color: var(--accent);
+    }
+    25% {
+        background-color: var(--highlight);
+    }
+    50% {
+        background-color: var(--auth-poster-sun);
+    }
+    75% {
+        background-color: var(--highlight);
+    }
+}
+
+.auth-poster {
+    position: relative;
+    min-height: 100vh;
+    height: 100%;
+    background-color: var(--accent);
+    animation: auth-poster-bg-accent-cycle 7s ease-in-out infinite;
+    color: var(--auth-poster-ink);
+    font-family: var(--font-primary);
+/*    text-transform: lowercase;
+*/    overflow: hidden;
+}
+
+.auth-poster__bar--left {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 18%;
+    max-width: 7.5rem;
+    align-self:center;
+    height: 72%;
+    background: var(--auth-poster-stone);
+}
+
+.auth-poster__bar--corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 14%;
+    max-width: 5.5rem;
+    height: 32%;
+    background: var(--auth-poster-stone);
+}
+
+.auth-poster__content {
+    position: relative;
+    z-index: 1;
+    padding: clamp(2.5rem, 8vh, 4.5rem) calc(min(14%, 5.5rem) + 1rem) 3rem clamp(22%, 26vw, 32%);
+    max-width: 42rem;
+    text-align: left;
+}
+
+.auth-poster__title {
+    margin: 0 0 1.75rem;
+    font-size: clamp(6rem, 3.8vw, 2.85rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--auth-poster-ink);
+}
+
+.auth-poster__subtitle {
+    margin: 0 0 1.25rem;
+    font-size: clamp(0.5rem, 2vw, 1.2rem);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--auth-poster-ink);
+}
+
+.auth-poster__date {
+    margin: 0 0 1.75rem;
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--auth-poster-ink);
+}
+
+.auth-poster__body {
+    margin: 0 0 2.25rem;
+    font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+    font-weight: 400;
+    line-height: 1.65;
+    max-width: 36rem;
+    color: var(--auth-poster-ink);
+}
+
+.auth-poster__meta {
+    margin: 0 0 0.65rem;
+    font-size: clamp(0.88rem, 1.5vw, 1rem);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--auth-poster-ink);
+}
+
+.auth-poster__meta:last-child {
+    margin-bottom: 0;
+}
+
+.auth-poster__meta-label {
+    font-weight: 600;
+    margin-right: 0.35rem;
+}
+
+.auth-poster__link {
+    color: var(--auth-poster-ink);
+    outline-color: var(--auth-poster-ink);
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+    font-weight: 600;
+}
+
+.auth-poster__link:hover {
+    border-bottom-width: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-poster {
+        animation: none;
+        background-color: var(--auth-poster-sun);
+    }
+}

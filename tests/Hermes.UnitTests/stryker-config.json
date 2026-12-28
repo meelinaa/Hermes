@@ -1,0 +1,22 @@
+{
+  "stryker-config": {
+    "reporters": [
+      "html",
+      "cleartext",
+      "progress"
+    ],
+    "ignore-methods": [
+      "Log*",
+      "Begin*Scope",
+      "*Exception.ctor",
+      "*Error.ctor",
+      "Fail",
+      "ThrowIfNull*"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 85,
+      "break": 85
+    }
+  }
+}

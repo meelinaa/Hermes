@@ -1,0 +1,28 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Copy project files for optimal layer caching
+COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
+COPY ["src/Hermes.Contracts/Hermes.Contracts.csproj", "src/Hermes.Contracts/"]
+COPY ["src/Hermes.Domain/Hermes.Domain.csproj", "src/Hermes.Domain/"]
+COPY ["src/Hermes.Application/Hermes.Application.csproj", "src/Hermes.Application/"]
+COPY ["src/Hermes.Infrastructure/Hermes.Infrastructure.csproj", "src/Hermes.Infrastructure/"]
+COPY ["src/Hermes.Api/Hermes.Api.csproj", "src/Hermes.Api/"]
+
+RUN dotnet restore "src/Hermes.Api/Hermes.Api.csproj"
+
+COPY . .
+RUN dotnet publish "src/Hermes.Api/Hermes.Api.csproj" -c Release -o /app/publish --no-restore
+
+# Runtime stage
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+
+# Run as non-root user for container security
+USER $APP_UID
+
+ENV ASPNETCORE_HTTP_PORTS=5165
+EXPOSE 5165
+
+ENTRYPOINT ["dotnet", "Hermes.Api.dll"]

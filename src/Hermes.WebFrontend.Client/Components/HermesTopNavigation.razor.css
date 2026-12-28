@@ -1,0 +1,224 @@
+.hermes-top-nav {
+    --nav-gap: 0.5rem;
+    --nav-item-width: 9.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: grid;
+    /* The outer columns have the same width, so the links are exactly in the middle. */
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-s);
+    min-height: var(--top-nav-height);
+    padding: 0.75rem var(--space-m);
+    background: var(--paper);
+    border-bottom: 2px solid var(--ink);
+}
+
+/* The links are created by NavLink, so their styles need "::deep". */
+.hermes-top-nav ::deep .hermes-top-nav__brand {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    color: inherit;
+    text-decoration: none;
+}
+
+.hermes-top-nav ::deep .hermes-top-nav__brand:hover {
+    opacity: 0.9;
+}
+
+/* On small screens, this is the menu below the bar. Here, its two parts belong directly to the bar. */
+.hermes-top-nav__panel {
+    display: contents;
+}
+
+.hermes-top-nav__menu,
+.hermes-top-nav__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--nav-gap);
+}
+
+.hermes-top-nav__actions {
+    justify-self: end;
+}
+
+/* Only on small screens */
+.hermes-top-nav__burger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--nav-control-height);
+    height: var(--nav-control-height);
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.hermes-top-nav__burger:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.hermes-top-nav__burger:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Three bars that turn into an X while the menu is open */
+.hermes-top-nav__burger-bars,
+.hermes-top-nav__burger-bars::before,
+.hermes-top-nav__burger-bars::after {
+    display: block;
+    width: 1.4rem;
+    height: 2px;
+    background: currentColor;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.hermes-top-nav__burger-bars {
+    position: relative;
+}
+
+.hermes-top-nav__burger-bars::before,
+.hermes-top-nav__burger-bars::after {
+    content: "";
+    position: absolute;
+    left: 0;
+}
+
+.hermes-top-nav__burger-bars::before {
+    transform: translateY(-7px);
+}
+
+.hermes-top-nav__burger-bars::after {
+    transform: translateY(7px);
+}
+
+.hermes-top-nav--open .hermes-top-nav__burger-bars {
+    background: transparent;
+}
+
+.hermes-top-nav--open .hermes-top-nav__burger-bars::before {
+    transform: rotate(45deg);
+}
+
+.hermes-top-nav--open .hermes-top-nav__burger-bars::after {
+    transform: rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hermes-top-nav__burger-bars,
+    .hermes-top-nav__burger-bars::before,
+    .hermes-top-nav__burger-bars::after {
+        transition: none;
+    }
+}
+
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--nav-item-width);
+    height: var(--nav-control-height);
+    margin: 0;
+    text-align: center;
+    padding: 0 1rem;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    font-size: var(--body-m);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-primary);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: transparent;
+    color: var(--ink);
+    transition: background 0.15s ease, color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item:link,
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item:visited,
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item:active {
+    color: var(--ink);
+}
+
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item.active {
+    background: transparent;
+    color: var(--ink);
+    font-weight: var(--weight-bold);
+}
+
+.hermes-top-nav__menu ::deep a.hermes-top-nav__item.active:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+@media (max-width: 1150px) {
+    .hermes-top-nav {
+        --nav-item-width: auto;
+    }
+}
+
+/* Small screens: one compact bar with a burger button. The menu opens below it and covers the page until a link is
+   chosen, the button is pressed again, or Escape is pressed. */
+@media (max-width: 900px) {
+    .hermes-top-nav {
+        grid-template-columns: 1fr auto;
+        padding-inline: var(--space-s);
+    }
+
+    .hermes-top-nav__burger {
+        display: inline-flex;
+    }
+
+    .hermes-top-nav__panel {
+        display: none;
+    }
+
+    .hermes-top-nav--open .hermes-top-nav__panel {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        max-height: calc(100vh - var(--top-nav-height));
+        overflow-y: auto;
+        padding: 1rem var(--space-s) 1.25rem;
+        background: var(--paper);
+        border-bottom: 2px solid var(--ink);
+        box-shadow: var(--shadow-menu);
+    }
+
+    .hermes-top-nav__menu {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hermes-top-nav__menu ::deep a.hermes-top-nav__item {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .hermes-top-nav__menu ::deep a.hermes-top-nav__item.active {
+        border-left-width: 8px;
+    }
+
+    .hermes-top-nav__actions {
+        justify-content: flex-end;
+    }
+}

@@ -1,0 +1,14 @@
+# Grafana reads the metrics from Prometheus. The dashboards refer to this data source by its uid.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: hermes-prometheus
+    type: prometheus
+    access: proxy
+    url: http://hermes-prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      # Prometheus receives new values about every minute (the export interval of OpenTelemetry).
+      timeInterval: 1m

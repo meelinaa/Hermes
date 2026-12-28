@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "url": "http://localhost:5165/api/v1/users/1/time-zone",
+  "body": {
+    "timeZone": "America/New_York"
+  },
+  "note": "IANA name of the time zone in which the send times apply. Plans the newsletters of the user again."
+}

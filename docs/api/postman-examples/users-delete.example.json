@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/deletions",
+  "body": {
+    "currentPassword": "plain-password-here"
+  },
+  "note": "Replace 1 with the user id. Deletes the user and all their data."
+}

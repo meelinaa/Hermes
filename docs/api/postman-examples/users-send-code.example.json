@@ -1,0 +1,5 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/email-verifications",
+  "note": "Sends a verification code. 409 if the address is already verified, 429 with Retry-After if a code was sent recently."
+}

@@ -1,0 +1,115 @@
+@implements IDisposable
+@inject NewsSettingsViewModel Model
+
+<div class="news-settings-panel">
+    <NewsFilterToolbar Model="Model" />
+
+    @if (Model.Loading)
+    {
+        <NewsCardSkeleton Count="3" />
+    }
+    else if (!string.IsNullOrEmpty(Model.LoadError))
+    {
+        <LoadError Message="@Model.LoadError" OnRetry="() => Model.LoadListAsync()" />
+    }
+    else if (Model.Items.Count == 0)
+    {
+        @if (Model.HasActiveFilters)
+        {
+            <p class="news-settings-muted">@Texts.ListNoMatches</p>
+        }
+        else
+        {
+            <p class="news-settings-muted"><FormattedText Text="@Texts.ListEmpty"><strong>+</strong></FormattedText></p>
+        }
+    }
+    else
+    {
+        <ul class="news-settings-list">
+            @foreach (NewsSubscriptionDto n in Model.Items)
+            {
+                string title = NewsletterFormat.Title(n);
+                <li class="news-settings-card">
+                    <div class="news-settings-card-head">
+                        <h2 class="news-settings-card-title">@title</h2>
+                        <div class="news-settings-card-actions">
+                            <label class="hermes-toggle-switch @(Model.DeletingId.HasValue || Model.TogglingId == n.Id ? "hermes-toggle-switch--disabled" : string.Empty)">
+                                <input type="checkbox"
+                                       class="hermes-toggle-switch__input"
+                                       role="switch"
+                                       aria-label="@Texts.ListToggle.With(title)"
+                                       disabled="@(Model.DeletingId.HasValue || Model.TogglingId == n.Id)"
+                                       @bind:get="n.IsEnabled"
+                                       @bind:set="isEnabled => Model.ToggleEnabledAsync(n, isEnabled)" />
+                                <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
+                            </label>
+                            <button type="button" class="news-settings-icon news-settings-icon--danger" title="@Texts.Delete" aria-label="@Texts.ListDelete.With(title)"
+                                    disabled="@(Model.DeletingId.HasValue || Model.TogglingId == n.Id)" @onclick="() => Model.AskBeforeDeleting(n)">
+                                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 3v1H4v2h1v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6h1V4h-5V3H9m0 5h2v9H9V8m4 0h2v9h-2V8Z"/></svg>
+                            </button>
+                            <a class="news-settings-icon news-settings-icon--primary" title="@Texts.Edit" aria-label="@Texts.ListEdit.With(title)" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/{n.Id}")">
+                                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                    <dl class="news-settings-dl">
+                        <div><dt>@Texts.Keywords</dt><dd>@NewsletterFormat.Keywords(n)</dd></div>
+                        <div><dt>@Texts.Categories</dt><dd>@NewsletterFormat.Categories(n)</dd></div>
+                        <div><dt>@Texts.Languages</dt><dd>@NewsletterFormat.Languages(n)</dd></div>
+                        <div><dt>@Texts.Countries</dt><dd>@NewsletterFormat.Countries(n)</dd></div>
+                        <div><dt>@Texts.SendDays</dt><dd>@NewsletterFormat.Weekdays(n)</dd></div>
+                        <div><dt>@Texts.ListSendTimes</dt><dd>@NewsletterFormat.Times(n)</dd></div>
+                    </dl>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages is int tp && Model.TotalCount is int tc)
+        {
+            <div class="news-settings-pagination" role="navigation" aria-label="@Texts.ListPages">
+                <button type="button" class="hermes-button" disabled="@(Model.CurrentPage <= 1 || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.PrevPageAsync()">@Texts.ListPreviousPage</button>
+                <span class="news-settings-pageinfo">@Texts.ListPage.With(Model.CurrentPage, tp, tc == 1 ? Texts.ListEntry : Texts.ListEntries.With(tc))</span>
+                <button type="button" class="hermes-button" disabled="@(!Model.HasNextPage || Model.DeletingId.HasValue || Model.TogglingId.HasValue)" @onclick="() => Model.NextPageAsync()">@Texts.ListNextPage</button>
+            </div>
+        }
+    }
+</div>
+
+<HermesDialog Title="@Texts.ListDeleteTitle"
+              IsOpen="Model.NewsletterToDelete is not null"
+              IsBusy="Model.DeletingId.HasValue"
+              OnClose="Model.CancelDeleting">
+    <p class="hermes-dialog__text">
+        @Texts.ListDeleteText.With(NewsletterFormat.Title(Model.NewsletterToDelete!))
+    </p>
+
+    @if (!string.IsNullOrEmpty(Model.DeleteError))
+    {
+        <p class="hermes-dialog__error" role="alert">@Model.DeleteError</p>
+    }
+
+    <div class="hermes-dialog__actions">
+        <button type="button" class="hermes-dialog__button" autofocus disabled="@Model.DeletingId.HasValue" @onclick="Model.CancelDeleting">
+            @Texts.Cancel
+        </button>
+        <button type="button" class="hermes-dialog__button hermes-dialog__button--danger" disabled="@Model.DeletingId.HasValue" @onclick="() => Model.DeleteAsync()">
+            @(Model.DeletingId.HasValue ? Texts.Deleting : Texts.Delete)
+        </button>
+    </div>
+</HermesDialog>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Model.StateChanged += OnModelStateChanged;
+        await Model.LoadListAsync();
+    }
+
+    private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Model.StateChanged -= OnModelStateChanged;
+        Model.CancelDeleting();
+    }
+}

@@ -1,0 +1,29 @@
+@attribute [Route(WebsitePathConstants.NEWS_SETTINGS + "/new")]
+@attribute [Route(WebsitePathConstants.NEWS_SETTINGS + "/{Id:int}")]
+@layout AppHomeLayout
+@attribute [Authorize]
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+<PageTitle>@(Id is null ? Texts.NewsletterCreate : Texts.NewsletterEdit) — Hermes</PageTitle>
+
+<div class="home-content">
+    <h1 class="home-welcome">News</h1>
+    <NewsSubscriptionCard @key="Id.GetValueOrDefault()" Id="Id" ReturnToHome="@(From == "home")">
+        <AfterLoading>
+            @if (Id is { } newsletterId)
+            {
+                <NewsletterActivity NewsletterId="newsletterId" />
+            }
+        </AfterLoading>
+    </NewsSubscriptionCard>
+</div>
+
+@code {
+    /// <summary>The newsletter to change, or <see langword="null"/> for a new one.</summary>
+    [Parameter]
+    public int? Id { get; set; }
+
+    /// <summary>"home" if the user came from the home page. Other values are ignored, so the link cannot lead elsewhere.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+}

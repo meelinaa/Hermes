@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/authenticator/deactivations",
+  "body": {
+    "currentPassword": "plain-password-here",
+    "code": "123456"
+  },
+  "note": "Turns off two-factor sign-in. code is the current code from the app or a recovery code. 204 on success."
+}

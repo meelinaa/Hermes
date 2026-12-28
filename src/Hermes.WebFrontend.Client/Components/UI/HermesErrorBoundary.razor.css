@@ -1,0 +1,51 @@
+.hermes-error-boundary-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 260px;
+    padding: 2rem 1rem;
+    width: 100%;
+}
+
+.hermes-error-boundary-card {
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    padding: 1.75rem;
+    max-width: 540px;
+    width: 100%;
+}
+
+.hermes-error-boundary-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.hermes-error-boundary-icon {
+    flex-shrink: 0;
+    color: var(--text-error);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hermes-error-boundary-title {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.hermes-error-boundary-subtitle {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.hermes-error-boundary-actions {
+    margin-top: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}

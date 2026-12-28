@@ -1,0 +1,43 @@
+@inject NavigationManager Navigation
+
+@* Asks before unsaved changes are lost. This dialog appears before another page of the app opens. Before the tab is closed
+   or the page is reloaded, only the browser itself can ask. *@
+<NavigationLock ConfirmExternalNavigation="@HasChanges()" OnBeforeInternalNavigation="AskBeforeLeaving" />
+
+<HermesDialog Title="@Texts.UnsavedChangesTitle" IsOpen="_nextPage is not null" OnClose="Stay">
+    <p class="hermes-dialog__text">@Texts.UnsavedChangesText</p>
+
+    <div class="hermes-dialog__actions">
+        <button type="button" class="hermes-dialog__button hermes-dialog__button--danger" @onclick="Leave">@Texts.UnsavedChangesDiscard</button>
+        <button type="button" class="hermes-dialog__button hermes-dialog__button--primary" autofocus @onclick="Stay">@Texts.UnsavedChangesKeep</button>
+    </div>
+</HermesDialog>
+
+@code {
+    private string? _nextPage;
+    private bool _isLeaving;
+
+    /// <summary>
+    /// Returns whether there are unsaved changes now. A value from the last rendering could be outdated, so the dialog would
+    /// even appear after saving. The browser only asks correctly if the page is rendered after each change.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<bool> HasChanges { get; set; } = null!;
+
+    private void AskBeforeLeaving(LocationChangingContext context)
+    {
+        if (!HasChanges() || _isLeaving)
+            return;
+
+        context.PreventNavigation();
+        _nextPage = context.TargetLocation;
+    }
+
+    private void Stay() => _nextPage = null;
+
+    private void Leave()
+    {
+        _isLeaving = true;
+        Navigation.NavigateTo(_nextPage!);
+    }
+}

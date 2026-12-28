@@ -1,0 +1,16 @@
+.app-home-root {
+    min-height: 100vh;
+    background: var(--paper);
+}
+
+.app-home-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 100vh;
+}
+
+.app-home-main {
+    flex: 1;
+    min-width: 0;
+}

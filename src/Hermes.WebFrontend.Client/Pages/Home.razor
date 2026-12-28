@@ -1,0 +1,109 @@
+@page "/home"
+@layout AppHomeLayout
+@attribute [Authorize]
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@implements IDisposable
+@inject HomeViewModel Model
+
+<PageTitle>Home — Hermes</PageTitle>
+
+<div class="poster-home">
+    @* Only on wide screens. Otherwise, the posters get the space. *@
+    <div class="poster-home__rail" aria-hidden="true">
+        <div class="poster-home__vertical-wrapper">
+            <span class="poster-home__vertical poster-home__vertical--part1">hermes</span>
+            <span class="poster-home__vertical poster-home__vertical--part2">hermes</span>
+            <span class="poster-home__vertical poster-home__vertical--part3">hermes</span>
+        </div>
+    </div>
+
+    <div class="poster-home__main">
+        <p class="poster-home__kicker">@Texts.HomeKicker</p>
+
+        <h1 class="poster-home__title">@Model.WelcomeLine</h1>
+
+        <section class="home-posters" aria-labelledby="home-posters-title" aria-busy="@(Model.PostersLoading ? "true" : "false")">
+            <div class="home-posters__head">
+                <h2 id="home-posters-title" class="home-posters__title">@Texts.HomeNewsletters</h2>
+                @if (!Model.PostersLoading && Model.PostersError is null)
+                {
+                    <p class="home-posters__count" aria-hidden="true">@Model.Posters.Count.ToString("00", CultureInfo.InvariantCulture)<span>.</span></p>
+                }
+            </div>
+
+            @if (Model.PostersLoading)
+            {
+                <p class="hermes-visually-hidden" role="status">@Texts.HomeNewslettersLoading</p>
+                <ul class="home-posters__grid" aria-hidden="true">
+                    <li class="home-posters__skeleton"></li>
+                    <li class="home-posters__skeleton"></li>
+                </ul>
+            }
+            else if (Model.PostersError is not null)
+            {
+                <LoadError Message="@Model.PostersError" OnRetry="() => Model.LoadNewslettersAsync()" />
+            }
+            else if (Model.Posters.Count == 0)
+            {
+                <div class="home-posters__empty">
+                    <p>@Texts.HomeEmpty</p>
+                    <a class="home-posters__cta" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">@Texts.HomeFirstNewsletter</a>
+                </div>
+            }
+            else
+            {
+                <ul class="home-posters__grid">
+                    @foreach (NewsletterPoster poster in Model.Posters)
+                    {
+                        <li @key="poster.Id"><NewsletterPosterCard Poster="poster" /></li>
+                    }
+                    <li>
+                        <a class="home-posters__add" href="@($"{WebsitePathConstants.NEWS_SETTINGS}/new?from=home")">
+                            <span class="home-posters__plus" aria-hidden="true">+</span>
+                            @Texts.HomeNewNewsletter
+                        </a>
+                    </li>
+                </ul>
+                @if (Model.HasMoreNewsletters)
+                {
+                    <a class="home-posters__more" href="@WebsitePathConstants.NEWS_SETTINGS">@Texts.HomeAllNewsletters</a>
+                }
+            }
+        </section>
+
+        <section class="poster-home__about" aria-labelledby="home-about-title">
+            <h2 id="home-about-title" class="poster-home__subtitle">@Texts.HomeAboutTitle</h2>
+
+            <p class="poster-home__body">
+                @Texts.HomeAboutFeatures
+            </p>
+
+            <p class="poster-home__body">
+                @Texts.HomeAboutTechnology
+            </p>
+
+            <div class="poster-home__hairline" aria-hidden="true"></div>
+
+            <footer class="poster-home__footer">
+                <a class="poster-home__footer-link" href="https://www.linkedin.com/in/melina-kiefer-079370239/" target="_blank" rel="noopener noreferrer">linkedin</a>
+                <a class="poster-home__footer-link" href="https://github.com/meelinaa" target="_blank" rel="noopener noreferrer">github</a>
+            </footer>
+        </section>
+    </div>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Model.StateChanged += OnModelStateChanged;
+        await Model.InitializeAsync();
+    }
+
+    private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Model.StateChanged -= OnModelStateChanged;
+        Model.Dispose();
+    }
+}

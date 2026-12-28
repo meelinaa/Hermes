@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "url": "http://localhost:5165/api/v1/users/1/authenticator",
+  "note": "Whether two-factor sign-in is on (isEnabled), and how many recovery codes are left (recoveryCodesLeft)."
+}

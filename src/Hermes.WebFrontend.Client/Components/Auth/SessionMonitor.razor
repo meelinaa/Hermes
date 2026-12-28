@@ -1,0 +1,25 @@
+@implements IDisposable
+@inject UserSession Session
+@inject IJSRuntime JS
+
+@code {
+    protected override void OnInitialized() => Session.Changed += OnSessionChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("hermesSession.checkOnReturn", DotNetObjectReference.Create(Session));
+    }
+
+    private void OnSessionChanged(SessionUserDto? previousUser)
+    {
+        if (previousUser is not null)
+            _ = InvokeAsync(RestartAsync);
+    }
+
+    // Restarts the app, so no data of the previous user remains in memory. Otherwise, the next user could see it.
+    private async Task RestartAsync() =>
+        await JS.InvokeVoidAsync("hermesSession.restart", await Session.GetUserAsync() is null ? "/login" : null);
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+}

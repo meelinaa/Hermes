@@ -1,0 +1,71 @@
+@page "/register"
+@layout AuthLayout
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject RegisterViewModel Model
+
+<PageTitle>@Texts.SignUp — Hermes</PageTitle>
+
+<div class="auth-split">
+    <main class="auth-split__left">
+        <div class="hermes-auth-card">
+            <div class="hermes-auth-brand-row">
+                <HermesBrand />
+            </div>
+            <h1 class="hermes-auth-title">@Texts.SignUp</h1>
+            <p class="hermes-auth-subtitle">@Texts.SignUpSubtitle</p>
+
+            <form novalidate @onsubmit="() => Model.RegisterAsync()">
+                <div class="hermes-auth-fields">
+                    <div class="hermes-auth-field">
+                        <label class="hermes-auth-label" for="reg-username">@Texts.Name</label>
+                        <input id="reg-username" class="hermes-auth-input" type="text" autocomplete="name"
+                               maxlength="@UserLimitConstants.MAX_NAME_LENGTH"
+                               placeholder="@Texts.Name" @bind="Model.Username" @bind:event="oninput" />
+                    </div>
+                    <div class="hermes-auth-field">
+                        <label class="hermes-auth-label" for="reg-email">@Texts.Email</label>
+                        <input id="reg-email" class="hermes-auth-input" type="email" autocomplete="email"
+                               maxlength="@UserLimitConstants.MAX_EMAIL_LENGTH"
+                               placeholder="@Texts.EmailPlaceholder" @bind="Model.Email" @bind:event="oninput" />
+                        @if (Model.ShowEmailFormatError)
+                        {
+                            <p class="hermes-reg-hint hermes-reg-hint--error" role="status">@Texts.EmailInvalid</p>
+                        }
+                    </div>
+                    <div class="hermes-auth-field">
+                        <label class="hermes-auth-label" for="reg-password">@Texts.Password</label>
+                        <div class="hermes-auth-input-wrap">
+                            <input id="reg-password" class="hermes-auth-input hermes-auth-input--in-wrap"
+                                   type="@(_isPasswordVisible ? "text" : "password")"
+                                   autocomplete="new-password"
+                                   placeholder="@Texts.Password" @bind="Model.Password" @bind:event="oninput" />
+                            <PasswordToggle @bind-IsVisible="_isPasswordVisible" />
+                        </div>
+                        <PasswordRuleList Password="@Model.Password" />
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.RegisterError))
+                {
+                    <p class="hermes-auth-error" role="alert">@Model.RegisterError</p>
+                }
+
+                <button type="submit" class="hermes-auth-submit" disabled="@(!Model.CanRegister || Model.IsBusy)">@Texts.SignUp</button>
+            </form>
+
+            <p class="hermes-auth-footer">
+                <a href="/login">@Texts.BackToSignIn</a>
+            </p>
+        </div>
+    </main>
+    <AuthSwissPoster />
+</div>
+
+@code {
+    private bool _isPasswordVisible;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Model.InitializeAsync();
+    }
+}

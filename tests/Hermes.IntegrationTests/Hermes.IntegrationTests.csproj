@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Hermes.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
+    <PackageReference Include="System.Data.SqlClient" />
+    <PackageReference Include="Testcontainers.MySql" />
+    <PackageReference Include="Testcontainers.Redis" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="coverlet.msbuild">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hermes.Api\Hermes.Api.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.Infrastructure\Hermes.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.Notifications\Hermes.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.Worker\Hermes.Worker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The API has a file with the same name, so the worker tests use a copy with its own name. -->
+    <None Include="..\..\src\Hermes.Worker\appsettings.json" Link="worker.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+
+    <Compile Include="..\Hermes.UnitTests\TestHelpers\ApiDescription.cs" Link="Infrastructure\ApiDescription.cs" />
+    <Compile Include="..\Hermes.UnitTests\TestHelpers\CapturingLogger{T}.cs" Link="Infrastructure\CapturingLogger{T}.cs" />
+    <Compile Include="..\Hermes.UnitTests\TestHelpers\RepositoryFiles.cs" Link="Infrastructure\RepositoryFiles.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,36 @@
+.news-dow-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.news-dow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-field);
+    color: var(--ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.news-dow-pill:hover {
+    border-color: var(--border-hover);
+}
+
+.news-dow-pill.active {
+    background: var(--emphasis);
+    border-color: var(--emphasis);
+    color: var(--on-emphasis);
+}
+
+.news-dow-ico {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}

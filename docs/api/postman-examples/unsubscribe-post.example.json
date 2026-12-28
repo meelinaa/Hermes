@@ -1,0 +1,5 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/newsletter-subscriptions/unsubscribe?token=token-from-a-newsletter",
+  "note": "No Bearer header required. Pauses the subscription."
+}

@@ -1,0 +1,35 @@
+<Project>
+
+  <!-- Settings of all projects. The package versions are in Directory.Packages.props. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The style rules of .editorconfig with a severity (dotnet_diagnostic.*), e.g. explicit types instead of "var". -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!-- All rules for security and reliability, but not for the tests. src/.editorconfig contains the exceptions. -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
+    <AnalysisModeReliability>All</AnalysisModeReliability>
+  </PropertyGroup>
+
+  <!-- BannedSymbols.txt contains everything that only the tests may use. -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/BannedSymbols.txt" />
+  </ItemGroup>
+
+  <!-- What does not count for the code coverage. Migrations are always fully covered, so they would hide gaps. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <ExcludeByFile>**/Migrations/*.cs,**/obj/**</ExcludeByFile>
+  </PropertyGroup>
+
+  <!-- New warnings fail the CI build. Vulnerable packages (NU190x) have their own check in the CI workflow. -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+</Project>

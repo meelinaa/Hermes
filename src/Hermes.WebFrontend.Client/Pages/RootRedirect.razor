@@ -1,0 +1,12 @@
+@page "/"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject UserSession Session
+@inject NavigationManager Nav
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        string dest = await Session.GetUserAsync() is null ? "/login" : "/home";
+        Nav.NavigateTo(dest, forceLoad: false, replace: true);
+    }
+}

@@ -1,0 +1,114 @@
+namespace Hermes.UnitTests.Api.Controllers;
+
+/// <summary>
+/// Unit tests verifying security, IDOR protection, and endpoint behaviors of <see cref="NewsletterSubscriptionController"/>.
+/// </summary>
+public sealed class NewsletterSubscriptionControllerOwnershipTests
+{
+    private const int CALLER_USER_ID = 1;
+    private const int NEWS_ID = 42;
+
+    private static NewsletterSubscriptionController CreateController(
+        INewsletterSubscriptionService newsService,
+        ClaimsPrincipal? user = null)
+    {
+        NewsletterSubscriptionController controller = new(
+            newsService,
+            UsersWithoutTimeZone(),
+            Options.Create(new PaginationOptions { DefaultPageSize = 20, MaxPageSize = 100 }),
+            Options.Create(new NewsletterOptions()),
+            TimeProvider.System);
+
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = user ?? new ClaimsPrincipal() }
+        };
+
+        return controller;
+    }
+
+    /// <summary>A user without their own time zone, so the one of the server applies.</summary>
+    private static IUserService UsersWithoutTimeZone()
+    {
+        Mock<IUserService> users = new();
+        users.Setup(service => service.GetUserByIdAsync(It.IsAny<UserId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok(new UserScopeDto()));
+        return users.Object;
+    }
+
+    private static ClaimsPrincipal CreatePrincipalWithId(int userId)
+    {
+        return new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString())
+        ], "TestAuthType"));
+    }
+
+    /// <summary>
+    /// Tests that a foreign subscription is not found, so the response does not reveal that it exists.
+    /// </summary>
+    [Fact]
+    public async Task UpdateNews_Should_ReturnNotFound_When_SubscriptionBelongsToDifferentUser()
+    {
+        // Arrange
+        Mock<INewsletterSubscriptionService> newsServiceMock = new();
+        newsServiceMock.Setup(s => s.UpdateNewsAsync(
+                new UserId(CALLER_USER_ID), new NewsletterId(NEWS_ID), It.IsAny<UpdateNewsletterSubscriptionRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Fail(new SubscriptionNotFoundError()));
+
+        ClaimsPrincipal caller = CreatePrincipalWithId(CALLER_USER_ID);
+        NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, user: caller);
+
+        UpdateNewsletterSubscriptionRequestDto request = new()
+        {
+            Id = NEWS_ID,
+            Keywords = ["hacked-keyword"],
+            Category = [],
+            Languages = [],
+            Countries = [],
+            SendOnWeekdays = [Weekdays.Monday],
+            SendAtTimes = [new TimeOnly(8, 0)]
+        };
+
+        // Act
+        ActionResult result = await sut.UpdateNews(CALLER_USER_ID, NEWS_ID, request, CancellationToken.None);
+
+        // Assert
+        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status404NotFound, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateNews_Should_Succeed_When_SubscriptionBelongsToCaller()
+    {
+        // Arrange: User 1 updates their own subscription ID 10
+        int callerUserId = 1;
+        int newsId = 10;
+
+        Mock<INewsletterSubscriptionService> newsServiceMock = new();
+        newsServiceMock.Setup(s => s.UpdateNewsAsync(
+                new UserId(callerUserId), new NewsletterId(newsId), It.IsAny<UpdateNewsletterSubscriptionRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok());
+
+        ClaimsPrincipal caller = CreatePrincipalWithId(callerUserId);
+        NewsletterSubscriptionController sut = CreateController(newsServiceMock.Object, user: caller);
+
+        UpdateNewsletterSubscriptionRequestDto request = new()
+        {
+            Id = newsId,
+            Keywords = ["valid-keyword"],
+            Category = [],
+            Languages = [],
+            Countries = [],
+            SendOnWeekdays = [Weekdays.Monday],
+            SendAtTimes = [new TimeOnly(8, 0)]
+        };
+
+        // Act
+        ActionResult result = await sut.UpdateNews(callerUserId, newsId, request, CancellationToken.None);
+
+        // Assert
+        Assert.IsType<NoContentResult>(result);
+        newsServiceMock.Verify(s => s.UpdateNewsAsync(new UserId(callerUserId), new NewsletterId(newsId), request, It.IsAny<CancellationToken>()), Times.Once);
+    }
+}

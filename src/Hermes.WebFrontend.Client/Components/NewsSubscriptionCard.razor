@@ -1,0 +1,139 @@
+@implements IDisposable
+@inject NewsSubscriptionCardViewModel Model
+@inject NavigationManager Navigation
+
+<section class="news-sub">
+    <div>
+        <a class="hermes-button" href="@ReturnPath">@(ReturnToHome ? Texts.NewsletterBackToHome : Texts.NewsletterBackToList)</a>
+    </div>
+    <h2 class="news-sub-title">@Model.EditingLabel</h2>
+
+    @if (Model.IsLoading)
+    {
+        <p class="news-sub-hint" role="status">@Texts.NewsletterLoading</p>
+    }
+    else if (Model.LoadError is not null)
+    {
+        <LoadError Message="@Model.LoadError" OnRetry="LoadAsync" />
+    }
+    else
+    {
+        <form class="news-sub-form" novalidate @onsubmit="SaveAsync">
+            <div>
+                <label class="news-sub-label" for="ns-keywords">@Texts.Keywords</label>
+                <input id="ns-keywords" class="hermes-input news-sub-input" type="text"
+                       placeholder="@Texts.NewsletterKeywordsPlaceholder" @bind="Model.KeywordsRaw" @bind:event="oninput" />
+                <p class="news-sub-hint"><FormattedText Text="@Texts.NewsletterKeywordsHint"><strong>@Texts.NewsletterKeywordsComma</strong></FormattedText></p>
+            </div>
+
+            <MultiSelectFilterDropdown TItem="NewsCategory"
+                                       Label="@Texts.NewsletterCategories"
+                                       Placeholder="@Texts.SearchCategories"
+                                       AllItems="AllNewsCategories"
+                                       SelectedItems="Model.Categories.Items"
+                                       GetDisplayName="NewsLabels.Category"
+                                       OnToggle="@(selection => Model.Categories.Toggle(selection.Item, selection.IsSelected))"
+                                       SummaryText="@Model.Categories.Summary" />
+
+            <MultiSelectFilterDropdown TItem="Language"
+                                       Label="@Texts.Languages"
+                                       Placeholder="@Texts.SearchLanguages"
+                                       AllItems="AllLanguages"
+                                       SelectedItems="Model.Languages.Items"
+                                       GetDisplayName="NewsLabels.Language"
+                                       OnToggle="@(selection => Model.Languages.Toggle(selection.Item, selection.IsSelected))"
+                                       SummaryText="@Model.Languages.Summary" />
+
+            <MultiSelectFilterDropdown TItem="Country"
+                                       Label="@Texts.Countries"
+                                       Placeholder="@Texts.SearchCountries"
+                                       AllItems="AllCountries"
+                                       SelectedItems="Model.Countries.Items"
+                                       GetDisplayName="NewsLabels.Country"
+                                       OnToggle="@(selection => Model.Countries.Toggle(selection.Item, selection.IsSelected))"
+                                       SummaryText="@Model.Countries.Summary" />
+
+            <div>
+                <span class="news-sub-label">@Texts.NewsletterEnabledTitle</span>
+                <div class="hermes-toggle-switch-row">
+                    <label class="hermes-toggle-switch @(Model.IsSaving ? "hermes-toggle-switch--disabled" : string.Empty)">
+                        <input class="hermes-toggle-switch__input"
+                               type="checkbox"
+                               role="switch"
+                               id="ns-enabled"
+                               disabled="@Model.IsSaving"
+                               @bind="Model.IsEnabled" />
+                        <span class="hermes-toggle-switch__track" aria-hidden="true"></span>
+                    </label>
+                    <label class="hermes-toggle-switch-caption" for="ns-enabled">@Texts.NewsletterEnabled</label>
+                </div>
+                <p class="news-sub-hint">@Texts.NewsletterEnabledHint</p>
+            </div>
+
+            <WeekdayPicker DayActive="Model.DayActive" OnToggleDay="Model.ToggleDay" />
+            <TimeSlotPicker SharedTimes="Model.SharedTimes"
+                            OnSetTime="@(time => Model.SetSharedTime(time.Index, time.Time))"
+                            OnAddTimeSlot="Model.AddSharedTimeSlot"
+                            OnRemoveTimeSlot="Model.RemoveSharedTimeSlot" />
+
+            @if (Model.SaveError is not null)
+            {
+                <p class="hermes-error" role="alert">@Model.SaveError</p>
+            }
+
+            <div class="user-profile-actions">
+                <button type="submit" class="user-profile-submit" disabled="@Model.IsSaving">
+                    @(Model.IsSaving ? Texts.Saving : Texts.NewsletterSave)
+                </button>
+            </div>
+        </form>
+    }
+</section>
+
+@* Only below a newsletter that could be loaded. Otherwise, the page would show a second error. *@
+@if (!Model.IsLoading && Model.LoadError is null)
+{
+    @AfterLoading
+}
+
+<UnsavedChanges HasChanges="() => Model.HasChanges" />
+
+@code {
+    private static readonly NewsCategory[] AllNewsCategories = Enum.GetValues<NewsCategory>().ToArray();
+    private static readonly Language[] AllLanguages = Enum.GetValues<Language>().ToArray();
+    private static readonly Country[] AllCountries = Enum.GetValues<Country>().ToArray();
+
+    /// <summary>The newsletter to change, or <see langword="null"/> for a new one. Use a new component for another one.</summary>
+    [Parameter]
+    public int? Id { get; set; }
+
+    /// <summary>Shown below the form once the newsletter has been loaded, e.g. its preview and deliveries.</summary>
+    [Parameter]
+    public RenderFragment? AfterLoading { get; set; }
+
+    /// <summary>Whether going back and saving lead to the home page instead of the list of newsletters.</summary>
+    [Parameter]
+    public bool ReturnToHome { get; set; }
+
+    private string ReturnPath => ReturnToHome ? "/home" : WebsitePathConstants.NEWS_SETTINGS;
+
+    // Only once. Otherwise, the inputs would be lost whenever the page is rendered.
+    protected override async Task OnInitializedAsync()
+    {
+        Model.StateChanged += OnModelStateChanged;
+        await LoadAsync();
+    }
+
+    private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Model.StateChanged -= OnModelStateChanged;
+
+    private Task LoadAsync() => Model.LoadAsync(Id);
+
+    // Going back skips the form, because it would be empty.
+    private async Task SaveAsync()
+    {
+        if (await Model.SaveAsync())
+            Navigation.NavigateTo(ReturnPath, replace: true);
+    }
+}

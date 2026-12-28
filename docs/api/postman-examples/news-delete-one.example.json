@@ -1,0 +1,5 @@
+{
+  "method": "DELETE",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions/5",
+  "note": "Delete one news row."
+}

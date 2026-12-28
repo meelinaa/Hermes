@@ -1,0 +1,13 @@
+@* Tells the user why something could not be loaded, and lets them try again. *@
+<div class="hermes-error" role="alert">
+    <p>@Message</p>
+    <button type="button" class="hermes-button" @onclick="OnRetry">@Texts.TryAgain</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Message { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+}

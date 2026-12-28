@@ -1,0 +1,23 @@
+.sign-out-button {
+    padding: 0.55rem 1rem;
+    border: none;
+    background: var(--surface-inverse);
+    color: var(--surface);
+    font-family: var(--font-primary);
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sign-out-button:hover:not(:disabled) {
+    background: var(--accent-strong);
+    color: var(--on-accent);
+}
+
+.sign-out-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

@@ -1,0 +1,414 @@
+/* The navigation stays at the top, and messages appear at the bottom. Browsers scroll the element with the focus into the
+   area between them, so they do not hide it. Users can also scroll the end of the page above up to three messages. */
+html {
+    scroll-padding-top: calc(var(--top-nav-height) + 1rem);
+}
+
+html:has(.toast-item) {
+    scroll-padding-bottom: 18rem;
+}
+
+html:has(.toast-item) .app-home-main {
+    padding-bottom: 18rem;
+}
+
+html, body {
+    font-family: var(--font-primary);
+}
+
+/* Lighter in the dark design, where the usual blue is hard to read. Links with their own class keep their colors. */
+a {
+    color: var(--link);
+}
+
+/* Always shows which element has the focus. Text fields hide the outline after a click, so they need their own
+   rule. If the focus is on the clock in a time field, only ":focus-within" matches the field. */
+:focus-visible,
+.hermes-input:focus-visible,
+.hermes-input[type="time"]:focus-within {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+}
+
+.hermes-input:focus {
+    border-color: var(--ink);
+    box-shadow: none;
+}
+
+/* These fields hide everything outside, so the outline goes around the whole field instead of only the input. */
+.hermes-auth-input-wrap:has(> input:focus-visible),
+.user-profile-input-wrap:has(> input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+}
+
+.hermes-auth-input-wrap > input:focus-visible,
+.user-profile-input-wrap > input:focus-visible {
+    outline: none;
+}
+
+/* When a page opens, its heading gets the focus, so screen readers read it. It is not a control. */
+h1:focus {
+    outline: none;
+}
+
+/* Some people get dizzy from movements. Delays still work, e.g. for texts that only appear after some seconds. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+.hermes-error {
+    margin: 0;
+    color: var(--text-error);
+    font-size: 0.9rem;
+}
+
+/* Small button or link */
+.hermes-button {
+    display: inline-block;
+    padding: 0.5rem 0.85rem;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+.hermes-button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.hermes-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.hermes-button--accent {
+    border-color: var(--accent-strong);
+    color: var(--accent-strong);
+}
+
+.hermes-button--accent:hover:not(:disabled) {
+    background: var(--accent-strong);
+    color: var(--on-accent);
+}
+
+/* Also works if the app does not start. It does not appear right away, because the app usually starts quickly. */
+#hermes-start {
+    display: grid;
+    place-content: center;
+    min-height: 100dvh;
+    padding: 1.5rem;
+    color: var(--text);
+    text-align: center;
+    visibility: hidden;
+    animation: hermes-appear 0s 0.5s forwards;
+}
+
+    /* The app adds its content before it. */
+    #hermes-start:not(:first-child) {
+        display: none;
+    }
+
+    .hermes-start__help {
+        visibility: hidden;
+        animation: hermes-appear 0s 10s forwards;
+    }
+
+@keyframes hermes-appear {
+    to {
+        visibility: visible;
+    }
+}
+
+/* Blazor shows this after an unexpected error and makes its buttons work. */
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10001;
+    padding: 1rem 3.5rem 1rem 1rem;
+    border-top: 4px solid var(--danger);
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+}
+
+    #blazor-error-ui .reload {
+        margin-left: 0.5rem;
+    }
+
+    #blazor-error-ui .dismiss {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.75rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+
+/* Shared auth card (Login + Register, WASM) — Swiss graphic style */
+.hermes-auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 2.25rem 2rem 2rem;
+}
+
+.hermes-auth-brand-row {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 1.25rem;
+}
+
+.hermes-auth-title {
+    font-size: clamp(1.5rem, 4vw, var(--heading-s));
+    font-weight: var(--weight-bold);
+    text-align: left;
+    color: var(--text);
+    margin: 0 0 0.35rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.15;
+}
+
+.hermes-auth-subtitle {
+    font-size: var(--body-s);
+    font-weight: var(--weight-regular);
+    color: var(--text-muted);
+    margin: 0 0 1.75rem;
+    text-align: left;
+}
+
+.hermes-auth-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.hermes-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.hermes-auth-label {
+    font-size: var(--body-s);
+    font-weight: var(--weight-semibold);
+    color: var(--text);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.hermes-auth-error {
+    color: var(--text-error);
+    font-size: 0.875rem;
+    text-align: center;
+    margin: 1rem 0 0;
+    line-height: 1.35;
+}
+
+.hermes-auth-error + .hermes-auth-submit {
+    margin-top: 0.75rem;
+}
+
+.hermes-reg-hint {
+    font-size: 0.8125rem;
+    margin: 0.35rem 0 0;
+    line-height: 1.35;
+}
+
+.hermes-reg-hint--error {
+    color: var(--text-error);
+}
+
+.hermes-reg-rules {
+    list-style: none;
+    padding: 0;
+    margin: 0.55rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+.hermes-reg-rule {
+    position: relative;
+    padding-left: 1rem;
+}
+
+.hermes-reg-rule::before {
+    content: "·";
+    position: absolute;
+    left: 0;
+}
+
+.hermes-reg-rule--ok {
+    color: var(--text-success);
+    font-weight: 500;
+}
+
+.hermes-reg-rule--ok::before {
+    content: "✓";
+    font-size: 0.75rem;
+}
+
+.hermes-auth-submit:disabled {
+    color: var(--text-muted);
+    border-color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.hermes-auth-input {
+    width: 100%;
+    padding: var(--space-s);
+    border: 1px solid var(--border-strong);
+    border-radius: 0;
+    font-size: var(--body-m);
+    font-family: var(--font-primary);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.hermes-auth-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+.hermes-auth-input-wrap {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--border-strong);
+    border-radius: 0;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.hermes-auth-input.hermes-auth-input--in-wrap {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Outline (invers zum schwarz-gefüllten Stil der Top-Nav-Items); Hover = schwarz, weißer Text */
+.hermes-auth-submit {
+    width: 100%;
+    margin-top: 1.35rem;
+    padding: 0.85rem 1rem;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--body-m);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-primary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.hermes-auth-submit:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+}
+
+/* A link that looks like the button, e.g. "Zur Anmeldung" after a new password */
+a.hermes-auth-submit--link {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* "Passwort vergessen?" right below the password field */
+.hermes-auth-forgot {
+    margin: 0.5rem 0 0;
+    text-align: right;
+    font-size: var(--body-s);
+}
+
+/* Explains a second step, e.g. the code of two-factor sign-in */
+.hermes-auth-hint {
+    margin: 0 0 0.35rem;
+    font-size: var(--body-s);
+    color: var(--text);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+/* A button that looks like the links next to it, e.g. "Andere E-Mail-Adresse oder anderes Passwort" */
+.hermes-auth-text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.hermes-auth-forgot a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.hermes-auth-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    margin-bottom: 0;
+    font-size: var(--body-s);
+    color: var(--text);
+}
+
+.hermes-auth-footer a {
+    color: var(--text);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+    border-bottom: 2px solid var(--highlight);
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.hermes-auth-footer a:hover {
+    border-bottom-color: var(--brand-red);
+    opacity: 0.92;
+}
+
+/* All password fields have their own button for this (PasswordToggle.razor). */
+input::-ms-reveal {
+    display: none;
+}
+
+.hermes-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

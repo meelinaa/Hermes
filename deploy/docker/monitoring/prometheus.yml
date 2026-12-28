@@ -1,0 +1,25 @@
+# Prometheus for Hermes (see README.md in this folder). The API and the worker send their metrics with OTLP to
+# http://hermes-prometheus:9090/api/v1/otlp/v1/metrics, so Prometheus does not need to fetch them.
+global:
+  evaluation_interval: 30s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["hermes-alertmanager:9093"]
+
+otlp:
+  # "hermes.newsletters" becomes "hermes_newsletters_total". The dashboard and the alerts use these names.
+  translation_strategy: UnderscoreEscapingWithSuffixes
+  # Labels on every value, so the dashboard can tell the API and the worker apart.
+  promote_resource_attributes:
+    - service.name
+    - deployment.environment
+
+storage:
+  tsdb:
+    # A retry of OTLP can deliver older values after newer ones.
+    out_of_order_time_window: 30m

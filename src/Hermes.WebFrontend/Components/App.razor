@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="@AppLanguages.Current">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#d90429" />
+    <meta name="description" content="@Texts.AppDescription" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preload" href="fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["css/swiss-tokens.css"]" />
+    <link rel="stylesheet" href="@Assets["css/hermes-base.css"]" />
+    <link rel="stylesheet" href="@Assets["css/swiss-hermes.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["css/hermes-app-pages.css"]" />
+    <link rel="stylesheet" href="@Assets["Hermes.WebFrontend.styles.css"]" />
+    <ImportMap nonce="@HttpContext.GetCspNonce()" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
+    @* Until the app has started. HeadOutlet then removes it, and only uses its text for pages without their own title. *@
+    <title>Hermes</title>
+    <script src="@Assets["hermes-theme.js"]"></script>
+</head>
+
+<body>
+    <Routes @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
+    <div id="hermes-start" role="status">
+        <p>@Texts.StartLoading</p>
+        <div class="hermes-start__help">
+            <p>@Texts.StartSlow</p>
+            <button type="button" class="hermes-button">@Texts.StartReload</button>
+        </div>
+    </div>
+    <SessionMonitor @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
+    <div id="blazor-error-ui" role="alert">
+        @Texts.AppError
+        <button type="button" class="reload hermes-button">@Texts.AppErrorReload</button>
+        <button type="button" class="dismiss" aria-label="@Texts.AppErrorClose">×</button>
+    </div>
+    <script src="@Assets["hermes-dialog.js"]"></script>
+    <script src="@Assets["hermes-dropdown.js"]"></script>
+    <script src="@Assets["hermes-language.js"]"></script>
+    <script src="@Assets["hermes-session.js"]"></script>
+    <script src="@Assets["hermes-start.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    <script src="@Assets["hermes-pwa.js"]" data-version="@Assets["offline.html"]"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+}

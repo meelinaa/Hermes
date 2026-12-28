@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions",
+  "body": {
+    "keywords": [
+      "climate",
+      "energy"
+    ],
+    "category": [
+      "Environment"
+    ],
+    "languages": [
+      "German"
+    ],
+    "countries": [
+      "Germany"
+    ],
+    "sendOnWeekdays": [
+      "Monday",
+      "Wednesday"
+    ],
+    "sendAtTimes": [
+      "08:00:00",
+      "18:30:00"
+    ]
+  },
+  "note": "Replace 1 with the user id. Add \"isEnabled\": false to create a paused subscription."
+}

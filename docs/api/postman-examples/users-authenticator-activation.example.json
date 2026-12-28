@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "url": "http://localhost:5165/api/v1/users/1/authenticator/activations",
+  "body": {
+    "code": "123456"
+  },
+  "note": "The current code from the app turns on two-factor sign-in. 200: recoveryCodes, 10 codes that each work once. They are only shown now."
+}

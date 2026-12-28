@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions/5/preview",
+  "note": "Subject and articles that news id 5 would contain if it were sent now. Counts as a live search for the daily limits."
+}

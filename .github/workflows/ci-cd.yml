@@ -15,6 +15,10 @@ on:
       - 'feat/**'
       - 'test/**'
 
+# Jobs that need more have their own permissions.
+permissions:
+  contents: read
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -25,19 +29,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-          dotnet-quality: 'preview'
 
       - name: Cache NuGet Packages
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
@@ -45,7 +50,14 @@ jobs:
         run: dotnet restore Hermes.sln
 
       - name: Check for Vulnerable Packages
-        run: dotnet list Hermes.sln package --vulnerable --include-transitive
+        # The command itself also succeeds if it finds something.
+        run: |
+          set -o pipefail
+          dotnet list Hermes.sln package --vulnerable --include-transitive | tee vulnerable-packages.txt
+          if grep -qE '^ +> ' vulnerable-packages.txt; then
+            echo "::error::Some packages have known vulnerabilities. Update them in Directory.Packages.props."
+            exit 1
+          fi
 
   test:
     name: Run Tests
@@ -58,19 +70,20 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-          dotnet-quality: 'preview'
 
       - name: Cache NuGet Packages
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
@@ -83,30 +96,49 @@ jobs:
       - name: Build Solution
         run: dotnet build Hermes.sln --configuration Release --no-restore
 
+      - name: Run JavaScript Tests (Node.js)
+        run: node --test tests/Hermes.WebFrontend.JsTests/*.test.mjs
+
+      # Checks the settings of Prometheus and Alertmanager and tests each alert with made-up values (alerts.test.yml).
+      # Uses the versions of docker-compose.yml.
+      - name: Check Alerts
+        run: |
+          prometheus="$(grep -oE 'prom/prometheus:v[0-9.]+' deploy/docker/docker-compose.yml)"
+          alertmanager="$(grep -oE 'prom/alertmanager:v[0-9.]+' deploy/docker/docker-compose.yml)"
+          check() { docker run --rm -v "$PWD/deploy/docker/monitoring:/m:ro" -w /m --entrypoint "$@"; }
+          check promtool "$prometheus" check config prometheus.yml
+          check promtool "$prometheus" test rules alerts.test.yml
+          check amtool "$alertmanager" check-config alertmanager.yml
+
       - name: Run WebFrontend Client Tests (bUnit)
         run: |
-          dotnet test Hermes.WebFrontend/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj \
+          dotnet test tests/Hermes.WebFrontend.Client.Tests/Hermes.WebFrontend.Client.Tests.csproj \
             --configuration Release \
             --no-build \
             --verbosity normal \
             --logger "trx;LogFileName=client-bunit-results.trx" \
-            --results-directory ${{ github.workspace }}/test-results
+            --results-directory ${{ github.workspace }}/test-results \
+            /p:CollectCoverage=true \
+            /p:CoverletOutput="${{ github.workspace }}/test-results/coverage/client" \
+            /p:CoverletOutputFormat=json
 
       - name: Run Unit Tests
         run: |
-          dotnet test Hermes.UnitTests/Hermes.UnitTests.csproj \
+          dotnet test tests/Hermes.UnitTests/Hermes.UnitTests.csproj \
             --configuration Release \
             --no-build \
             --verbosity normal \
             --logger "trx;LogFileName=unit-test-results.trx" \
             --results-directory ${{ github.workspace }}/test-results \
             /p:CollectCoverage=true \
+            /p:MergeWith="${{ github.workspace }}/test-results/coverage/client.json" \
             /p:CoverletOutput="${{ github.workspace }}/test-results/coverage/unit" \
             /p:CoverletOutputFormat=json
 
+      # Checks the coverage of all three test projects together. Directory.Build.props contains what does not count.
       - name: Run Integration Tests (merged coverage gate)
         run: |
-          dotnet test Hermes.IntegrationTests/Hermes.IntegrationTests.csproj \
+          dotnet test tests/Hermes.IntegrationTests/Hermes.IntegrationTests.csproj \
             --configuration Release \
             --no-build \
             --verbosity normal \
@@ -115,19 +147,40 @@ jobs:
             /p:CollectCoverage=true \
             /p:MergeWith="${{ github.workspace }}/test-results/coverage/unit.json" \
             /p:CoverletOutput="${{ github.workspace }}/test-results/coverage/combined" \
-            /p:CoverletOutputFormat=json \
-            /p:ThresholdType=line \
+            /p:CoverletOutputFormat=\"json,cobertura\" \
+            /p:ThresholdType=\"line,branch\" \
             /p:ThresholdStat=total \
-            /p:Threshold=65
+            /p:Threshold=\"95,86\"
+
+      - name: Summarize Code Coverage
+        if: always() && hashFiles('test-results/coverage/combined.cobertura.xml') != ''
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator \
+            -reports:test-results/coverage/combined.cobertura.xml \
+            -targetdir:test-results/coverage/report \
+            "-reporttypes:MarkdownSummaryGithub;Html"
+          cat test-results/coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Uses the preinstalled Microsoft Edge, so no browser has to be downloaded.
+      - name: Run Browser Tests (Playwright)
+        run: |
+          dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj \
+            --configuration Release \
+            --no-build \
+            --verbosity normal \
+            --logger "trx;LogFileName=browser-test-results.trx" \
+            --results-directory ${{ github.workspace }}/test-results
+
       - name: Upload Code Coverage Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: code-coverage
           path: ${{ github.workspace }}/test-results/coverage/
 
       - name: Publish Test Results
-        uses: dorny/test-reporter@v1.9.1
+        uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
         if: success() || failure()
         with:
           name: .NET Test Results
@@ -136,7 +189,7 @@ jobs:
           fail-on-error: true
 
       - name: Upload Test Results Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-results
@@ -150,32 +203,37 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # For signing: a short-lived certificate from Sigstore, and storing the attestation at GitHub.
+      id-token: write
+      attestations: write
 
     strategy:
       matrix:
         service:
           - name: api
-            dockerfile: Docker/Dockerfile.Api
+            dockerfile: deploy/docker/Dockerfile.Api
             context: .
 
           - name: worker
-            dockerfile: Docker/Dockerfile.Worker
+            dockerfile: deploy/docker/Dockerfile.Worker
             context: .
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Normalize image repository name
         shell: bash
         run: echo "IMAGE_NAME_LOWER=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GitHub Container Registry
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -183,7 +241,7 @@ jobs:
 
       - name: Extract Docker Metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-${{ matrix.service.name }}
           tags: |
@@ -193,20 +251,35 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and Push Docker Image (Push only)
+        id: build
         if: github.event_name == 'push'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.service.context }}
           file: ${{ matrix.service.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Adds a list of all packages (SBOM), so it is easy to check whether a new vulnerability affects an image.
+          sbom: generator=docker/buildkit-syft-scanner:1.12.1@sha256:873a7458c3c8ac8e32c7b796c10e1600b07b963d2aa000a72a2d97aaaa2d6315
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Signs where and how the image was built (SLSA build provenance), so nobody can pass off another image as this one.
+      # Check it with: gh attestation verify oci://ghcr.io/<owner>/hermes-api:latest --owner <owner>
+      - name: Sign Build Provenance (Push only)
+        if: github.event_name == 'push'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-${{ matrix.service.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          # Only repositories of organizations can have these records.
+          create-storage-record: false
+
       - name: Build and Export Docker Image (PR only)
         if: github.event_name != 'push'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.service.context }}
           file: ${{ matrix.service.dockerfile }}
@@ -219,11 +292,39 @@ jobs:
 
       - name: Upload Docker Image Artifact (PR only)
         if: github.event_name != 'push'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docker-image-${{ matrix.service.name }}
           path: /tmp/${{ matrix.service.name }}.tar
           retention-days: 1
+
+  # These images are not published. This only checks that they can be built.
+  build-other-images:
+    name: Build Other Docker Images
+    runs-on: ubuntu-latest
+    needs: test
+
+    strategy:
+      matrix:
+        dockerfile:
+          - deploy/docker/Dockerfile.Migrate
+          - deploy/docker/Dockerfile.Web
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
 
   security-scan:
     name: Security Scan
@@ -248,7 +349,7 @@ jobs:
 
       - name: Log in to GitHub Container Registry (Push only)
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -256,14 +357,14 @@ jobs:
 
       - name: Download Docker Image Artifact (PR only)
         if: github.event_name != 'push'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: docker-image-${{ matrix.service }}
           path: /tmp
 
       - name: Run Trivy Scanner (Registry)
         if: github.event_name == 'push'
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-${{ matrix.service }}:sha-${{ github.sha }}
           format: sarif
@@ -275,7 +376,7 @@ jobs:
 
       - name: Run Trivy Scanner (Tarball)
         if: github.event_name != 'push'
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           input: /tmp/${{ matrix.service }}.tar
           format: sarif
@@ -283,7 +384,7 @@ jobs:
           exit-code: '0'
 
       - name: Upload Trivy Scan Results
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         if: always() && hashFiles('trivy-results.sarif') != ''
         with:
             sarif_file: trivy-results.sarif
@@ -291,7 +392,7 @@ jobs:
 
       - name: Fail on CRITICAL vulnerabilities (main only)
         if: github.ref_name == 'main'
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-${{ matrix.service }}:sha-${{ github.sha }}
           format: table

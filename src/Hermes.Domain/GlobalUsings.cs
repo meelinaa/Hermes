@@ -1,0 +1,13 @@
+global using System.Buffers.Binary;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Globalization;
+global using System.Net.Mail;
+global using System.Security.Cryptography;
+global using System.Text;
+global using Hermes.Contracts;
+global using Hermes.Domain.Entities;
+global using Hermes.Domain.Enums;
+global using Hermes.Domain.Events;
+global using Hermes.Domain.Exceptions;
+global using Hermes.Domain.Services;
+global using Hermes.Domain.ValueObjects;

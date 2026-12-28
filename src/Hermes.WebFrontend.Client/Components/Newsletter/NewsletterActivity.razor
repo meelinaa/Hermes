@@ -1,0 +1,115 @@
+@inject NewsletterActivityViewModel Model
+
+@* The preview and the delivery history of a saved newsletter. *@
+<section class="nl-activity" aria-labelledby="nl-preview-title">
+    <h2 id="nl-preview-title" class="nl-activity__title">@Texts.PreviewTitle</h2>
+    <p class="nl-activity__hint">
+        @Texts.PreviewHint
+    </p>
+
+    @* The button stays while loading, so keyboard users keep their place. The view model ignores further clicks. *@
+    <button type="button" class="hermes-button nl-activity__action" @onclick="LoadPreviewAsync">
+        @(Model.Preview is null ? Texts.PreviewLoad : Texts.PreviewRefresh)
+    </button>
+
+    @if (Model.IsLoadingPreview)
+    {
+        <p class="nl-activity__hint" role="status">@Texts.PreviewLoading</p>
+    }
+    else if (Model.PreviewError is { } previewError)
+    {
+        <p class="hermes-error" role="alert">@previewError</p>
+    }
+    else if (Model.Preview is { } preview)
+    {
+        <div class="nl-preview">
+            <p class="nl-preview__subject"><span class="nl-preview__label">@Texts.PreviewSubject</span> @preview.Subject</p>
+            @if (preview.Articles.Count == 0)
+            {
+                <p class="nl-activity__hint" role="status">@Texts.PreviewEmpty</p>
+            }
+            else
+            {
+                <ol class="nl-preview__list">
+                    @foreach (NewsletterPreviewArticleDto article in preview.Articles)
+                    {
+                        <li class="nl-preview__item">
+                            @if (!string.IsNullOrWhiteSpace(article.ImageUrl))
+                            {
+                                <div class="nl-preview__image">
+                                    <ArticleImage Url="@article.ImageUrl" />
+                                </div>
+                            }
+                            <p class="nl-preview__category">@article.Category</p>
+                            <h3 class="nl-preview__title">
+                                @if (string.IsNullOrWhiteSpace(article.Url))
+                                {
+                                    @article.Title
+                                }
+                                else
+                                {
+                                    <a href="@article.Url" target="_blank" rel="noopener noreferrer">@article.Title</a>
+                                }
+                            </h3>
+                            @if (!string.IsNullOrWhiteSpace(article.Content))
+                            {
+                                <p class="nl-preview__text">@article.Content</p>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    }
+</section>
+
+<section class="nl-activity" aria-labelledby="nl-history-title">
+    <h2 id="nl-history-title" class="nl-activity__title">@Texts.DeliveriesTitle</h2>
+    <p class="nl-activity__hint">@Texts.DeliveriesHint</p>
+
+    @if (Model.Deliveries.Count > 0)
+    {
+        <ol class="nl-history">
+            @foreach (NewsletterDeliveryRow row in Model.Deliveries)
+            {
+                <li class="nl-history__item nl-history__item--@row.Tone">
+                    <time class="nl-history__when" datetime="@row.MachineTime">@row.When</time>
+                    <span class="nl-history__status">@row.Status</span>
+                    @if (row.Detail is not null)
+                    {
+                        <span class="nl-history__detail">@row.Detail</span>
+                    }
+                </li>
+            }
+        </ol>
+    }
+
+    @if (Model.IsLoadingDeliveries)
+    {
+        <p class="nl-activity__hint" role="status">@Texts.DeliveriesLoading</p>
+    }
+    else if (Model.DeliveriesError is { } deliveriesError)
+    {
+        <LoadError Message="@deliveriesError" OnRetry="LoadMoreDeliveriesAsync" />
+    }
+    else if (Model.Deliveries.Count == 0)
+    {
+        <p class="nl-activity__hint">@Texts.DeliveriesEmpty</p>
+    }
+    else if (Model.HasMoreDeliveries)
+    {
+        <button type="button" class="hermes-button" @onclick="LoadMoreDeliveriesAsync">@Texts.DeliveriesMore</button>
+    }
+</section>
+
+@code {
+    /// <summary>The saved newsletter.</summary>
+    [Parameter, EditorRequired]
+    public int NewsletterId { get; set; }
+
+    protected override Task OnInitializedAsync() => Model.InitializeAsync(NewsletterId);
+
+    private Task LoadPreviewAsync() => Model.LoadPreviewAsync();
+
+    private Task LoadMoreDeliveriesAsync() => Model.LoadMoreDeliveriesAsync();
+}

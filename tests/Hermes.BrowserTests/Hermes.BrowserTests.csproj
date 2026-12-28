@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Hermes.BrowserTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Deque.AxeCore.Playwright" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Testcontainers.MySql" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hermes.Api\Hermes.Api.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.Notifications\Hermes.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Hermes.WebFrontend\Hermes.WebFrontend.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Hermes.IntegrationTests\Infrastructure\HermesApiWebApplicationFactory.cs" Link="Infrastructure\HermesApiWebApplicationFactory.cs" />
+    <Compile Include="..\Hermes.IntegrationTests\Infrastructure\HermesDatabaseMigrationService.cs" Link="Infrastructure\HermesDatabaseMigrationService.cs" />
+    <Compile Include="..\Hermes.IntegrationTests\Infrastructure\IntegrationTestAuthOptions.cs" Link="Infrastructure\IntegrationTestAuthOptions.cs" />
+    <Compile Include="..\Hermes.IntegrationTests\Infrastructure\MySqlTestImage.cs" Link="Infrastructure\MySqlTestImage.cs" />
+  </ItemGroup>
+
+</Project>

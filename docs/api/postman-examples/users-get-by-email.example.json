@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "url": "http://localhost:5165/api/v1/users?email=max%40example.com",
+  "note": "Only works for the address of the signed-in user (otherwise 404). Encode @ as %40."
+}

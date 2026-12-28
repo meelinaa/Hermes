@@ -1,0 +1,69 @@
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject NavigationMenu Menu
+
+<header class="hermes-top-nav @(Menu.IsOpen ? "hermes-top-nav--open" : null)" @onkeydown="OnKeyDownAsync">
+    <NavLink href="/home" class="hermes-top-nav__brand" Match="NavLinkMatch.All" aria-label="@Texts.NavigationBrand">
+        <HermesBrand />
+    </NavLink>
+
+    @* Only visible on small screens. There, the menu opens below the bar. *@
+    <button type="button" class="hermes-top-nav__burger" @ref="burger" @onclick="Menu.Toggle"
+            aria-expanded="@(Menu.IsOpen ? "true" : "false")" aria-controls="hermes-top-nav-panel"
+            aria-label="@(Menu.IsOpen ? Texts.MenuClose : Texts.MenuOpen)">
+        <span class="hermes-top-nav__burger-bars" aria-hidden="true"></span>
+    </button>
+
+    <div id="hermes-top-nav-panel" class="hermes-top-nav__panel">
+        <nav class="hermes-top-nav__menu" aria-label="@Texts.NavigationMenu">
+            <NavLink href="/home" class="hermes-top-nav__item" Match="NavLinkMatch.All">
+                Home
+            </NavLink>
+            <NavLink href="/feed" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+                Feed
+            </NavLink>
+            <NavLink href="@WebsitePathConstants.NEWS_SETTINGS" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+                News
+            </NavLink>
+            <NavLink href="@WebsitePathConstants.USER_SETTINGS" class="hermes-top-nav__item" Match="NavLinkMatch.Prefix">
+                @Texts.NavigationAccount
+            </NavLink>
+        </nav>
+
+        <div class="hermes-top-nav__actions">
+            <LanguageToggle />
+            <ThemeToggle />
+        </div>
+    </div>
+</header>
+
+@code {
+    private ElementReference burger;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        Menu.Changed += OnMenuChanged;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Menu.Changed -= OnMenuChanged;
+    }
+
+    // A link was chosen, so the menu would only cover the new page.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Menu.Close();
+
+    private void OnMenuChanged() => InvokeAsync(StateHasChanged);
+
+    // Like a dialog: Escape closes the menu, and the keyboard continues at the button that opened it.
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || !Menu.IsOpen)
+            return;
+        Menu.Close();
+        await burger.FocusAsync();
+    }
+}

@@ -1,0 +1,12 @@
+# Loads the dashboards from the folder "dashboards" next to this one. Change them there, not in Grafana: Grafana does not
+# save changes to these dashboards.
+apiVersion: 1
+
+providers:
+  - name: Hermes
+    folder: Hermes
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

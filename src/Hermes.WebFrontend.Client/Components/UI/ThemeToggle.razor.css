@@ -1,0 +1,15 @@
+.hermes-theme-toggle__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+
+.hermes-theme-toggle:hover .hermes-theme-toggle__icon {
+    transform: rotate(15deg);
+}
+
+.hermes-theme-toggle__label {
+    margin-left: 0.25rem;
+    font-size: 0.85rem;
+}

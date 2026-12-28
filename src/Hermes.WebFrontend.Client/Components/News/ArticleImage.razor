@@ -1,0 +1,26 @@
+@* The title of the article is next to the image, so screen readers skip both. *@
+@if (string.IsNullOrWhiteSpace(Url) || Url == _failedUrl)
+{
+    <div class="article-image article-image--missing" aria-hidden="true">
+        <svg class="article-image__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="4" width="18" height="16" />
+            <circle cx="8" cy="9" r="1.5" />
+            <path d="M3 18l6-5.5 3.5 3 3.5-4 5 5.5" />
+        </svg>
+    </div>
+}
+else
+{
+    <img class="article-image" src="@Url" alt="" loading="lazy" @onerror="() => _failedUrl = Url" />
+}
+
+@code {
+    /// <summary>
+    /// Gets or sets the address of the image. If there is none, or the image does not load, a drawing in the colors of the
+    /// design replaces it. This often happens, because some news websites do not let other websites show their images.
+    /// </summary>
+    [Parameter, EditorRequired] public string? Url { get; set; }
+
+    // Blazor reuses this component for other articles, e.g. after a new search. So this is the address and not only a bool.
+    private string? _failedUrl;
+}

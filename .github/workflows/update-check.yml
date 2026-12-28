@@ -1,0 +1,36 @@
+name: Update Check
+
+# Dependabot stays off (decision of 3 December 2026), so packages are updated by hand. Once a week, this lists newer
+# versions of the NuGet packages in the summary of the run, so they are not forgotten. It changes nothing. Packages with
+# known vulnerabilities already make the CI/CD pipeline fail.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  outdated-packages:
+    name: Newer NuGet Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Dependencies
+        run: dotnet restore Hermes.sln
+
+      - name: List Newer Versions
+        shell: bash
+        run: |
+          dotnet list Hermes.sln package --outdated --format json > outdated.json
+          python3 scripts/outdated-summary.py outdated.json >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hermes.Notifications</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterHeader.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItem.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItemImage.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterItemLink.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\NewsletterFooter.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\Verification.html" />
+    <EmbeddedResource Include="Adapters\Outbound\Rendering\Templates\PasswordReset.html" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Hermes.UnitTests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hermes.Application\Hermes.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="Polly.Core" />
+  </ItemGroup>
+
+</Project>
+

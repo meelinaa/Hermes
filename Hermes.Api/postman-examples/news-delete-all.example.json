@@ -1,5 +1,0 @@
-{
-  "method": "DELETE",
-  "url": "http://localhost:5165/api/v1/users/1/news/all",
-  "note": "Delete all news rows for user 1."
-}

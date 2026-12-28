@@ -1,0 +1,47 @@
+
+<div>
+    <span class="news-sub-label">@Texts.NewsletterTimes</span>
+    <p class="news-sub-hint news-sub-hint--before">
+        <FormattedText Text="@Texts.NewsletterTimesHint" Context="position">
+            @if (position == 0)
+            {
+                <strong>@Texts.NewsletterTimesHintDays</strong>
+            }
+            else
+            {
+                <a href="@WebsitePathConstants.USER_SETTINGS">@Texts.NewsletterTimesHintProfile</a>
+            }
+        </FormattedText>
+    </p>
+    @for (int i = 0; i < SharedTimes.Count; i++)
+    {
+        int index = i;
+        <div class="news-time-row">
+            <input class="hermes-input news-sub-time" type="time" step="60" aria-label="@Texts.NewsletterTime.With(index + 1)"
+                   value="@SharedTimes[index]"
+                   @onchange="e => OnSetTime.InvokeAsync((index, e.Value?.ToString()))" />
+            @if (SharedTimes.Count > 1)
+            {
+                <button type="button" class="hermes-button" aria-label="@Texts.NewsletterTimeRemoveLabel.With(index + 1)"
+                        @onclick="() => OnRemoveTimeSlot.InvokeAsync(index)">@Texts.NewsletterTimeRemove</button>
+            }
+        </div>
+    }
+    @if (SharedTimes.Count < NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES)
+    {
+        <button type="button" class="hermes-button" @onclick="OnAddTimeSlot">
+            @Texts.NewsletterTimeAdd
+        </button>
+    }
+    else
+    {
+        <p class="news-sub-hint" role="status">@Texts.NewsletterTimesLimit.With(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES)</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<string> SharedTimes { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<(int Index, string? Time)> OnSetTime { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnAddTimeSlot { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> OnRemoveTimeSlot { get; set; }
+}

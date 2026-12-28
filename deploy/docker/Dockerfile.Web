@@ -1,0 +1,32 @@
+# Stage 1: Build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
+COPY ["src/Hermes.Contracts/Hermes.Contracts.csproj", "src/Hermes.Contracts/"]
+COPY ["src/Hermes.WebFrontend/Hermes.WebFrontend.csproj", "src/Hermes.WebFrontend/"]
+COPY ["src/Hermes.WebFrontend.Client/Hermes.WebFrontend.Client.csproj", "src/Hermes.WebFrontend.Client/"]
+
+# Restore
+RUN dotnet restore "src/Hermes.WebFrontend/Hermes.WebFrontend.csproj"
+
+COPY . .
+
+RUN dotnet publish "src/Hermes.WebFrontend/Hermes.WebFrontend.csproj" \
+    -c Release \
+    -o /app/publish \
+    /p:UseAppHost=false \
+    /p:PublishStaticWebAssets=true
+
+# Stage 2: Run
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+
+# Run as non-root user for container security
+USER $APP_UID
+
+ENV ASPNETCORE_HTTP_PORTS=7016
+EXPOSE 7016
+
+ENTRYPOINT ["dotnet", "Hermes.WebFrontend.dll"]

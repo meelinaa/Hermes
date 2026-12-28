@@ -1,0 +1,11 @@
+@attribute [Route(WebsitePathConstants.NEWS_SETTINGS)]
+@layout AppHomeLayout
+@attribute [Authorize]
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+<PageTitle>@Texts.ListTitle — Hermes</PageTitle>
+
+<div class="home-content">
+    <h1 class="home-welcome">News</h1>
+    <NewsSettingsPanel />
+</div>

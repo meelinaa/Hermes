@@ -1,0 +1,234 @@
+# Without a name, Compose uses the folder name "docker", which other projects may use as well.
+name: hermes
+
+services:
+  # Only the website can be reached from other computers. Ports with 127.0.0.1 are only open on this computer.
+  # Containers do not need open ports to reach each other.
+  hermes-jaeger:
+    image: jaegertracing/all-in-one:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16686:16686" # Web page with the traces
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+
+  hermes-mailhog:
+    image: mailhog/mailhog:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # Web page with all mails, including the codes that confirm e-mail addresses
+
+  hermes-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  # Metrics, dashboards, and alerts (see monitoring/README.md). The API and the worker send their metrics to Prometheus.
+  hermes-prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-otlp-receiver
+      # Adds a 0 at the start of each counter, so the first value counts as an increase. Otherwise, alerts would miss
+      # e.g. all newsletters that a restarted worker finds missed in its first run.
+      - --enable-feature=created-timestamp-zero-ingestion
+    ports:
+      - "127.0.0.1:9090:9090" # Web page with all metrics and alerts
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      hermes-alertmanager:
+        condition: service_started
+
+  hermes-alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    ports:
+      - "127.0.0.1:9093:9093" # Web page with active alerts, where they can also be silenced
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      hermes-mailhog:
+        condition: service_started
+
+  hermes-grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000" # Dashboard "Hermes"
+    environment:
+      # Everyone who can open the page sees the dashboards. Only this computer can, see "ports". To change something,
+      # log in as "admin" (password "admin" at the first login).
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/hermes.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      hermes-prometheus:
+        condition: service_started
+
+  hermes-mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    # Docker's default can be too short, so MySQL would be stopped while it still saves data.
+    stop_grace_period: 1m
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in deploy/docker/.env, see .env.example}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE}"
+      MYSQL_USER: "${MYSQL_USER}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example}"
+      TZ: Europe/Berlin
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3308}:3306"
+    volumes:
+      - hermes_data:/var/lib/mysql
+    healthcheck:
+      # "$$": the shell in the container reads the password from its environment.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  hermes-migrate:
+    image: docker-hermes-migrate
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Migrate
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
+      - TZ=Europe/Berlin
+    depends_on:
+      hermes-mysql:
+        condition: service_healthy
+    restart: "no"
+
+  hermes-api:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Api
+    restart: unless-stopped
+    # To finish its requests, the API needs up to 30 seconds.
+    stop_grace_period: 40s
+    ports:
+      - "127.0.0.1:5165:5165" # For tools like Postman. Browsers reach the API through the website.
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      # The website passes on the addresses of visitors. Docker uses these networks for containers. This is only safe
+      # because the port of the API is not open to other computers. Otherwise, they could send any address.
+      - ForwardedHeaders__KnownNetworks__0=172.16.0.0/12
+      - ForwardedHeaders__KnownNetworks__1=192.168.0.0/16
+      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in deploy/docker/.env, see .env.example}
+      # Optional: turns on the Hangfire dashboard at http://localhost:5165/hangfire (user name "admin").
+      - HangfireDashboard__Password=${HANGFIRE_DASHBOARD_PASSWORD:-}
+      - HangfireDashboard__ReadOnly=${HANGFIRE_DASHBOARD_READ_ONLY:-false}
+      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
+      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
+      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}
+      - HermesSite__SupportEmail=${SUPPORT_EMAIL:-support@example.com}
+      - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
+      - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
+      - TZ=Europe/Berlin
+      - OpenTelemetry__Enabled=true
+      - OpenTelemetry__OtlpEndpoint=http://hermes-jaeger:4317
+      - OpenTelemetry__Protocol=grpc
+      - OpenTelemetry__MetricsEndpoint=http://hermes-prometheus:9090/api/v1/otlp/v1/metrics
+    depends_on:
+      hermes-mysql:
+        condition: service_healthy
+      hermes-migrate:
+        condition: service_completed_successfully
+      hermes-jaeger:
+        condition: service_started
+      hermes-prometheus:
+        condition: service_started
+    healthcheck:
+      # Uses bash because the image has neither curl nor wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5165 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1.1 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  hermes-worker:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Worker
+    restart: unless-stopped
+    # To finish its jobs, the worker needs up to 30 seconds.
+    stop_grace_period: 40s
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=hermes-mysql;Port=3306;Database=${MYSQL_DATABASE};User=${MYSQL_USER};Password=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/docker/.env, see .env.example};SslMode=none;AllowPublicKeyRetrieval=True;
+      - Unsubscribe__SigningKey=${UNSUBSCRIBE_SIGNING_KEY:?Set UNSUBSCRIBE_SIGNING_KEY in deploy/docker/.env, see .env.example}
+      - HermesSite__PublicBaseUrl=${PUBLIC_WEB_BASE_URL:-http://localhost:7016}
+      - HermesSite__ApiBaseUrl=${PUBLIC_API_BASE_URL:-${PUBLIC_WEB_BASE_URL:-http://localhost:7016}}
+      - HermesSite__SupportEmail=${SUPPORT_EMAIL:-support@example.com}
+      - Email__Host=${MAIL_HOST}
+      - Email__Port=${MAIL_PORT}
+      - Email__EnableSsl=${MAIL_SSL:-false}
+      - Email__Username=${MAIL_USERNAME:-}
+      - Email__Password=${MAIL_PASSWORD:-}
+      - Email__DefaultFromAddress=${MAIL_FROM:-hermes@example.com}
+      - Email__DefaultReplyToAddress=${MAIL_REPLY_TO:-noreply@example.com}
+      - NewsApi__Key=${NEWS_API_KEY:-${NEWS_DATA_IO_KEY:-}}
+      - NewsApi__DemoMode=${NEWS_DEMO_MODE:-false}
+      - Newsletter__TimeZoneId=Europe/Berlin
+      - TZ=Europe/Berlin
+      - ConnectionStrings__Redis=hermes-redis:6379
+      - OpenTelemetry__Enabled=true
+      - OpenTelemetry__OtlpEndpoint=http://hermes-jaeger:4317
+      - OpenTelemetry__Protocol=grpc
+      - OpenTelemetry__MetricsEndpoint=http://hermes-prometheus:9090/api/v1/otlp/v1/metrics
+    depends_on:
+      hermes-mysql:
+        condition: service_healthy
+      hermes-migrate:
+        condition: service_completed_successfully
+      hermes-redis:
+        condition: service_started
+      hermes-mailhog:
+        condition: service_started
+      hermes-jaeger:
+        condition: service_started
+      hermes-prometheus:
+        condition: service_started
+
+  hermes-web:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.Web
+    restart: unless-stopped
+    ports:
+      - "7016:7016"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      # Where the website reaches the API. Browsers do not need this address.
+      - ApiBaseUrl=http://hermes-api:5165
+    depends_on:
+      hermes-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7016 && printf 'GET /login HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1.1 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  hermes_data:
+    # Keep this name. Existing data is stored in this volume, and a new name would start with an empty database.
+    name: docker_hermes_data
+  prometheus_data:

@@ -1,0 +1,77 @@
+@attribute [Route(WebsitePathConstants.USER_SETTINGS)]
+@layout AppHomeLayout
+@attribute [Authorize]
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@implements IDisposable
+@inject UserSettingsViewModel Model
+
+<PageTitle>@Texts.Profile — Hermes</PageTitle>
+
+<div class="home-content">
+    <div class="user-profile-head">
+        <h1 class="home-welcome">@Texts.ProfileHeading</h1>
+        <SignOutButton />
+    </div>
+
+    <section class="home-panel user-profile-panel">
+        <h2 class="user-profile-title">@Texts.ProfileTitle</h2>
+
+        @if (Model.LoadError is not null)
+        {
+            <LoadError Message="@Model.LoadError" OnRetry="() => Model.LoadAsync()" />
+        }
+        else if (!Model.IsLoaded)
+        {
+            <p class="user-profile-field-hint" role="status">@Texts.ProfileLoading</p>
+        }
+        else
+        {
+            <form novalidate @onsubmit="() => Model.UpdateProfileAsync()">
+                <ProfileInfoSection Model="Model" />
+                <PasswordChangeSection Model="Model" />
+
+                @if (Model.SaveError is not null)
+                {
+                    <p class="hermes-error" role="alert">@Model.SaveError</p>
+                }
+
+                <div class="user-profile-actions">
+                    <button type="submit"
+                            class="@Model.ProfileSubmitButtonClass"
+                            disabled="@Model.ProfileBusy"
+                            aria-busy="@(Model.ProfileBusy ? "true" : "false")">
+                        @(Model.ProfileBusy ? Texts.Saving : Texts.ProfileSave)
+                    </button>
+                </div>
+            </form>
+        }
+    </section>
+
+    @if (Model.IsLoaded && Model.ProfileUserId is { } userId)
+    {
+        <TimeZoneSection UserId="userId" SavedTimeZone="@Model.ProfileTimeZone" />
+        <AuthenticatorSection UserId="userId" />
+    }
+
+    <SessionsSection />
+    <DeleteAccountSection UserId="Model.ProfileUserId" />
+</div>
+
+<UnsavedChanges HasChanges="() => Model.HasChanges" />
+<EmailVerificationModal Model="Model.Verification" />
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Model.StateChanged += OnModelStateChanged;
+        await Model.LoadAsync();
+    }
+
+    private void OnModelStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Model.StateChanged -= OnModelStateChanged;
+        Model.Close();
+    }
+}

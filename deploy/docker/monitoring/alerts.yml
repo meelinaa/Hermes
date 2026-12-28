@@ -1,0 +1,71 @@
+# Alerts for Hermes (see README.md in this folder). Alertmanager sends them as mails (alertmanager.yml). alerts.test.yml
+# tests each rule.
+#
+# The counters of Hermes report each result from the start, and Prometheus adds a 0 at the start of each series (see
+# docker-compose.yml). So "increase(...) > 0" also finds the first failure, even before the first export.
+groups:
+  - name: hermes
+    rules:
+      - alert: HermesSchedulerStopped
+        # The scheduler runs every minute. Without it, no newsletter is sent. "absent": the worker sends no values at all.
+        expr: sum(increase(hermes_scheduler_runs_total[10m])) == 0 or absent(hermes_scheduler_runs_total)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The scheduler does not run.
+          description: For more than 10 minutes, the worker has not looked for due newsletters. Is the worker running? Does Hangfire work?
+
+      - alert: HermesApiDown
+        # Docker checks the API every 10 seconds, so there are always requests.
+        expr: absent(http_server_request_duration_seconds_count)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The API sends no values.
+          description: For more than 5 minutes, no values of the API have arrived. It has stopped, crashed, or cannot reach Prometheus.
+
+      - alert: HermesNewslettersFailing
+        expr: sum(increase(hermes_newsletters_total{result="failed"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: Newsletters have failed in the last 15 minutes.
+          description: The log of the worker and the delivery history show the reason. After temporary errors, Hangfire tries again.
+
+      - alert: HermesNewslettersMissed
+        expr: sum(increase(hermes_scheduler_missed_total[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: Newsletters were missed in the last 15 minutes.
+          description: They were due for too long, usually because the worker was stopped, and were planned again without sending.
+
+      - alert: HermesMailsFailing
+        expr: sum by (kind) (increase(hermes_mails_total{result="failed"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mails have failed in the last 15 minutes: {{ $labels.kind }}."
+          description: Codes or links for a new password do not arrive. Can the worker reach the mail server?
+
+      - alert: HermesApiErrors
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+            / sum(rate(http_server_request_duration_seconds_count[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The API often fails: {{ $value | humanizePercentage }} of the requests."
+          description: More than 5 % of the requests end with a server error (5xx). The traces in Jaeger show where.
+
+      - alert: HermesApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The API is slow: 95 % of the requests take up to {{ $value | humanizeDuration }}."
+          description: In the load test, it is about 30 ms. The traces in Jaeger show slow requests.

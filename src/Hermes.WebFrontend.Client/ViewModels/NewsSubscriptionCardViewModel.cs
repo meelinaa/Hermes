@@ -1,0 +1,239 @@
+namespace Hermes.WebFrontend.Client.ViewModels;
+
+/// <summary>
+/// The form for creating or changing a newsletter.
+/// </summary>
+public sealed class NewsSubscriptionCardViewModel(
+    NewsSubscriptionApiClient newsletters,
+    UserSession session,
+    IToastNotificationService toastService)
+{
+    private const string DEFAULT_TIME = "10:00";
+
+    private static readonly Weekdays[] _allWeekdays = Enum.GetValues<Weekdays>().ToArray();
+
+    private string? _savedInputs;
+
+    /// <summary>Event raised whenever ViewModel state changes to trigger UI updates.</summary>
+    public event Action? StateChanged;
+
+    /// <summary>Gets the ID of the subscription being edited, or 0 if creating a new subscription.</summary>
+    public int EditingId { get; private set; }
+
+    /// <summary>Gets whether the form is in edit mode for an existing subscription.</summary>
+    public bool IsEditing => EditingId > 0;
+
+    /// <summary>Gets the localized header title text for the card.</summary>
+    public string EditingLabel => IsEditing ? Texts.NewsletterEdit : Texts.NewsletterCreate;
+
+    /// <summary>Gets or sets raw comma-separated keywords input.</summary>
+    public string KeywordsRaw { get; set; } = string.Empty;
+
+    /// <summary>Gets the chosen categories.</summary>
+    public FilterSelection<NewsCategory> Categories { get; } = new(NewsLabels.Category, () => Texts.NewsletterNoCategory);
+
+    /// <summary>Gets the chosen languages.</summary>
+    public FilterSelection<Language> Languages { get; } = new(NewsLabels.Language, () => Texts.NewsletterNoLanguage);
+
+    /// <summary>Gets the chosen countries.</summary>
+    public FilterSelection<Country> Countries { get; } = new(NewsLabels.Country, () => Texts.NewsletterNoCountry);
+
+    /// <summary>Gets the active state map for all days of the week.</summary>
+    public Dictionary<Weekdays, bool> DayActive { get; } = _allWeekdays.ToDictionary(d => d, _ => false);
+
+    /// <summary>Gets the list of delivery time strings (HH:mm).</summary>
+    public List<string> SharedTimes { get; } = [DEFAULT_TIME];
+
+    /// <summary>Gets or sets whether newsletter dispatch is active for this subscription.</summary>
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>Gets whether the newsletter is still being loaded.</summary>
+    public bool IsLoading { get; private set; }
+
+    /// <summary>Gets why the newsletter could not be loaded.</summary>
+    public string? LoadError { get; private set; }
+
+    /// <summary>Gets whether a save request is in flight.</summary>
+    public bool IsSaving { get; private set; }
+
+    /// <summary>Gets why the newsletter could not be saved.</summary>
+    public string? SaveError { get; private set; }
+
+    /// <summary>Gets whether the user has changed something and not saved it yet.</summary>
+    public bool HasChanges => _savedInputs is not null && _savedInputs != GetInputs();
+
+    /// <summary>
+    /// Loads a newsletter, so the form never shows an outdated one. Without an ID, the form is empty.
+    /// </summary>
+    public async Task LoadAsync(int? id, CancellationToken cancellationToken = default)
+    {
+        if (id is null)
+        {
+            ApplyInitialModel(null);
+            return;
+        }
+
+        EditingId = id.Value;
+        IsLoading = true;
+        NotifyStateChanged();
+
+        int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
+        ApiResult<NewsSubscriptionDto> result = userId is null
+            ? ApiResult<NewsSubscriptionDto>.Failure(Texts.SignInAgain)
+            : await newsletters.GetAsync(userId.Value, id.Value, cancellationToken).ConfigureAwait(false);
+
+        IsLoading = false;
+        LoadError = result.ErrorMessage;
+        if (result.Value is null)
+            NotifyStateChanged();
+        else
+            ApplyInitialModel(result.Value);
+    }
+
+    /// <summary>
+    /// Fills the form with a newsletter. Without one, the form is empty.
+    /// </summary>
+    public void ApplyInitialModel(NewsSubscriptionDto? initialModel)
+    {
+        NewsSubscriptionDto newsletter = initialModel ?? new NewsSubscriptionDto();
+        SaveError = null;
+        EditingId = newsletter.Id;
+        IsEnabled = newsletter.IsEnabled;
+        KeywordsRaw = string.Join(", ", newsletter.Keywords ?? []);
+        Categories.Replace(newsletter.Category);
+        Languages.Replace(newsletter.Languages);
+        Countries.Replace(newsletter.Countries);
+
+        foreach (Weekdays day in _allWeekdays)
+            DayActive[day] = newsletter.SendOnWeekdays.Contains(day);
+
+        SharedTimes.Clear();
+        SharedTimes.AddRange(newsletter.SendAtTimes.Order().Select(time => time.ToString("HH:mm", CultureInfo.InvariantCulture)));
+        if (SharedTimes.Count == 0)
+            SharedTimes.Add(DEFAULT_TIME);
+
+        _savedInputs = GetInputs();
+        NotifyStateChanged();
+    }
+
+    /// <summary>Toggles active state for a given weekday.</summary>
+    public void ToggleDay(Weekdays day)
+    {
+        DayActive[day] = !DayActive[day];
+        NotifyStateChanged();
+    }
+
+    /// <summary>
+    /// Updates the time string for a specific slot index. It is empty if the user clears the field, so the form never uses
+    /// a time that nobody can see.
+    /// </summary>
+    public void SetSharedTime(int index, string? value)
+    {
+        if (index < 0 || index >= SharedTimes.Count)
+            return;
+        SharedTimes[index] = value ?? string.Empty;
+        NotifyStateChanged();
+    }
+
+    /// <summary>Adds a new delivery time slot.</summary>
+    public void AddSharedTimeSlot()
+    {
+        SharedTimes.Add(SharedTimes.Count > 0 ? SharedTimes[^1] : DEFAULT_TIME);
+        NotifyStateChanged();
+    }
+
+    /// <summary>Removes the delivery time slot at the specified index.</summary>
+    public void RemoveSharedTimeSlot(int index)
+    {
+        if (SharedTimes.Count <= 1 || index < 0 || index >= SharedTimes.Count)
+            return;
+        SharedTimes.RemoveAt(index);
+        NotifyStateChanged();
+    }
+
+    /// <summary>
+    /// Checks the inputs and creates or changes the newsletter.
+    /// </summary>
+    /// <returns>Whether it was saved. If not, <see cref="SaveError"/> contains the reason.</returns>
+    public async Task<bool> SaveAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsSaving)
+            return false;
+
+        (NewsletterInput? input, SaveError) = NewsletterInput.Check(KeywordsRaw, DayActive, SharedTimes);
+        IsSaving = input is not null;
+        NotifyStateChanged();
+        if (input is null)
+            return false;
+
+        try
+        {
+            int? userId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
+            ApiResult result = userId is null
+                ? ApiResult.Failure(Texts.SignInAgain)
+                : await SaveAsync(userId.Value, input, cancellationToken).ConfigureAwait(false);
+
+            SaveError = result.ErrorMessage;
+            if (!result.IsSuccess)
+                return false;
+
+            _savedInputs = GetInputs();
+            toastService.ShowSuccess(Texts.NewsletterSaved.With(NewsletterFormat.Title(input.Keywords)), Texts.Newsletter);
+            return true;
+        }
+        finally
+        {
+            IsSaving = false;
+            NotifyStateChanged();
+        }
+    }
+
+    private async Task<ApiResult> SaveAsync(int userId, NewsletterInput input, CancellationToken cancellationToken)
+    {
+        if (!IsEditing)
+        {
+            return await newsletters.CreateAsync(
+                userId,
+                new CreateNewsletterSubscriptionPayloadDto
+                {
+                    Keywords = input.Keywords,
+                    Category = Categories.ToRequest(),
+                    Languages = Languages.ToRequest(),
+                    Countries = Countries.ToRequest(),
+                    SendOnWeekdays = input.Weekdays,
+                    SendAtTimes = input.Times,
+                    IsEnabled = IsEnabled
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return await newsletters.UpdateAsync(
+            userId,
+            new UpdateNewsletterSubscriptionPayloadDto
+            {
+                Id = EditingId,
+                Keywords = input.Keywords,
+                Category = Categories.ToRequest(),
+                Languages = Languages.ToRequest(),
+                Countries = Countries.ToRequest(),
+                SendOnWeekdays = input.Weekdays,
+                SendAtTimes = input.Times,
+                IsEnabled = IsEnabled
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Returns all inputs as one text, so it is easy to see whether something has changed.</summary>
+    private string GetInputs() => JsonSerializer.Serialize(new
+    {
+        Keywords = KeywordsRaw.Trim(),
+        Categories = Categories.Items.Order(),
+        Languages = Languages.Items.Order(),
+        Countries = Countries.Items.Order(),
+        Weekdays = DayActive.Where(day => day.Value).Select(day => day.Key).Order(),
+        SharedTimes,
+        IsEnabled
+    });
+
+    private void NotifyStateChanged() => StateChanged?.Invoke();
+}

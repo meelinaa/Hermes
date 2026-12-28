@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions/5",
+  "note": "Single news row for user 1, news id 5."
+}

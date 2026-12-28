@@ -1,0 +1,7 @@
+{
+  "method": "PATCH",
+  "url": "http://localhost:5165/api/v1/users/1/newsletter-subscriptions/5",
+  "body": {
+    "isEnabled": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "method": "PUT",
+  "url": "http://localhost:5165/api/v1/users/1",
+  "body": {
+    "id": 1,
+    "name": "Max Mustermann",
+    "email": "max@example.com",
+    "newPassword": null,
+    "currentPassword": null
+  },
+  "note": "Replace 1 with the user id. A new email address or password needs currentPassword."
+}
