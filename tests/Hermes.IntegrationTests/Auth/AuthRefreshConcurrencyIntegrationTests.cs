@@ -9,7 +9,7 @@ namespace Hermes.IntegrationTests.Auth;
 public sealed class AuthRefreshConcurrencyIntegrationTests(MySqlApiFixture fixture)
 {
     /// <summary>
-    /// Tests that several tabs can renew the session at the same time (M6). All of them get the same new token, and the
+    /// Tests that several tabs can renew the session at the same time. All of them get the same new token, and the
     /// session goes on. Previously, only one of them stayed signed in.
     /// </summary>
     [Fact]
@@ -32,7 +32,7 @@ public sealed class AuthRefreshConcurrencyIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that a refresh can be repeated if its response got lost (M6), e.g. because the page was reloaded.
+    /// Tests that a refresh can be repeated if its response got lost, e.g. because the page was reloaded.
     /// </summary>
     [Fact]
     public async Task Refresh_can_be_repeated_shortly_afterwards()
@@ -58,7 +58,7 @@ public sealed class AuthRefreshConcurrencyIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that the session also ends if the token has expired in the meantime (M6). Previously, the expiry was checked
+    /// Tests that the session also ends if the token has expired in the meantime. Previously, the expiry was checked
     /// first, so nobody noticed that a stolen token was used.
     /// </summary>
     [Fact]

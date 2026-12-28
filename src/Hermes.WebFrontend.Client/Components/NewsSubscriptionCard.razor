@@ -30,28 +30,28 @@
                                        Label="@Texts.NewsletterCategories"
                                        Placeholder="@Texts.SearchCategories"
                                        AllItems="AllNewsCategories"
-                                       SelectedItems="Model.SelectedCategories"
+                                       SelectedItems="Model.Categories.Items"
                                        GetDisplayName="NewsLabels.Category"
-                                       OnToggle="@(selection => Model.ToggleCategory(selection.Item, selection.IsSelected))"
-                                       SummaryText="@Model.CategorySummaryText" />
+                                       OnToggle="@(selection => Model.Categories.Toggle(selection.Item, selection.IsSelected))"
+                                       SummaryText="@Model.Categories.Summary" />
 
             <MultiSelectFilterDropdown TItem="Language"
                                        Label="@Texts.Languages"
                                        Placeholder="@Texts.SearchLanguages"
                                        AllItems="AllLanguages"
-                                       SelectedItems="Model.SelectedLanguages"
+                                       SelectedItems="Model.Languages.Items"
                                        GetDisplayName="NewsLabels.Language"
-                                       OnToggle="@(selection => Model.ToggleLanguage(selection.Item, selection.IsSelected))"
-                                       SummaryText="@Model.LanguageSummaryText" />
+                                       OnToggle="@(selection => Model.Languages.Toggle(selection.Item, selection.IsSelected))"
+                                       SummaryText="@Model.Languages.Summary" />
 
             <MultiSelectFilterDropdown TItem="Country"
                                        Label="@Texts.Countries"
                                        Placeholder="@Texts.SearchCountries"
                                        AllItems="AllCountries"
-                                       SelectedItems="Model.SelectedCountries"
+                                       SelectedItems="Model.Countries.Items"
                                        GetDisplayName="NewsLabels.Country"
-                                       OnToggle="@(selection => Model.ToggleCountry(selection.Item, selection.IsSelected))"
-                                       SummaryText="@Model.CountrySummaryText" />
+                                       OnToggle="@(selection => Model.Countries.Toggle(selection.Item, selection.IsSelected))"
+                                       SummaryText="@Model.Countries.Summary" />
 
             <div>
                 <span class="news-sub-label">@Texts.NewsletterEnabledTitle</span>

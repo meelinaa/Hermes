@@ -12,3 +12,7 @@ dotnet_diagnostic.CA1311.severity = warning
 
 # Exceptions must name the correct parameter.
 dotnet_diagnostic.CA2208.severity = warning
+
+# Hangfire stores the names of these types with their namespace. Their folder may be a different one (JobContractTests).
+[Hermes.Application/Ports/Inbound/Jobs/*.cs]
+dotnet_diagnostic.IDE0130.severity = none

@@ -18,7 +18,7 @@ public sealed partial class StylesheetTests
     private static readonly Dictionary<string, string> _globalStylesheets = RepositoryFiles.ReadAll(WEBSITE, ".css");
 
     /// <summary>
-    /// Tests that the styles of a class also apply in all other components that use it (F26). The styles of the toolbar for
+    /// Tests that the styles of a class also apply in all other components that use it. The styles of the toolbar for
     /// newsletters stayed in another component when it was moved, so it looked broken. Global rules only for the dark design
     /// are not enough.
     /// </summary>

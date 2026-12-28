@@ -1,5 +1,8 @@
 namespace Hermes.Domain.Enums;
 
+/// <summary>
+/// Countries that users can choose for the news. The stored values are the names.
+/// </summary>
 public enum Country
 {
     Albania,

@@ -88,9 +88,9 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     }
 
     /// <summary>
-    /// Tests that a Hangfire retry after a failed delivery reopens the existing log on MySQL (H3) instead of
+    /// Tests that a Hangfire retry after a failed delivery reopens the existing log on MySQL instead of
     /// treating the slot as already sent, and that the retry is refused once all attempts are used up. This also applies
-    /// to stopped deliveries (L43). Otherwise, a newsletter that makes the worker crash could do so again and again.
+    /// to stopped deliveries. Otherwise, a newsletter that makes the worker crash could do so again and again.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -173,7 +173,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     }
 
     /// <summary>
-    /// Tests that a sent or skipped (M8) newsletter is final, even after the lease has expired: another job for the same slot
+    /// Tests that a sent or skipped newsletter is final, even after the lease has expired: another job for the same slot
     /// does not try it again, and the cleanup of stopped deliveries does not mark it as failed.
     /// </summary>
     [Theory]
@@ -235,7 +235,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     }
 
     /// <summary>
-    /// Tests that exactly one job takes over a stopped delivery if something else changes it right before this job (L43). If
+    /// Tests that exactly one job takes over a stopped delivery if something else changes it right before this job. If
     /// the reaper marks it as failed, this job must still take it over, because after a crash, nothing else sends the
     /// newsletter. If another worker takes it over, this job must not send the newsletter too.
     /// </summary>
@@ -280,7 +280,7 @@ public sealed class NotificationLogSlotReservationIntegrationTests(MySqlApiFixtu
     }
 
     /// <summary>
-    /// Tests that only stopped deliveries are marked as failed, and that their attempts count (L9). The clock is in the past,
+    /// Tests that only stopped deliveries are marked as failed, and that their attempts count. The clock is in the past,
     /// so this does not affect the data of other tests.
     /// </summary>
     [Fact]

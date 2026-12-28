@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>
-/// Tests that the real API does not start with a signing key that has been published (M18).
+/// Tests that the real API does not start with a signing key that has been published.
 /// </summary>
 [Collection(nameof(ApiHostCollection))]
 public sealed class PublishedSigningKeyTests

@@ -55,7 +55,7 @@ public sealed class LiveFeedViewModelTests
         Assert.Equal(2, searches.Count);
         Assert.All(searches, AssertLatestNews);
         Assert.Single(_sut.Articles);
-        Assert.Empty(_sut.SelectedLanguages);
+        Assert.Empty(_sut.Languages.Items);
         Assert.Equal((true, false, null), (_sut.ShowsLatestNews, _sut.IsLoading, _sut.ErrorMessage));
     }
 
@@ -92,7 +92,7 @@ public sealed class LiveFeedViewModelTests
             .Setup(api => api.GetPreviewArticlesAsync(It.IsAny<NewsPreviewRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<IReadOnlyList<NewsArticleDto>>.Success(articles));
 
-        _sut.SelectedCategories.Add(NewsCategory.Technology);
+        _sut.Categories.Items.Add(NewsCategory.Technology);
 
         // Act
         await _sut.LoadArticlesAsync();
@@ -106,7 +106,7 @@ public sealed class LiveFeedViewModelTests
     }
 
     /// <summary>
-    /// Tests that a running search is not started again (F11), e.g. by pressing Enter twice.
+    /// Tests that a running search is not started again, e.g. by pressing Enter twice.
     /// </summary>
     [Fact]
     public async Task LoadArticlesAsync_Should_IgnoreSecondCall_When_SearchIsRunning()
@@ -169,7 +169,7 @@ public sealed class LiveFeedViewModelTests
     }
 
     /// <summary>
-    /// Tests that the dialog checks the inputs like the newsletter form does (F17).
+    /// Tests that the dialog checks the inputs like the newsletter form does.
     /// </summary>
     [Fact]
     public async Task SaveAsSubscriptionAsync_Should_ShowError_When_InputsAreNotValid()
@@ -187,7 +187,7 @@ public sealed class LiveFeedViewModelTests
     }
 
     /// <summary>
-    /// Tests that the dialog stays open and shows the error if saving fails (F16). It used to show raw texts. There is no
+    /// Tests that the dialog stays open and shows the error if saving fails. It used to show raw texts. There is no
     /// other message, because it would be behind the dialog.
     /// </summary>
     [Fact]
@@ -206,31 +206,31 @@ public sealed class LiveFeedViewModelTests
     }
 
     [Fact]
-    public void ToggleCategory_Should_Add_And_Remove_Category()
+    public void Categories_Should_AddAndRemoveCategory()
     {
         // Act - Add
-        _sut.ToggleCategory(NewsCategory.Science, true);
-        Assert.Contains(NewsCategory.Science, _sut.SelectedCategories);
+        _sut.Categories.Toggle(NewsCategory.Science, true);
+        Assert.Contains(NewsCategory.Science, _sut.Categories.Items);
 
         // Act - Remove
-        _sut.ToggleCategory(NewsCategory.Science, false);
-        Assert.DoesNotContain(NewsCategory.Science, _sut.SelectedCategories);
+        _sut.Categories.Toggle(NewsCategory.Science, false);
+        Assert.DoesNotContain(NewsCategory.Science, _sut.Categories.Items);
     }
 
     [Fact]
-    public void ToggleLanguage_And_ToggleCountry_Should_Update_Filter_Sets()
+    public void LanguagesAndCountries_Should_AddAndRemoveValues()
     {
         // Act - Languages
-        _sut.ToggleLanguage(Language.German, true);
-        Assert.Contains(Language.German, _sut.SelectedLanguages);
-        _sut.ToggleLanguage(Language.German, false);
-        Assert.DoesNotContain(Language.German, _sut.SelectedLanguages);
+        _sut.Languages.Toggle(Language.German, true);
+        Assert.Contains(Language.German, _sut.Languages.Items);
+        _sut.Languages.Toggle(Language.German, false);
+        Assert.DoesNotContain(Language.German, _sut.Languages.Items);
 
         // Act - Countries
-        _sut.ToggleCountry(Country.Germany, true);
-        Assert.Contains(Country.Germany, _sut.SelectedCountries);
-        _sut.ToggleCountry(Country.Germany, false);
-        Assert.DoesNotContain(Country.Germany, _sut.SelectedCountries);
+        _sut.Countries.Toggle(Country.Germany, true);
+        Assert.Contains(Country.Germany, _sut.Countries.Items);
+        _sut.Countries.Toggle(Country.Germany, false);
+        Assert.DoesNotContain(Country.Germany, _sut.Countries.Items);
     }
 
     /// <summary>
@@ -256,18 +256,18 @@ public sealed class LiveFeedViewModelTests
         // Arrange
         List<NewsPreviewRequestDto> searches = CollectSearches();
         _sut.Keywords = "Quantum";
-        _sut.SelectedCategories.Add(NewsCategory.Technology);
-        _sut.SelectedLanguages.Add(Language.English);
-        _sut.SelectedCountries.Add(Country.USA);
+        _sut.Categories.Items.Add(NewsCategory.Technology);
+        _sut.Languages.Items.Add(Language.English);
+        _sut.Countries.Items.Add(Country.USA);
 
         // Act
         await _sut.ClearFiltersAsync();
 
         // Assert
         Assert.Empty(_sut.Keywords);
-        Assert.Empty(_sut.SelectedCategories);
-        Assert.Empty(_sut.SelectedLanguages);
-        Assert.Empty(_sut.SelectedCountries);
+        Assert.Empty(_sut.Categories.Items);
+        Assert.Empty(_sut.Languages.Items);
+        Assert.Empty(_sut.Countries.Items);
         AssertLatestNews(Assert.Single(searches));
         Assert.True(_sut.ShowsLatestNews);
     }

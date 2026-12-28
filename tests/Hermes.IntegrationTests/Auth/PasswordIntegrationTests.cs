@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>
-/// Tests with the real API that passwords are always used exactly as entered (M5).
+/// Tests with the real API that passwords are always used exactly as entered.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]

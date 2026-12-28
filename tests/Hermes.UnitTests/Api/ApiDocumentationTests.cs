@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Api;
 
 /// <summary>
-/// Compares the README and the examples with the real API (L26). They had become outdated without anybody noticing.
+/// Compares the README and the examples with the real API. They had become outdated without anybody noticing.
 /// </summary>
 [Collection(nameof(ApiHostCollection))]
 public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory factory) : IClassFixture<InMemoryApiWebApplicationFactory>
@@ -18,7 +18,9 @@ public sealed class ApiDocumentationTests(InMemoryApiWebApplicationFactory facto
 
     private static readonly JsonSerializerOptions _readable = new()
     {
-        WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        WriteIndented = true,
+        NewLine = "\n",
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
     private static readonly string[] _examples = [.. RepositoryFiles.Find("*.json", EXAMPLES).Except([INDEX])];

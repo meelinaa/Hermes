@@ -2,7 +2,7 @@ namespace Hermes.Contracts;
 
 /// <summary>
 /// Limits for newsletters and live searches. Without them, a small request could store many megabytes and need a lot of
-/// memory (H10). The API rejects larger values, and the app does not offer them.
+/// memory. The API rejects larger values, and the app does not offer them.
 /// </summary>
 public static class NewsletterSubscriptionLimitConstants
 {

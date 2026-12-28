@@ -39,7 +39,7 @@ public sealed class NewsletterInputTests
     }
 
     /// <summary>
-    /// Tests that the user learns what to change instead of only that something is wrong (F17). An invalid time used to
+    /// Tests that the user learns what to change instead of only that something is wrong. An invalid time used to
     /// cause an exception, which replaced the page.
     /// </summary>
     [Theory]

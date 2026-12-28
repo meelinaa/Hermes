@@ -9,7 +9,7 @@ public sealed class CompositionRootTests
 {
     private const string DUMMY_CONNECTION = "Server=localhost;Database=dummy;Uid=root;Pwd=;";
 
-    private static readonly ServiceProviderOptions StrictValidation = new()
+    private static readonly ServiceProviderOptions _strictValidation = new()
     {
         ValidateOnBuild = true,
         ValidateScopes = true,
@@ -29,7 +29,7 @@ public sealed class CompositionRootTests
         services.AddHermesInteractiveUseCases();
 
         // Act
-        using ServiceProvider provider = services.BuildServiceProvider(StrictValidation);
+        using ServiceProvider provider = services.BuildServiceProvider(_strictValidation);
         using IServiceScope scope = provider.CreateScope();
 
         // Assert
@@ -58,7 +58,7 @@ public sealed class CompositionRootTests
         services.AddHermesBackgroundUseCases();
 
         // Act
-        using ServiceProvider provider = services.BuildServiceProvider(StrictValidation);
+        using ServiceProvider provider = services.BuildServiceProvider(_strictValidation);
         using IServiceScope scope = provider.CreateScope();
 
         // Assert

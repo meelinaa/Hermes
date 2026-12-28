@@ -31,7 +31,7 @@ public class AuthenticatorController(IAuthenticatorService authenticator) : Cont
     /// <param name="request">The current password.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("setups")]
-    [EnableRateLimiting("PasswordCheckPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_CHECK)]
     [ProducesResponseType<AuthenticatorSetupDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The password is wrong (`wrong-current-password`).")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -49,7 +49,7 @@ public class AuthenticatorController(IAuthenticatorService authenticator) : Cont
     /// <param name="request">The code from the app.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("activations")]
-    [EnableRateLimiting("VerifyCodePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.VERIFY_CODE)]
     [ProducesResponseType<RecoveryCodesDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The code is wrong or too old (`invalid-two-factor-code`).")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -68,7 +68,7 @@ public class AuthenticatorController(IAuthenticatorService authenticator) : Cont
     /// <param name="request">The current password and a code.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("deactivations")]
-    [EnableRateLimiting("PasswordCheckPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_CHECK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The password or the code is wrong (`wrong-current-password`, `invalid-two-factor-code`).")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -88,7 +88,7 @@ public class AuthenticatorController(IAuthenticatorService authenticator) : Cont
     /// <param name="request">The current password and a code.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("recovery-codes")]
-    [EnableRateLimiting("PasswordCheckPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_CHECK)]
     [ProducesResponseType<RecoveryCodesDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The password or the code is wrong (`wrong-current-password`, `invalid-two-factor-code`).")]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]

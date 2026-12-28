@@ -52,7 +52,7 @@ public sealed class VerificationRendererTests
         Assert.DoesNotContain("Abmelden", html);
         Assert.DoesNotContain("{{", html);
 
-        // Nothing is loaded from other websites, e.g. fonts from Google (L32)
+        // Nothing is loaded from other websites, e.g. fonts from Google
         Assert.DoesNotMatch("(?i)src=|@import|url\\(|<link|<script|<iframe|background=", html);
     }
 
@@ -104,7 +104,7 @@ public sealed class VerificationRendererTests
     }
 
     /// <summary>
-    /// Tests that placeholders in the address stay normal text (L24). The code is only shown once.
+    /// Tests that placeholders in the address stay normal text. The code is only shown once.
     /// </summary>
     [Fact]
     public void Render_Should_NotFillPlaceholdersInContents()

@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.Pages;
 
 /// <summary>
-/// bUnit tests verifying how <see cref="LiveFeedPage"/> shows real and made-up articles (M24). Only the answer of the API
+/// bUnit tests verifying how <see cref="LiveFeedPage"/> shows real and made-up articles. Only the answer of the API
 /// is replaced, so the tests also cover reading it.
 /// </summary>
 public sealed class LiveFeedPageTests : BunitContext
@@ -40,7 +40,7 @@ public sealed class LiveFeedPageTests : BunitContext
 
     /// <summary>
     /// Tests that made-up articles have a notice above them and a badge but no links, even next to real articles. Their
-    /// categories are German (A11Y-9). Real articles have the name of their source instead, e.g. of the journal Science. Screen
+    /// categories are German. Real articles have the name of their source instead, e.g. of the journal Science. Screen
     /// readers skip the image, because the title follows.
     /// </summary>
     [Fact]

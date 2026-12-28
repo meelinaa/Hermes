@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Architecture;
 
 /// <summary>
-/// Tests that both solution files contain and build all projects (M28). In Debug, Hermes.slnx did not build the unit and
+/// Tests that both solution files contain and build all projects. In Debug, Hermes.slnx did not build the unit and
 /// integration tests, so "dotnet test Hermes.slnx" skipped them.
 /// </summary>
 public sealed class SolutionFileTests

@@ -1,5 +1,8 @@
 namespace Hermes.Application.Logging;
 
+/// <summary>
+/// Log messages of the scheduler, which looks for due newsletters every minute.
+/// </summary>
 public static partial class SchedulerLogExtensions
 {
     [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "[NewsletterScheduler] === Run START === newsletter TZ={TzId} | minute start local={SlotLocal:o} | slotUtc={SlotUtc:o}")]

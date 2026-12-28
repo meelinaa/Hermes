@@ -11,7 +11,7 @@ public sealed class OldDataCleanupIntegrationTests(MySqlApiFixture fixture)
 
     /// <summary>
     /// Tests that tokens are only deleted once their whole session has ended. Until then, they are needed to notice if
-    /// somebody uses a replaced token again (M6). Old tokens without the end of their session can be deleted when they
+    /// somebody uses a replaced token again. Old tokens without the end of their session can be deleted when they
     /// expire. Deleting a token also works if an older one refers to it.
     /// </summary>
     [Fact]

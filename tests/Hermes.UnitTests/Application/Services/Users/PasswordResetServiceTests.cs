@@ -8,7 +8,7 @@ public sealed class PasswordResetServiceTests
 {
     private const string TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde";
 
-    private static readonly DateTime Now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly Mock<IUserPorts> _users = new();
     private readonly Mock<IPasswordResetMailJobService> _jobs = new();
@@ -19,7 +19,7 @@ public sealed class PasswordResetServiceTests
         Mock<IPasswordResetTokenHasher> hasher = new();
         hasher.Setup(h => h.Hash(It.IsAny<UserId>(), It.IsAny<string>())).Returns((UserId user, string token) => $"{user.Value}:{token}".ToUpperInvariant());
         _passwords.Setup(p => p.HashPassword(It.IsAny<string>())).Returns((string password) => $"bcrypt({password})");
-        return new PasswordResetService(_users.Object, _users.Object, _jobs.Object, hasher.Object, _passwords.Object, new FakeTimeProvider(Now));
+        return new PasswordResetService(_users.Object, _users.Object, _jobs.Object, hasher.Object, _passwords.Object, new FakeTimeProvider(_now));
     }
 
     [Fact]
@@ -49,8 +49,8 @@ public sealed class PasswordResetServiceTests
     public async Task ResetAsync_Should_SetPassword_When_LinkIsRight()
     {
         // Arrange
-        SetUser(hash: $"42:{TOKEN}".ToUpperInvariant(), expiresAtUtc: Now.AddMinutes(1));
-        _users.Setup(u => u.TryCompletePasswordResetAsync(new UserId(42), $"42:{TOKEN}".ToUpperInvariant(), "bcrypt(Neues_Passwort1!)", Now, It.IsAny<CancellationToken>()))
+        SetUser(hash: $"42:{TOKEN}".ToUpperInvariant(), expiresAtUtc: _now.AddMinutes(1));
+        _users.Setup(u => u.TryCompletePasswordResetAsync(new UserId(42), $"42:{TOKEN}".ToUpperInvariant(), "bcrypt(Neues_Passwort1!)", _now, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // Act
@@ -67,7 +67,7 @@ public sealed class PasswordResetServiceTests
     public async Task ResetAsync_Should_Fail_When_LinkIsWrongOrExpired(string token, int minutesLeft)
     {
         // Arrange
-        SetUser(hash: $"42:{TOKEN}".ToUpperInvariant(), expiresAtUtc: Now.AddMinutes(minutesLeft));
+        SetUser(hash: $"42:{TOKEN}".ToUpperInvariant(), expiresAtUtc: _now.AddMinutes(minutesLeft));
 
         // Act
         Result result = await CreateSut().ResetAsync(new UserId(42), token, "Neues_Passwort1!");
@@ -102,7 +102,7 @@ public sealed class PasswordResetServiceTests
     [Fact]
     public async Task ResetAsync_Should_Fail_When_LinkWasUsedMeanwhile()
     {
-        SetUser(hash: $"42:{TOKEN}".ToUpperInvariant(), expiresAtUtc: Now.AddMinutes(30));
+        SetUser(hash: $"42:{TOKEN}".ToUpperInvariant(), expiresAtUtc: _now.AddMinutes(30));
         _users.Setup(u => u.TryCompletePasswordResetAsync(It.IsAny<UserId>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 

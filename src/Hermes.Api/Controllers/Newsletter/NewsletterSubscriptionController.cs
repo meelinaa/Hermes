@@ -159,7 +159,7 @@ public class NewsletterSubscriptionController(
     /// or 409 if the user already has the maximum number of subscriptions.
     /// </returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.SENSITIVE_WRITE)]
     [HttpPost("{userId:int}/newsletter-subscriptions")]
     [ProducesResponseType<CreateNewsletterSubscriptionResponseDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
@@ -193,7 +193,7 @@ public class NewsletterSubscriptionController(
     /// or 403 if the subscription would be active but the email address is not verified.
     /// </returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.SENSITIVE_WRITE)]
     [HttpPut("{userId:int}/newsletter-subscriptions/{newsId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
@@ -214,7 +214,7 @@ public class NewsletterSubscriptionController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A 204 No Content result, or 403 if the subscription should be active but the email address is not verified.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.SENSITIVE_WRITE)]
     [HttpPatch("{userId:int}/newsletter-subscriptions/{newsId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Description = "The data belongs to another user, or an active subscription needs a verified email address (see `type`).")]
@@ -234,7 +234,7 @@ public class NewsletterSubscriptionController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A response containing the total count of deleted subscriptions.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.SENSITIVE_WRITE)]
     [HttpDelete("{userId:int}/newsletter-subscriptions")]
     [ProducesResponseType<DeleteAllNewsletterSubscriptionResponseDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<DeleteAllNewsletterSubscriptionResponseDto>> DeleteAllNews(int userId, CancellationToken cancellationToken)
@@ -253,7 +253,7 @@ public class NewsletterSubscriptionController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A 204 No Content result upon successful deletion.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.SENSITIVE_WRITE)]
     [HttpDelete("{userId:int}/newsletter-subscriptions/{newsId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]

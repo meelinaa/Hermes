@@ -5,7 +5,7 @@ namespace Hermes.UnitTests.Domain.Services;
 /// </summary>
 public sealed class UserTimeZoneTests
 {
-    private static readonly TimeZoneInfo Server = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    private static readonly TimeZoneInfo _server = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
     [Theory]
     [InlineData("Europe/Berlin")]
@@ -37,5 +37,5 @@ public sealed class UserTimeZoneTests
     [InlineData(null, "Europe/Berlin")]
     [InlineData("Europe/Atlantis", "Europe/Berlin")]
     public void Resolve_Should_UseTimeZoneOfServer_When_UserHasNone(string? timeZoneId, string expected) =>
-        Assert.Equal(expected, UserTimeZone.Resolve(timeZoneId, Server).Id);
+        Assert.Equal(expected, UserTimeZone.Resolve(timeZoneId, _server).Id);
 }

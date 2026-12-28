@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Application.Configuration;
 public sealed class NewsApiOptionsTests
 {
     /// <summary>
-    /// Tests that the API key is only optional in demo mode, and that demo mode is off by default (M24).
+    /// Tests that the API key is only optional in demo mode, and that demo mode is off by default.
     /// </summary>
     [Theory]
     [InlineData(null, null, false)]
@@ -25,7 +25,7 @@ public sealed class NewsApiOptionsTests
     }
 
     /// <summary>
-    /// Tests that settings with the former section name still work and that the new name takes precedence (M13).
+    /// Tests that settings with the former section name still work and that the new name takes precedence.
     /// </summary>
     [Theory]
     [InlineData("former-key", null, "former-key")]

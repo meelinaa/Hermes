@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Architecture;
 
 /// <summary>
-/// Verifies how components tell screen readers the state of elements, e.g. whether a button is pressed (A11Y-13).
+/// Verifies how components tell screen readers the state of elements, e.g. whether a button is pressed.
 /// </summary>
 public sealed class AriaStateTests
 {

@@ -7,8 +7,6 @@ public sealed class NewsletterOptions : IValidatableObject
 {
     public const string SECTION_NAME = "Newsletter";
 
-    public string? SchedulingNote { get; set; }
-
     /// <summary>
     /// The time zone of the send times and of the date in newsletters (IANA ID). The API and the worker need the same value.
     /// </summary>

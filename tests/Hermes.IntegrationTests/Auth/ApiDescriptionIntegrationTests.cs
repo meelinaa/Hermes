@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>
-/// Tests who can read the API description (L12), and that other tests notice wrong descriptions (L41). Outside of
+/// Tests who can read the API description, and that other tests notice wrong descriptions. Outside of
 /// development, it used to be public except in production.
 /// With "Production", the tests always set the needed values, because a local appsettings.Production.json, which Git
 /// ignores, could change them.

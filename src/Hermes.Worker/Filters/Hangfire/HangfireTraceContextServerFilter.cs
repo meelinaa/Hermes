@@ -9,7 +9,7 @@ public sealed class HangfireTraceContextServerFilter : IServerFilter
 {
     private const string ACTIVITY_ITEM_KEY = "HangfireTraceActivity";
 
-    private static readonly ActivitySource s_activitySource = new(ActivitySourceConstants.HANGFIRE, "1.0.0");
+    private static readonly ActivitySource _activitySource = new(ActivitySourceConstants.HANGFIRE, "1.0.0");
 
     /// <summary>
     /// Intercepts job execution before the target method runs, restoring the parent W3C trace context
@@ -29,11 +29,11 @@ public sealed class HangfireTraceContextServerFilter : IServerFilter
 
         if (!string.IsNullOrWhiteSpace(traceParent) && ActivityContext.TryParse(traceParent, traceState, out ActivityContext parentContext))
         {
-            activity = s_activitySource.StartActivity($"Hangfire {jobName}", ActivityKind.Consumer, parentContext);
+            activity = _activitySource.StartActivity($"Hangfire {jobName}", ActivityKind.Consumer, parentContext);
         }
         else
         {
-            activity = s_activitySource.StartActivity($"Hangfire {jobName}", ActivityKind.Internal);
+            activity = _activitySource.StartActivity($"Hangfire {jobName}", ActivityKind.Internal);
         }
 
         if (activity is not null)

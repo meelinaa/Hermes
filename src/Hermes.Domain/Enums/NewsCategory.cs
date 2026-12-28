@@ -1,5 +1,8 @@
 namespace Hermes.Domain.Enums;
 
+/// <summary>
+/// Topics that users can choose for the news.
+/// </summary>
 public enum NewsCategory
 {
     Breaking,

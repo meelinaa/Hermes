@@ -39,7 +39,7 @@ public class CorrelationIdMiddleware(RequestDelegate next)
     }
 
     /// <summary>
-    /// Returns the ID if it is short and only contains normal characters (L1). Anybody can send one, and it is stored in all
+    /// Returns the ID if it is short and only contains normal characters. Anybody can send one, and it is stored in all
     /// log entries and jobs of the request.
     /// </summary>
     private static string? GetUsableId(StringValues header) =>

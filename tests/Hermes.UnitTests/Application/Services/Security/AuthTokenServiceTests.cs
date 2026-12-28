@@ -204,7 +204,7 @@ public sealed class AuthTokenServiceTests
     }
 
     /// <summary>
-    /// Tests that even the first refresh token never remains valid longer than the session (L20).
+    /// Tests that even the first refresh token never remains valid longer than the session.
     /// </summary>
     [Theory]
     [InlineData(30, 7, 7)]
@@ -234,7 +234,7 @@ public sealed class AuthTokenServiceTests
     }
 
     /// <summary>
-    /// Tests that a replaced token returns the same successor again for less than 30 seconds (M6), but only if it is still
+    /// Tests that a replaced token returns the same successor again for less than 30 seconds, but only if it is still
     /// valid, e.g. not after signing out. Otherwise, the whole session ends.
     /// </summary>
     [Theory]
@@ -306,7 +306,7 @@ public sealed class AuthTokenServiceTests
     }
 
     /// <summary>
-    /// Tests that a new password ends the session (M30). Otherwise, it stays valid for the same password as before. This
+    /// Tests that a new password ends the session. Otherwise, it stays valid for the same password as before. This
     /// does not count as a stolen token, even if it has already been replaced.
     /// </summary>
     [Theory]
@@ -346,7 +346,10 @@ public sealed class AuthTokenServiceTests
         SetId(token, id);
         User user = new()
         {
-            Id = new UserId(7), Email = Email.Parse("u@example.org"), Name = "Uwe", PasswordVersion = userPasswordVersion
+            Id = new UserId(7),
+            Email = Email.Parse("u@example.org"),
+            Name = "Uwe",
+            PasswordVersion = userPasswordVersion
         };
         typeof(RefreshToken).GetProperty(nameof(RefreshToken.User))!.SetValue(token, user);
         return token;

@@ -55,7 +55,7 @@ public sealed class HermesApiClientTests
     }
 
     /// <summary>
-    /// Tests that the user always learns in German what to do if there is no usable answer (F16). Most pages used to show
+    /// Tests that the user always learns in German what to do if there is no usable answer. Most pages used to show
     /// the raw text of the exception, and turning a newsletter on or off caused an error that replaced the whole page.
     /// </summary>
     [Theory]
@@ -117,7 +117,7 @@ public sealed class HermesApiClientTests
     }
 
     /// <summary>
-    /// Tests that responses do not use memory longer than necessary (F16).
+    /// Tests that responses do not use memory longer than necessary.
     /// </summary>
     [Theory]
     [InlineData(HttpStatusCode.OK)]

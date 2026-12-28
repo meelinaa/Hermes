@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Infrastructure.Security;
 public sealed class AesGcmAuthenticatorSecretProtectorTests
 {
     private const string SIGNING_KEY = "unit-test-unsubscribe-signing-key-32-chars";
-    private static readonly byte[] Secret = [.. Enumerable.Range(1, 20).Select(value => (byte)value)];
+    private static readonly byte[] _secret = [.. Enumerable.Range(1, 20).Select(value => (byte)value)];
 
     private static AesGcmAuthenticatorSecretProtector Create(string key = SIGNING_KEY) =>
         new(Options.Create(new UnsubscribeOptions { SigningKey = key }));
@@ -19,13 +19,13 @@ public sealed class AesGcmAuthenticatorSecretProtectorTests
     {
         AesGcmAuthenticatorSecretProtector protector = Create();
 
-        string first = protector.Protect(new UserId(3), Secret);
-        string second = protector.Protect(new UserId(3), Secret);
+        string first = protector.Protect(new UserId(3), _secret);
+        string second = protector.Protect(new UserId(3), _secret);
 
         Assert.True(protector.TryUnprotect(new UserId(3), first, out byte[] secret));
-        Assert.Equal(Secret, secret);
+        Assert.Equal(_secret, secret);
         Assert.NotEqual(first, second);
-        Assert.DoesNotContain(Convert.ToBase64String(Secret), first);
+        Assert.DoesNotContain(Convert.ToBase64String(_secret), first);
         Assert.True(first.Length <= 128, "The column has 128 characters.");
     }
 
@@ -35,7 +35,7 @@ public sealed class AesGcmAuthenticatorSecretProtectorTests
     [Fact]
     public void TryUnprotect_Should_Fail_ForOtherUsersKeysOrChanges()
     {
-        string text = Create().Protect(new UserId(3), Secret);
+        string text = Create().Protect(new UserId(3), _secret);
         byte[] data = Convert.FromBase64String(text);
         data[^1] ^= 1;
 
@@ -58,7 +58,7 @@ public sealed class AesGcmAuthenticatorSecretProtectorTests
     [Fact]
     public void TryUnprotect_Should_Fail_ForOtherFormats()
     {
-        byte[] data = Convert.FromBase64String(Create().Protect(new UserId(3), Secret));
+        byte[] data = Convert.FromBase64String(Create().Protect(new UserId(3), _secret));
         data[0] = 2;
 
         Assert.False(Create().TryUnprotect(new UserId(3), Convert.ToBase64String(data), out _));

@@ -59,7 +59,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that users do not get a code for an address that is already verified (L21). It used to be sent anyway.
+    /// Tests that users do not get a code for an address that is already verified. It used to be sent anyway.
     /// </summary>
     [Fact]
     public async Task Post_verify_with_verified_email_returns_Conflict()
@@ -76,7 +76,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that codes are only valid if they were hashed with the secret key (L21). There are only 1,000,000 codes, so
+    /// Tests that codes are only valid if they were hashed with the secret key. There are only 1,000,000 codes, so
     /// without the key, anybody who can read the database could find out the code. Codes used to be accepted even if they
     /// were not hashed at all.
     /// </summary>
@@ -182,7 +182,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests the brute-force protection of the six-digit code (H4): a burst of parallel wrong guesses consumes at most
+    /// Tests the brute-force protection of the six-digit code: a burst of parallel wrong guesses consumes at most
     /// <see cref="User.MAX_VERIFICATION_ATTEMPTS"/> attempts, after which even the correct code is rejected.
     /// </summary>
     [Fact]
@@ -217,7 +217,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that a code sent to the old address cannot confirm a new one (M4). Otherwise an attacker could request a code
+    /// Tests that a code sent to the old address cannot confirm a new one. Otherwise an attacker could request a code
     /// for their own address, switch to a foreign one, confirm it, and send newsletters there.
     /// </summary>
     [Fact]
@@ -255,7 +255,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests the race "confirm the code and change the address at the same time" (M4): the address change loads the user
+    /// Tests the race "confirm the code and change the address at the same time": the address change loads the user
     /// as unverified, then the old address is verified in parallel, then the new address is saved.
     /// The new address must end up unverified although the loaded value already was "unverified".
     /// </summary>
@@ -289,7 +289,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests the reverse order of the same race (M4): once the address has changed, confirming the previously checked code fails.
+    /// Tests the reverse order of the same race: once the address has changed, confirming the previously checked code fails.
     /// </summary>
     [Fact]
     public async Task Checked_code_cannot_complete_verification_after_email_change()
@@ -309,7 +309,7 @@ public sealed class UsersEmailVerificationIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that the worker cannot store a code for an address the user no longer has (M4). The comparison must be exact:
+    /// Tests that the worker cannot store a code for an address the user no longer has. The comparison must be exact:
     /// the default collation treats "ss" and "ß" as equal, although they are different mailboxes.
     /// </summary>
     [Theory]

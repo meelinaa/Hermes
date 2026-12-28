@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Api.Integration;
 
 /// <summary>
-/// Tests with the real settings that all log entries of a request and its jobs can be found (L40). Other tests may write
+/// Tests with the real settings that all log entries of a request and its jobs can be found. Other tests may write
 /// to the console at the same time, so these tests only use the entry with their own ID.
 /// </summary>
 [Collection(nameof(ApiHostCollection))]

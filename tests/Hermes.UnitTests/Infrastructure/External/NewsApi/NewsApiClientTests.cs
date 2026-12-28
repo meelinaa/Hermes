@@ -99,7 +99,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// Tests that only articles with a web link are used. Other links could run code in the browser or open local files (M17).
+    /// Tests that only articles with a web link are used. Other links could run code in the browser or open local files.
     /// </summary>
     [Theory]
     [InlineData("https://example.com/1?a=1&b=2#top", "https://example.com/1?a=1&b=2#top")]
@@ -136,7 +136,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// Tests that only images loaded over HTTPS are used. Articles with another image keep their text (M17).
+    /// Tests that only images loaded over HTTPS are used. Articles with another image keep their text.
     /// </summary>
     [Theory]
     [InlineData("https://example.com/1.jpg?w=100&h=50", "https://example.com/1.jpg?w=100&h=50")]
@@ -162,7 +162,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// Tests that the API key is only sent as a header, because URLs can end up in logs (L14). Spaces around it are removed.
+    /// Tests that the API key is only sent as a header, because URLs can end up in logs. Spaces around it are removed.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_OnlySendApiKeyAsHeader()
@@ -203,7 +203,7 @@ public sealed class NewsApiClientTests : IAsyncDisposable
 
     /// <summary>
     /// Tests that temporary errors are retried, but only as often as configured. Each search counts towards the rate limit
-    /// once (M2).
+    /// once.
     /// </summary>
     [Fact]
     public async Task GetLatestAsync_Should_Retry_When_ErrorIsTemporary()

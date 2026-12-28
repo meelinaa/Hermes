@@ -1,7 +1,10 @@
 
 namespace Hermes.Domain.Enums;
 
-public class WeekdayMapper
+/// <summary>
+/// Converts the weekday of a date to <see cref="Weekdays"/>.
+/// </summary>
+public static class WeekdayMapper
 {
     public static Weekdays ToHermesWeekday(DateTime localWallClock) =>
       localWallClock.DayOfWeek switch

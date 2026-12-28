@@ -1,5 +1,8 @@
 namespace Hermes.Application.DTOs.User;
 
+/// <summary>
+/// The profile of a user, as the API returns it.
+/// </summary>
 public sealed record UserResponseDto
 {
     public int UserId { get; init; }

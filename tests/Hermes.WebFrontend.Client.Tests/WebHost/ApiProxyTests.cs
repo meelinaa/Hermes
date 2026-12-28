@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>
-/// Tests that the browser reaches the API through the website (F6), with a small real API that shows what arrives there.
+/// Tests that the browser reaches the API through the website, with a small real API that shows what arrives there.
 /// </summary>
 public sealed class ApiProxyTests(WebApplicationFactory<SecurityHeadersMiddleware> factory)
     : IClassFixture<WebApplicationFactory<SecurityHeadersMiddleware>>, IAsyncLifetime
@@ -128,7 +128,7 @@ public sealed class ApiProxyTests(WebApplicationFactory<SecurityHeadersMiddlewar
 
     /// <summary>
     /// Tests that the website trusts the headers of a configured proxy that handles HTTPS, but not of anyone else. Otherwise,
-    /// browsers would never be told to always use HTTPS (L13), or visitors could send another address.
+    /// browsers would never be told to always use HTTPS, or visitors could send another address.
     /// </summary>
     [Theory]
     [InlineData("203.0.113.0/24", "https", "198.51.100.1", true)]

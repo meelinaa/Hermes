@@ -28,7 +28,7 @@
         <ul class="news-settings-list">
             @foreach (NewsSubscriptionDto n in Model.Items)
             {
-                string title = NewsSettingsViewModel.TitleFor(n);
+                string title = NewsletterFormat.Title(n);
                 <li class="news-settings-card">
                     <div class="news-settings-card-head">
                         <h2 class="news-settings-card-title">@title</h2>
@@ -53,12 +53,12 @@
                         </div>
                     </div>
                     <dl class="news-settings-dl">
-                        <div><dt>@Texts.Keywords</dt><dd>@NewsSettingsViewModel.FormatKeywords(n)</dd></div>
-                        <div><dt>@Texts.Categories</dt><dd>@NewsSettingsViewModel.FormatCategories(n)</dd></div>
-                        <div><dt>@Texts.Languages</dt><dd>@NewsSettingsViewModel.FormatLanguages(n)</dd></div>
-                        <div><dt>@Texts.Countries</dt><dd>@NewsSettingsViewModel.FormatCountries(n)</dd></div>
-                        <div><dt>@Texts.SendDays</dt><dd>@NewsSettingsViewModel.FormatWeekdays(n)</dd></div>
-                        <div><dt>@Texts.ListSendTimes</dt><dd>@NewsSettingsViewModel.FormatTimes(n)</dd></div>
+                        <div><dt>@Texts.Keywords</dt><dd>@NewsletterFormat.Keywords(n)</dd></div>
+                        <div><dt>@Texts.Categories</dt><dd>@NewsletterFormat.Categories(n)</dd></div>
+                        <div><dt>@Texts.Languages</dt><dd>@NewsletterFormat.Languages(n)</dd></div>
+                        <div><dt>@Texts.Countries</dt><dd>@NewsletterFormat.Countries(n)</dd></div>
+                        <div><dt>@Texts.SendDays</dt><dd>@NewsletterFormat.Weekdays(n)</dd></div>
+                        <div><dt>@Texts.ListSendTimes</dt><dd>@NewsletterFormat.Times(n)</dd></div>
                     </dl>
                 </li>
             }
@@ -80,7 +80,7 @@
               IsBusy="Model.DeletingId.HasValue"
               OnClose="Model.CancelDeleting">
     <p class="hermes-dialog__text">
-        @Texts.ListDeleteText.With(NewsSettingsViewModel.TitleFor(Model.NewsletterToDelete!))
+        @Texts.ListDeleteText.With(NewsletterFormat.Title(Model.NewsletterToDelete!))
     </p>
 
     @if (!string.IsNullOrEmpty(Model.DeleteError))

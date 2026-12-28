@@ -15,7 +15,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     /// </summary>
     [AllowAnonymous]
     [HttpPost("login")]
-    [EnableRateLimiting("AuthLoginPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.AUTH_LOGIN)]
     [ProducesResponseType<LoginResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The two-factor code is wrong, too old, or was already used (`invalid-two-factor-code`).")]
     [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The email address or password is wrong, or the password is right but a two-factor code is missing (`two-factor-required`).")]
@@ -58,7 +58,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     /// </summary>
     [AllowAnonymous]
     [HttpPost("refresh")]
-    [EnableRateLimiting("AuthRefreshPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.AUTH_REFRESH)]
     [ProducesResponseType<RefreshResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized, Description = "The refresh token is not valid.")]
     public async Task<IActionResult> Refresh(
@@ -119,7 +119,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     /// </summary>
     [AllowAnonymous]
     [HttpPost("password-reset-mails")]
-    [EnableRateLimiting("PasswordResetMailPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_RESET_MAIL)]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> RequestPasswordReset(
         [FromBody] PasswordResetMailRequestDto request,
@@ -136,7 +136,7 @@ public class AuthController(IUserAuthenticationService authService) : Controller
     /// </summary>
     [AllowAnonymous]
     [HttpPost("password-resets")]
-    [EnableRateLimiting("PasswordResetPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_RESET)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Description = "The password does not meet the rules, or the link is not valid any more (see `type`).")]
     public async Task<IActionResult> ResetPassword(

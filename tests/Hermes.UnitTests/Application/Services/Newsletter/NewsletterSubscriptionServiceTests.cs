@@ -74,7 +74,7 @@ public sealed class NewsletterSubscriptionServiceTests
 
     /// <summary>
     /// Tests that an active subscription is not stored if the news API cannot answer its filters, because its owner would
-    /// never get a newsletter (M13). A paused one is stored, so an older one can still be turned off.
+    /// never get a newsletter. A paused one is stored, so an older one can still be turned off.
     /// </summary>
     [Theory]
     [InlineData(NewsQuerySupport.KeywordRequired, typeof(NewsKeywordRequiredError))]
@@ -126,7 +126,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that a new subscription is stored together with the time of its first newsletter (L7). The worker could
+    /// Tests that a new subscription is stored together with the time of its first newsletter. The worker could
     /// otherwise see it without this time and send a newsletter right away.
     /// </summary>
     [Fact]
@@ -153,7 +153,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that an active subscription is not stored while the owner's email address is unverified (H5).
+    /// Tests that an active subscription is not stored while the owner's email address is unverified.
     /// </summary>
     [Fact]
     public async Task SetNewsAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
@@ -172,7 +172,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that an unverified user can prepare a paused subscription, because it never sends anything (H5).
+    /// Tests that an unverified user can prepare a paused subscription, because it never sends anything.
     /// </summary>
     [Fact]
     public async Task SetNewsAsync_Should_Succeed_When_SubscriptionIsPausedAndEmailNotVerified()
@@ -209,7 +209,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that reaching the limit is reported as its own error (H5).
+    /// Tests that reaching the limit is reported as its own error.
     /// </summary>
     [Fact]
     public async Task SetNewsAsync_Should_FailWithLimitReached_When_StoreRejectsTheSubscription()
@@ -230,7 +230,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that an unverified user can neither activate a subscription nor save an active one (H5).
+    /// Tests that an unverified user can neither activate a subscription nor save an active one.
     /// </summary>
     [Fact]
     public async Task SetNewsEnabledAsync_Should_FailWithEmailNotVerified_When_SubscriptionIsActive()
@@ -248,7 +248,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that pausing always works, even after the address changed and is unverified again (H5).
+    /// Tests that pausing always works, even after the address changed and is unverified again.
     /// </summary>
     [Fact]
     public async Task SetNewsEnabledAsync_Should_Succeed_When_PausingWithUnverifiedEmail()
@@ -266,7 +266,7 @@ public sealed class NewsletterSubscriptionServiceTests
     }
 
     /// <summary>
-    /// Tests that the form replaces all filters and the schedule, but only changes the state if it contains one (M7).
+    /// Tests that the form replaces all filters and the schedule, but only changes the state if it contains one.
     /// </summary>
     [Fact]
     public async Task UpdateNewsAsync_Should_ReplaceSettings_AndOnlyChangeStateIfGiven()
@@ -294,7 +294,7 @@ public sealed class NewsletterSubscriptionServiceTests
 
     /// <summary>
     /// Tests that the next newsletter is only planned if there is none yet, e.g. after the schedule has changed. An overdue
-    /// one stays planned, so the worker still sends it (L7).
+    /// one stays planned, so the worker still sends it.
     /// </summary>
     [Fact]
     public async Task UpdateNewsAsync_Should_PlanNextNewsletter_OnlyIfThereIsNone()

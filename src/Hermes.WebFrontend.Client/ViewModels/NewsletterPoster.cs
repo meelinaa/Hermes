@@ -28,7 +28,7 @@ public sealed record NewsletterPoster(
 {
     private const int MAX_TIMES_SHOWN = 4;
 
-    private static readonly Weekdays[] Workdays = [Weekdays.Monday, Weekdays.Tuesday, Weekdays.Wednesday, Weekdays.Thursday, Weekdays.Friday];
+    private static readonly Weekdays[] _workdays = [Weekdays.Monday, Weekdays.Tuesday, Weekdays.Wednesday, Weekdays.Thursday, Weekdays.Friday];
 
     /// <summary>The large text: the time of the next delivery, "Pause", or a dash if there is none.</summary>
     public string BigText => NextTime ?? (IsEnabled ? "—" : "Pause");
@@ -54,13 +54,13 @@ public sealed record NewsletterPoster(
         return new NewsletterPoster(
             newsletter.Id,
             position.ToString("00", CultureInfo.InvariantCulture),
-            NewsSettingsViewModel.TitleFor(newsletter),
+            NewsletterFormat.Title(newsletter),
             newsletter.IsEnabled,
             nextTime,
             nextDay,
             FormatDays(newsletter.SendOnWeekdays),
             FormatTimes(newsletter.SendAtTimes),
-            newsletter.Category is { Count: > 0 } ? NewsSettingsViewModel.FormatCategories(newsletter) : Texts.AllCategories,
+            newsletter.Category is { Count: > 0 } ? NewsletterFormat.Categories(newsletter) : Texts.AllCategories,
             newsletter.SendAtTimes
                 .Distinct()
                 .Order()
@@ -92,7 +92,7 @@ public sealed record NewsletterPoster(
             return Texts.PosterDaysNone;
         if (days.Distinct().Count() == 7)
             return Texts.PosterDaysDaily;
-        if (days.Distinct().Order().SequenceEqual(Workdays))
+        if (days.Distinct().Order().SequenceEqual(_workdays))
             return Texts.PosterDaysWorkdays;
         return string.Join(", ", days.Distinct().Order().Select(NewsLabels.ShortWeekday));
     }

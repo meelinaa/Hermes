@@ -7,7 +7,7 @@ namespace Hermes.IntegrationTests.Users;
 [Collection(nameof(HermesIntegrationCollection))]
 public sealed class UserTimeZoneIntegrationTests(MySqlApiFixture fixture)
 {
-    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    private static readonly TimeZoneInfo _berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
     /// <summary>
     /// The website sends the time zone of the browser when registering. Without one, the time zone of the server applies,
@@ -56,8 +56,8 @@ public sealed class UserTimeZoneIntegrationTests(MySqlApiFixture fixture)
         DateTime due = DateTime.UtcNow.AddMinutes(-1);
         await SetNextSlotAsync(dueNewsletterId, due);
         DateTime inBerlin = await GetNextSlotAsync(newsletterId);
-        Assert.Equal(DayOfWeek.Monday, TimeZoneInfo.ConvertTimeFromUtc(inBerlin, Berlin).DayOfWeek);
-        Assert.Equal(new TimeOnly(10, 0), TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(inBerlin, Berlin)));
+        Assert.Equal(DayOfWeek.Monday, TimeZoneInfo.ConvertTimeFromUtc(inBerlin, _berlin).DayOfWeek);
+        Assert.Equal(new TimeOnly(10, 0), TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(inBerlin, _berlin)));
 
         // Act
         using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/v1/users/{userId}/time-zone", new { timeZone = "America/New_York" });
@@ -116,7 +116,7 @@ public sealed class UserTimeZoneIntegrationTests(MySqlApiFixture fixture)
         DateTime sentSlot = new(2026, 11, 30, 15, 0, 0, DateTimeKind.Utc);
 
         // Act: the server is in Berlin
-        await scheduler.AdvanceNextDigestSlotAsync(news.Id, userId, Berlin, sentSlot);
+        await scheduler.AdvanceNextDigestSlotAsync(news.Id, userId, _berlin, sentSlot);
 
         // Assert: Monday, 10:00 in New York
         Assert.Equal(new DateTime(2026, 12, 7, 15, 0, 0, DateTimeKind.Utc), await GetNextSlotAsync(news.Id.Value));

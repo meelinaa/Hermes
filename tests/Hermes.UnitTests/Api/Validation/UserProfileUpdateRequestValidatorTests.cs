@@ -75,7 +75,7 @@ public sealed class UserProfileUpdateRequestValidatorTests
     }
 
     /// <summary>
-    /// Tests that the API and the domain allow the same length (L19).
+    /// Tests that the API and the domain allow the same length.
     /// </summary>
     [Theory]
     [InlineData(254, true)]

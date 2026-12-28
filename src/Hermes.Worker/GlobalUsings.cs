@@ -22,6 +22,8 @@ global using Hermes.Notifications;
 global using Hermes.Notifications.Adapters.Outbound.Email;
 global using Hermes.Worker.Filters.Hangfire;
 global using Hermes.Worker.Hosting;
+global using Hermes.Worker.Hosting.DependencyInjection;
+global using Hermes.Worker.Hosting.Support;
 global using Hermes.Worker.Logging;
 global using Hermes.Worker.Options;
 global using Microsoft.Extensions.Options;

@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Verifies the protection against misusing Hermes for spam (H5): active subscriptions require a verified email address,
+/// Verifies the protection against misusing Hermes for spam: active subscriptions require a verified email address,
 /// and the number of subscriptions and send times is limited.
 /// </summary>
 [Trait("Integration", "Docker")]

@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.Infrastructure;
 
 /// <summary>
-/// Compares all responses in the integration tests with the description of the API (L41). If something is different, the
+/// Compares all responses in the integration tests with the description of the API. If something is different, the
 /// request of the test fails.
 /// </summary>
 internal sealed class ApiDescriptionCheck : IStartupFilter

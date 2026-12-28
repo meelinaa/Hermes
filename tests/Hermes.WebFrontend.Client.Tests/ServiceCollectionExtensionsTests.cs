@@ -19,8 +19,8 @@ public sealed class ServiceCollectionExtensionsTests
     }
 
     /// <summary>
-    /// Tests that the app sends all requests to the website, so it does not need to know where the API is (F6). The website
-    /// only uses the session with the header of the app. If a request is rejected, the app must renew the session (F7), and
+    /// Tests that the app sends all requests to the website, so it does not need to know where the API is. The website
+    /// only uses the session with the header of the app. If a request is rejected, the app must renew the session, and
     /// everything else in the app must notice if it has ended.
     /// </summary>
     [Fact]

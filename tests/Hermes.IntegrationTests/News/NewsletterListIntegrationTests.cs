@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Verifies search, category filter, sorting, and paging of the subscription list on MySQL (M12). The in-memory provider
+/// Verifies search, category filter, sorting, and paging of the subscription list on MySQL. The in-memory provider
 /// cannot find errors here, because it does not translate the queries to SQL.
 /// </summary>
 [Trait("Integration", "Docker")]

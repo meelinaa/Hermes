@@ -61,7 +61,7 @@ public sealed class CorrelationIdMiddlewareTests
     }
 
     /// <summary>
-    /// Tests that unusual IDs are replaced (L1). Anybody can send one, and it is stored in all log entries and jobs of the
+    /// Tests that unusual IDs are replaced. Anybody can send one, and it is stored in all log entries and jobs of the
     /// request. So it could fill the database or look like other log entries. An empty ID used to stay empty.
     /// </summary>
     [Theory]

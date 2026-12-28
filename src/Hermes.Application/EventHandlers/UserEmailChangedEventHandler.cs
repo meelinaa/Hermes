@@ -1,5 +1,8 @@
 namespace Hermes.Application.EventHandlers;
 
+/// <summary>
+/// Sends a verification mail to the new address after a user has changed it.
+/// </summary>
 public sealed class UserEmailChangedEventHandler(
     IVerificationMailJobService verificationMailJobService,
     ILogger<UserEmailChangedEventHandler> logger)

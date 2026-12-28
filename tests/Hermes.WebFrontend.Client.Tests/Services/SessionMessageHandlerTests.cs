@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>
-/// Unit tests verifying what <see cref="SessionMessageHandler"/> does if the API rejects the access token (F7).
+/// Unit tests verifying what <see cref="SessionMessageHandler"/> does if the API rejects the access token.
 /// </summary>
 public sealed class SessionMessageHandlerTests
 {
@@ -65,7 +65,7 @@ public sealed class SessionMessageHandlerTests
     }
 
     /// <summary>
-    /// Tests that the request is not sent again without a new token. An outage does not sign the user out (F22).
+    /// Tests that the request is not sent again without a new token. An outage does not sign the user out.
     /// </summary>
     [Theory]
     [InlineData("NoContent", false)]

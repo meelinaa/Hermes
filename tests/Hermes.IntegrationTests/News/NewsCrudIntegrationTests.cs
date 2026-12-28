@@ -308,7 +308,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
 
     /// <summary>
     /// Tests that users cannot read, change, or delete another user's subscription through their own route. They get the
-    /// same response as for one that does not exist, so they cannot find out which ones exist (L3).
+    /// same response as for one that does not exist, so they cannot find out which ones exist.
     /// </summary>
     [Fact]
     public async Task Foreign_news_on_own_route_looks_like_missing_news()
@@ -439,7 +439,7 @@ public sealed class NewsCrudIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
-    /// Tests that changing the schedule recomputes the stored next slot from the new schedule (H2).
+    /// Tests that changing the schedule recomputes the stored next slot from the new schedule.
     /// Previously the slot of the old schedule was kept, so the next mail still went out at the old time.
     /// </summary>
     [Fact]

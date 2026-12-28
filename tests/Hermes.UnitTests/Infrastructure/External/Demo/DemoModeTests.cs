@@ -2,7 +2,7 @@ namespace Hermes.UnitTests.Infrastructure.External.Demo;
 
 /// <summary>
 /// Contains unit tests for demo mode: the articles made up by <see cref="DemoNewsArticleProvider"/>, when it is used, and
-/// the warning at startup (M24).
+/// the warning at startup.
 /// </summary>
 public sealed class DemoModeTests
 {

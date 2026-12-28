@@ -1,27 +1,46 @@
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
-/// ViewModel orchestrating user profile management, password updates, email verification modals, and account deletion workflows.
-/// It lives as long as the app, so the page must call <see cref="Close"/> when it is closed.
+/// Loads and saves the profile of the user: name, email address, and password. It lives as long as the app, so the page must
+/// call <see cref="Close"/> when it is closed.
 /// </summary>
-public sealed class UserSettingsViewModel(
-    IUserApiClient userApi,
-    UserSession session,
-    UserProfileRefreshStore profileRefresh,
-    IToastNotificationService toastService,
-    TimeProvider timeProvider)
+public sealed class UserSettingsViewModel
 {
-    /// <summary>How long users have to wait for another code, like in the API.</summary>
-    private static readonly TimeSpan _codeCooldown = TimeSpan.FromMinutes(1);
+    private readonly IUserApiClient _userApi;
+    private readonly UserSession _session;
+    private readonly UserProfileRefreshStore _profileRefresh;
+    private readonly IToastNotificationService _toastService;
+    private string _savedName = string.Empty;
 
-    /// <summary>For longer wait times, a message is easier to understand than a countdown.</summary>
-    private static readonly TimeSpan _maxCountdown = TimeSpan.FromHours(1);
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UserSettingsViewModel"/> class.
+    /// </summary>
+    /// <param name="userApi">Loads and saves the profile.</param>
+    /// <param name="session">Knows who is signed in.</param>
+    /// <param name="profileRefresh">Tells the rest of the app that the profile has changed.</param>
+    /// <param name="toastService">Shows that the profile has been saved.</param>
+    /// <param name="verification">Verifies the email address.</param>
+    public UserSettingsViewModel(
+        IUserApiClient userApi,
+        UserSession session,
+        UserProfileRefreshStore profileRefresh,
+        IToastNotificationService toastService,
+        EmailVerificationViewModel verification)
+    {
+        _userApi = userApi;
+        _session = session;
+        _profileRefresh = profileRefresh;
+        _toastService = toastService;
+        Verification = verification;
+        Verification.StateChanged += NotifyStateChanged;
+        Verification.Verified += ShowProfile;
+    }
 
-    private DateTimeOffset _nextCodeAt;
-    private ITimer? _countdown;
-
-    /// <summary>Notifies bound views when internal state or timers change.</summary>
+    /// <summary>Occurs when the page must be rendered again.</summary>
     public event Action? StateChanged;
+
+    /// <summary>Gets the dialog for verifying the email address.</summary>
+    public EmailVerificationViewModel Verification { get; }
 
     /// <summary>Gets the numeric user ID.</summary>
     public int? ProfileUserId { get; private set; }
@@ -52,8 +71,6 @@ public sealed class UserSettingsViewModel(
 
     /// <summary>Gets or sets whether the user's email address has been verified.</summary>
     public bool ProfileEmailVerified { get; set; }
-
-    private string _savedName = string.Empty;
 
     /// <summary>Gets the email address without unsaved changes. Codes are sent to this address.</summary>
     public string SavedEmail { get; private set; } = string.Empty;
@@ -119,45 +136,6 @@ public sealed class UserSettingsViewModel(
     public string ProfileSubmitButtonClass =>
         "user-profile-submit" + (ProfileSubmitLooksInactive ? " user-profile-submit--inactive" : string.Empty);
 
-    /// <summary>Gets or sets whether the email verification modal dialog is open.</summary>
-    public bool ShowVerificationModal { get; set; }
-
-    /// <summary>Gets or sets whether the account deletion confirmation modal dialog is open.</summary>
-    public bool ShowDeleteAccountModal { get; set; }
-
-    /// <summary>Gets or sets whether account deletion is currently executing.</summary>
-    public bool DeleteAccountBusy { get; set; }
-
-    /// <summary>Gets or sets the password that confirms that the account should be deleted.</summary>
-    public string DeleteAccountPassword { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets account deletion error message.</summary>
-    public string? DeleteAccountError { get; set; }
-
-    /// <summary>Gets whether signing out on all devices is in progress.</summary>
-    public bool SignOutEverywhereBusy { get; private set; }
-
-    /// <summary>Gets the error message shown if signing out on all devices failed.</summary>
-    public string? SignOutEverywhereError { get; private set; }
-
-    /// <summary>Gets whether a verification code is being sent.</summary>
-    public bool IsSendingCode { get; private set; }
-
-    /// <summary>Gets or sets whether OTP code verification is in flight.</summary>
-    public bool ConfirmCodeBusy { get; set; }
-
-    /// <summary>Gets or sets the verification code typed by the user.</summary>
-    public string VerificationCodeInput { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets verification code validation errors.</summary>
-    public string? VerificationCodeError { get; set; }
-
-    /// <summary>Gets or sets verification email dispatch errors.</summary>
-    public string? VerificationSendError { get; set; }
-
-    /// <summary>Gets how many seconds the user has to wait before they can request another code.</summary>
-    public int SecondsUntilNextCode => Math.Max(0, (int)Math.Ceiling((_nextCodeAt - timeProvider.GetUtcNow()).TotalSeconds));
-
     /// <summary>
     /// Loads the details of the user who is signed in.
     /// </summary>
@@ -167,10 +145,10 @@ public sealed class UserSettingsViewModel(
         LoadError = null;
         NotifyStateChanged();
 
-        ProfileUserId = (await session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
+        ProfileUserId = (await _session.GetUserAsync(cancellationToken).ConfigureAwait(false))?.UserId;
         ApiResult<UserScopeDto> result = ProfileUserId is null
             ? ApiResult<UserScopeDto>.Failure(Texts.SignInAgain)
-            : await userApi.GetUserProfileAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
+            : await _userApi.GetUserProfileAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
 
         LoadError = result.ErrorMessage;
         if (result.Value is not null)
@@ -183,46 +161,19 @@ public sealed class UserSettingsViewModel(
     }
 
     /// <summary>
-    /// Updates the user profile name, email, and password via the API.
+    /// Opens the dialog for verifying the saved email address.
     /// </summary>
+    public Task OpenVerificationAsync(CancellationToken cancellationToken = default) =>
+        ProfileUserId is { } userId ? Verification.OpenAsync(userId, SavedEmail, cancellationToken) : Task.CompletedTask;
+
+    /// <summary>
+    /// Saves the name, the email address, and the password. If something is wrong, an error message is shown.
+    /// </summary>
+    /// <returns>Whether the profile has been saved.</returns>
     public async Task<bool> UpdateProfileAsync(CancellationToken cancellationToken = default)
     {
-        SaveError = null;
-        CurrentPasswordError = null;
-
-        if (ProfileUserId is null)
+        if (!CheckInputs() || ProfileUserId is not { } userId)
         {
-            SaveError = Texts.SignInAgain;
-            NotifyStateChanged();
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(ProfileName) || string.IsNullOrWhiteSpace(ProfileEmail))
-        {
-            SaveError = Texts.ProfileNameOrEmailMissing;
-            NotifyStateChanged();
-            return false;
-        }
-
-        if (HasNewEmail && !EmailRules.IsValid(ProfileEmail))
-        {
-            SaveError = Texts.EmailInvalid;
-            NotifyStateChanged();
-            return false;
-        }
-
-        string? newPw = NewPassword.Length == 0 ? null : NewPassword;
-        string? curPw = CurrentPassword.Length == 0 ? null : CurrentPassword;
-        if (NeedsCurrentPassword && curPw is null)
-        {
-            CurrentPasswordError = Texts.CurrentPasswordMissing;
-            NotifyStateChanged();
-            return false;
-        }
-
-        if (newPw is not null && !PasswordRules.AreMet(newPw))
-        {
-            SaveError = Texts.NewPasswordInvalid.With(PasswordRules.Description);
             NotifyStateChanged();
             return false;
         }
@@ -234,14 +185,14 @@ public sealed class UserSettingsViewModel(
         {
             UserProfileUpdateRequestDto request = new()
             {
-                Id = ProfileUserId.Value,
+                Id = userId,
                 Name = ProfileName.Trim(),
                 Email = ProfileEmail.Trim(),
-                NewPassword = newPw,
-                CurrentPassword = curPw
+                NewPassword = NewPassword.Length == 0 ? null : NewPassword,
+                CurrentPassword = CurrentPassword.Length == 0 ? null : CurrentPassword
             };
 
-            ApiResult<UserScopeDto> result = await userApi.UpdateUserAsync(request, cancellationToken).ConfigureAwait(false);
+            ApiResult<UserScopeDto> result = await _userApi.UpdateUserAsync(request, cancellationToken).ConfigureAwait(false);
             if (!result.IsSuccess)
             {
                 if (string.Equals(result.ProblemType, HermesProblemTypeConstants.WRONG_CURRENT_PASSWORD, StringComparison.Ordinal))
@@ -254,12 +205,12 @@ public sealed class UserSettingsViewModel(
 
             CurrentPassword = string.Empty;
             NewPassword = string.Empty;
-            toastService.ShowSuccess(Texts.ProfileSaved, Texts.Profile);
+            _toastService.ShowSuccess(Texts.ProfileSaved, Texts.Profile);
 
             if (result.Value is not null)
                 ShowProfile(result.Value);
 
-            await profileRefresh.NotifyAsync().ConfigureAwait(false);
+            await _profileRefresh.NotifyAsync().ConfigureAwait(false);
             return true;
         }
         finally
@@ -270,186 +221,37 @@ public sealed class UserSettingsViewModel(
     }
 
     /// <summary>
-    /// Opens the dialog for verifying the address and sends a code, unless one has been sent within the last minute.
+    /// Closes the dialog and forgets all passwords and changes when the page is closed. Otherwise, they would still be there
+    /// when somebody opens it again.
     /// </summary>
-    public Task OpenEmailVerificationModalAsync(CancellationToken cancellationToken = default)
+    public void Close()
     {
-        VerificationCodeInput = string.Empty;
-        VerificationCodeError = null;
-        VerificationSendError = null;
-        ShowVerificationModal = true;
-        StartCountdown();
-        NotifyStateChanged();
-        return SendVerificationCodeAsync(cancellationToken);
+        IsLoaded = false;
+        SaveError = null;
+        CurrentPasswordError = null;
+        CurrentPassword = string.Empty;
+        NewPassword = string.Empty;
+        Verification.Close();
     }
 
-    /// <summary>Closes the email verification dialog. Opening it again does not shorten the wait time.</summary>
-    public void CloseEmailVerificationModal()
+    // Shows the first problem that it finds.
+    private bool CheckInputs()
     {
-        StopCountdown();
-        ShowVerificationModal = false;
-        VerificationCodeInput = string.Empty;
-        NotifyStateChanged();
-    }
+        SaveError = null;
+        CurrentPasswordError = null;
 
-    /// <summary>
-    /// Sends a verification code. Does nothing while another one is being sent, or while the user has to wait.
-    /// </summary>
-    public async Task SendVerificationCodeAsync(CancellationToken cancellationToken = default)
-    {
-        if (ProfileUserId is null || IsSendingCode || SecondsUntilNextCode > 0)
-            return;
+        if (ProfileUserId is null)
+            SaveError = Texts.SignInAgain;
+        else if (string.IsNullOrWhiteSpace(ProfileName) || string.IsNullOrWhiteSpace(ProfileEmail))
+            SaveError = Texts.ProfileNameOrEmailMissing;
+        else if (HasNewEmail && !EmailRules.IsValid(ProfileEmail))
+            SaveError = Texts.EmailInvalid;
+        else if (NeedsCurrentPassword && CurrentPassword.Length == 0)
+            CurrentPasswordError = Texts.CurrentPasswordMissing;
+        else if (IsAttemptingPasswordChange && !PasswordRules.AreMet(NewPassword))
+            SaveError = Texts.NewPasswordInvalid.With(PasswordRules.Description);
 
-        IsSendingCode = true;
-        VerificationSendError = null;
-        NotifyStateChanged();
-
-        try
-        {
-            ApiResult result = await userApi.SendEmailVerificationCodeAsync(ProfileUserId.Value, cancellationToken).ConfigureAwait(false);
-            TimeSpan? waitTime = result.IsSuccess ? _codeCooldown : result.RetryAfter;
-            if (waitTime is not null)
-                _nextCodeAt = timeProvider.GetUtcNow() + waitTime.Value;
-
-            // Not an error, because a code has just been sent, e.g. after registering. So the user only sees the countdown.
-            bool wasJustSent = result.ProblemType == HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED && waitTime < _maxCountdown;
-            VerificationSendError = wasJustSent ? null : result.ErrorMessage;
-        }
-        finally
-        {
-            IsSendingCode = false;
-            StartCountdown();
-            NotifyStateChanged();
-        }
-    }
-
-    /// <summary>Returns the text of the button that sends another code.</summary>
-    public string GetSendCodeText() => (IsSendingCode, SecondsUntilNextCode) switch
-    {
-        (true, _) => Texts.VerificationSending,
-        (_, int seconds) when seconds > 0 && seconds < _maxCountdown.TotalSeconds => Texts.VerificationNewCodeIn.With(FormatMmSs(seconds)),
-        _ => Texts.VerificationNewCode
-    };
-
-    /// <summary>Submits the entered verification OTP code to confirm email ownership.</summary>
-    public async Task<bool> ConfirmVerificationCodeAsync(CancellationToken cancellationToken = default)
-    {
-        VerificationCodeError = null;
-        string code = string.Concat(VerificationCodeInput.Where(character => !char.IsWhiteSpace(character)));
-        if (ProfileUserId is null || code.Length == 0)
-        {
-            VerificationCodeError = ProfileUserId is null ? Texts.SignInAgain : Texts.VerificationCodeMissing;
-            NotifyStateChanged();
-            return false;
-        }
-
-        ConfirmCodeBusy = true;
-        NotifyStateChanged();
-
-        try
-        {
-            ApiResult<UserScopeDto> result = await userApi.ConfirmEmailVerificationCodeAsync(ProfileUserId.Value, code, cancellationToken).ConfigureAwait(false);
-            if (!result.IsSuccess)
-            {
-                VerificationCodeError = result.StatusCode is 400 or 404 or 422
-                    ? Texts.VerificationCodeWrong
-                    : result.ErrorMessage;
-                return false;
-            }
-
-            CloseEmailVerificationModal();
-            toastService.ShowSuccess(Texts.VerificationDone, Texts.Email);
-
-            if (result.Value is not null)
-                ShowProfile(result.Value);
-
-            await profileRefresh.NotifyAsync().ConfigureAwait(false);
-            return true;
-        }
-        finally
-        {
-            ConfirmCodeBusy = false;
-            NotifyStateChanged();
-        }
-    }
-
-    /// <summary>Opens the account deletion confirmation modal.</summary>
-    public void OpenDeleteAccountModal()
-    {
-        DeleteAccountError = null;
-        ShowDeleteAccountModal = true;
-        NotifyStateChanged();
-    }
-
-    /// <summary>Closes the account deletion confirmation modal.</summary>
-    public void CloseDeleteAccountModal()
-    {
-        if (DeleteAccountBusy)
-            return;
-        ShowDeleteAccountModal = false;
-        DeleteAccountPassword = string.Empty;
-        DeleteAccountError = null;
-        NotifyStateChanged();
-    }
-
-    /// <summary>Permanently deletes the account and signs out. This needs the password.</summary>
-    public async Task<bool> ConfirmDeleteAccountAsync(CancellationToken cancellationToken = default)
-    {
-        if (DeleteAccountBusy)
-            return false;
-
-        if (ProfileUserId is null || DeleteAccountPassword.Length == 0)
-        {
-            DeleteAccountError = ProfileUserId is null ? Texts.SignInAgain : Texts.AccountDeletePasswordMissing;
-            NotifyStateChanged();
-            return false;
-        }
-
-        DeleteAccountError = null;
-        DeleteAccountBusy = true;
-        NotifyStateChanged();
-
-        try
-        {
-            ApiResult result = await userApi.DeleteAccountAsync(ProfileUserId.Value, DeleteAccountPassword, cancellationToken).ConfigureAwait(false);
-            if (!result.IsSuccess)
-            {
-                DeleteAccountError = result.ErrorMessage;
-                return false;
-            }
-
-            ShowDeleteAccountModal = false;
-            DeleteAccountPassword = string.Empty;
-            await session.TrySignOutAsync().ConfigureAwait(false);
-            return true;
-        }
-        finally
-        {
-            DeleteAccountBusy = false;
-            NotifyStateChanged();
-        }
-    }
-
-    /// <summary>Signs out on all devices. If this fails, an error message is shown.</summary>
-    public async Task SignOutEverywhereAsync()
-    {
-        if (SignOutEverywhereBusy)
-            return;
-
-        SignOutEverywhereError = null;
-        SignOutEverywhereBusy = true;
-        NotifyStateChanged();
-
-        try
-        {
-            if (!await session.TrySignOutEverywhereAsync().ConfigureAwait(false))
-                SignOutEverywhereError = Texts.SignOutFailed;
-        }
-        finally
-        {
-            SignOutEverywhereBusy = false;
-            NotifyStateChanged();
-        }
+        return SaveError is null && CurrentPasswordError is null;
     }
 
     // Updates the whole page, because the button for saving is not in the same component as the inputs.
@@ -472,55 +274,5 @@ public sealed class UserSettingsViewModel(
         SavedEmail = ProfileEmail;
     }
 
-    /// <summary>Formats remaining seconds into mm:ss display string.</summary>
-    public static string FormatMmSs(int totalSeconds)
-    {
-        int m = totalSeconds / 60;
-        int s = totalSeconds % 60;
-        return string.Create(CultureInfo.InvariantCulture, $"{m}:{s:D2}");
-    }
-
-    // This only updates the display. The wait time does not depend on it, because browsers pause timers of pages in the
-    // background, e.g. while the user opens the mail on a phone.
-    private void StartCountdown()
-    {
-        if (!ShowVerificationModal || SecondsUntilNextCode == 0)
-            return;
-
-        _countdown ??= timeProvider.CreateTimer(
-            _ =>
-            {
-                if (SecondsUntilNextCode == 0)
-                    StopCountdown();
-                NotifyStateChanged();
-            },
-            null,
-            TimeSpan.FromSeconds(1),
-            TimeSpan.FromSeconds(1));
-    }
-
-    private void StopCountdown()
-    {
-        _countdown?.Dispose();
-        _countdown = null;
-    }
-
     private void NotifyStateChanged() => StateChanged?.Invoke();
-
-    /// <summary>
-    /// Closes all dialogs and forgets all passwords and changes when the page is closed. Otherwise, they would still be
-    /// there when somebody opens it again.
-    /// </summary>
-    public void Close()
-    {
-        IsLoaded = false;
-        SaveError = null;
-        CurrentPasswordError = null;
-        StopCountdown();
-        ShowVerificationModal = false;
-        ShowDeleteAccountModal = false;
-        DeleteAccountPassword = string.Empty;
-        CurrentPassword = string.Empty;
-        NewPassword = string.Empty;
-    }
 }

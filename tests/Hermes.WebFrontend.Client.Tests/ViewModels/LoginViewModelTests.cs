@@ -30,7 +30,7 @@ public sealed class LoginViewModelTests
     }
 
     /// <summary>
-    /// Tests that the user gets to the page they wanted to open (F15), but never to another website. Browsers treat
+    /// Tests that the user gets to the page they wanted to open, but never to another website. Browsers treat
     /// backslashes like slashes and ignore tabs, so they would open "attacker.test" for the first two addresses with this
     /// name. For .NET, these are paths. The result must be a complete address, so they are paths for browsers as well.
     /// </summary>

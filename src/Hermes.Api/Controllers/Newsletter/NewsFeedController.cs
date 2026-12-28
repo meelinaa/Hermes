@@ -20,7 +20,7 @@ public class NewsFeedController(IArticleFetchingService articleFetchingService) 
     /// 503 Service Unavailable if the news API does not work or its key is missing.
     /// </returns>
     [HttpPost("preview")]
-    [EnableRateLimiting("NewsPreviewPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.NEWS_PREVIEW)]
     [ProducesResponseType<IReadOnlyList<NewsArticle>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable, Description = "The news API does not work, or its key is missing.")]
     public async Task<ActionResult<IReadOnlyList<NewsArticle>>> GetNewsPreview(

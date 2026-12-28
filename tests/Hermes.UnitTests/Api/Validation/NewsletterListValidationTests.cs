@@ -2,7 +2,7 @@ namespace Hermes.UnitTests.Api.Validation;
 
 /// <summary>
 /// Tests the lists of newsletters and live searches. Without a limit, a small request could store many megabytes and need
-/// a lot of memory (H10). Each list has at most one error. Errors for all values would also need a lot of memory.
+/// a lot of memory. Each list has at most one error. Errors for all values would also need a lot of memory.
 /// </summary>
 public sealed class NewsletterListValidationTests
 {
@@ -27,15 +27,26 @@ public sealed class NewsletterListValidationTests
         // Act
         string createErrors = GetErrors(new CreateNewsletterSubscriptionRequestValidator(), new CreateNewsletterSubscriptionRequestDto
         {
-            SendOnWeekdays = weekdays, SendAtTimes = _times, Category = categories, Languages = languages, Countries = countries
+            SendOnWeekdays = weekdays,
+            SendAtTimes = _times,
+            Category = categories,
+            Languages = languages,
+            Countries = countries
         });
         string updateErrors = GetErrors(new UpdateNewsletterSubscriptionRequestValidator(), new UpdateNewsletterSubscriptionRequestDto
         {
-            Id = 1, SendOnWeekdays = weekdays, SendAtTimes = _times, Category = categories, Languages = languages, Countries = countries
+            Id = 1,
+            SendOnWeekdays = weekdays,
+            SendAtTimes = _times,
+            Category = categories,
+            Languages = languages,
+            Countries = countries
         });
         string previewErrors = GetErrors(new NewsPreviewRequestValidator(), new NewsPreviewRequestDto
         {
-            Categories = categories, Languages = languages, Countries = countries
+            Categories = categories,
+            Languages = languages,
+            Countries = countries
         });
 
         // Assert
@@ -62,11 +73,16 @@ public sealed class NewsletterListValidationTests
         // Act
         string createErrors = GetErrors(new CreateNewsletterSubscriptionRequestValidator(), new CreateNewsletterSubscriptionRequestDto
         {
-            SendOnWeekdays = [Weekdays.Monday], SendAtTimes = _times, Keywords = keywords
+            SendOnWeekdays = [Weekdays.Monday],
+            SendAtTimes = _times,
+            Keywords = keywords
         });
         string updateErrors = GetErrors(new UpdateNewsletterSubscriptionRequestValidator(), new UpdateNewsletterSubscriptionRequestDto
         {
-            Id = 1, SendOnWeekdays = [Weekdays.Monday], SendAtTimes = _times, Keywords = keywords
+            Id = 1,
+            SendOnWeekdays = [Weekdays.Monday],
+            SendAtTimes = _times,
+            Keywords = keywords
         });
 
         // Assert

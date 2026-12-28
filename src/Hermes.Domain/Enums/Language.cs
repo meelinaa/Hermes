@@ -1,5 +1,8 @@
 namespace Hermes.Domain.Enums;
 
+/// <summary>
+/// Languages that users can choose for the news.
+/// </summary>
 public enum Language
 {
     Albanian,

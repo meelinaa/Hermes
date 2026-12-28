@@ -79,7 +79,7 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
-    /// Tests that the app can explain that another user already has the email address (F16), both when registering and
+    /// Tests that the app can explain that another user already has the email address, both when registering and
     /// when changing the address. Two different parts of the API handle this.
     /// </summary>
     [Fact]
@@ -374,7 +374,7 @@ public sealed class UsersCrudIntegrationTests(MySqlApiFixture fixture)
 
     /// <summary>
     /// Tests that looking up another user's address gives the same response as an unknown address, so users cannot find out
-    /// who has an account (L3).
+    /// who has an account.
     /// </summary>
     [Fact]
     public async Task Get_foreign_email_looks_like_unknown_email()

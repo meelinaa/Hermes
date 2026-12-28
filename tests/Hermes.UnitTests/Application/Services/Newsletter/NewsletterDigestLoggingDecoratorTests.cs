@@ -74,7 +74,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     }
 
     /// <summary>
-    /// Tests that nothing is sent or logged if the newsletter was deleted after its job was queued (L8).
+    /// Tests that nothing is sent or logged if the newsletter was deleted after its job was queued.
     /// </summary>
     [Fact]
     public async Task SendAsync_Should_DoNothing_When_NewsletterWasDeleted()
@@ -101,7 +101,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     }
 
     /// <summary>
-    /// Tests that an error is saved and returned, so the job fails as well (L18).
+    /// Tests that an error is saved and returned, so the job fails as well.
     /// </summary>
     [Fact]
     public async Task SendAsync_Should_SaveError_When_InnerFails()
@@ -299,7 +299,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     }
 
     /// <summary>
-    /// Tests that a sent newsletter is never marked as failed (M25), neither because the worker stops nor because the
+    /// Tests that a sent newsletter is never marked as failed, neither because the worker stops nor because the
     /// database is not available. Otherwise, the next attempt would send it again.
     /// </summary>
     [Fact]
@@ -337,7 +337,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     }
 
     /// <summary>
-    /// Tests that a delivery is canceled if it takes too long, so it ends before another job may start it again (M11).
+    /// Tests that a delivery is canceled if it takes too long, so it ends before another job may start it again.
     /// Without the time limit, the test would never end.
     /// </summary>
     [Fact(Timeout = 10_000)]
@@ -374,7 +374,7 @@ public sealed class NewsletterDigestLoggingDecoratorTests
     }
 
     /// <summary>
-    /// Tests that even the slowest delivery ends before another job may start it again (M11). The remaining 20 seconds are
+    /// Tests that even the slowest delivery ends before another job may start it again. The remaining 20 seconds are
     /// for closing the connection, which takes up to 5 seconds, and for saving the result.
     /// </summary>
     [Fact]

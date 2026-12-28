@@ -59,7 +59,7 @@ public sealed class NewsletterNextRunCalculatorTests
     }
 
     /// <summary>
-    /// Tests that a reference without a kind is treated as UTC (L22). Values from the database have no kind. If they were
+    /// Tests that a reference without a kind is treated as UTC. Values from the database have no kind. If they were
     /// treated as local time, the result would depend on the time zone of the computer.
     /// </summary>
     [Fact]

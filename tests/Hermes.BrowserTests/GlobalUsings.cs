@@ -5,6 +5,7 @@ global using Deque.AxeCore.Playwright;
 global using Hermes.Api;
 global using Hermes.Application.DTOs.Email;
 global using Hermes.Application.Ports.Outbound.Security;
+global using Hermes.BrowserTests.Infrastructure;
 global using Hermes.Domain.Entities;
 global using Hermes.Domain.Enums;
 global using Hermes.Domain.Services;

@@ -3,7 +3,7 @@ namespace Hermes.Application.DTOs.Email;
 /// <summary>
 /// Data needed by the renderer to produce a complete verification mail.
 /// Defined in Application so the interface stays infrastructure-agnostic. It does not contain the name on purpose, because
-/// anybody can register with the address of somebody else and could otherwise send them their own text with a link (M31).
+/// anybody can register with the address of somebody else and could otherwise send them their own text with a link.
 /// </summary>
 /// <param name="LocalTime">The current time in the time zone of the newsletters, for the date in the e-mail.</param>
 /// <param name="RecipientEmail">The recipient's e-mail address.</param>

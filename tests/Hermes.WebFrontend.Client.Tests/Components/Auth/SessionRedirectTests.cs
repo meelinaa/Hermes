@@ -2,7 +2,7 @@ namespace Hermes.WebFrontend.Client.Tests.Components.Auth;
 
 /// <summary>
 /// bUnit tests verifying where <see cref="RootRedirect"/> and <see cref="RedirectToLogin"/> send users, and when
-/// <see cref="SessionMonitor"/> restarts the app so that no data of the previous user remains (F13).
+/// <see cref="SessionMonitor"/> restarts the app so that no data of the previous user remains.
 /// </summary>
 public sealed class SessionRedirectTests : BunitContext
 {
@@ -64,7 +64,7 @@ public sealed class SessionRedirectTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the login page knows which page the user wanted to open (F15), including the query. The back button skips
+    /// Tests that the login page knows which page the user wanted to open, including the query. The back button skips
     /// that page, because it would lead to the login page again.
     /// </summary>
     [Theory]
@@ -100,7 +100,7 @@ public sealed class SessionRedirectTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the app restarts on the same page if another user signed in in another tab (F4).
+    /// Tests that the app restarts on the same page if another user signed in in another tab.
     /// </summary>
     [Fact]
     public async Task SessionMonitor_Should_RestartPage_When_AnotherUserSignsIn()

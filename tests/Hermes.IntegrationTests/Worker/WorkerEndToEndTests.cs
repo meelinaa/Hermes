@@ -104,7 +104,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that a failed delivery is repeated (H3). Hangfire schedules another attempt in the same queue (L28), which sends
+    /// Tests that a failed delivery is repeated. Hangfire schedules another attempt in the same queue, which sends
     /// exactly one newsletter and completes the same log entry.
     /// </summary>
     [Fact]
@@ -138,7 +138,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that verification mails arrive quickly (L28). The first one must not wait for slow newsletters, which used to
+    /// Tests that verification mails arrive quickly. The first one must not wait for slow newsletters, which used to
     /// occupy all threads. After it, the worker has just checked for new jobs, so the second one has to wait as long as
     /// possible for the next check. This used to take 15 seconds.
     /// </summary>
@@ -180,7 +180,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests newsletters in demo mode (M24). Without an API key, the worker sends a newsletter that is marked in the subject
+    /// Tests newsletters in demo mode. Without an API key, the worker sends a newsletter that is marked in the subject
     /// and in each article. It does not use the news API or its daily limit.
     /// </summary>
     [Fact]
@@ -248,7 +248,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
         db.AddRange(stoppedDelivery, outdatedMail, oldMessage, oldDelivery, oldToken);
         await db.SaveChangesAsync();
 
-        // Arrange 4: the scheduler still has its former name, as in the database of an older version (L10)
+        // Arrange 4: the scheduler still has its former name, as in the database of an older version
         worker.AddFormerScheduler("newsletter-scheduler-hourly");
 
         // Act
@@ -278,7 +278,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that the worker skips a queued newsletter if its subscription or user has been deleted in the meantime (L8).
+    /// Tests that the worker skips a queued newsletter if its subscription or user has been deleted in the meantime.
     /// Previously, the job failed and was repeated three times.
     /// </summary>
     [Theory]
@@ -310,7 +310,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
 
     /// <summary>
     /// Tests that a newsletter for which no more requests to the news API are possible today appears as failed in Hangfire
-    /// (L18) but is not repeated. Previously, Hangfire showed it as successful.
+    /// but is not repeated. Previously, Hangfire showed it as successful.
     /// </summary>
     [Fact]
     public async Task Worker_Should_FailJobWithoutRetry_When_DailyLimitIsReached()
@@ -343,7 +343,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that a newsletter is not repeated if the mail server finally rejects it (M1), e.g. because the mailbox no
+    /// Tests that a newsletter is not repeated if the mail server finally rejects it, e.g. because the mailbox no
     /// longer exists. Previously, Hangfire repeated the whole job three times, and each time it used another request to the
     /// news API.
     /// </summary>
@@ -371,7 +371,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that no mail is sent twice if the worker stops while the server accepts it (M25), e.g. during an update.
+    /// Tests that no mail is sent twice if the worker stops while the server accepts it, e.g. during an update.
     /// Previously, the worker canceled the connection or saving the result, and sent the mail again after the restart.
     /// Another verification mail also made the code in the first one invalid.
     /// </summary>
@@ -456,7 +456,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that the jobs of both mails start again after five minutes if the worker crashes while it sends them (L43).
+    /// Tests that the jobs of both mails start again after five minutes if the worker crashes while it sends them.
     /// This used to take 30 minutes. They must not start much earlier, because the newsletter is reserved for four minutes
     /// and would be skipped. Nothing else would send it, because the scheduler's next job only plans the next slot.
     /// </summary>
@@ -513,7 +513,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that the worker also starts and delivers newsletters if Redis is not available (M3). It only needs Redis to
+    /// Tests that the worker also starts and delivers newsletters if Redis is not available. It only needs Redis to
     /// share its rate limits with other workers. Previously, it crashed on startup.
     /// </summary>
     [Fact]
@@ -534,9 +534,9 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that changing subscriptions does not start the scheduler (H6). It runs every minute anyway and checks the
+    /// Tests that changing subscriptions does not start the scheduler. It runs every minute anyway and checks the
     /// subscriptions of all users, so every user could have started as many additional runs as they wanted. If queuing one
-    /// failed, the API also returned an error after it had saved the change (L17).
+    /// failed, the API also returned an error after it had saved the change.
     /// </summary>
     [Fact]
     public async Task Api_Should_NotStartScheduler_When_SubscriptionChanges()
@@ -569,7 +569,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that Hangfire finds jobs exactly when they are due (M26), also with tables of an older version. They stored the
+    /// Tests that Hangfire finds jobs exactly when they are due, also with tables of an older version. They stored the
     /// times as FLOAT, which would round the first one down and the second one up, by about half a minute each.
     /// </summary>
     [Theory]
@@ -597,7 +597,7 @@ public sealed class WorkerEndToEndTests(WorkerContainersFixture containers) : IA
     }
 
     /// <summary>
-    /// Tests that the worker does not start with a signing key that has been published (M18). Anyone could use it to cancel
+    /// Tests that the worker does not start with a signing key that has been published. Anyone could use it to cancel
     /// the newsletters of other users.
     /// </summary>
     [Fact]

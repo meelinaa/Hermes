@@ -1,5 +1,8 @@
 namespace Hermes.Application.Services.Users;
 
+/// <summary>
+/// Logs the result of each verification mail, so <see cref="VerificationDigestService"/> only has to send them.
+/// </summary>
 public sealed class VerificationDigestLoggingDecorator(
     IVerificationDigestService inner,
     ILogger<VerificationDigestLoggingDecorator> logger) : IVerificationDigestService

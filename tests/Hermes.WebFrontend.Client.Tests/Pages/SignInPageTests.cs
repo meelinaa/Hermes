@@ -25,7 +25,7 @@ public sealed class SignInPageTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the password is forgotten when the page is closed (F17). It used to be still there when somebody opened
+    /// Tests that the password is forgotten when the page is closed. It used to be still there when somebody opened
     /// the page again.
     /// </summary>
     [Fact]

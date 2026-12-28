@@ -35,6 +35,9 @@ public static class ServiceCollectionExtensions
         services.AddTransient<NewsletterActivityViewModel>();
         services.AddTransient<TimeZoneSettingsViewModel>();
         services.AddTransient<AuthenticatorSettingsViewModel>();
+        services.AddTransient<SessionsViewModel>();
+        services.AddTransient<DeleteAccountViewModel>();
+        services.AddScoped<EmailVerificationViewModel>();
         services.AddScoped<UserSettingsViewModel>();
         services.AddScoped<NewsSettingsViewModel>();
         services.AddScoped<HomeViewModel>();

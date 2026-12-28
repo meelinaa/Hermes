@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Domain.Services;
 public sealed class TotpTests
 {
     /// <summary>The secret of the test values in RFC 6238, appendix B (SHA-1).</summary>
-    private static readonly byte[] RfcSecret = Encoding.ASCII.GetBytes("12345678901234567890");
+    private static readonly byte[] _rfcSecret = Encoding.ASCII.GetBytes("12345678901234567890");
 
     /// <summary>
     /// The last 6 digits of the 8-digit codes in RFC 6238, appendix B, including one with leading zeros.
@@ -22,7 +22,7 @@ public sealed class TotpTests
     {
         DateTime time = DateTime.UnixEpoch.AddSeconds(unixSeconds);
 
-        Assert.Equal(expected, Totp.ComputeCode(RfcSecret, Totp.GetTimeStep(time)));
+        Assert.Equal(expected, Totp.ComputeCode(_rfcSecret, Totp.GetTimeStep(time)));
     }
 
     [Theory]
@@ -49,7 +49,7 @@ public sealed class TotpTests
         DateTime now = new(2026, 12, 3, 12, 0, 10, DateTimeKind.Utc);
         long step = Totp.GetTimeStep(now) + periods;
 
-        long? found = Totp.FindTimeStep(RfcSecret, Totp.ComputeCode(RfcSecret, step), now, lastUsedTimeStep: null);
+        long? found = Totp.FindTimeStep(_rfcSecret, Totp.ComputeCode(_rfcSecret, step), now, lastUsedTimeStep: null);
 
         Assert.Equal(accepted ? step : null, found);
     }
@@ -66,7 +66,7 @@ public sealed class TotpTests
         DateTime now = new(2026, 12, 3, 12, 0, 10, DateTimeKind.Utc);
         long step = Totp.GetTimeStep(now);
 
-        long? found = Totp.FindTimeStep(RfcSecret, Totp.ComputeCode(RfcSecret, step), now, step + lastUsedOffset);
+        long? found = Totp.FindTimeStep(_rfcSecret, Totp.ComputeCode(_rfcSecret, step), now, step + lastUsedOffset);
 
         Assert.Equal(accepted ? step : null, found);
     }
@@ -78,7 +78,7 @@ public sealed class TotpTests
     [InlineData("12a456")]
     [InlineData("١٢٣٤٥٦")]
     public void FindTimeStep_Should_RejectCodesThatAreNotSixDigits(string code) =>
-        Assert.Null(Totp.FindTimeStep(RfcSecret, code, DateTime.UtcNow, lastUsedTimeStep: null));
+        Assert.Null(Totp.FindTimeStep(_rfcSecret, code, DateTime.UtcNow, lastUsedTimeStep: null));
 
     [Fact]
     public void FindTimeStep_Should_RejectCodesOfAnotherSecret()
@@ -86,6 +86,6 @@ public sealed class TotpTests
         DateTime now = new(2026, 12, 3, 12, 0, 10, DateTimeKind.Utc);
         byte[] other = Encoding.ASCII.GetBytes("abcdefghijabcdefghij");
 
-        Assert.Null(Totp.FindTimeStep(RfcSecret, Totp.ComputeCode(other, Totp.GetTimeStep(now)), now, lastUsedTimeStep: null));
+        Assert.Null(Totp.FindTimeStep(_rfcSecret, Totp.ComputeCode(other, Totp.GetTimeStep(now)), now, lastUsedTimeStep: null));
     }
 }

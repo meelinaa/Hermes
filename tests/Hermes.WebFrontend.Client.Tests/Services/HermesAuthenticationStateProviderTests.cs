@@ -2,7 +2,7 @@ namespace Hermes.WebFrontend.Client.Tests.Services;
 
 /// <summary>
 /// Unit tests verifying that <see cref="HermesAuthenticationStateProvider"/> always says who is signed in according to the
-/// website (F8).
+/// website.
 /// </summary>
 public sealed class HermesAuthenticationStateProviderTests
 {
@@ -44,7 +44,7 @@ public sealed class HermesAuthenticationStateProviderTests
 
     /// <summary>
     /// Tests that Blazor learns immediately if the user signs in. If the session ends, the app restarts instead. Otherwise,
-    /// the login page would appear twice, and text that was entered in between would be lost (F15).
+    /// the login page would appear twice, and text that was entered in between would be lost.
     /// </summary>
     [Fact]
     public async Task Blazor_Should_OnlyBeNotified_When_UserSignsIn()

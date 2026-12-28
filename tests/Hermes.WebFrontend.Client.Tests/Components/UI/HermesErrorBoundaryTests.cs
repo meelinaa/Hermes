@@ -18,7 +18,7 @@ public sealed class HermesErrorBoundaryTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the user sees an explanation instead of the raw text (F16), which is in the browser's console.
+    /// Tests that the user sees an explanation instead of the raw text, which is in the browser's console.
     /// </summary>
     [Fact]
     public void Renders_ErrorCard_When_ExceptionThrown()
@@ -34,7 +34,7 @@ public sealed class HermesErrorBoundaryTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the error disappears when the user opens another page (F16). It used to stay on all pages until the user
+    /// Tests that the error disappears when the user opens another page. It used to stay on all pages until the user
     /// clicked on one of its buttons, so the navigation did not seem to work.
     /// </summary>
     [Fact]

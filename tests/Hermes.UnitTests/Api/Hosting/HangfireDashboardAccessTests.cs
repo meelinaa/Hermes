@@ -6,24 +6,24 @@ namespace Hermes.UnitTests.Api.Hosting;
 public sealed class HangfireDashboardAccessTests
 {
     [Fact]
-    public void ChooseAccess_Should_AskForPassword_When_PasswordIsSet()
+    public void Choose_Should_AskForPassword_When_PasswordIsSet()
     {
         HangfireDashboardOptions options = new() { Password = "0123456789abcdef" };
 
-        Assert.IsType<HangfireDashboardPasswordFilter>(HangfireDashboardExtensions.ChooseAccess(options, isDevelopment: false));
-        Assert.IsType<HangfireDashboardPasswordFilter>(HangfireDashboardExtensions.ChooseAccess(options, isDevelopment: true));
+        Assert.IsType<HangfireDashboardPasswordFilter>(HangfireDashboardAccess.Choose(options, isDevelopment: false));
+        Assert.IsType<HangfireDashboardPasswordFilter>(HangfireDashboardAccess.Choose(options, isDevelopment: true));
     }
 
     [Fact]
-    public void ChooseAccess_Should_OnlyAllowThisComputer_When_DevelopmentHasNoPassword()
+    public void Choose_Should_OnlyAllowThisComputer_When_DevelopmentHasNoPassword()
     {
-        Assert.IsType<LocalRequestsOnlyAuthorizationFilter>(HangfireDashboardExtensions.ChooseAccess(new HangfireDashboardOptions(), isDevelopment: true));
+        Assert.IsType<LocalRequestsOnlyAuthorizationFilter>(HangfireDashboardAccess.Choose(new HangfireDashboardOptions(), isDevelopment: true));
     }
 
     [Fact]
-    public void ChooseAccess_Should_TurnDashboardOff_When_ProductionHasNoPassword()
+    public void Choose_Should_TurnDashboardOff_When_ProductionHasNoPassword()
     {
-        Assert.Null(HangfireDashboardExtensions.ChooseAccess(new HangfireDashboardOptions(), isDevelopment: false));
+        Assert.Null(HangfireDashboardAccess.Choose(new HangfireDashboardOptions(), isDevelopment: false));
     }
 
     [Theory]

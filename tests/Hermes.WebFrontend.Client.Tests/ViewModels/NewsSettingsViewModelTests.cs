@@ -11,32 +11,6 @@ public sealed class NewsSettingsViewModelTests
         new(new NewsSubscriptionApiClient((api ?? new FakeWebsite()).Api), new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
 
     [Fact]
-    public void FormattingHelpers_Should_FormatKeywordsCategoriesAndWeekdays()
-    {
-        // Arrange
-        NewsSubscriptionDto dto = new()
-        {
-            Id = 1,
-            Keywords = ["AI", "Tech"],
-            Category = [NewsCategory.Technology, NewsCategory.Business],
-            Languages = [Language.German],
-            Countries = [Country.Germany],
-            SendOnWeekdays = [Weekdays.Monday, Weekdays.Friday],
-            SendAtTimes = [new TimeOnly(8, 30)],
-            IsEnabled = true
-        };
-
-        // Assert
-        Assert.Equal("AI, Tech", NewsSettingsViewModel.TitleFor(dto));
-        Assert.Equal("AI, Tech", NewsSettingsViewModel.FormatKeywords(dto));
-        Assert.Contains("Technologie", NewsSettingsViewModel.FormatCategories(dto));
-        Assert.Contains("Deutsch", NewsSettingsViewModel.FormatLanguages(dto));
-        Assert.Contains("Deutschland", NewsSettingsViewModel.FormatCountries(dto));
-        Assert.Equal("Mo, Fr", NewsSettingsViewModel.FormatWeekdays(dto));
-        Assert.Equal("08:30", NewsSettingsViewModel.FormatTimes(dto));
-    }
-
-    [Fact]
     public void ToggleFilters_Should_InvertShowFilters()
     {
         // Arrange
@@ -51,7 +25,7 @@ public sealed class NewsSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the list shows the answer of the API, and only a message if there is none (F16).
+    /// Tests that the list shows the answer of the API, and only a message if there is none.
     /// </summary>
     [Fact]
     public async Task LoadListAsync_Should_ShowPageOrError()
@@ -77,7 +51,7 @@ public sealed class NewsSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the list fits the filters (F17). An older answer may arrive later, because the filters can be changed
+    /// Tests that the list fits the filters. An older answer may arrive later, because the filters can be changed
     /// while the list is loading. It used to replace the newer one.
     /// </summary>
     [Fact]
@@ -105,7 +79,7 @@ public sealed class NewsSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the last page opens if the current one is gone, e.g. after deleting its only newsletter (F17). The list
+    /// Tests that the last page opens if the current one is gone, e.g. after deleting its only newsletter. The list
     /// used to say that there were no newsletters. If there really are none, the API returns 0 pages.
     /// </summary>
     [Theory]
@@ -132,7 +106,7 @@ public sealed class NewsSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that newsletters are only deleted after the user has confirmed this (F12).
+    /// Tests that newsletters are only deleted after the user has confirmed this.
     /// </summary>
     [Fact]
     public async Task DeleteAsync_Should_OnlyDelete_When_Confirmed()
@@ -209,7 +183,7 @@ public sealed class NewsSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the app only sends the new state (M7), so an outdated list cannot overwrite changes from another tab.
+    /// Tests that the app only sends the new state, so an outdated list cannot overwrite changes from another tab.
     /// </summary>
     [Theory]
     [InlineData(true, "Abonnement #88 aktiviert.")]
@@ -233,7 +207,7 @@ public sealed class NewsSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the switch shows the new state right away but returns to the previous one if this fails (F16). Otherwise,
+    /// Tests that the switch shows the new state right away but returns to the previous one if this fails. Otherwise,
     /// users could believe that they get no more mails. They see the reason, and the list stays visible. While offline, an
     /// error used to replace the whole page.
     /// </summary>

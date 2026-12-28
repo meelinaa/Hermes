@@ -7,7 +7,7 @@ public interface IVerificationCodeHasher
 {
     /// <summary>
     /// Hashes a code with a secret key. Without it, anybody who can read the database could find out the code, because
-    /// there are only 1,000,000 of them (L21).
+    /// there are only 1,000,000 of them.
     /// </summary>
     /// <param name="userId">The user who gets the code. The same code has another hash for other users.</param>
     /// <param name="code">The six digits of the code.</param>

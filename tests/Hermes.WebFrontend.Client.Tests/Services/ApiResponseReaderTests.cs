@@ -53,7 +53,7 @@ public sealed class ApiResponseReaderTests
     }
 
     /// <summary>
-    /// Tests that the wait time is shown in a readable unit and always rounded up (M22).
+    /// Tests that the wait time is shown in a readable unit and always rounded up.
     /// </summary>
     [Theory]
     [InlineData(null, "etwas später")]
@@ -82,7 +82,7 @@ public sealed class ApiResponseReaderTests
     }
 
     /// <summary>
-    /// Tests the message if the API is not available (F6). The website returns an empty 502 if it cannot reach the API, and
+    /// Tests the message if the API is not available. The website returns an empty 502 if it cannot reach the API, and
     /// a 504 if the API takes too long. The API returns 504 with an English text, and a proxy may return a web page.
     /// </summary>
     [Theory]
@@ -100,7 +100,7 @@ public sealed class ApiResponseReaderTests
     }
 
     /// <summary>
-    /// Tests that all other problems have a German message, too (F16). The app used to show the English text of the API.
+    /// Tests that all other problems have a German message, too. The app used to show the English text of the API.
     /// </summary>
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, "Bitte prüfe deine Angaben.")]
@@ -141,7 +141,7 @@ public sealed class ApiResponseReaderTests
     }
 
     /// <summary>
-    /// Tests that the user learns which inputs the API rejected (F16). It also uses paths and indexes for their names.
+    /// Tests that the user learns which inputs the API rejected. It also uses paths and indexes for their names.
     /// </summary>
     [Theory]
     [InlineData("""{ "Name": ["Too long"], "Email": ["Invalid", "Too long"] }""", "Bitte prüfe diese Angaben: Name, E-Mail-Adresse.")]

@@ -114,7 +114,7 @@ public sealed class NewsletterRendererTests
     }
 
     /// <summary>
-    /// Tests that the footer links lead to the unsubscribe and settings pages (M15). Previously both were <c>#</c>.
+    /// Tests that the footer links lead to the unsubscribe and settings pages. Previously both were <c>#</c>.
     /// </summary>
     [Fact]
     public void Render_Should_LinkToUnsubscribeAndSettingsPages()
@@ -138,7 +138,7 @@ public sealed class NewsletterRendererTests
     }
 
     /// <summary>
-    /// Tests that an article without an image or a link does not get an empty one, e.g. in demo mode (M24).
+    /// Tests that an article without an image or a link does not get an empty one, e.g. in demo mode.
     /// </summary>
     [Fact]
     public void Render_Should_LeaveOutMissingImageAndLink()
@@ -166,7 +166,7 @@ public sealed class NewsletterRendererTests
     }
 
     /// <summary>
-    /// Tests that placeholders in an article or name, such as "{{URL}}", stay normal text (L24). Otherwise an article could
+    /// Tests that placeholders in an article or name, such as "{{URL}}", stay normal text. Otherwise an article could
     /// show contents from other fields.
     /// </summary>
     [Fact]
@@ -194,7 +194,7 @@ public sealed class NewsletterRendererTests
     }
 
     /// <summary>
-    /// Tests that the mail loads nothing except the images of its articles (L32). Fonts from Google would show Google the IP
+    /// Tests that the mail loads nothing except the images of its articles. Fonts from Google would show Google the IP
     /// address of the recipient and when the mail is read.
     /// </summary>
     [Fact]

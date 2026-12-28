@@ -1,8 +1,8 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Verifies with the real API and MySQL that searches, subscriptions, and newsletters only use filters that NewsAPI supports
-/// (M13). Only the network access of the news API client is replaced.
+/// Verifies with the real API and MySQL that searches, subscriptions, and newsletters only use filters that NewsAPI supports.
+/// Only the network access of the news API client is replaced.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -45,7 +45,7 @@ public sealed class NewsFilterIntegrationTests(MySqlApiFixture fixture) : IAsync
     /// <summary>
     /// Tests that a search for Germany looks for German articles. NewsAPI only finds headlines for the US, so a search for
     /// headlines from Germany would never find anything. The API key must only be in the header, because URLs can end up in
-    /// logs (L14).
+    /// logs.
     /// </summary>
     [Fact]
     public async Task Preview_Should_SearchInGerman_When_CountryIsGermany()

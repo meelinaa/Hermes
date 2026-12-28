@@ -285,7 +285,7 @@ public sealed class UsersControllerTests
     }
 
     /// <summary>
-    /// Tests that <see cref="UsersController.GetUserByEmail"/> treats the address of another user like an unknown one (L3).
+    /// Tests that <see cref="UsersController.GetUserByEmail"/> treats the address of another user like an unknown one.
     /// </summary>
     [Fact]
     public async Task GetUserByEmail_Should_ReturnNotFound_WhenCallerDoesNotOwnEmail()
@@ -330,7 +330,7 @@ public sealed class UsersControllerTests
 
     /// <summary>
     /// Tests that <see cref="UsersController.SendVerificationMail"/> returns 202 Accepted when the mail was requested,
-    /// and 429 with a Retry-After header when too many mails were sent recently (M22).
+    /// and 429 with a Retry-After header when too many mails were sent recently.
     /// </summary>
     [Fact]
     public async Task SendVerificationMail_Should_ReturnAccepted_Or429WithRetryAfter()

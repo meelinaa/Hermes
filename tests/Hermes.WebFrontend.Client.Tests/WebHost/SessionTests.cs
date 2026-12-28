@@ -1,8 +1,8 @@
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>
-/// Tests that the website keeps the tokens in cookies that no script can read (F5), adds the access token to API requests,
-/// renews it (F4, F7), and ends sessions. A small real API shows what arrives there.
+/// Tests that the website keeps the tokens in cookies that no script can read, adds the access token to API requests,
+/// renews it, and ends sessions. A small real API shows what arrives there.
 /// </summary>
 public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware> factory)
     : IClassFixture<WebApplicationFactory<SecurityHeadersMiddleware>>, IAsyncLifetime
@@ -336,7 +336,7 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     }
 
     /// <summary>
-    /// Tests that visitors stay signed in if their tokens cannot be renewed for now (F22), and the next request tries again.
+    /// Tests that visitors stay signed in if their tokens cannot be renewed for now, and the next request tries again.
     /// Without a token, the API would respond with 401, and the app would end the session. So nothing is forwarded.
     /// </summary>
     [Theory]
@@ -388,7 +388,7 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
 
     /// <summary>
     /// Tests that the app can replace an access token that has not expired. The API may reject it earlier, e.g. because it
-    /// has a new signing key (F7).
+    /// has a new signing key.
     /// </summary>
     [Fact]
     public async Task App_can_renew_a_token_that_has_not_expired()
@@ -422,7 +422,7 @@ public sealed class SessionTests(WebApplicationFactory<SecurityHeadersMiddleware
     }
 
     /// <summary>
-    /// Tests that signing out only ends this session (H8), because the API gets the refresh token. If the access token has
+    /// Tests that signing out only ends this session, because the API gets the refresh token. If the access token has
     /// expired, it is renewed first.
     /// </summary>
     [Theory]

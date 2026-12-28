@@ -58,7 +58,7 @@ public sealed class NotificationJobServiceTests
     }
 
     /// <summary>
-    /// Tests that failed results become a permanent failure, because Hangfire only notices exceptions (L18). The worker does
+    /// Tests that failed results become a permanent failure, because Hangfire only notices exceptions. The worker does
     /// not repeat jobs with this exception.
     /// </summary>
     [Fact]

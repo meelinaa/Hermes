@@ -53,21 +53,12 @@
         <AuthenticatorSection UserId="userId" />
     }
 
-    <SessionsSection Model="Model" />
-
-    <div class="user-profile-delete-account">
-        <button type="button"
-                class="user-profile-delete-account__btn"
-                disabled="@(Model.ProfileUserId is null || Model.DeleteAccountBusy)"
-                @onclick="Model.OpenDeleteAccountModal">
-            @Texts.AccountDelete
-        </button>
-    </div>
+    <SessionsSection />
+    <DeleteAccountSection UserId="Model.ProfileUserId" />
 </div>
 
 <UnsavedChanges HasChanges="() => Model.HasChanges" />
-<EmailVerificationModal Model="Model" />
-<DeleteAccountModal Model="Model" />
+<EmailVerificationModal Model="Model.Verification" />
 
 @code {
     protected override async Task OnInitializedAsync()

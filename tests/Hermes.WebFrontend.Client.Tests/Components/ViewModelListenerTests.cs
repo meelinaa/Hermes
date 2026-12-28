@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.Components;
 
 /// <summary>
-/// bUnit tests verifying that closed components no longer listen to their view model (F9). Most view models live as long as
+/// bUnit tests verifying that closed components no longer listen to their view model. Most view models live as long as
 /// the app. Otherwise, each visit to a page would leave one more closed component in memory, which is rendered again and
 /// again.
 /// </summary>

@@ -37,7 +37,7 @@ public sealed class UserSessionTests
 
     /// <summary>
     /// Tests that the website is asked again until it works, but not too often. The user must not count as signed out
-    /// meanwhile, because Blazor would remember this (F25).
+    /// meanwhile, because Blazor would remember this.
     /// </summary>
     [Theory(Timeout = 10_000)]
     [InlineData("offline")]
@@ -232,7 +232,7 @@ public sealed class UserSessionTests
     }
 
     /// <summary>
-    /// Tests that the app learns if somebody signed in or out in another tab (F4). A new name of the same user is not a
+    /// Tests that the app learns if somebody signed in or out in another tab. A new name of the same user is not a
     /// change, because the app would restart, and entered text would be lost.
     /// </summary>
     [Theory]

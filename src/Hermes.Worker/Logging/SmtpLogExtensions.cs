@@ -1,6 +1,9 @@
 
 namespace Hermes.Worker.Logging;
 
+/// <summary>
+/// Log messages about the settings for the mail server.
+/// </summary>
 public static partial class SmtpLogExtensions
 {
     [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "SMTP: {Host}:{Port} (SSL={Ssl}), From={From}")]

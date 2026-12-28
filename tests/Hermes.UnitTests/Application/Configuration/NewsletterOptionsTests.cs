@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Application.Configuration;
 public sealed class NewsletterOptionsTests
 {
     /// <summary>
-    /// Tests that an unknown time zone stops the host (M10). With a fallback to the time zone of the computer, the API and
+    /// Tests that an unknown time zone stops the host. With a fallback to the time zone of the computer, the API and
     /// the worker could use different ones.
     /// </summary>
     [Theory]

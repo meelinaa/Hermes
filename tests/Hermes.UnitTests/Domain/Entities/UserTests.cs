@@ -151,7 +151,7 @@ public sealed class UserTests
     }
 
     /// <summary>
-    /// Tests that changing the address discards a pending code, so a code sent to the old address cannot confirm the new one (M4).
+    /// Tests that changing the address discards a pending code, so a code sent to the old address cannot confirm the new one.
     /// </summary>
     [Fact]
     public void ChangePrimaryEmail_Should_ClearPendingTwoFactorCode_When_EmailIsDifferent()

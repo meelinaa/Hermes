@@ -15,7 +15,7 @@ public sealed class SignOutButtonTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the button only ends the session on this device (H8).
+    /// Tests that the button only ends the session on this device.
     /// </summary>
     [Fact]
     public async Task Button_Should_SignOutOnThisDevice()

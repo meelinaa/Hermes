@@ -5,7 +5,7 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 /// </summary>
 public sealed class NewsletterDeliveryRowTests
 {
-    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    private static readonly TimeZoneInfo _berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
     [Theory]
     [InlineData("Sent", "2026-12-07T07:00:12Z", 0, "Verschickt", "sent", "Um 08:00 verschickt.")]
@@ -32,7 +32,7 @@ public sealed class NewsletterDeliveryRowTests
         };
 
         // Act
-        NewsletterDeliveryRow row = NewsletterDeliveryRow.Create(delivery, Berlin);
+        NewsletterDeliveryRow row = NewsletterDeliveryRow.Create(delivery, _berlin);
 
         // Assert
         Assert.Equal(new NewsletterDeliveryRow(text, tone, "Mo, 07.12.2026, 08:00", "2026-12-07T07:00:00Z", detail), row);
@@ -48,7 +48,7 @@ public sealed class NewsletterDeliveryRowTests
         NewsletterDeliveryDto delivery = new() { ScheduledAtUtc = new DateTime(2026, 12, 7, 23, 30, 0, DateTimeKind.Unspecified), Status = "Pending" };
 
         // Act
-        NewsletterDeliveryRow row = NewsletterDeliveryRow.Create(delivery, Berlin);
+        NewsletterDeliveryRow row = NewsletterDeliveryRow.Create(delivery, _berlin);
 
         // Assert
         Assert.Equal(("Di, 08.12.2026, 00:30", "2026-12-07T23:30:00Z"), (row.When, row.MachineTime));

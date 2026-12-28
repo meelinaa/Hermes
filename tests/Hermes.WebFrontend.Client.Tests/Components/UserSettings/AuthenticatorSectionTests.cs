@@ -6,7 +6,7 @@ namespace Hermes.WebFrontend.Client.Tests.Components.UserSettings;
 public sealed class AuthenticatorSectionTests : BunitContext
 {
     private const string URI = "otpauth://totp/Hermes:erika%40test.de?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Hermes&algorithm=SHA1&digits=6&period=30";
-    private static readonly string[] Codes = [.. Enumerable.Range(0, 10).Select(index => $"AAAA-BBBB-CCCC-DDD{(char)('A' + index)}")];
+    private static readonly string[] _codes = [.. Enumerable.Range(0, 10).Select(index => $"AAAA-BBBB-CCCC-DDD{(char)('A' + index)}")];
 
     private readonly Mock<IAuthenticatorApiClient> _api = new();
 
@@ -28,7 +28,7 @@ public sealed class AuthenticatorSectionTests : BunitContext
         _api.Setup(api => api.StartSetupAsync(42, "Secret123!", It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<AuthenticatorSetupDto>.Success(new AuthenticatorSetupDto("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", URI)));
         _api.Setup(api => api.EnableAsync(42, "123456", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<RecoveryCodesDto>.Success(new RecoveryCodesDto(Codes)));
+            .ReturnsAsync(ApiResult<RecoveryCodesDto>.Success(new RecoveryCodesDto(_codes)));
         IRenderedComponent<AuthenticatorSection> section = RenderLoaded();
         Assert.Contains("Ausgeschaltet.", section.Find("[data-testid=authenticator-status]").TextContent);
 
@@ -48,9 +48,9 @@ public sealed class AuthenticatorSectionTests : BunitContext
         section.Find("form").Submit();
 
         // Act & Assert: recovery codes
-        Assert.Equal(Codes, section.FindAll(".authenticator-codes li").Select(item => item.TextContent));
+        Assert.Equal(_codes, section.FindAll(".authenticator-codes li").Select(item => item.TextContent));
         string file = Uri.UnescapeDataString(section.Find("a[download]").GetAttribute("href")!["data:text/plain;charset=utf-8,".Length..]);
-        Assert.All(Codes, code => Assert.Contains(code + "\r\n", file));
+        Assert.All(_codes, code => Assert.Contains(code + "\r\n", file));
         Assert.Empty(section.FindAll("img.authenticator-qr"));
         Click(section, "Ich habe sie gespeichert");
         Assert.Contains("Du hast noch 10 Wiederherstellungscodes", section.Find("[data-testid=authenticator-status]").TextContent);
@@ -145,7 +145,7 @@ public sealed class AuthenticatorSectionTests : BunitContext
     {
         SetStatus(isEnabled: true, codesLeft: 2);
         _api.Setup(api => api.ReplaceRecoveryCodesAsync(42, "Secret123!", "123456", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<RecoveryCodesDto>.Success(new RecoveryCodesDto(Codes)));
+            .ReturnsAsync(ApiResult<RecoveryCodesDto>.Success(new RecoveryCodesDto(_codes)));
         IRenderedComponent<AuthenticatorSection> section = RenderLoaded();
 
         Click(section, "Neue Wiederherstellungscodes");

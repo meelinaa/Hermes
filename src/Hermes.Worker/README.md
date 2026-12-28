@@ -119,7 +119,7 @@ Local development often uses **MailHog** on **SMTP port 1025** and the web UI on
 - **Stopping the worker:** once a mail is being transferred, it is finished and its result is saved. Otherwise, it would be unclear whether the server has accepted it, and the next attempt could send it again.
 - **Time limits:** preparing a newsletter takes at most 90 seconds, and its transfer at most two minutes. Servers may check the whole mail before they respond. With a shorter limit, the worker would send it again although the server has accepted it ([RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.2.6)). Together, both limits are always shorter than the four minutes during which no other job may send the same newsletter. Tests check this, so adjust them together.
 
-`SmtpErrors` (`Hermes.Notifications`) decides which problems are temporary, and `AddHermesWorker` contains the number of attempts and the limits.
+`SmtpErrors` (`Hermes.Notifications`) decides which problems are temporary, and `AddHermesMailDelivery` contains the number of attempts and the limits.
 
 ---
 
@@ -181,9 +181,11 @@ The tests use the same `AddHermesWorker` and `AddHermesRecurringJobs` as `Progra
 | Path | Responsibility |
 |------|----------------|
 | `Program.cs` | Builds and runs the host: logging, OpenTelemetry, `AddHermesWorker`, `AddHermesRecurringJobs`. |
-| `Hosting/WorkerServiceCollectionExtensions.cs` | Composition root: options binding, adapter modules (`AddHermesPersistence`, `AddHermesNotifications`, `AddHermesNewsApiClient`, ...), `AddHermesBackgroundUseCases`, Redis rate limiting, MySQL storage, and the two Hangfire servers (newsletters and all other jobs). |
+| `Hosting/WorkerServiceCollectionExtensions.cs` | `AddHermesWorker`: lists everything that the worker installs, one line per topic. |
+| `Hosting/DependencyInjection/` | The code behind this list, one file per topic: options, adapters (database, Redis, news API), mails with their attempts and limits, and the two Hangfire servers (newsletters and all other jobs). |
+| `Hosting/Support/` | Helpers for these files: connection strings, storage for the jobs, shared rate limits, and the addresses for OpenTelemetry. |
 | `Hosting/RecurringJobHostExtensions.cs` | `AddHermesRecurringJobs`: registers all recurring jobs against Application inbound ports. |
-| `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/WorkerSerilog*.cs` | Tracing, metrics, and structured logging setup. |
+| `Hosting/OpenTelemetryWorkerHostBuilderExtensions.cs`, `Hosting/SerilogWorkerHostBuilderExtensions.cs`, `Hosting/SmtpSettingsLogHostExtensions.cs` | Tracing, metrics, and the log, including the settings for the mail server on startup. |
 | `Filters/Hangfire/` | Hangfire filters: queue for newsletters, correlation id, trace context. |
 | `Logging/SmtpLogExtensions.cs` | Logs the settings for the mail server on startup, and a warning if the password is sent without encryption. |
 

@@ -5,7 +5,7 @@ namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 /// </summary>
 public sealed class FormattedTextTests : BunitContext
 {
-    private static readonly string[] Contents = ["<b>zero</b>", "<i>one</i>"];
+    private static readonly string[] _contents = ["<b>zero</b>", "<i>one</i>"];
 
     /// <summary>
     /// Tests that each placeholder gets its content, in any order. Other languages can have another word order.
@@ -19,7 +19,7 @@ public sealed class FormattedTextTests : BunitContext
     {
         IRenderedComponent<FormattedText> sentence = Render<FormattedText>(parameters => parameters
             .Add(component => component.Text, text)
-            .Add(component => component.ChildContent, (int position) => builder => builder.AddMarkupContent(0, Contents[position])));
+            .Add(component => component.ChildContent, (int position) => builder => builder.AddMarkupContent(0, _contents[position])));
 
         Assert.Equal(expected, sentence.Markup);
     }

@@ -1,8 +1,8 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Verifies with the real API and MySQL that live searches only return made-up articles in demo mode, and then mark them
-/// (M24). Only the network access of the news API client is replaced.
+/// Verifies with the real API and MySQL that live searches only return made-up articles in demo mode, and then mark them.
+/// Only the network access of the news API client is replaced.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]

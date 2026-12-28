@@ -25,7 +25,7 @@ public sealed class JsonDomainEventSerializerTests
     }
 
     /// <summary>
-    /// Tests that the names of events do not change, because pending messages contain them. Namespaces may change (M16).
+    /// Tests that the names of events do not change, because pending messages contain them. Namespaces may change.
     /// </summary>
     [Fact]
     public void EventNames_Should_NotChange() =>
@@ -33,7 +33,7 @@ public sealed class JsonDomainEventSerializerTests
 
     /// <summary>
     /// Tests that events only contain IDs. Their messages remain for a while after an account has been deleted, so they
-    /// must not contain personal data (L16).
+    /// must not contain personal data.
     /// </summary>
     [Fact]
     public void Events_Should_OnlyContainIds() =>
@@ -42,7 +42,7 @@ public sealed class JsonDomainEventSerializerTests
             property => Assert.EndsWith("Id", property.PropertyType.Name));
 
     /// <summary>
-    /// Tests that only events can be restored (M16). The type name comes from the database. Previously, it could create
+    /// Tests that only events can be restored. The type name comes from the database. Previously, it could create
     /// objects of any class, even those outside of Hermes.
     /// </summary>
     [Theory]

@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Architecture;
 
 /// <summary>
-/// Tests that the READMEs and other documents still match the project (L26).
+/// Tests that the READMEs and other documents still match the project.
 /// </summary>
 public sealed class DocumentationTests
 {

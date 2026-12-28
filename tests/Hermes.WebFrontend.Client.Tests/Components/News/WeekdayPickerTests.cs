@@ -34,7 +34,7 @@ public sealed class WeekdayPickerTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the selected day is highlighted, and that screen readers know which days are selected (A11Y-13).
+    /// Tests that the selected day is highlighted, and that screen readers know which days are selected.
     /// </summary>
     [Fact]
     public void Applies_Active_Class_Only_To_Active_Days()

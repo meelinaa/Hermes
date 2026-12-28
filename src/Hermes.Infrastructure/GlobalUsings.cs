@@ -25,7 +25,7 @@ global using Hermes.Application.Mapping;
 global using Hermes.Application.Options.Auth;
 global using Hermes.Application.Options.External;
 global using Hermes.Application.Options.Newsletter;
-global using Hermes.Application.Ports.Inbound;
+global using Hermes.Application.Ports.Inbound.Events;
 global using Hermes.Application.Ports.Outbound.External;
 global using Hermes.Application.Ports.Outbound.Messaging;
 global using Hermes.Application.Ports.Outbound.Persistence;

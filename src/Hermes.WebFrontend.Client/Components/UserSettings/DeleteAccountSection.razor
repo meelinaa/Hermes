@@ -1,0 +1,43 @@
+@inject DeleteAccountViewModel Model
+
+<div class="user-profile-delete-account">
+    <button type="button"
+            class="user-profile-delete-account__btn"
+            disabled="@(UserId is null || Model.IsDeleting)"
+            @onclick="Model.Open">
+        @Texts.AccountDelete
+    </button>
+</div>
+
+<HermesDialog Title="@Texts.AccountDeleteTitle"
+              IsOpen="Model.IsOpen"
+              IsBusy="Model.IsDeleting"
+              OnClose="Model.Close">
+    <form @onsubmit="() => Model.ConfirmAsync(UserId)">
+        <p class="hermes-dialog__text">
+            @Texts.AccountDeleteText
+        </p>
+
+        <PasswordField Id="delete-account-pw"
+                       Label="@Texts.Password"
+                       Error="@Model.Error"
+                       PreventAutofill
+                       HasAutofocus
+                       @bind-Value="Model.Password" />
+
+        <div class="hermes-dialog__actions">
+            <button type="button" class="hermes-dialog__button" disabled="@Model.IsDeleting" @onclick="Model.Close">
+                @Texts.Cancel
+            </button>
+            <button type="submit" class="hermes-dialog__button hermes-dialog__button--danger" disabled="@Model.IsDeleting">
+                @(Model.IsDeleting ? Texts.Deleting : Texts.AccountDeleteConfirm)
+            </button>
+        </div>
+    </form>
+</HermesDialog>
+
+@code {
+    /// <summary>The user, or <see langword="null"/> as long as nobody knows them.</summary>
+    [Parameter, EditorRequired]
+    public int? UserId { get; set; }
+}

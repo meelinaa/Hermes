@@ -43,7 +43,7 @@ A **background worker** fetches matching articles from *NewsAPI.org* at those ti
   - time zones and daylight saving time handled in the domain;
   - rate limits that all workers share in Redis.
 - **Observable.** Structured logs with correlation IDs, OpenTelemetry traces from a request into the background job it started, Prometheus alerts by mail, and a Grafana dashboard.
-- **Tested in depth.** 2,422 tests:
+- **Tested in depth.** 2,423 tests:
   - unit and component tests;
   - integration tests against real MySQL, Redis, MailHog, and Prometheus containers;
   - browser tests in Microsoft Edge with accessibility checks.
@@ -165,9 +165,10 @@ Hermes/
 Hermes.Contracts/         Constants that the API, the domain, and the app share (no dependencies, also loaded by the browser)
 Hermes.Domain/            Entities/ ValueObjects/ Events/ Exceptions/ Enums/ Services/ (pure domain logic, no packages)
 Hermes.Application/
-├── Ports/Inbound/        Use-case contracts called by driving adapters (controllers, Hangfire jobs)
+├── Ports/Inbound/        Auth/ Users/ Newsletter/ Mails/ Events/ Jobs/ - use cases, called by driving adapters (controllers, Hangfire jobs)
 ├── Ports/Outbound/       Persistence/ Messaging/ Notifications/ Security/ External/ - implemented by adapters
 ├── Services/             Use cases implementing the inbound ports
+├── Errors/               Auth/ Users/ Newsletter/ News/ - expected errors, returned as results
 └── DependencyInjection   AddHermesInteractiveUseCases() / AddHermesBackgroundUseCases()
 Hermes.Infrastructure/
 ├── Adapters/Outbound/    Persistence/ (EF Core, Outbox, Repositories) Messaging/ (Hangfire, events) External/ Security/ RateLimiting/
@@ -487,9 +488,9 @@ dotnet test tests/Hermes.BrowserTests/Hermes.BrowserTests.csproj
 node --test "tests/Hermes.WebFrontend.JsTests/*.test.mjs"
 ```
 
-**Test suites (2,422 tests in the last full run):**
+**Test suites (2,423 tests in the last full run):**
 - **Backend Unit & Architecture Tests (`Hermes.UnitTests`):** 1,297 tests. They cover domain validation, user authentication, the JWT lifecycle, the newsletter scheduler, NewsAPI URL construction, metrics, the documentation of the API (compared with the real endpoints), the monitoring settings, and the boundaries of the hexagonal architecture (NetArchTest).
-- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 618 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
+- **Frontend Tests (`Hermes.WebFrontend.Client.Tests`):** 619 tests of the Blazor WASM UI components (bUnit), authentication services, ViewModels, and the pages served by the web host.
 - **Integration Tests (`Hermes.IntegrationTests`):** 417 tests of the API, the worker, the database, mails, monitoring, and load. They use [Testcontainers](https://dotnet.testcontainers.org/) for short-lived MySQL, Redis, MailHog, and Prometheus instances. The monitoring tests check that every metric of the alerts and the dashboard arrives in Prometheus.
 - **Browser Tests (`Hermes.BrowserTests`):** 63 tests of the most important steps in a real browser, for example:
   - registering, signing in and out, and setting a new password with the link from a mail;

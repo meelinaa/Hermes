@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.Components;
 
 /// <summary>
-/// bUnit tests verifying which page the whole app shows (F15).
+/// bUnit tests verifying which page the whole app shows.
 /// </summary>
 public sealed class RoutesTests : BunitContext
 {
@@ -92,7 +92,7 @@ public sealed class RoutesTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the requested page opens on its own after a short failure (F25), e.g. because the network has changed.
+    /// Tests that the requested page opens on its own after a short failure, e.g. because the network has changed.
     /// </summary>
     [Fact]
     public void Requested_page_opens_after_a_failure()

@@ -1,8 +1,8 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Tests which parts of a subscription change (M7): PATCH only turns it on or off, and PUT replaces everything else. Neither
-/// of them undoes parallel changes (L7).
+/// Tests which parts of a subscription change: PATCH only turns it on or off, and PUT replaces everything else. Neither
+/// of them undoes parallel changes.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -119,7 +119,7 @@ public sealed class NewsletterUpdateIntegrationTests(MySqlApiFixture fixture) : 
     }
 
     /// <summary>
-    /// Tests that saving the form does not undo what happens meanwhile (L7): The user unsubscribes, and the worker plans the
+    /// Tests that saving the form does not undo what happens meanwhile: The user unsubscribes, and the worker plans the
     /// next newsletter. All settings are still replaced, so they never come from two different requests.
     /// </summary>
     [Fact(Timeout = 60_000)]
@@ -143,7 +143,7 @@ public sealed class NewsletterUpdateIntegrationTests(MySqlApiFixture fixture) : 
     }
 
     /// <summary>
-    /// Tests that turning a subscription off does not undo parallel changes of its settings (L7).
+    /// Tests that turning a subscription off does not undo parallel changes of its settings.
     /// </summary>
     [Fact(Timeout = 60_000)]
     public async Task Patch_keeps_parallel_changes()
@@ -162,7 +162,7 @@ public sealed class NewsletterUpdateIntegrationTests(MySqlApiFixture fixture) : 
     }
 
     /// <summary>
-    /// Tests that a subscription is not found if it is deleted meanwhile (L7). This used to be an unexpected error (500).
+    /// Tests that a subscription is not found if it is deleted meanwhile. This used to be an unexpected error (500).
     /// </summary>
     [Theory(Timeout = 60_000)]
     [InlineData("PUT")]
@@ -186,7 +186,7 @@ public sealed class NewsletterUpdateIntegrationTests(MySqlApiFixture fixture) : 
     }
 
     /// <summary>
-    /// Tests that an overdue newsletter is still sent if the user changes anything except for its schedule (L7). It used to be
+    /// Tests that an overdue newsletter is still sent if the user changes anything except for its schedule. It used to be
     /// skipped, because the next one was planned instead.
     /// </summary>
     [Fact]

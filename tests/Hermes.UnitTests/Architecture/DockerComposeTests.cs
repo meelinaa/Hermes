@@ -59,7 +59,7 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
-    /// Tests that Compose does not start without the secrets, and that the template does not contain usable ones (M18).
+    /// Tests that Compose does not start without the secrets, and that the template does not contain usable ones.
     /// Otherwise, setups would share secrets that anyone can read in this repository.
     /// </summary>
     [Theory]
@@ -82,7 +82,7 @@ public sealed class DockerComposeTests
         Assert.Empty(Regex.Matches(ReadComposeFile(".env.example"), @"^\w*(PASSWORD|KEY|SECRET|CONNECTION)\w*=.*\S.*$", RegexOptions.Multiline));
 
     /// <summary>
-    /// Tests that services only get the secrets they need (L23). With the JWT key, the worker could log in as any user.
+    /// Tests that services only get the secrets they need. With the JWT key, the worker could log in as any user.
     /// With "env_file", MySQL would get all secrets.
     /// </summary>
     [Fact]
@@ -97,7 +97,7 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
-    /// Tests that only the website can be reached from other computers (L23). It also forwards the API requests (F6). MailHog, for example, shows the
+    /// Tests that only the website can be reached from other computers. It also forwards the API requests. MailHog, for example, shows the
     /// codes that confirm e-mail addresses to everyone. For development, "::1" is needed as well, because Windows tries it
     /// first for "localhost" and otherwise waits about 2 seconds per connection.
     /// </summary>
@@ -116,7 +116,7 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
-    /// Tests that everything except the one-time database migration restarts after a crash or reboot (L23), and that the
+    /// Tests that everything except the one-time database migration restarts after a crash or reboot, and that the
     /// website only starts when the API is ready.
     /// </summary>
     [Fact]
@@ -131,7 +131,7 @@ public sealed class DockerComposeTests
 
     /// <summary>
     /// Tests that the website starts together with everything else, reaches the API in the Docker network, and can be
-    /// checked (F6). The API trusts the addresses of visitors that the website passes on, so its rate limits do not count
+    /// checked. The API trusts the addresses of visitors that the website passes on, so its rate limits do not count
     /// all visitors together. Links in mails lead to the website by default.
     /// </summary>
     [Fact]
@@ -154,7 +154,7 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
-    /// Tests that a real mail server can be used, with an account and encryption (M14). Previously, only its address could
+    /// Tests that a real mail server can be used, with an account and encryption. Previously, only its address could
     /// be set. The API and the worker use the same contact address.
     /// </summary>
     [Fact]
@@ -184,7 +184,7 @@ public sealed class DockerComposeTests
     }
 
     /// <summary>
-    /// Tests that services get enough time to stop, e.g. to save data or finish sending a mail (L31). Docker's default is
+    /// Tests that services get enough time to stop, e.g. to save data or finish sending a mail. Docker's default is
     /// not reliable: it is usually 10 seconds, but only one with some versions of Docker Desktop. After that, Docker ends
     /// the service by force.
     /// </summary>

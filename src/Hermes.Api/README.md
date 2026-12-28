@@ -388,7 +388,7 @@ dotnet test tests/Hermes.UnitTests --filter FullyQualifiedName~Description_Shoul
 Remove-Item Env:HERMES_UPDATE_API_DESCRIPTION
 ```
 
-Each action declares its successful responses and its own errors with `ProducesResponseType`. `HermesOpenApiServiceExtensions` adds common errors such as **401** and **429**.
+Each action declares its successful responses and its own errors with `ProducesResponseType`. `ErrorResponseTransformer` adds common errors such as **401** and **429**.
 
 The XML comments of the [controllers](Controllers) describe each endpoint.
 
@@ -409,16 +409,25 @@ Tests: `HangfireDashboardIntegrationTests` (real storage in MySQL) and `Hangfire
 
 ---
 
-## Related configuration files
+## Start of the API
 
+[`Program.cs`](Program.cs) lists everything that the API installs, one line per topic. The code behind it is in [`Hosting`](Hosting):
 
-| Topic                               | File                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| DI, JWT, CORS, DB, health, timeouts | [`Hosting/ApiServiceCollectionExtensions.cs`](Hosting/ApiServiceCollectionExtensions.cs)     |
-| JWT validation rules                | [`Hosting/JwtAuthenticationExtensions.cs`](Hosting/JwtAuthenticationExtensions.cs)           |
-| Middleware order                    | [`Hosting/ApiApplicationPipelineExtensions.cs`](Hosting/ApiApplicationPipelineExtensions.cs) |
-| Exceptions                          | [`Middleware/GlobalExceptionHandler.cs`](Middleware/GlobalExceptionHandler.cs) |
-| Base settings                       | `appsettings.json`, `appsettings.Development.json`, `appsettings.Production.json`            |
+| Folder | Content |
+| --- | --- |
+| [`DependencyInjection`](Hosting/DependencyInjection) | Adds services. Each file covers one topic and contains one method `AddHermes...`, which `Program.cs` calls, e.g. `AddHermesCors`. |
+| [`Pipeline`](Hosting/Pipeline) | Uses the services after the API was built: the order of the middleware (`UseHermesMiddleware`) and the endpoints (`MapHermes...`). |
+| [`Support`](Hosting/Support) | Helpers for the other two folders, sorted by topic. `Program.cs` never calls them. |
+
+The files that you probably look for:
+
+| Topic | File |
+| --- | --- |
+| JWT validation rules | [`AuthenticationServiceCollectionExtensions.cs`](Hosting/DependencyInjection/AuthenticationServiceCollectionExtensions.cs) |
+| Rate limits | [`RateLimits.cs`](Hosting/Support/RateLimiting/RateLimits.cs) |
+| Middleware order | [`MiddlewarePipelineExtensions.cs`](Hosting/Pipeline/MiddlewarePipelineExtensions.cs) |
+| Exceptions | [`GlobalExceptionHandler.cs`](Middleware/GlobalExceptionHandler.cs) |
+| Base settings | `appsettings.json`, `appsettings.Development.json`, `appsettings.Production.json` |
 
 
 ---

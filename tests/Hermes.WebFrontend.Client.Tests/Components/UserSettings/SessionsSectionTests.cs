@@ -8,16 +8,13 @@ public sealed class SessionsSectionTests : BunitContext
     private readonly TaskCompletionSource<HttpStatusCode> _response = new();
     private readonly FakeWebsite _website = new(FakeWebsite.Erika);
 
-    private (IRenderedComponent<SessionsSection> Component, UserSettingsViewModel Model) RenderSection()
+    private (IRenderedComponent<SessionsSection> Component, SessionsViewModel Model) RenderSection()
     {
         // The website responds as soon as the test provides the status code.
         _website.Respond = async () => new HttpResponseMessage(await _response.Task);
-        UserSettingsViewModel model = new(
-            Mock.Of<IUserApiClient>(), _website.Session, new UserProfileRefreshStore(NullLogger<UserProfileRefreshStore>.Instance), Mock.Of<IToastNotificationService>(), TimeProvider.System);
-
-        IRenderedComponent<SessionsSection> component = Render<SessionsSection>(parameters => parameters.Add(section => section.Model, model));
-        model.StateChanged += () => component.InvokeAsync(() => component.Render());
-        return (component, model);
+        SessionsViewModel model = new(_website.Session);
+        Services.AddSingleton(model);
+        return (Render<SessionsSection>(), model);
     }
 
     /// <summary>
@@ -27,7 +24,7 @@ public sealed class SessionsSectionTests : BunitContext
     public async Task Button_Should_BeDisabled_While_RequestIsRunning()
     {
         // Arrange
-        (IRenderedComponent<SessionsSection> component, UserSettingsViewModel model) = RenderSection();
+        (IRenderedComponent<SessionsSection> component, SessionsViewModel model) = RenderSection();
         Assert.False(component.Find("button").HasAttribute("disabled"));
 
         // Act

@@ -2,7 +2,7 @@ namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 
 /// <summary>
 /// bUnit tests verifying when <see cref="HermesDialog"/> opens and closes the native dialog. The browser tests verify that
-/// it can be used with the keyboard (A11Y-4).
+/// it can be used with the keyboard.
 /// </summary>
 public sealed class HermesDialogTests : BunitContext
 {
@@ -81,7 +81,7 @@ public sealed class HermesDialogTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the dialog keeps its content if it is open again when the event of the previous closing arrives (F17).
+    /// Tests that the dialog keeps its content if it is open again when the event of the previous closing arrives.
     /// Browsers only send this event with the next frame, and there are none while the page is in the background. The
     /// dialog used to become empty but stayed open, so it blocked the whole page.
     /// </summary>

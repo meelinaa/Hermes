@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Notifications;
 
 /// <summary>
-/// Verifies after which errors mails are sent again (M1).
+/// Verifies after which errors mails are sent again.
 /// </summary>
 public sealed class SmtpErrorsTests
 {

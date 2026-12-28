@@ -1,5 +1,8 @@
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
+/// <summary>
+/// Outbound port for the refresh tokens. Only their hashes are stored.
+/// </summary>
 public interface IRefreshTokenRepository
 {
     Task AddRefreshTokenAsync(RefreshToken token, CancellationToken cancellationToken = default);

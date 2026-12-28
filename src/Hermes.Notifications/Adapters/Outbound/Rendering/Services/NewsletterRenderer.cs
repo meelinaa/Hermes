@@ -32,7 +32,7 @@ public sealed class NewsletterRenderer : INewsletterRenderer
             Intro: intro);
 
         List<NewsletterItemContentDto> items = request.Articles
-            .Take(NewsletterDigestService.MAX_ARTICLES_IN_NEWSLETTER)
+            .Take(NewsletterArticleSelector.MAX_ARTICLES_IN_NEWSLETTER)
             .Select(a => new NewsletterItemContentDto(
                 Category: a.Category,
                 Title: a.Title,

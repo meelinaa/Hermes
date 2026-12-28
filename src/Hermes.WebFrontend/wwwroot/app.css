@@ -21,7 +21,7 @@ a {
     color: var(--link);
 }
 
-/* Always shows which element has the focus (A11Y-8). Text fields hide the outline after a click, so they need their own
+/* Always shows which element has the focus. Text fields hide the outline after a click, so they need their own
    rule. If the focus is on the clock in a time field, only ":focus-within" matches the field. */
 :focus-visible,
 .hermes-input:focus-visible,

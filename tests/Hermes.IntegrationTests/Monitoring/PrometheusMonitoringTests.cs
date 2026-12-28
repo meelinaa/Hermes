@@ -11,14 +11,14 @@ public sealed partial class PrometheusMonitoringTests(MySqlApiFixture fixture, I
 {
     private const int PORT = 9090;
 
-    private static readonly string MonitoringFolder = Path.Combine(FindMainFolder(), "deploy", "docker", "monitoring");
+    private static readonly string _monitoringFolder = Path.Combine(FindMainFolder(), "deploy", "docker", "monitoring");
 
-    private static readonly (string Image, string[] Command) PrometheusService = ReadPrometheusService();
+    private static readonly (string Image, string[] Command) _prometheusService = ReadPrometheusService();
 
-    private readonly IContainer _prometheus = new ContainerBuilder(PrometheusService.Image)
-        .WithResourceMapping(FilePath.Of(Path.Combine(MonitoringFolder, "prometheus.yml")), DirectoryPath.Of("/etc/prometheus/"))
-        .WithResourceMapping(FilePath.Of(Path.Combine(MonitoringFolder, "alerts.yml")), DirectoryPath.Of("/etc/prometheus/"))
-        .WithCommand(PrometheusService.Command)
+    private readonly IContainer _prometheus = new ContainerBuilder(_prometheusService.Image)
+        .WithResourceMapping(FilePath.Of(Path.Combine(_monitoringFolder, "prometheus.yml")), DirectoryPath.Of("/etc/prometheus/"))
+        .WithResourceMapping(FilePath.Of(Path.Combine(_monitoringFolder, "alerts.yml")), DirectoryPath.Of("/etc/prometheus/"))
+        .WithCommand(_prometheusService.Command)
         .WithPortBinding(PORT, assignRandomHostPort: true)
         .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(PORT).ForPath("/-/ready")))
         .WithCleanUp(true)
@@ -166,12 +166,12 @@ public sealed partial class PrometheusMonitoringTests(MySqlApiFixture fixture, I
 
     /// <summary>The queries of all alerts, without their texts.</summary>
     private static IEnumerable<string> ReadAlertQueries() =>
-        AlertQuery().Matches(File.ReadAllText(Path.Combine(MonitoringFolder, "alerts.yml")).ReplaceLineEndings("\n"))
+        AlertQuery().Matches(File.ReadAllText(Path.Combine(_monitoringFolder, "alerts.yml")).ReplaceLineEndings("\n"))
             .Select(match => match.Groups["inline"].Success ? match.Groups["inline"].Value : match.Groups["block"].Value);
 
     /// <summary>The queries of all panels of all dashboards.</summary>
     private static IEnumerable<string> ReadDashboardQueries() =>
-        Directory.EnumerateFiles(Path.Combine(MonitoringFolder, "grafana", "dashboards"), "*.json")
+        Directory.EnumerateFiles(Path.Combine(_monitoringFolder, "grafana", "dashboards"), "*.json")
             .SelectMany(file => FindQueries(JsonDocument.Parse(File.ReadAllText(file)).RootElement));
 
     private static IEnumerable<string> FindQueries(JsonElement element) => element.ValueKind switch

@@ -87,7 +87,7 @@ public sealed class ScheduleWindowTests
     }
 
     /// <summary>
-    /// Tests that send times within the same minute count once, because the scheduler works on minute slots (H5).
+    /// Tests that send times within the same minute count once, because the scheduler works on minute slots.
     /// </summary>
     [Fact]
     public void EnsureForDigestScheduling_Should_MergeTimes_When_TheyFallIntoTheSameMinute()
@@ -103,7 +103,7 @@ public sealed class ScheduleWindowTests
     }
 
     /// <summary>
-    /// Tests that the maximum number of send times is accepted, even if the input also contains duplicates (H5).
+    /// Tests that the maximum number of send times is accepted, even if the input also contains duplicates.
     /// </summary>
     [Fact]
     public void EnsureForDigestScheduling_Should_AcceptMaximumSendTimes_When_DuplicatesAreIgnored()
@@ -120,7 +120,7 @@ public sealed class ScheduleWindowTests
     }
 
     /// <summary>
-    /// Tests that more than the maximum number of send times is rejected (H5).
+    /// Tests that more than the maximum number of send times is rejected.
     /// </summary>
     [Fact]
     public void EnsureForDigestScheduling_Should_Throw_When_TooManySendTimes()

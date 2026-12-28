@@ -37,7 +37,7 @@ public sealed class RegisterUserRequestValidatorTests
     }
 
     /// <summary>
-    /// Tests that the API and the domain allow the same length (L19). With 255 characters, only the domain rejected the
+    /// Tests that the API and the domain allow the same length. With 255 characters, only the domain rejected the
     /// address, so the response did not say which input was wrong.
     /// </summary>
     [Theory]

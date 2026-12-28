@@ -47,7 +47,7 @@ public sealed class UnsubscribeConfigurationTests
     }
 
     /// <summary>
-    /// Tests that the links and addresses in mails do not belong to other people by default (L34). They used to lead to
+    /// Tests that the links and addresses in mails do not belong to other people by default. They used to lead to
     /// hermes.de, and replies went to test.com. example.com is reserved for examples (RFC 2606).
     /// </summary>
     [Theory]

@@ -246,7 +246,7 @@ public sealed class NewsSettingsViewModel(
             DeleteError = result.ErrorMessage;
             if (result.IsSuccess)
             {
-                toastService.ShowSuccess(Texts.ListDeleted.With(TitleFor(NewsletterToDelete)), Texts.Newsletter);
+                toastService.ShowSuccess(Texts.ListDeleted.With(NewsletterFormat.Title(NewsletterToDelete)), Texts.Newsletter);
                 NewsletterToDelete = null;
                 await LoadListAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -257,47 +257,6 @@ public sealed class NewsSettingsViewModel(
             NotifyStateChanged();
         }
     }
-
-    /// <summary>Generates display title for a subscription card.</summary>
-    public static string TitleFor(NewsSubscriptionDto n) => TitleFor(n.Keywords);
-
-    /// <summary>Generates the title of a newsletter with these keywords.</summary>
-    public static string TitleFor(List<string>? keywords) =>
-        keywords is { Count: > 0 } ? string.Join(", ", keywords) : Texts.ListNoKeywords;
-
-    /// <summary>Formats keywords list for display.</summary>
-    public static string FormatKeywords(NewsSubscriptionDto n) =>
-        n.Keywords is { Count: > 0 } ? string.Join(", ", n.Keywords) : "—";
-
-    /// <summary>Formats categories list for display.</summary>
-    public static string FormatCategories(NewsSubscriptionDto n) =>
-        n.Category is { Count: > 0 }
-            ? string.Join(", ", n.Category.OrderBy(c => c.ToString()).Select(c => NewsLabels.Category(c)))
-            : "—";
-
-    /// <summary>Formats languages list for display.</summary>
-    public static string FormatLanguages(NewsSubscriptionDto n) =>
-        n.Languages is { Count: > 0 }
-            ? string.Join(", ", n.Languages.OrderBy(l => l.ToString()).Select(l => NewsLabels.Language(l)))
-            : "—";
-
-    /// <summary>Formats countries list for display.</summary>
-    public static string FormatCountries(NewsSubscriptionDto n) =>
-        n.Countries is { Count: > 0 }
-            ? string.Join(", ", n.Countries.OrderBy(c => c.ToString()).Select(c => NewsLabels.Country(c)))
-            : "—";
-
-    /// <summary>Formats weekdays list for display.</summary>
-    public static string FormatWeekdays(NewsSubscriptionDto n) =>
-        n.SendOnWeekdays is { Count: > 0 } w
-            ? string.Join(", ", w.OrderBy(d => (int)d).Select(NewsLabels.ShortWeekday))
-            : "—";
-
-    /// <summary>Formats times list for display.</summary>
-    public static string FormatTimes(NewsSubscriptionDto n) =>
-        n.SendAtTimes is { Count: > 0 } t
-            ? string.Join(", ", t.OrderBy(x => x).Select(x => x.ToString("HH:mm", CultureInfo.InvariantCulture)))
-            : "—";
 
     private void NotifyStateChanged() => StateChanged?.Invoke();
 }

@@ -33,7 +33,7 @@ public sealed class CreateNewsletterSubscriptionRequestValidatorTests
     }
 
     /// <summary>
-    /// Tests the boundary of the allowed number of delivery times (H5).
+    /// Tests the boundary of the allowed number of delivery times.
     /// </summary>
     [Theory]
     [InlineData(NewsletterSubscriptionLimitConstants.MAX_SEND_TIMES, true)]

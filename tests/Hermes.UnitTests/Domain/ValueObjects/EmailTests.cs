@@ -97,7 +97,7 @@ public sealed class EmailTests
     }
 
     /// <summary>
-    /// Tests addresses that new accounts can use, including international ones (L39). The mail library must not change
+    /// Tests addresses that new accounts can use, including international ones. The mail library must not change
     /// them, or their mails would arrive at another address.
     /// </summary>
     [Theory]
@@ -139,7 +139,7 @@ public sealed class EmailTests
     }
 
     /// <summary>
-    /// Tests addresses that new accounts cannot use (M32). Mails to the first ones are never sent, e.g. because of a typo.
+    /// Tests addresses that new accounts cannot use. Mails to the first ones are never sent, e.g. because of a typo.
     /// Mails to the others arrive at another address, so somebody could use any number of spellings of the same address.
     /// Accounts that already use such an address still work.
     /// </summary>

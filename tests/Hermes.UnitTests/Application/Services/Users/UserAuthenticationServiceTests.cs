@@ -18,7 +18,11 @@ public sealed class UserAuthenticationServiceTests
     {
         User CreateUser() => new()
         {
-            Id = new UserId(5), Email = Email.Parse("user@test.dev"), Name = "User", PasswordHash = passwordHash, PasswordVersion = 3
+            Id = new UserId(5),
+            Email = Email.Parse("user@test.dev"),
+            Name = "User",
+            PasswordHash = passwordHash,
+            PasswordVersion = 3
         };
         Mock<IUserPorts> db = new();
         db.Setup(store => store.GetUserEntityByIdAsync(new UserId(5), It.IsAny<CancellationToken>())).ReturnsAsync(CreateUser);
@@ -62,8 +66,8 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that an invalid address is a validation error like other invalid inputs (L19). It used to cause an exception,
-    /// because the wrong type was caught. This also applies to addresses at which no mails arrive (M32).
+    /// Tests that an invalid address is a validation error like other invalid inputs. It used to cause an exception,
+    /// because the wrong type was caught. This also applies to addresses at which no mails arrive.
     /// </summary>
     [Theory]
     [InlineData("invalid")]
@@ -233,7 +237,11 @@ public sealed class UserAuthenticationServiceTests
         db.Setup(dataStore => dataStore.GetUserEntityForAuthenticationByEmailAsync("me@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
-                Id = new UserId(3), Email = Email.Parse("me@test.dev"), PasswordHash = hash, PasswordVersion = 4, Name = "Me"
+                Id = new UserId(3),
+                Email = Email.Parse("me@test.dev"),
+                PasswordHash = hash,
+                PasswordVersion = 4,
+                Name = "Me"
             });
 
         UserAuthenticationService sut = CreateService(db.Object);
@@ -261,7 +269,11 @@ public sealed class UserAuthenticationServiceTests
         db.Setup(store => store.GetUserEntityForAuthenticationByEmailAsync("me@test.dev", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User
             {
-                Id = new UserId(3), Email = Email.Parse("me@test.dev"), PasswordHash = "old hash", PasswordVersion = 4, Name = "Me"
+                Id = new UserId(3),
+                Email = Email.Parse("me@test.dev"),
+                PasswordHash = "old hash",
+                PasswordVersion = 4,
+                Name = "Me"
             });
         Mock<IPasswordHasher> hasher = new();
         hasher.Setup(h => h.VerifyPassword("good", "old hash")).Returns(true);
@@ -279,7 +291,7 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that an unknown address is rejected in the same way and takes as long as a wrong password (M19). Otherwise, the
+    /// Tests that an unknown address is rejected in the same way and takes as long as a wrong password. Otherwise, the
     /// response would reveal which addresses have an account. Most of the time is needed for the password hash.
     /// </summary>
     [Theory]
@@ -303,7 +315,7 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that names cannot be used to sign in (M19). Several users can have the same one, so it was not clear whose
+    /// Tests that names cannot be used to sign in. Several users can have the same one, so it was not clear whose
     /// account was meant.
     /// </summary>
     [Fact]
@@ -430,7 +442,7 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that a new email address (M27) or password needs the current password, because both are needed to sign in. An
+    /// Tests that a new email address or password needs the current password, because both are needed to sign in. An
     /// invalid hash does not match any password.
     /// </summary>
     [Theory]
@@ -461,7 +473,7 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that a new name does not need the password, and that nothing else is changed (M30). The same address with
+    /// Tests that a new name does not need the password, and that nothing else is changed. The same address with
     /// capital letters is not a different one.
     /// </summary>
     [Theory]
@@ -482,7 +494,7 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that changes and deletions fail if the user has been deleted or has a new password in the meantime (M30).
+    /// Tests that changes and deletions fail if the user has been deleted or has a new password in the meantime.
     /// </summary>
     [Theory]
     [InlineData(true, typeof(InvalidCurrentPasswordError))]
@@ -504,7 +516,7 @@ public sealed class UserAuthenticationServiceTests
     }
 
     /// <summary>
-    /// Tests that the user is only deleted with the correct password (F12).
+    /// Tests that the user is only deleted with the correct password.
     /// </summary>
     [Theory]
     [InlineData("secret", null)]

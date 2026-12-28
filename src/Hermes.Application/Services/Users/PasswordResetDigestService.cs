@@ -90,7 +90,7 @@ public sealed class PasswordResetDigestService(
             ValidMinutes: UserLimitConstants.PASSWORD_RESET_LINK_VALIDITY_MINUTES,
             SupportEmail: site.SupportEmail.Trim()));
 
-        // The address may belong to somebody else, so the recipient has no name (M31).
+        // The address may belong to somebody else, so the recipient has no name.
         await emailSender.SendAsync(new EmailMessageDto(new EmailRecipientDto(recipient), SUBJECT, body), cancellationToken);
     }
 }

@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.WebHost;
 
 /// <summary>
-/// Tests the limit for the size of requests (H10) with a real web server. The server of the other tests has no such limit.
+/// Tests the limit for the size of requests with a real web server. The server of the other tests has no such limit.
 /// </summary>
 public sealed class LargeRequestTests
 {

@@ -5,7 +5,7 @@ namespace Hermes.UnitTests.Notifications;
 /// </summary>
 public sealed class PasswordResetRendererTests
 {
-    private static readonly PasswordResetRenderRequest Request = new(
+    private static readonly PasswordResetRenderRequest _request = new(
         LocalTime: new DateTime(2026, 12, 3, 13, 0, 0),
         RecipientEmail: "max@example.org",
         ResetUrl: "https://hermes.de/reset-password#user=42&token=AbC-_1",
@@ -20,7 +20,7 @@ public sealed class PasswordResetRendererTests
     public void Render_Should_ContainLinkAndRules()
     {
         // Act
-        EmailBodyDto mail = new PasswordResetRenderer().Render(Request);
+        EmailBodyDto mail = new PasswordResetRenderer().Render(_request);
 
         // Assert
         Assert.Contains("03. Dezember 2026", mail.Html);
@@ -32,7 +32,7 @@ public sealed class PasswordResetRendererTests
         Assert.DoesNotContain("{{", mail.Html);
         Assert.Contains("https://hermes.de/reset-password#user=42&token=AbC-_1", mail.Text);
 
-        // Nothing is loaded from other websites (L32), and there is no name (M31).
+        // Nothing is loaded from other websites, and there is no name.
         Assert.DoesNotMatch(@"(?i)src=|@import|url\(|<link|<script|<iframe|background=", mail.Html);
         Assert.DoesNotContain("Hallo Max", mail.Html);
     }

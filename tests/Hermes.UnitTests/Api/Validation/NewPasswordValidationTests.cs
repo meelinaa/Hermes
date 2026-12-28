@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Api.Validation;
 
 /// <summary>
-/// Tests that the same rules apply to passwords when registering and when changing them (M5).
+/// Tests that the same rules apply to passwords when registering and when changing them.
 /// </summary>
 public sealed class NewPasswordValidationTests
 {

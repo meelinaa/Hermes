@@ -1,4 +1,4 @@
-// Tests for hermes-session.js (F4, F5). Needs Node.js 20 or newer, but no packages:
+// Tests for hermes-session.js. Needs Node.js 20 or newer, but no packages:
 //   node --test tests/Hermes.WebFrontend.JsTests/session.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

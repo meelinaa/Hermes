@@ -35,7 +35,7 @@ public sealed class NewsletterSchedulerServiceTests
     private static DateTime CurrentMinuteUtc() => new(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc);
 
     /// <summary>
-    /// Tests the current slot around the end of summer time, when the hour from 2:00 to 3:00 occurs twice (L30). If the
+    /// Tests the current slot around the end of summer time, when the hour from 2:00 to 3:00 occurs twice. If the
     /// scheduler calculated the slot from the local time, it would be an hour too late during the first of these hours. It
     /// would send newsletters an hour early and skip those that are only a minute late.
     /// </summary>

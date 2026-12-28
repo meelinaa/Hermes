@@ -1,5 +1,8 @@
 namespace Hermes.Domain.Entities;
 
+/// <summary>
+/// An account: who the user is, how they sign in, and whether their address is verified.
+/// </summary>
 public class User : AggregateRoot
 {
     /// <summary>Maximum number of verification code attempts per issued code; afterwards a new code must be requested.</summary>

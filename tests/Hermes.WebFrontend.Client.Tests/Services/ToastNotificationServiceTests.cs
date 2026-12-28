@@ -51,7 +51,7 @@ public sealed class ToastNotificationServiceTests : IDisposable
     }
 
     /// <summary>
-    /// Tests that errors stay until the user closes them (A11Y-6). Nobody should miss them, e.g. people who need more time for
+    /// Tests that errors stay until the user closes them. Nobody should miss them, e.g. people who need more time for
     /// reading. All messages used to disappear after 4 or 5 seconds.
     /// </summary>
     [Theory]

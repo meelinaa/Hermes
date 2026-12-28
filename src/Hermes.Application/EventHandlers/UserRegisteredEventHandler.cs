@@ -1,5 +1,8 @@
 namespace Hermes.Application.EventHandlers;
 
+/// <summary>
+/// Sends the first verification mail after somebody has registered.
+/// </summary>
 public sealed class UserRegisteredEventHandler(
     IVerificationMailJobService verificationMailJobService,
     ILogger<UserRegisteredEventHandler> logger)

@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.ErrorHandling;
 
 /// <summary>
-/// Verifies what the real API returns when a request exceeds its time limit (L29).
+/// Verifies what the real API returns when a request exceeds its time limit.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]

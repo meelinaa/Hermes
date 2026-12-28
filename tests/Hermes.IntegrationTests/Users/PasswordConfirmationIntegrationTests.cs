@@ -28,7 +28,7 @@ public sealed class PasswordConfirmationIntegrationTests(MySqlApiFixture fixture
     }
 
     /// <summary>
-    /// Tests that the email address can only be changed with the password (M27). It is needed to sign in, so somebody else
+    /// Tests that the email address can only be changed with the password. It is needed to sign in, so somebody else
     /// could otherwise lock the user out.
     /// </summary>
     [Theory]
@@ -69,7 +69,7 @@ public sealed class PasswordConfirmationIntegrationTests(MySqlApiFixture fixture
     }
 
     /// <summary>
-    /// Tests that the account can only be deleted with the password (F12).
+    /// Tests that the account can only be deleted with the password.
     /// </summary>
     [Theory]
     [InlineData(null, HttpStatusCode.BadRequest)]

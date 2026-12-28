@@ -8,7 +8,7 @@ namespace Hermes.IntegrationTests.RateLimiting;
 public sealed class AuthRateLimitingIntegrationTests(MySqlApiFixture fixture)
 {
     /// <summary>
-    /// Tests that rotating the client-controlled <c>X-Client-Key</c> header does not yield a fresh bucket per request (H4).
+    /// Tests that rotating the client-controlled <c>X-Client-Key</c> header does not yield a fresh bucket per request.
     /// Previously the header was part of the partition key, so the login limit (8/min) could be bypassed completely.
     /// </summary>
     [Fact]

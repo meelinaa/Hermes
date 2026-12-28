@@ -10,7 +10,7 @@ public sealed class LiveFeedViewModel(
     UserSession session,
     IToastNotificationService toastService)
 {
-    private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
+    private static readonly Weekdays[] _allWeekdays = Enum.GetValues<Weekdays>().ToArray();
 
     /// <summary>The latest news are in the language of the app, because news in all languages would not help anybody.</summary>
     private static Language LatestNewsLanguage => AppLanguages.Current == AppLanguages.ENGLISH ? Language.English : Language.German;
@@ -21,23 +21,14 @@ public sealed class LiveFeedViewModel(
     /// <summary>Gets or sets the keyword search terms query string.</summary>
     public string Keywords { get; set; } = string.Empty;
 
-    /// <summary>Gets the set of currently selected news categories.</summary>
-    public HashSet<NewsCategory> SelectedCategories { get; } = [];
+    /// <summary>Gets the chosen categories.</summary>
+    public FilterSelection<NewsCategory> Categories { get; } = new(NewsLabels.Category, () => Texts.AllCategories);
 
-    /// <summary>Gets the set of currently selected languages.</summary>
-    public HashSet<Language> SelectedLanguages { get; } = [];
+    /// <summary>Gets the chosen languages.</summary>
+    public FilterSelection<Language> Languages { get; } = new(NewsLabels.Language, () => Texts.AllLanguages);
 
-    /// <summary>Gets the set of currently selected countries.</summary>
-    public HashSet<Country> SelectedCountries { get; } = [];
-
-    /// <summary>Gets summary text of selected categories for dropdown headers.</summary>
-    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsLabels.Category, Texts.AllCategories);
-
-    /// <summary>Gets summary text of selected languages for dropdown headers.</summary>
-    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsLabels.Language, Texts.AllLanguages);
-
-    /// <summary>Gets summary text of selected countries for dropdown headers.</summary>
-    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsLabels.Country, Texts.AllCountries);
+    /// <summary>Gets the chosen countries.</summary>
+    public FilterSelection<Country> Countries { get; } = new(NewsLabels.Country, () => Texts.AllCountries);
 
     /// <summary>Gets the list of articles retrieved for the current filter criteria.</summary>
     public IReadOnlyList<NewsArticleDto> Articles { get; private set; } = [];
@@ -61,7 +52,7 @@ public sealed class LiveFeedViewModel(
     public string? SaveError { get; private set; }
 
     /// <summary>Gets the active delivery weekday selection map for the subscription dialog.</summary>
-    public Dictionary<Weekdays, bool> SubscriptionDays { get; } = AllWeekdays.ToDictionary(
+    public Dictionary<Weekdays, bool> SubscriptionDays { get; } = _allWeekdays.ToDictionary(
         d => d,
         d => d is Weekdays.Monday or Weekdays.Tuesday or Weekdays.Wednesday or Weekdays.Thursday or Weekdays.Friday);
 
@@ -105,9 +96,9 @@ public sealed class LiveFeedViewModel(
                 : new NewsPreviewRequestDto
                 {
                     Keywords = string.IsNullOrWhiteSpace(Keywords) ? null : Keywords.Trim(),
-                    Categories = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
-                    Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : null,
-                    Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null
+                    Categories = Categories.ToRequest(),
+                    Languages = Languages.ToRequest(),
+                    Countries = Countries.ToRequest()
                 };
 
             ApiResult<IReadOnlyList<NewsArticleDto>> result = await newsFeedApi.GetPreviewArticlesAsync(request).ConfigureAwait(false);
@@ -122,60 +113,15 @@ public sealed class LiveFeedViewModel(
     }
 
     /// <summary>
-    /// Toggles selection of a news category filter.
-    /// </summary>
-    /// <param name="category">The news category to toggle.</param>
-    /// <param name="isChecked">True if selected; otherwise false.</param>
-    public void ToggleCategory(NewsCategory category, bool isChecked)
-    {
-        if (isChecked)
-            SelectedCategories.Add(category);
-        else
-            SelectedCategories.Remove(category);
-
-        NotifyStateChanged();
-    }
-
-    /// <summary>
-    /// Toggles selection of a news language filter.
-    /// </summary>
-    /// <param name="language">The language to toggle.</param>
-    /// <param name="isChecked">True if selected; otherwise false.</param>
-    public void ToggleLanguage(Language language, bool isChecked)
-    {
-        if (isChecked)
-            SelectedLanguages.Add(language);
-        else
-            SelectedLanguages.Remove(language);
-
-        NotifyStateChanged();
-    }
-
-    /// <summary>
-    /// Toggles selection of a news country filter.
-    /// </summary>
-    /// <param name="country">The country to toggle.</param>
-    /// <param name="isChecked">True if selected; otherwise false.</param>
-    public void ToggleCountry(Country country, bool isChecked)
-    {
-        if (isChecked)
-            SelectedCountries.Add(country);
-        else
-            SelectedCountries.Remove(country);
-
-        NotifyStateChanged();
-    }
-
-    /// <summary>
     /// Removes all filters and shows the latest news again.
     /// </summary>
     /// <returns>A task representing the asynchronous load operation.</returns>
     public Task ClearFiltersAsync()
     {
         Keywords = string.Empty;
-        SelectedCategories.Clear();
-        SelectedLanguages.Clear();
-        SelectedCountries.Clear();
+        Categories.Items.Clear();
+        Languages.Items.Clear();
+        Countries.Items.Clear();
         return LoadArticlesAsync();
     }
 
@@ -268,9 +214,9 @@ public sealed class LiveFeedViewModel(
             CreateNewsletterSubscriptionPayloadDto payload = new()
             {
                 Keywords = input.Keywords,
-                Category = SelectedCategories.Count > 0 ? SelectedCategories.ToList() : null,
-                Languages = SelectedLanguages.Count > 0 ? SelectedLanguages.ToList() : HasFilters ? null : [LatestNewsLanguage],
-                Countries = SelectedCountries.Count > 0 ? SelectedCountries.ToList() : null,
+                Category = Categories.ToRequest(),
+                Languages = HasFilters ? Languages.ToRequest() : [LatestNewsLanguage],
+                Countries = Countries.ToRequest(),
                 SendOnWeekdays = input.Weekdays,
                 SendAtTimes = input.Times,
                 IsEnabled = SubscriptionEnabled
@@ -293,7 +239,7 @@ public sealed class LiveFeedViewModel(
     }
 
     private bool HasFilters =>
-        !string.IsNullOrWhiteSpace(Keywords) || SelectedCategories.Count > 0 || SelectedLanguages.Count > 0 || SelectedCountries.Count > 0;
+        !string.IsNullOrWhiteSpace(Keywords) || Categories.Items.Count + Languages.Items.Count + Countries.Items.Count > 0;
 
     private void NotifyStateChanged() => StateChanged?.Invoke();
 }

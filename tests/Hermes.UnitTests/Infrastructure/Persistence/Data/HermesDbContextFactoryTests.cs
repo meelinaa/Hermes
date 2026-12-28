@@ -6,8 +6,8 @@ namespace Hermes.UnitTests.Infrastructure.Persistence.Data;
 /// </summary>
 public sealed class HermesDbContextFactoryTests : IDisposable
 {
-    private const string Development = "Server=localhost;Database=from-development";
-    private const string Base = "Server=localhost;Database=from-base";
+    private const string DEVELOPMENT = "Server=localhost;Database=from-development";
+    private const string BASE = "Server=localhost;Database=from-base";
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("hermes-factory-");
     private readonly Dictionary<string, string> _variables = [];
@@ -19,18 +19,18 @@ public sealed class HermesDbContextFactoryTests : IDisposable
     {
         // The committed appsettings.json contains an empty connection string, like in the repository.
         WriteSettings("appsettings.json", "");
-        WriteSettings("appsettings.Development.json", Development);
+        WriteSettings("appsettings.Development.json", DEVELOPMENT);
 
-        Assert.Equal(Development, Find());
+        Assert.Equal(DEVELOPMENT, Find());
     }
 
     [Fact]
     public void FindConnectionString_Should_PreferSettingsOfTheEnvironment_Over_BaseSettings()
     {
-        WriteSettings("appsettings.json", Base);
-        WriteSettings("appsettings.Development.json", Development);
+        WriteSettings("appsettings.json", BASE);
+        WriteSettings("appsettings.Development.json", DEVELOPMENT);
 
-        Assert.Equal(Development, Find());
+        Assert.Equal(DEVELOPMENT, Find());
     }
 
     [Theory]
@@ -38,7 +38,7 @@ public sealed class HermesDbContextFactoryTests : IDisposable
     [InlineData("DOTNET_ENVIRONMENT")]
     public void FindConnectionString_Should_UseSettingsOfTheSetEnvironment(string variable)
     {
-        WriteSettings("appsettings.Development.json", Development);
+        WriteSettings("appsettings.Development.json", DEVELOPMENT);
         WriteSettings("appsettings.Staging.json", "Server=localhost;Database=from-staging");
         _variables[variable] = "Staging";
 
@@ -50,7 +50,7 @@ public sealed class HermesDbContextFactoryTests : IDisposable
     [InlineData("ConnectionStrings__DefaultConnection")]
     public void FindConnectionString_Should_PreferEnvironmentVariables_Over_Files(string variable)
     {
-        WriteSettings("appsettings.Development.json", Development);
+        WriteSettings("appsettings.Development.json", DEVELOPMENT);
         _variables[variable] = "Server=db;Database=from-variable";
 
         Assert.Equal("Server=db;Database=from-variable", Find());
@@ -59,20 +59,20 @@ public sealed class HermesDbContextFactoryTests : IDisposable
     [Fact]
     public void FindConnectionString_Should_IgnoreEmptyEnvironmentVariables()
     {
-        WriteSettings("appsettings.Development.json", Development);
+        WriteSettings("appsettings.Development.json", DEVELOPMENT);
         _variables["HERMES_CONNECTION_STRING"] = " ";
         _variables["ConnectionStrings__DefaultConnection"] = "";
 
-        Assert.Equal(Development, Find());
+        Assert.Equal(DEVELOPMENT, Find());
     }
 
     [Fact]
     public void FindConnectionString_Should_SearchParentFolders()
     {
-        WriteSettings("appsettings.Development.json", Development);
+        WriteSettings("appsettings.Development.json", DEVELOPMENT);
         DirectoryInfo child = _folder.CreateSubdirectory("src").CreateSubdirectory("Hermes.Api");
 
-        Assert.Equal(Development, HermesDbContextFactory.FindConnectionString(child.FullName, Read));
+        Assert.Equal(DEVELOPMENT, HermesDbContextFactory.FindConnectionString(child.FullName, Read));
     }
 
     [Fact]
@@ -82,11 +82,11 @@ public sealed class HermesDbContextFactoryTests : IDisposable
             $$"""
             {
               // local database
-              "ConnectionStrings": { "DefaultConnection": "{{Development}}", },
+              "ConnectionStrings": { "DefaultConnection": "{{DEVELOPMENT}}", },
             }
             """);
 
-        Assert.Equal(Development, Find());
+        Assert.Equal(DEVELOPMENT, Find());
     }
 
     [Fact]

@@ -45,7 +45,7 @@ public sealed class NewsletterSubscriptionControllerOwnershipTests
     }
 
     /// <summary>
-    /// Tests that a foreign subscription is not found, so the response does not reveal that it exists (L3).
+    /// Tests that a foreign subscription is not found, so the response does not reveal that it exists.
     /// </summary>
     [Fact]
     public async Task UpdateNews_Should_ReturnNotFound_When_SubscriptionBelongsToDifferentUser()

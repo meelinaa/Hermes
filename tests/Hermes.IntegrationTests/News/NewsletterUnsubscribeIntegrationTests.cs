@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Verifies the endpoint behind the unsubscribe link (M15). All requests are sent without login.
+/// Verifies the endpoint behind the unsubscribe link. All requests are sent without login.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]

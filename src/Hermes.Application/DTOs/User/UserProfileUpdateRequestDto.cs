@@ -1,5 +1,8 @@
 namespace Hermes.Application.DTOs.User;
 
+/// <summary>
+/// The new values of a profile. A new address or password needs the current password.
+/// </summary>
 public sealed class UserProfileUpdateRequestDto
 {
     public int Id { get; set; }

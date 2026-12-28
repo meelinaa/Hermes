@@ -1,4 +1,4 @@
-﻿namespace Hermes.Domain.Exceptions;
+namespace Hermes.Domain.Exceptions;
 
 /// <summary>Another user already has this email address. The API returns 409.</summary>
 public sealed class EmailAlreadyExistsException()

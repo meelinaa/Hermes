@@ -146,7 +146,7 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that no code is sent if the address has been verified since the job was queued (L21).
+    /// Tests that no code is sent if the address has been verified since the job was queued.
     /// </summary>
     [Fact]
     public async Task SendAsync_Should_ReturnFalse_When_EmailIsAlreadyVerified()
@@ -212,7 +212,7 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that no mail is sent if the address changed in parallel (M4) or too many mails were sent recently (M22).
+    /// Tests that no mail is sent if the address changed in parallel or too many mails were sent recently.
     /// </summary>
     [Theory]
     [InlineData(VerificationMailReservationStatus.AddressChanged)]
@@ -273,7 +273,7 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that a failed mail does not count towards the limit (M22) and the error still reaches Hangfire, so the retry
+    /// Tests that a failed mail does not count towards the limit and the error still reaches Hangfire, so the retry
     /// is not blocked. The release must not use the job's token, because it may already be canceled.
     /// </summary>
     [Fact]
@@ -296,7 +296,7 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that a mail that cannot be rendered does not count towards the limit either (M22).
+    /// Tests that a mail that cannot be rendered does not count towards the limit either.
     /// </summary>
     [Fact]
     public async Task SendAsync_Should_ReleaseMail_When_RenderingFails()
@@ -341,7 +341,7 @@ public sealed class VerificationDigestServiceTests
     }
 
     /// <summary>
-    /// Tests that the mail has the date in German time (L33), not in UTC.
+    /// Tests that the mail has the date in German time, not in UTC.
     /// </summary>
     [Fact]
     public async Task SendAsync_Should_UseLocalDate()

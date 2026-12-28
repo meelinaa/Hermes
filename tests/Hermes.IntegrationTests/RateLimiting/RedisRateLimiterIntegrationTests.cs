@@ -25,7 +25,7 @@ public sealed class RedisRateLimiterIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that calls above the limit wait for the next period instead of being rejected (M2). A period starts with its
+    /// Tests that calls above the limit wait for the next period instead of being rejected. A period starts with its
     /// first call. If further calls started it again, it would never end while there are many calls.
     /// </summary>
     [Fact]
@@ -43,7 +43,7 @@ public sealed class RedisRateLimiterIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that a call is rejected right away if it would have to wait too long. The result says when to try again (L15).
+    /// Tests that a call is rejected right away if it would have to wait too long. The result says when to try again.
     /// </summary>
     [Fact]
     public async Task Call_Should_BeRejected_When_WaitWouldBeTooLong()
@@ -64,7 +64,7 @@ public sealed class RedisRateLimiterIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that several permits at once also count as several (L15). Asking for none only checks whether there are any
+    /// Tests that several permits at once also count as several. Asking for none only checks whether there are any
     /// left. More permits than the limit are never possible, and blocking calls are not supported.
     /// </summary>
     [Fact]
@@ -121,7 +121,7 @@ public sealed class RedisRateLimiterIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that the limiter counts on its own while Redis does not respond (M3), and uses Redis again afterwards. It
+    /// Tests that the limiter counts on its own while Redis does not respond, and uses Redis again afterwards. It
     /// logs each change only once, not for each call.
     /// </summary>
     [Fact]

@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Infrastructure.Security;
 
 /// <summary>
-/// Tests that nobody can find out a code from its hash without the key (L21).
+/// Tests that nobody can find out a code from its hash without the key.
 /// </summary>
 public sealed class HmacVerificationCodeHasherTests
 {

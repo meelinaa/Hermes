@@ -5,8 +5,8 @@ namespace Hermes.UnitTests.Application.Services.Users;
 /// </summary>
 public sealed partial class PasswordResetDigestServiceTests
 {
-    private static readonly DateTime Now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly User Erika = new() { Id = new UserId(42), Email = Email.Parse("erika@example.test"), Name = "Erika" };
+    private static readonly DateTime _now = new(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly User _erika = new() { Id = new UserId(42), Email = Email.Parse("erika@example.test"), Name = "Erika" };
 
     private readonly Mock<IUserPorts> _users = new();
     private readonly Mock<IEmailProvider> _mails = new();
@@ -16,7 +16,7 @@ public sealed partial class PasswordResetDigestServiceTests
 
     public PasswordResetDigestServiceTests()
     {
-        _users.Setup(u => u.GetUserEntityByIdAsync(Erika.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Erika);
+        _users.Setup(u => u.GetUserEntityByIdAsync(_erika.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_erika);
         SetReservation(VerificationMailReservation.Reserved(7));
     }
 
@@ -28,7 +28,7 @@ public sealed partial class PasswordResetDigestServiceTests
     public async Task SendAsync_Should_SendLinkWithNewSecret()
     {
         // Act
-        Result<bool> result = await CreateSut().SendAsync(Erika.Id);
+        Result<bool> result = await CreateSut().SendAsync(_erika.Id);
 
         // Assert
         Assert.True(result.Value);
@@ -36,7 +36,7 @@ public sealed partial class PasswordResetDigestServiceTests
         Assert.True(link.Success, _rendered.ResetUrl);
         Assert.Equal(("42", 43), (link.Groups["user"].Value, link.Groups["token"].Value.Length));
         Assert.Equal($"hash of {link.Groups["token"].Value} for 42", _storedHash);
-        Assert.Equal(Now.AddMinutes(60), _storedExpiry);
+        Assert.Equal(_now.AddMinutes(60), _storedExpiry);
         Assert.Equal((60, "erika@example.test", "support@example.test"), (_rendered.ValidMinutes, _rendered.RecipientEmail, _rendered.SupportEmail));
         _mails.Verify(m => m.SendAsync(
             It.Is<EmailMessageDto>(mail => mail.Subject == "Hermes — Neues Passwort" && mail.To.Address == "erika@example.test" && mail.To.DisplayName == null),
@@ -50,7 +50,7 @@ public sealed partial class PasswordResetDigestServiceTests
     public async Task SendAsync_Should_UseTimeZoneOfUser()
     {
         // Arrange
-        User user = new() { Id = Erika.Id, Email = Erika.Email, Name = Erika.Name };
+        User user = new() { Id = _erika.Id, Email = _erika.Email, Name = _erika.Name };
         user.ChangeTimeZone("America/New_York");
         _users.Setup(u => u.GetUserEntityByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
@@ -66,9 +66,9 @@ public sealed partial class PasswordResetDigestServiceTests
     {
         PasswordResetDigestService sut = CreateSut();
 
-        await sut.SendAsync(Erika.Id);
+        await sut.SendAsync(_erika.Id);
         string first = _rendered!.ResetUrl;
-        await sut.SendAsync(Erika.Id);
+        await sut.SendAsync(_erika.Id);
 
         Assert.NotEqual(first, _rendered.ResetUrl);
     }
@@ -78,7 +78,7 @@ public sealed partial class PasswordResetDigestServiceTests
     {
         SetReservation(VerificationMailReservation.LimitReached(TimeSpan.FromSeconds(30)));
 
-        Result<bool> result = await CreateSut().SendAsync(Erika.Id);
+        Result<bool> result = await CreateSut().SendAsync(_erika.Id);
 
         Assert.False(result.Value);
         _mails.VerifyNoOtherCalls();
@@ -89,7 +89,7 @@ public sealed partial class PasswordResetDigestServiceTests
     {
         SetReservation(VerificationMailReservation.AddressChanged());
 
-        Result<bool> result = await CreateSut().SendAsync(Erika.Id);
+        Result<bool> result = await CreateSut().SendAsync(_erika.Id);
 
         Assert.False(result.Value);
         _mails.VerifyNoOtherCalls();
@@ -120,7 +120,7 @@ public sealed partial class PasswordResetDigestServiceTests
     {
         _mails.Setup(m => m.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("smtp down"));
 
-        await Assert.ThrowsAsync<IOException>(() => CreateSut().SendAsync(Erika.Id));
+        await Assert.ThrowsAsync<IOException>(() => CreateSut().SendAsync(_erika.Id));
 
         _users.Verify(u => u.ReleaseVerificationMailAsync(7, CancellationToken.None), Times.Once);
     }
@@ -146,7 +146,7 @@ public sealed partial class PasswordResetDigestServiceTests
             _mails.Setup(m => m.SendAsync(It.IsAny<EmailMessageDto>(), It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("smtp down"));
 
         // Act
-        Task send = CreateSut(recorder.Metrics).SendAsync(Erika.Id);
+        Task send = CreateSut(recorder.Metrics).SendAsync(_erika.Id);
         if (situation == "failure")
             await Assert.ThrowsAsync<IOException>(() => send);
         else
@@ -181,13 +181,13 @@ public sealed partial class PasswordResetDigestServiceTests
             Options.Create(new HermesSiteUrlsOptions { PublicBaseUrl = "https://hermes.example/", SupportEmail = Email.Parse("support@example.test") }),
             hasher.Object,
             Options.Create(new NewsletterOptions()),
-            new FakeTimeProvider(Now),
+            new FakeTimeProvider(_now),
             NullLogger<PasswordResetDigestService>.Instance,
             metrics);
     }
 
     private void SetReservation(VerificationMailReservation reservation) =>
-        _users.Setup(u => u.TryReservePasswordResetMailAsync(Erika.Id, Erika.Email, It.IsAny<string>(), It.IsAny<DateTime>(), Now, It.IsAny<CancellationToken>()))
+        _users.Setup(u => u.TryReservePasswordResetMailAsync(_erika.Id, _erika.Email, It.IsAny<string>(), It.IsAny<DateTime>(), _now, It.IsAny<CancellationToken>()))
             .Callback((UserId _, Email _, string hash, DateTime expires, DateTime _, CancellationToken _) =>
             {
                 _storedHash = hash;

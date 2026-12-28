@@ -56,7 +56,7 @@ public sealed class NewsletterActivityService(
         if (articles.IsFailed)
             return articles.ToResult();
 
-        NewsletterSelection selection = NewsletterDigestService.SelectArticles(articles.Value);
+        NewsletterSelection selection = NewsletterArticleSelector.Select(articles.Value);
         UserScopeDto? owner = await users.GetUserByIdAsync(userId, cancellationToken);
         TimeZoneInfo timeZone = UserTimeZone.Resolve(owner?.TimeZoneId, newsletterOptions.Value.GetTimeZone());
         DateTime localTime = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, timeZone);

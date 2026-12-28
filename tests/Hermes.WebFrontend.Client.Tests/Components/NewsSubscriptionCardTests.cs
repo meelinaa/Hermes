@@ -30,7 +30,7 @@ public sealed class NewsSubscriptionCardTests : BunitContext, IAsyncLifetime
         Render<NewsSubscriptionCard>(parameters => parameters.Add(form => form.Id, id));
 
     /// <summary>
-    /// Tests that the inputs stay when the page is rendered again (F17). Changes in the list used to reset them while the
+    /// Tests that the inputs stay when the page is rendered again. Changes in the list used to reset them while the
     /// user was typing, e.g. when the answer for another newsletter arrived late.
     /// </summary>
     [Fact]

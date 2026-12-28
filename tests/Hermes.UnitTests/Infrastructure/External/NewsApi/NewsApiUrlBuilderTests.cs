@@ -2,7 +2,7 @@ namespace Hermes.UnitTests.Infrastructure.External.NewsApi;
 
 /// <summary>
 /// Contains unit tests for <see cref="NewsApiUrlBuilder"/>: which endpoint and filters it uses, and which queries NewsAPI
-/// cannot answer (M13).
+/// cannot answer.
 /// </summary>
 public sealed class NewsApiUrlBuilderTests
 {

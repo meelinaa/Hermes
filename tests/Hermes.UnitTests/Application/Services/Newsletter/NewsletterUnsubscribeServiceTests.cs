@@ -1,7 +1,7 @@
 namespace Hermes.UnitTests.Application.Services.Newsletter;
 
 /// <summary>
-/// Contains unit tests for <see cref="NewsletterUnsubscribeService"/>, the use case behind the unsubscribe link (M15).
+/// Contains unit tests for <see cref="NewsletterUnsubscribeService"/>, the use case behind the unsubscribe link.
 /// </summary>
 public sealed class NewsletterUnsubscribeServiceTests
 {

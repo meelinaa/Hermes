@@ -41,7 +41,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
 
     /// <summary>
     /// Tests that events are stored and handled right away. They only contain the user's ID, because their messages remain
-    /// for a while after the account has been deleted (L16). Previously, they also contained the addresses.
+    /// for a while after the account has been deleted. Previously, they also contained the addresses.
     /// </summary>
     [Fact]
     public async Task Events_Should_BeHandledRightAway_AndNotContainPersonalData()
@@ -70,7 +70,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that an event does not get lost if saving fails and is then repeated (M21).
+    /// Tests that an event does not get lost if saving fails and is then repeated.
     /// </summary>
     [Fact]
     public async Task Event_Should_NotGetLost_When_SavingIsRepeated()
@@ -93,7 +93,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that an event is not handled while the transaction of the caller is still open (M21), because the changes
+    /// Tests that an event is not handled while the transaction of the caller is still open, because the changes
     /// could still be undone. Once it has been committed, the worker handles the event.
     /// </summary>
     [Theory]
@@ -118,7 +118,7 @@ public sealed class OutboxIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Tests that two workers never handle the same message when they run at the same time (L16). Meanwhile, new events can
+    /// Tests that two workers never handle the same message when they run at the same time. Meanwhile, new events can
     /// still be stored, so nobody has to wait, e.g. to register.
     /// </summary>
     [Fact]

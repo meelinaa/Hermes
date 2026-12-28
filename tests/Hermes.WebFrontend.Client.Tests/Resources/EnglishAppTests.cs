@@ -6,7 +6,7 @@ namespace Hermes.WebFrontend.Client.Tests.Resources;
 [English]
 public sealed class EnglishAppTests
 {
-    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    private static readonly TimeZoneInfo _berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 
     /// <summary>
     /// Tests that the month is a word. "7/12" would be another day in some countries.
@@ -32,8 +32,8 @@ public sealed class EnglishAppTests
         };
 
         // Act
-        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero), Berlin);
-        NewsletterDeliveryRow row = NewsletterDeliveryRow.Create(delivery, Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero), _berlin);
+        NewsletterDeliveryRow row = NewsletterDeliveryRow.Create(delivery, _berlin);
 
         // Assert
         Assert.Equal(("next delivery Mon 7 Dec", "Mon, Sun", "All categories"), (poster.Caption, poster.Days, poster.Topics));

@@ -41,7 +41,7 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
                 .Order(StringComparer.Ordinal));
 
     /// <summary>
-    /// Tests that users cannot change the log of their deliveries (L4), because only the worker knows what was sent. They used
+    /// Tests that users cannot change the log of their deliveries, because only the worker knows what was sent. They used
     /// to be able to add any entries, e.g. for newsletters that were never sent.
     /// </summary>
     [Fact]
@@ -142,7 +142,7 @@ public sealed class EndpointSecurityIntegrationTests(MySqlApiFixture fixture)
 
     /// <summary>
     /// Tests that other websites cannot use the API by default, not even the address of the Hermes website. It forwards its
-    /// requests and does not need this (F6).
+    /// requests and does not need this.
     /// </summary>
     [Theory]
     [InlineData("https://localhost:7016")]

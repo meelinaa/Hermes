@@ -28,7 +28,7 @@ public class UsersController(
     /// <returns>A 201 Created result containing the created user profile.</returns>
     [AllowAnonymous]
     [HttpPost]
-    [EnableRateLimiting("AuthRegisterPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.AUTH_REGISTER)]
     [ProducesResponseType<UserResponseDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict, Description = "Another user already has this email address.")]
     public async Task<ActionResult<UserResponseDto>> SetNewUser([FromBody] RegisterUserRequestDto request, CancellationToken cancellationToken)
@@ -51,7 +51,7 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The updated user profile response.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("PasswordCheckPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_CHECK)]
     [HttpPut("{id:int}")]
     [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -81,7 +81,7 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The user profile with the new time zone, or 400 for an unknown time zone.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("SensitiveWritePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.SENSITIVE_WRITE)]
     [HttpPut("{id:int}/time-zone")]
     [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -108,7 +108,7 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A 204 No Content result.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("PasswordCheckPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.PASSWORD_CHECK)]
     [HttpPost("{id:int}/deletions")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -173,7 +173,7 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A 202 Accepted response with verification dispatch metadata.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("VerifyMailPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.VERIFY_MAIL)]
     [HttpPost("{id:int}/email-verifications")]
     [ProducesResponseType<SendVerificationMailResponseDto>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]
@@ -200,7 +200,7 @@ public class UsersController(
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The updated user profile reflecting the verified email status.</returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_ID)]
-    [EnableRateLimiting("VerifyCodePolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.VERIFY_CODE)]
     [HttpPost("{id:int}/email-verifications/confirmations")]
     [ProducesResponseType<UserResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user does not exist.")]

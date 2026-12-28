@@ -1,5 +1,8 @@
 namespace Hermes.Application.Services.Users;
 
+/// <summary>
+/// Creates a verification code and sends it to the address of the user.
+/// </summary>
 public sealed class VerificationDigestService(
     IUserStore users,
     IUserVerificationStore verification,
@@ -84,7 +87,7 @@ public sealed class VerificationDigestService(
 
         string emailSubject = SUBJECT;
 
-        // The address may belong to somebody else, so the recipient has no name either (M31).
+        // The address may belong to somebody else, so the recipient has no name either.
         await _emailSender
             .SendAsync(
                 new EmailMessageDto(

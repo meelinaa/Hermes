@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.News;
 
 /// <summary>
-/// Verifies with the real API and MySQL that live searches cannot use up the daily limit of the news API (H7). Only the
+/// Verifies with the real API and MySQL that live searches cannot use up the daily limit of the news API. Only the
 /// network access of the news API client is replaced. The clock stands still, so no test runs across midnight.
 /// </summary>
 [Trait("Integration", "Docker")]

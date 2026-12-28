@@ -1,8 +1,8 @@
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
-/// Verifies on MySQL that verification mails cannot be used to flood inboxes (M22): the limits apply per user and
-/// per address, to every trigger, and to parallel requests. They cannot be used to send own texts to strangers either (M31).
+/// Verifies on MySQL that verification mails cannot be used to flood inboxes: the limits apply per user and
+/// per address, to every trigger, and to parallel requests. They cannot be used to send own texts to strangers either.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -89,7 +89,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
-    /// Tests the reported attack (M22) with real mails: switching between other people's addresses sends no further mails,
+    /// Tests the reported attack with real mails: switching between other people's addresses sends no further mails,
     /// and requesting one explicitly returns 429.
     /// </summary>
     [Fact]
@@ -118,7 +118,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
-    /// Tests with a real mail that it does not contain the name (M31). Anybody can register with the address of somebody
+    /// Tests with a real mail that it does not contain the name. Anybody can register with the address of somebody
     /// else and could otherwise send them their own text with a link.
     /// </summary>
     [Fact]
@@ -169,7 +169,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
-    /// Tests that other spellings of an address do not send it further mails (M32). Mails to most of them would arrive at
+    /// Tests that other spellings of an address do not send it further mails. Mails to most of them would arrive at
     /// the same address, so they are rejected. The others are allowed, but they share one limit, because many providers
     /// deliver their mails to the same mailbox.
     /// </summary>
@@ -203,7 +203,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
     }
 
     /// <summary>
-    /// Tests that accounts still work if they already use an address that is now rejected (M32). It can be kept but only
+    /// Tests that accounts still work if they already use an address that is now rejected. It can be kept but only
     /// replaced with an accepted one.
     /// </summary>
     [Fact]
@@ -263,7 +263,7 @@ public sealed class VerificationMailLimitIntegrationTests(MySqlApiFixture fixtur
 
     /// <summary>
     /// Tests that other websites that are allowed to use the API can read the wait time. The Hermes website does not need
-    /// this, because it forwards its requests (F6).
+    /// this, because it forwards its requests.
     /// </summary>
     [Fact]
     public async Task Rejected_request_exposes_wait_time_to_allowed_websites()

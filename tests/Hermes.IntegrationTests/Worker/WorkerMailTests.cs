@@ -13,7 +13,7 @@ public sealed class WorkerMailTests(WorkerContainersFixture containers) : IDispo
     public void Dispose() => _newsApi.Dispose();
 
     /// <summary>
-    /// Tests that the worker sends a mail again after a temporary problem (M1). Previously, it only waited for errors that
+    /// Tests that the worker sends a mail again after a temporary problem. Previously, it only waited for errors that
     /// its mail library never reports. Both attempts have the same message ID, so mail programs can recognize duplicates.
     /// </summary>
     [Theory]
@@ -67,7 +67,7 @@ public sealed class WorkerMailTests(WorkerContainersFixture containers) : IDispo
 
     /// <summary>
     /// Tests that the worker stops after four attempts. Hangfire repeats the whole job later. Each attempt counts towards
-    /// the limit of five per second (L15), so the eight attempts for two mails take more than a second.
+    /// the limit of five per second, so the eight attempts for two mails take more than a second.
     /// </summary>
     [Fact]
     public async Task Mail_Should_FailAfterFourAttempts_When_ProblemRemains()
@@ -86,7 +86,7 @@ public sealed class WorkerMailTests(WorkerContainersFixture containers) : IDispo
     }
 
     /// <summary>
-    /// Tests that a mail is not sent twice if there is a problem after the server has accepted it (M14). This must not take
+    /// Tests that a mail is not sent twice if there is a problem after the server has accepted it. This must not take
     /// long either, because it is only saved afterwards that the mail has been sent.
     /// </summary>
     [Theory]
@@ -125,7 +125,7 @@ public sealed class WorkerMailTests(WorkerContainersFixture containers) : IDispo
     }
 
     /// <summary>
-    /// Tests that the worker never sends the password or the mail without encryption if encryption is turned on (M14).
+    /// Tests that the worker never sends the password or the mail without encryption if encryption is turned on.
     /// Attackers can hide that a server supports encryption. Previously, the worker then sent everything without it.
     /// </summary>
     [Fact]
@@ -141,7 +141,7 @@ public sealed class WorkerMailTests(WorkerContainersFixture containers) : IDispo
     }
 
     /// <summary>
-    /// Tests that mails wait if there are more than five per second (M2). Previously, they failed right away.
+    /// Tests that mails wait if there are more than five per second. Previously, they failed right away.
     /// </summary>
     [Fact]
     public async Task Mails_Should_Wait_When_LimitIsReached()

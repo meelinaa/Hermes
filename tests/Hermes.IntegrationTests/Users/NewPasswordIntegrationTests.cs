@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
-/// Tests with the real API that the old password allows nothing any more as soon as there is a new one (M30), not even in
+/// Tests with the real API that the old password allows nothing any more as soon as there is a new one, not even in
 /// requests that have already checked it. Users set a new password when somebody else knows the old one. This API uses a
 /// higher work factor for new hashes, so signing in for the first time replaces the hash.
 /// </summary>

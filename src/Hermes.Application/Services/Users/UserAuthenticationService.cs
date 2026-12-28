@@ -103,9 +103,9 @@ public sealed class UserAuthenticationService(
 
     /// <summary>
     /// Updates user account details including name, email, and password. A new password ends all sessions.
-    /// Changing the email address or the password needs the current password (M27). Both are needed to sign in, so somebody
+    /// Changing the email address or the password needs the current password. Both are needed to sign in, so somebody
     /// else, e.g. at an unlocked computer, could otherwise lock the user out. If somebody sets a new password in the
-    /// meantime, nothing is saved (M30).
+    /// meantime, nothing is saved.
     /// </summary>
     /// <param name="userId">The unique identifier of the user to update.</param>
     /// <param name="name">The new display name.</param>
@@ -161,9 +161,9 @@ public sealed class UserAuthenticationService(
     }
 
     /// <summary>
-    /// Deletes the user and all their data, e.g. newsletters and sessions. This needs the current password (F12). Otherwise,
+    /// Deletes the user and all their data, e.g. newsletters and sessions. This needs the current password. Otherwise,
     /// a few seconds at an unlocked computer would be enough. If somebody sets a new password in the meantime, nothing is
-    /// deleted (M30).
+    /// deleted.
     /// </summary>
     /// <param name="userId">The user to delete.</param>
     /// <param name="currentPassword">The user's current password.</param>

@@ -1,4 +1,5 @@
-WorkerSerilogBootstrapService.InitializeBootstrapLogger();
+// Writes errors to the console that happen before the log from the settings is ready.
+Log.Logger = new LoggerConfiguration().WriteTo.Console(formatProvider: CultureInfo.InvariantCulture).CreateBootstrapLogger();
 
 try
 {

@@ -1,14 +1,16 @@
 namespace Hermes.WebFrontend.Client.ViewModels;
 
 /// <summary>
-/// ViewModel managing individual newsletter subscription creation, modification, validation, and multi-select filtering.
+/// The form for creating or changing a newsletter.
 /// </summary>
 public sealed class NewsSubscriptionCardViewModel(
     NewsSubscriptionApiClient newsletters,
     UserSession session,
     IToastNotificationService toastService)
 {
-    private static readonly Weekdays[] AllWeekdays = Enum.GetValues<Weekdays>().ToArray();
+    private const string DEFAULT_TIME = "10:00";
+
+    private static readonly Weekdays[] _allWeekdays = Enum.GetValues<Weekdays>().ToArray();
 
     private string? _savedInputs;
 
@@ -27,20 +29,20 @@ public sealed class NewsSubscriptionCardViewModel(
     /// <summary>Gets or sets raw comma-separated keywords input.</summary>
     public string KeywordsRaw { get; set; } = string.Empty;
 
-    /// <summary>Gets the set of currently selected news categories.</summary>
-    public HashSet<NewsCategory> SelectedCategories { get; } = [];
+    /// <summary>Gets the chosen categories.</summary>
+    public FilterSelection<NewsCategory> Categories { get; } = new(NewsLabels.Category, () => Texts.NewsletterNoCategory);
 
-    /// <summary>Gets the set of currently selected news languages.</summary>
-    public HashSet<Language> SelectedLanguages { get; } = [];
+    /// <summary>Gets the chosen languages.</summary>
+    public FilterSelection<Language> Languages { get; } = new(NewsLabels.Language, () => Texts.NewsletterNoLanguage);
 
-    /// <summary>Gets the set of currently selected countries.</summary>
-    public HashSet<Country> SelectedCountries { get; } = [];
+    /// <summary>Gets the chosen countries.</summary>
+    public FilterSelection<Country> Countries { get; } = new(NewsLabels.Country, () => Texts.NewsletterNoCountry);
 
     /// <summary>Gets the active state map for all days of the week.</summary>
-    public Dictionary<Weekdays, bool> DayActive { get; } = AllWeekdays.ToDictionary(d => d, _ => false);
+    public Dictionary<Weekdays, bool> DayActive { get; } = _allWeekdays.ToDictionary(d => d, _ => false);
 
     /// <summary>Gets the list of delivery time strings (HH:mm).</summary>
-    public List<string> SharedTimes { get; } = ["10:00"];
+    public List<string> SharedTimes { get; } = [DEFAULT_TIME];
 
     /// <summary>Gets or sets whether newsletter dispatch is active for this subscription.</summary>
     public bool IsEnabled { get; set; } = true;
@@ -59,15 +61,6 @@ public sealed class NewsSubscriptionCardViewModel(
 
     /// <summary>Gets whether the user has changed something and not saved it yet.</summary>
     public bool HasChanges => _savedInputs is not null && _savedInputs != GetInputs();
-
-    /// <summary>Gets summary text of selected categories for dropdown button.</summary>
-    public string CategorySummaryText => SelectionSummary.Create(SelectedCategories, NewsLabels.Category, Texts.NewsletterNoCategory);
-
-    /// <summary>Gets summary text of selected languages for dropdown button.</summary>
-    public string LanguageSummaryText => SelectionSummary.Create(SelectedLanguages, NewsLabels.Language, Texts.NewsletterNoLanguage);
-
-    /// <summary>Gets summary text of selected countries for dropdown button.</summary>
-    public string CountrySummaryText => SelectionSummary.Create(SelectedCountries, NewsLabels.Country, Texts.NewsletterNoCountry);
 
     /// <summary>
     /// Loads a newsletter, so the form never shows an outdated one. Without an ID, the form is empty.
@@ -98,108 +91,28 @@ public sealed class NewsSubscriptionCardViewModel(
     }
 
     /// <summary>
-    /// Populates the form fields from an existing subscription or resets to defaults for new creation.
+    /// Fills the form with a newsletter. Without one, the form is empty.
     /// </summary>
     public void ApplyInitialModel(NewsSubscriptionDto? initialModel)
     {
+        NewsSubscriptionDto newsletter = initialModel ?? new NewsSubscriptionDto();
         SaveError = null;
-        if (initialModel is null)
-        {
-            EditingId = 0;
-            ResetEmptyForm();
-            return;
-        }
+        EditingId = newsletter.Id;
+        IsEnabled = newsletter.IsEnabled;
+        KeywordsRaw = string.Join(", ", newsletter.Keywords ?? []);
+        Categories.Replace(newsletter.Category);
+        Languages.Replace(newsletter.Languages);
+        Countries.Replace(newsletter.Countries);
 
-        EditingId = initialModel.Id;
-        IsEnabled = initialModel.IsEnabled;
-        KeywordsRaw = initialModel.Keywords is { Count: > 0 } ? string.Join(", ", initialModel.Keywords) : string.Empty;
-
-        SelectedCategories.Clear();
-        if (initialModel.Category is not null)
-        {
-            foreach (NewsCategory c in initialModel.Category)
-                SelectedCategories.Add(c);
-        }
-
-        SelectedLanguages.Clear();
-        if (initialModel.Languages is not null)
-        {
-            foreach (Language l in initialModel.Languages)
-                SelectedLanguages.Add(l);
-        }
-
-        SelectedCountries.Clear();
-        if (initialModel.Countries is not null)
-        {
-            foreach (Country c in initialModel.Countries)
-                SelectedCountries.Add(c);
-        }
-
-        foreach (Weekdays d in AllWeekdays)
-            DayActive[d] = false;
-        foreach (Weekdays d in initialModel.SendOnWeekdays ?? [])
-            DayActive[d] = true;
+        foreach (Weekdays day in _allWeekdays)
+            DayActive[day] = newsletter.SendOnWeekdays.Contains(day);
 
         SharedTimes.Clear();
-        if (initialModel.SendAtTimes is { Count: > 0 } at)
-        {
-            foreach (TimeOnly t in at.OrderBy(x => x))
-                SharedTimes.Add(t.ToString("HH:mm", CultureInfo.InvariantCulture));
-        }
-        else
-        {
-            SharedTimes.Add("10:00");
-        }
+        SharedTimes.AddRange(newsletter.SendAtTimes.Order().Select(time => time.ToString("HH:mm", CultureInfo.InvariantCulture)));
+        if (SharedTimes.Count == 0)
+            SharedTimes.Add(DEFAULT_TIME);
 
         _savedInputs = GetInputs();
-        NotifyStateChanged();
-    }
-
-    /// <summary>
-    /// Resets all form fields to default empty state.
-    /// </summary>
-    public void ResetEmptyForm()
-    {
-        KeywordsRaw = string.Empty;
-        IsEnabled = true;
-        SelectedCategories.Clear();
-        SelectedLanguages.Clear();
-        SelectedCountries.Clear();
-        foreach (Weekdays d in AllWeekdays)
-            DayActive[d] = false;
-        SharedTimes.Clear();
-        SharedTimes.Add("10:00");
-        _savedInputs = GetInputs();
-        NotifyStateChanged();
-    }
-
-    /// <summary>Toggles selection of a specific news category.</summary>
-    public void ToggleCategory(NewsCategory category, bool on)
-    {
-        if (on)
-            SelectedCategories.Add(category);
-        else
-            SelectedCategories.Remove(category);
-        NotifyStateChanged();
-    }
-
-    /// <summary>Toggles selection of a specific language.</summary>
-    public void ToggleLanguage(Language language, bool on)
-    {
-        if (on)
-            SelectedLanguages.Add(language);
-        else
-            SelectedLanguages.Remove(language);
-        NotifyStateChanged();
-    }
-
-    /// <summary>Toggles selection of a specific country.</summary>
-    public void ToggleCountry(Country country, bool on)
-    {
-        if (on)
-            SelectedCountries.Add(country);
-        else
-            SelectedCountries.Remove(country);
         NotifyStateChanged();
     }
 
@@ -225,7 +138,7 @@ public sealed class NewsSubscriptionCardViewModel(
     /// <summary>Adds a new delivery time slot.</summary>
     public void AddSharedTimeSlot()
     {
-        SharedTimes.Add(SharedTimes.Count > 0 ? SharedTimes[^1] : "10:00");
+        SharedTimes.Add(SharedTimes.Count > 0 ? SharedTimes[^1] : DEFAULT_TIME);
         NotifyStateChanged();
     }
 
@@ -265,7 +178,7 @@ public sealed class NewsSubscriptionCardViewModel(
                 return false;
 
             _savedInputs = GetInputs();
-            toastService.ShowSuccess(Texts.NewsletterSaved.With(NewsSettingsViewModel.TitleFor(input.Keywords)), Texts.Newsletter);
+            toastService.ShowSuccess(Texts.NewsletterSaved.With(NewsletterFormat.Title(input.Keywords)), Texts.Newsletter);
             return true;
         }
         finally
@@ -284,9 +197,9 @@ public sealed class NewsSubscriptionCardViewModel(
                 new CreateNewsletterSubscriptionPayloadDto
                 {
                     Keywords = input.Keywords,
-                    Category = SelectedCategories.Count > 0 ? [.. SelectedCategories] : null,
-                    Languages = SelectedLanguages.Count > 0 ? [.. SelectedLanguages] : null,
-                    Countries = SelectedCountries.Count > 0 ? [.. SelectedCountries] : null,
+                    Category = Categories.ToRequest(),
+                    Languages = Languages.ToRequest(),
+                    Countries = Countries.ToRequest(),
                     SendOnWeekdays = input.Weekdays,
                     SendAtTimes = input.Times,
                     IsEnabled = IsEnabled
@@ -300,9 +213,9 @@ public sealed class NewsSubscriptionCardViewModel(
             {
                 Id = EditingId,
                 Keywords = input.Keywords,
-                Category = SelectedCategories.Count > 0 ? [.. SelectedCategories] : null,
-                Languages = SelectedLanguages.Count > 0 ? [.. SelectedLanguages] : null,
-                Countries = SelectedCountries.Count > 0 ? [.. SelectedCountries] : null,
+                Category = Categories.ToRequest(),
+                Languages = Languages.ToRequest(),
+                Countries = Countries.ToRequest(),
                 SendOnWeekdays = input.Weekdays,
                 SendAtTimes = input.Times,
                 IsEnabled = IsEnabled
@@ -314,9 +227,9 @@ public sealed class NewsSubscriptionCardViewModel(
     private string GetInputs() => JsonSerializer.Serialize(new
     {
         Keywords = KeywordsRaw.Trim(),
-        Categories = SelectedCategories.Order(),
-        Languages = SelectedLanguages.Order(),
-        Countries = SelectedCountries.Order(),
+        Categories = Categories.Items.Order(),
+        Languages = Languages.Items.Order(),
+        Countries = Countries.Items.Order(),
         Weekdays = DayActive.Where(day => day.Value).Select(day => day.Key).Order(),
         SharedTimes,
         IsEnabled

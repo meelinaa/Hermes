@@ -26,7 +26,7 @@ public sealed class SmtpEmailClientTests
     }
 
     /// <summary>
-    /// Tests that newsletters carry both headers for one-click unsubscribe (M15, RFC 8058), and that the link survives
+    /// Tests that newsletters carry both headers for one-click unsubscribe (RFC 8058), and that the link survives
     /// writing and parsing the mail. A long header could otherwise be wrapped or encoded in the middle of the link.
     /// </summary>
     [Fact]
@@ -94,7 +94,7 @@ public sealed class SmtpEmailClientTests
     }
 
     /// <summary>
-    /// Tests that the message ID contains the domain of the sender and not the name of this computer (L35). Each mail has
+    /// Tests that the message ID contains the domain of the sender and not the name of this computer. Each mail has
     /// its own ID.
     /// </summary>
     [Fact]
@@ -153,7 +153,7 @@ public sealed class SmtpEmailClientTests
     }
 
     /// <summary>
-    /// Tests that encryption is required if it is turned on (M14). <see cref="SecureSocketOptions.Auto"/> and
+    /// Tests that encryption is required if it is turned on. <see cref="SecureSocketOptions.Auto"/> and
     /// <see cref="SecureSocketOptions.StartTlsWhenAvailable"/> would continue without it if the server seems not to support it.
     /// </summary>
     [Theory]

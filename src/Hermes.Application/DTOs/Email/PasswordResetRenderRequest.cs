@@ -2,7 +2,7 @@ namespace Hermes.Application.DTOs.Email;
 
 /// <summary>
 /// Data needed by the renderer to produce the mail with a link for a new password. Like verification mails, it contains no
-/// name, because the address may belong to somebody else (M31).
+/// name, because the address may belong to somebody else.
 /// </summary>
 /// <param name="LocalTime">The current time in the time zone of the newsletters, for the date in the e-mail.</param>
 /// <param name="RecipientEmail">The recipient's e-mail address.</param>

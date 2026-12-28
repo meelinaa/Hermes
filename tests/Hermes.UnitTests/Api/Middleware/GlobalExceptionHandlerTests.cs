@@ -43,7 +43,7 @@ public sealed class GlobalExceptionHandlerTests
     }
 
     /// <summary>
-    /// Tests that an email address of another user has its own problem type, so the frontend can explain it (F16). This
+    /// Tests that an email address of another user has its own problem type, so the frontend can explain it. This
     /// handles changing the address, and two users who register it at the same time.
     /// </summary>
     [Fact]
@@ -56,7 +56,7 @@ public sealed class GlobalExceptionHandlerTests
     }
 
     /// <summary>
-    /// Tests that requests that cannot be read are not reported as errors of the API, e.g. if they are too large (H10).
+    /// Tests that requests that cannot be read are not reported as errors of the API, e.g. if they are too large.
     /// </summary>
     [Theory]
     [InlineData(StatusCodes.Status400BadRequest)]

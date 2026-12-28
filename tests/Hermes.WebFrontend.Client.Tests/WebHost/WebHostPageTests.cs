@@ -24,8 +24,8 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
             .Select(route => Regex.Replace(route.Template, "{[^}]+}", "1"));
 
     /// <summary>
-    /// Tests that every page loads the app and has a title until the app has started (F28). Protected pages used to return an
-    /// empty response (F20), because the server cannot know who is signed in: the tokens only exist in the browser.
+    /// Tests that every page loads the app and has a title until the app has started. Protected pages used to return an
+    /// empty response, because the server cannot know who is signed in: the tokens only exist in the browser.
     /// </summary>
     [Theory]
     [MemberData(nameof(AllPages))]
@@ -73,7 +73,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     }
 
     /// <summary>
-    /// Tests that unknown addresses return 404 with the app, which then shows its own page (F10). They used to cause an
+    /// Tests that unknown addresses return 404 with the app, which then shows its own page. They used to cause an
     /// error, because the server had another page with the same route. The second address is used by browser tools.
     /// </summary>
     [Theory]
@@ -94,7 +94,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
 
     /// <summary>
     /// Tests that visitors see a page without any details after an unexpected error, and that requests of the app also
-    /// return 500 (F19). The page used to be a Blazor component, which caused another error. So visitors saw an empty
+    /// return 500. The page used to be a Blazor component, which caused another error. So visitors saw an empty
     /// page. DELETE requests returned 405, because the component only supported GET and POST.
     /// </summary>
     [Theory]
@@ -187,7 +187,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     }
 
     /// <summary>
-    /// Tests that the page loads its font from the website itself (F2). The Content-Security-Policy blocks other websites,
+    /// Tests that the page loads its font from the website itself. The Content-Security-Policy blocks other websites,
     /// and Google would see the IP address of every visitor. The preloaded file must be the one from the stylesheet, or the
     /// browser would load it twice.
     /// </summary>
@@ -220,7 +220,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     }
 
     /// <summary>
-    /// Tests that the icons of the installed app exist and really have the sizes from the manifest (F24). Otherwise, browsers
+    /// Tests that the icons of the installed app exist and really have the sizes from the manifest. Otherwise, browsers
     /// do not use them. There must be one for each purpose, because systems cut "maskable" icons into different shapes.
     /// </summary>
     [Fact]
@@ -249,7 +249,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
 
     /// <summary>
     /// Tests that the Content-Security-Policy only allows the page's own scripts, without eval. The import map is the only
-    /// inline script. It needs a nonce, and without it the browser would load dotnet.js twice (F23). A nonce only works for
+    /// inline script. It needs a nonce, and without it the browser would load dotnet.js twice. A nonce only works for
     /// one response, so attackers cannot use it for their own scripts.
     /// </summary>
     [Fact]
@@ -280,7 +280,7 @@ public sealed class WebHostPageTests(WebApplicationFactory<SecurityHeadersMiddle
     }
 
     /// <summary>
-    /// Tests that the page registers the service worker with the version of the offline page (F1). The version contains
+    /// Tests that the page registers the service worker with the version of the offline page. The version contains
     /// the file's hash, so it changes whenever the offline page changes. Also tests that the needed files are served.
     /// </summary>
     [Fact]

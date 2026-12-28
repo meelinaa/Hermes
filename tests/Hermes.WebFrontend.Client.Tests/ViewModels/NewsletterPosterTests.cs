@@ -5,11 +5,11 @@ namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 /// </summary>
 public sealed class NewsletterPosterTests
 {
-    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
-    private static readonly TimeZoneInfo NewYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+    private static readonly TimeZoneInfo _berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    private static readonly TimeZoneInfo _newYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
     /// <summary>Thursday, 3 December 2026, 10:00 in Berlin</summary>
-    private static readonly DateTimeOffset Now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
     /// <summary>
     /// The next delivery is shown in the time zone of the browser. Whether it is today depends on the date there, too.
@@ -29,7 +29,7 @@ public sealed class NewsletterPosterTests
         NewsSubscriptionDto newsletter = Newsletter();
         newsletter.NextDeliveryUtc = DateTime.Parse(nextUtc, null, System.Globalization.DateTimeStyles.AdjustToUniversal);
 
-        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, Now, TimeZoneInfo.FindSystemTimeZoneById(timeZone));
+        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, _now, TimeZoneInfo.FindSystemTimeZoneById(timeZone));
 
         Assert.Equal((time, day), (poster.NextTime, poster.NextDay));
         Assert.Equal((time, $"nächste Zustellung {day}"), (poster.BigText, poster.Caption));
@@ -45,7 +45,7 @@ public sealed class NewsletterPosterTests
         NewsSubscriptionDto newsletter = Newsletter();
         newsletter.NextDeliveryUtc = new DateTime(2026, 3, 29, 1, 30, 0, DateTimeKind.Unspecified);
 
-        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, new DateTimeOffset(2026, 3, 28, 22, 0, 0, TimeSpan.Zero), Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, new DateTimeOffset(2026, 3, 28, 22, 0, 0, TimeSpan.Zero), _berlin);
 
         Assert.Equal(("03:30", "morgen"), (poster.NextTime, poster.NextDay));
     }
@@ -59,7 +59,7 @@ public sealed class NewsletterPosterTests
         NewsSubscriptionDto newsletter = Newsletter();
         newsletter.NextDeliveryUtc = new DateTime(2026, 12, 4, 6, 0, 0, DateTimeKind.Utc);
 
-        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero), Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero), _berlin);
 
         Assert.Equal(("07:00", "heute"), (poster.NextTime, poster.NextDay));
     }
@@ -71,7 +71,7 @@ public sealed class NewsletterPosterTests
         newsletter.IsEnabled = false;
         newsletter.NextDeliveryUtc = new DateTime(2026, 12, 4, 6, 0, 0, DateTimeKind.Utc);
 
-        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, Now, Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 1, _now, _berlin);
 
         Assert.Equal((null, "pausiert", false), (poster.NextTime, poster.NextDay, poster.IsEnabled));
         Assert.Equal(("Pause", "keine Zustellung"), (poster.BigText, poster.Caption));
@@ -80,7 +80,7 @@ public sealed class NewsletterPosterTests
     [Fact]
     public void Create_Should_ShowNoTime_When_ApiKnowsNone()
     {
-        NewsletterPoster poster = NewsletterPoster.Create(Newsletter(), 1, Now, NewYork);
+        NewsletterPoster poster = NewsletterPoster.Create(Newsletter(), 1, _now, _newYork);
 
         Assert.Equal((null, "kein Termin"), (poster.NextTime, poster.NextDay));
         Assert.Equal(("—", "kein Termin"), (poster.BigText, poster.Caption));
@@ -92,7 +92,7 @@ public sealed class NewsletterPosterTests
         NewsSubscriptionDto newsletter = Newsletter();
         newsletter.NextDeliveryUtc = new DateTime(2026, 12, 3, 17, 30, 0, DateTimeKind.Utc);
 
-        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 7, Now, Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(newsletter, 7, _now, _berlin);
 
         Assert.Equal(7, poster.Id);
         Assert.Equal("07", poster.Number);
@@ -104,7 +104,7 @@ public sealed class NewsletterPosterTests
     [Fact]
     public void Create_Should_UseTexts_When_NewsletterHasNoFilters()
     {
-        NewsletterPoster poster = NewsletterPoster.Create(new NewsSubscriptionDto { Id = 3 }, 12, Now, Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(new NewsSubscriptionDto { Id = 3 }, 12, _now, _berlin);
 
         Assert.Equal(("12", "Ohne Schlagworte", "Alle Kategorien", "keine Tage", "keine Uhrzeit"),
             (poster.Number, poster.Title, poster.Topics, poster.Days, poster.Times));
@@ -118,7 +118,7 @@ public sealed class NewsletterPosterTests
     [InlineData(new[] { Weekdays.Sunday, Weekdays.Saturday, Weekdays.Friday, Weekdays.Thursday, Weekdays.Wednesday, Weekdays.Tuesday, Weekdays.Monday }, "täglich")]
     public void Create_Should_SummarizeWeekdays(Weekdays[] days, string expected)
     {
-        NewsletterPoster poster = NewsletterPoster.Create(new NewsSubscriptionDto { SendOnWeekdays = [.. days] }, 1, Now, Berlin);
+        NewsletterPoster poster = NewsletterPoster.Create(new NewsSubscriptionDto { SendOnWeekdays = [.. days] }, 1, _now, _berlin);
 
         Assert.Equal(expected, poster.Days);
     }
@@ -131,7 +131,7 @@ public sealed class NewsletterPosterTests
     {
         NewsSubscriptionDto newsletter = new() { SendAtTimes = [.. times.Select(time => TimeOnly.Parse(time, System.Globalization.CultureInfo.InvariantCulture))] };
 
-        Assert.Equal(expected, NewsletterPoster.Create(newsletter, 1, Now, Berlin).Times);
+        Assert.Equal(expected, NewsletterPoster.Create(newsletter, 1, _now, _berlin).Times);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public sealed class NewsletterPosterTests
             SendAtTimes = [new TimeOnly(18, 30), new TimeOnly(0, 0), new TimeOnly(6, 0), new TimeOnly(23, 59), new TimeOnly(6, 0)],
         };
 
-        Assert.Equal(["0", "90", "277.5", "359.75"], NewsletterPoster.Create(newsletter, 1, Now, Berlin).Marks);
+        Assert.Equal(["0", "90", "277.5", "359.75"], NewsletterPoster.Create(newsletter, 1, _now, _berlin).Marks);
     }
 
     private static NewsSubscriptionDto Newsletter() => new()

@@ -25,7 +25,7 @@ public sealed class VerificationMailTests
     }
 
     /// <summary>
-    /// Tests that different spellings of an address share one limit (M32). This includes dots and everything after "+",
+    /// Tests that different spellings of an address share one limit. This includes dots and everything after "+",
     /// which many providers ignore. Different addresses have their own limit.
     /// </summary>
     [Theory]
@@ -47,7 +47,7 @@ public sealed class VerificationMailTests
     }
 
     /// <summary>
-    /// Tests that both spellings of an international domain share one limit (M32), because it is the same domain. An
+    /// Tests that both spellings of an international domain share one limit, because it is the same domain. An
     /// invalid domain of an older account must not cause an error.
     /// </summary>
     [Theory]
@@ -67,7 +67,7 @@ public sealed class VerificationMailTests
     }
 
     /// <summary>
-    /// Tests that similar addresses (L39) do not share a limit.
+    /// Tests that similar addresses do not share a limit.
     /// </summary>
     [Fact]
     public void HashRecipient_Should_Differ_When_AddressesAreSimilar()

@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.Auth;
 
 /// <summary>
-/// Verifies which sessions a logout ends (H8, F3, L20), including the race with a token rotation in another tab.
+/// Verifies which sessions a logout ends, including the race with a token rotation in another tab.
 /// </summary>
 [Trait("Integration", "Docker")]
 [Collection(nameof(HermesIntegrationCollection))]
@@ -55,7 +55,7 @@ public sealed class LogoutIntegrationTests(MySqlApiFixture fixture)
     }
 
     /// <summary>
-    /// Tests that a replaced token still ends its session (L20), for example if another tab refreshed it several times.
+    /// Tests that a replaced token still ends its session, for example if another tab refreshed it several times.
     /// Otherwise, the user would appear to be signed out, but the latest token would stay valid.
     /// </summary>
     [Fact]

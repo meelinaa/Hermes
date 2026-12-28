@@ -1,7 +1,7 @@
 namespace Hermes.Application.Ports.Outbound.Persistence;
 
 /// <summary>
-/// A newsletter subscription that nobody else can change until this change ends, so no change gets lost (L7).
+/// A newsletter subscription that nobody else can change until this change ends, so no change gets lost.
 /// <see cref="SaveAsync"/> saves it. Without it, disposing the change discards it.
 /// </summary>
 public interface INewsletterSubscriptionChange : IAsyncDisposable

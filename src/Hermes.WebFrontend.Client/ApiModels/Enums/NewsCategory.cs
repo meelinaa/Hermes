@@ -1,6 +1,9 @@
 namespace Hermes.WebFrontend.Client.ApiModels.Enums;
 
 
+/// <summary>
+/// Topics that users can choose for the news. The names must be the same as in the API.
+/// </summary>
 public enum NewsCategory
 {
     Breaking,

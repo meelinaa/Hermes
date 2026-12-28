@@ -56,7 +56,7 @@ public sealed class UserVerificationServiceTests
     }
 
     /// <summary>
-    /// Tests that no code is sent if the address is already verified (L21).
+    /// Tests that no code is sent if the address is already verified.
     /// </summary>
     [Fact]
     public async Task SendVerificationMailAsync_Should_Fail_When_EmailIsAlreadyVerified()
@@ -76,7 +76,7 @@ public sealed class UserVerificationServiceTests
     }
 
     /// <summary>
-    /// Tests that the user is told how long to wait if too many mails were sent recently (M22), and no job is queued.
+    /// Tests that the user is told how long to wait if too many mails were sent recently, and no job is queued.
     /// </summary>
     [Fact]
     public async Task SendVerificationMailAsync_Should_ReturnWaitTime_When_TooManyMailsWereSent()
@@ -294,7 +294,7 @@ public sealed class UserVerificationServiceTests
 
     /// <summary>
     /// Tests that once the attempt limit for the issued code is reached, even the correct code is rejected
-    /// and verification is not completed (H4 brute-force protection).
+    /// and verification is not completed (brute-force protection).
     /// </summary>
     [Fact]
     public async Task CheckVerificationCodeAsync_Should_RejectEvenCorrectCode_When_AttemptLimitReached()
@@ -381,7 +381,7 @@ public sealed class UserVerificationServiceTests
     }
 
     /// <summary>
-    /// Tests that a correct code fails if it was discarded after it was loaded, e.g. because the address changed in parallel (M4).
+    /// Tests that a correct code fails if it was discarded after it was loaded, e.g. because the address changed in parallel.
     /// Completion must refer to exactly the stored value that the input was compared with.
     /// </summary>
     [Fact]
@@ -412,7 +412,7 @@ public sealed class UserVerificationServiceTests
     }
 
     /// <summary>
-    /// Tests that the stored code must be the hash of the entered code for the same user (L21). Codes that were not hashed
+    /// Tests that the stored code must be the hash of the entered code for the same user. Codes that were not hashed
     /// used to be accepted as well.
     /// </summary>
     [Theory]

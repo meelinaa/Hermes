@@ -35,7 +35,7 @@ public sealed class NewsletterDigestNextSlotTests
 
     /// <summary>
     /// Tests which slot comes next after the one at 08:00. A slot in the next minute must not be skipped, even if sending
-    /// took until then (M9). Older ones are skipped, so several missed slots cause only one mail (K4). The clock of another
+    /// took until then. Older ones are skipped, so several missed slots cause only one mail (K4). The clock of another
     /// computer can be slightly ahead of this one.
     /// </summary>
     [Theory]
@@ -67,7 +67,7 @@ public sealed class NewsletterDigestNextSlotTests
     }
 
     /// <summary>
-    /// Tests that a newsletter without articles is stored as skipped (M8). If it stayed pending, it would later be marked as
+    /// Tests that a newsletter without articles is stored as skipped. If it stayed pending, it would later be marked as
     /// failed ("Worker lease expired").
     /// </summary>
     [Theory]

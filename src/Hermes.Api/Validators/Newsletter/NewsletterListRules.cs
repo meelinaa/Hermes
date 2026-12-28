@@ -2,7 +2,7 @@ namespace Hermes.Api.Validators.Newsletter;
 
 /// <summary>
 /// Rules for the lists of newsletters and live searches. Without a limit, a small request could store many megabytes and
-/// need a lot of memory (H10). Each list has at most one error. Errors for all values would also need a lot of memory.
+/// need a lot of memory. Each list has at most one error. Errors for all values would also need a lot of memory.
 /// </summary>
 internal static class NewsletterListRules
 {

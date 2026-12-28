@@ -107,7 +107,7 @@ public sealed class NewsletterScheduleDueQueryIntegrationTests(MySqlApiFixture f
     }
 
     /// <summary>
-    /// Verifies that no job is queued for users without a verified email address (H5), both for rows with a stored slot
+    /// Verifies that no job is queued for users without a verified email address, both for rows with a stored slot
     /// and for legacy rows that are matched by weekday and time. After verification, both are returned.
     /// </summary>
     [Fact]

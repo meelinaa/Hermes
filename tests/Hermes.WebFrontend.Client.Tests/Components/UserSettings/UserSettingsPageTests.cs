@@ -17,9 +17,14 @@ public sealed class UserSettingsPageTests : BunitContext
         UserSession session = new FakeWebsite(FakeWebsite.Erika).Session;
         Services.AddSingleton(session);
         Services.AddSingleton(Mock.Of<IToastNotificationService>());
-        Services.AddSingleton(new UserSettingsViewModel(
-            _api.Object, session, new UserProfileRefreshStore(NullLogger<UserProfileRefreshStore>.Instance), Mock.Of<IToastNotificationService>(), TimeProvider.System));
-        Services.AddTransient(_ => new TimeZoneSettingsViewModel(_api.Object, TimeProvider.System));
+        Services.AddSingleton(_api.Object);
+        Services.AddSingleton(TimeProvider.System);
+        Services.AddSingleton(new UserProfileRefreshStore(NullLogger<UserProfileRefreshStore>.Instance));
+        Services.AddSingleton<EmailVerificationViewModel>();
+        Services.AddSingleton<UserSettingsViewModel>();
+        Services.AddTransient<SessionsViewModel>();
+        Services.AddTransient<DeleteAccountViewModel>();
+        Services.AddTransient<TimeZoneSettingsViewModel>();
         Mock<IAuthenticatorApiClient> authenticator = new();
         authenticator.Setup(api => api.GetStatusAsync(42, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ApiResult<AuthenticatorStatusDto>.Success(new AuthenticatorStatusDto(false, 0)));
@@ -45,7 +50,7 @@ public sealed class UserSettingsPageTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the page shows nothing about the user before it knows them (F17), and that the user can try again if the
+    /// Tests that the page shows nothing about the user before it knows them, and that the user can try again if the
     /// profile cannot be loaded.
     /// </summary>
     [Fact]
@@ -112,7 +117,7 @@ public sealed class UserSettingsPageTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that changes are not lost by accident (F17), e.g. after clicking on a link.
+    /// Tests that changes are not lost by accident, e.g. after clicking on a link.
     /// </summary>
     [Fact]
     public async Task Changes_Should_Stay_When_UserOpensAnotherPage()
@@ -131,7 +136,7 @@ public sealed class UserSettingsPageTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that no passwords are left when the page is opened again (F12), e.g. after going back. Otherwise, the dialog
+    /// Tests that no passwords are left when the page is opened again, e.g. after going back. Otherwise, the dialog
     /// would still be open with the password, so somebody else could delete the account with one click.
     /// </summary>
     [Fact]

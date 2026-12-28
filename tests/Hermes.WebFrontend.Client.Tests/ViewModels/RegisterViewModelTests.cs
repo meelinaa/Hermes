@@ -38,7 +38,7 @@ public sealed class RegisterViewModelTests
     }
 
     /// <summary>
-    /// Tests that the app notices typos right away, so nobody waits for a mail that will never be sent (M32).
+    /// Tests that the app notices typos right away, so nobody waits for a mail that will never be sent.
     /// </summary>
     [Theory]
     [InlineData(" valid@domain.com ", true)]
@@ -105,7 +105,7 @@ public sealed class RegisterViewModelTests
     }
 
     /// <summary>
-    /// Tests that the user learns that the account exists if only signing in fails (F16). They used to see only the reason,
+    /// Tests that the user learns that the account exists if only signing in fails. They used to see only the reason,
     /// so they registered again, and the API rejected their email address.
     /// </summary>
     [Fact]

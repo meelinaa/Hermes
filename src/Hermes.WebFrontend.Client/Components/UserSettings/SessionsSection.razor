@@ -1,3 +1,4 @@
+@inject SessionsViewModel Model
 
 <section class="home-panel user-profile-panel user-profile-sessions" aria-labelledby="sessions-title">
     <h2 id="sessions-title" class="user-profile-title">@Texts.Sessions</h2>
@@ -6,23 +7,18 @@
         @Texts.SessionsText
     </p>
 
-    @if (!string.IsNullOrEmpty(Model.SignOutEverywhereError))
+    @if (Model.Error is not null)
     {
-        <p class="user-profile-field-error" role="alert">@Model.SignOutEverywhereError</p>
+        <p class="user-profile-field-error" role="alert">@Model.Error</p>
     }
 
     <div class="user-profile-actions">
         <button type="button"
                 class="user-profile-submit"
-                disabled="@Model.SignOutEverywhereBusy"
-                aria-busy="@(Model.SignOutEverywhereBusy ? "true" : "false")"
+                disabled="@Model.IsSigningOut"
+                aria-busy="@(Model.IsSigningOut ? "true" : "false")"
                 @onclick="() => Model.SignOutEverywhereAsync()">
-            @(Model.SignOutEverywhereBusy ? Texts.SigningOut : Texts.SignOutEverywhere)
+            @(Model.IsSigningOut ? Texts.SigningOut : Texts.SignOutEverywhere)
         </button>
     </div>
 </section>
-
-@code {
-    [Parameter, EditorRequired]
-    public UserSettingsViewModel Model { get; set; } = null!;
-}

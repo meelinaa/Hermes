@@ -1,5 +1,8 @@
 namespace Hermes.Application.DTOs.Login;
 
+/// <summary>
+/// The address and password for signing in.
+/// </summary>
 public sealed class LoginRequestDto
 {
     public string Email { get; set; } = string.Empty;

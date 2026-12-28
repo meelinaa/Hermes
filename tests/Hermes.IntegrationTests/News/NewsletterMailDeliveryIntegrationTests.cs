@@ -15,7 +15,7 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
     public Task DisposeAsync() => _mailHog.DisposeAsync().AsTask();
 
     /// <summary>
-    /// Tests the complete path (M15): the delivered mail contains the same link in its header, HTML, and plain text. Opening
+    /// Tests the complete path: the delivered mail contains the same link in its header, HTML, and plain text. Opening
     /// it changes nothing, a one-click request unsubscribes, and after that no further mail is delivered.
     /// </summary>
     [Fact]
@@ -57,7 +57,7 @@ public sealed class NewsletterMailDeliveryIntegrationTests(MySqlApiFixture fixtu
     }
 
     /// <summary>
-    /// Tests that no newsletter is delivered to an unverified address (H5), even if an active subscription exists,
+    /// Tests that no newsletter is delivered to an unverified address, even if an active subscription exists,
     /// e.g. because the address changed later.
     /// </summary>
     [Fact]

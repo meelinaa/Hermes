@@ -34,7 +34,7 @@ public sealed class UserApiClientTests
     }
 
     /// <summary>
-    /// Tests that deleting the account sends the password (F12). It must be part of the body, because addresses are logged.
+    /// Tests that deleting the account sends the password. It must be part of the body, because addresses are logged.
     /// </summary>
     [Theory]
     [InlineData(HttpStatusCode.NoContent, true)]

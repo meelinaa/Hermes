@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Infrastructure.RateLimiting;
 public sealed class RedisConnectionTests
 {
     /// <summary>
-    /// Tests that a missing Redis does not stop the worker (M3). Commands fail right away, so mails do not have to wait.
+    /// Tests that a missing Redis does not stop the worker. Commands fail right away, so mails do not have to wait.
     /// With the default settings, each command would wait five seconds.
     /// </summary>
     [Fact]

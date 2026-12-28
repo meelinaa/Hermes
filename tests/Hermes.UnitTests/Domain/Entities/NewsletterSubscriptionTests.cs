@@ -75,7 +75,7 @@ public sealed class NewsletterSubscriptionTests
     }
 
     /// <summary>
-    /// Tests that each filter is only saved once (H10).
+    /// Tests that each filter is only saved once.
     /// </summary>
     [Fact]
     public void UpdateFilters_Should_RemoveDuplicates()
@@ -195,7 +195,7 @@ public sealed class NewsletterSubscriptionTests
     }
 
     /// <summary>
-    /// Tests that changing the schedule clears the slot computed for the old schedule, so it is recomputed (H2).
+    /// Tests that changing the schedule clears the slot computed for the old schedule, so it is recomputed.
     /// </summary>
     [Fact]
     public void AssignDigestSchedule_Should_ClearNextDigestSlot_When_ScheduleChanges()
@@ -233,7 +233,7 @@ public sealed class NewsletterSubscriptionTests
 
     /// <summary>
     /// Tests that enabling an active subscription changes nothing. Otherwise, a newsletter that is already due would be
-    /// skipped (L7).
+    /// skipped.
     /// </summary>
     [Fact]
     public void Enable_Should_KeepNextDigestSlot_When_SubscriptionIsActive()

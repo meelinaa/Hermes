@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.Components.UI;
 
 /// <summary>
-/// bUnit tests verifying when <see cref="UnsavedChanges"/> asks whether changes should be discarded (F17). The browser tests
+/// bUnit tests verifying when <see cref="UnsavedChanges"/> asks whether changes should be discarded. The browser tests
 /// verify this with real pages, and what happens when they are reloaded.
 /// </summary>
 public sealed class UnsavedChangesTests : BunitContext

@@ -1,7 +1,7 @@
 @implements IDisposable
 @inject IToastNotificationService ToastService
 
-@* Screen readers read each new message once, without interrupting the user (A11Y-6). Without the keys, removing a message
+@* Screen readers read each new message once, without interrupting the user. Without the keys, removing a message
    would change the text of the next ones, so they would be read again. *@
 <div class="toast-container" role="log" aria-live="polite" aria-label="@Texts.Notifications"
      @onmouseenter="() => SetReading(hasMouse: true)" @onmouseleave="() => SetReading(hasMouse: false)"

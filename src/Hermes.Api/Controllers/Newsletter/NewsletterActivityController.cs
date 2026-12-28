@@ -57,7 +57,7 @@ public class NewsletterActivityController(
     /// not work.
     /// </returns>
     [Authorize(Policy = HermesAuthorizationPolicyConstants.OWN_USER_ROUTE_USER_ID)]
-    [EnableRateLimiting("NewsPreviewPolicy")]
+    [EnableRateLimiting(RateLimitPolicyConstants.NEWS_PREVIEW)]
     [HttpGet("{userId:int}/newsletter-subscriptions/{newsId:int}/preview")]
     [ProducesResponseType<NewsletterPreviewResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound, Description = "The user has no such subscription.")]

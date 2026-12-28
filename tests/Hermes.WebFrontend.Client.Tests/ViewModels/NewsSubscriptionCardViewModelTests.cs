@@ -11,7 +11,7 @@ public sealed class NewsSubscriptionCardViewModelTests
         new(new NewsSubscriptionApiClient((api ?? new FakeWebsite()).Api), new FakeWebsite(FakeWebsite.Erika).Session, _toastMock.Object);
 
     /// <summary>
-    /// Tests that times have a colon in the list and in the form, whatever the browser's language is (L38). For example,
+    /// Tests that times have a colon in the list and in the form, whatever the browser's language is. For example,
     /// Danish and Finnish use a dot, but time fields only accept a colon. So times used to be missing in the form.
     /// </summary>
     [Fact]
@@ -29,7 +29,7 @@ public sealed class NewsSubscriptionCardViewModelTests
 
             // Assert
             Assert.Equal(["08:00", "18:30"], sut.SharedTimes);
-            Assert.Equal("08:00, 18:30", NewsSettingsViewModel.FormatTimes(newsletter));
+            Assert.Equal("08:00, 18:30", NewsletterFormat.Times(newsletter));
         }
         finally
         {
@@ -43,7 +43,7 @@ public sealed class NewsSubscriptionCardViewModelTests
         // Arrange
         NewsSubscriptionCardViewModel sut = CreateSut();
         sut.KeywordsRaw = "Something";
-        sut.ToggleCategory(NewsCategory.Business, true);
+        sut.Categories.Toggle(NewsCategory.Business, true);
 
         // Act
         sut.ApplyInitialModel(null);
@@ -52,7 +52,7 @@ public sealed class NewsSubscriptionCardViewModelTests
         Assert.Equal(0, sut.EditingId);
         Assert.False(sut.IsEditing);
         Assert.Equal(string.Empty, sut.KeywordsRaw);
-        Assert.Empty(sut.SelectedCategories);
+        Assert.Empty(sut.Categories.Items);
         Assert.Single(sut.SharedTimes);
         Assert.Equal("10:00", sut.SharedTimes[0]);
     }
@@ -81,9 +81,9 @@ public sealed class NewsSubscriptionCardViewModelTests
         Assert.Equal(42, sut.EditingId);
         Assert.True(sut.IsEditing);
         Assert.Equal("Tech, Climate", sut.KeywordsRaw);
-        Assert.Contains(NewsCategory.Technology, sut.SelectedCategories);
-        Assert.Contains(Language.German, sut.SelectedLanguages);
-        Assert.Contains(Country.Germany, sut.SelectedCountries);
+        Assert.Contains(NewsCategory.Technology, sut.Categories.Items);
+        Assert.Contains(Language.German, sut.Languages.Items);
+        Assert.Contains(Country.Germany, sut.Countries.Items);
         Assert.True(sut.DayActive[Weekdays.Monday]);
         Assert.True(sut.DayActive[Weekdays.Friday]);
         Assert.False(sut.DayActive[Weekdays.Tuesday]);
@@ -99,22 +99,22 @@ public sealed class NewsSubscriptionCardViewModelTests
         NewsSubscriptionCardViewModel sut = CreateSut();
 
         // Act & Assert Category
-        sut.ToggleCategory(NewsCategory.Sports, true);
-        Assert.Contains(NewsCategory.Sports, sut.SelectedCategories);
-        sut.ToggleCategory(NewsCategory.Sports, false);
-        Assert.DoesNotContain(NewsCategory.Sports, sut.SelectedCategories);
+        sut.Categories.Toggle(NewsCategory.Sports, true);
+        Assert.Contains(NewsCategory.Sports, sut.Categories.Items);
+        sut.Categories.Toggle(NewsCategory.Sports, false);
+        Assert.DoesNotContain(NewsCategory.Sports, sut.Categories.Items);
 
         // Act & Assert Language
-        sut.ToggleLanguage(Language.English, true);
-        Assert.Contains(Language.English, sut.SelectedLanguages);
-        sut.ToggleLanguage(Language.English, false);
-        Assert.DoesNotContain(Language.English, sut.SelectedLanguages);
+        sut.Languages.Toggle(Language.English, true);
+        Assert.Contains(Language.English, sut.Languages.Items);
+        sut.Languages.Toggle(Language.English, false);
+        Assert.DoesNotContain(Language.English, sut.Languages.Items);
 
         // Act & Assert Country
-        sut.ToggleCountry(Country.Austria, true);
-        Assert.Contains(Country.Austria, sut.SelectedCountries);
-        sut.ToggleCountry(Country.Austria, false);
-        Assert.DoesNotContain(Country.Austria, sut.SelectedCountries);
+        sut.Countries.Toggle(Country.Austria, true);
+        Assert.Contains(Country.Austria, sut.Countries.Items);
+        sut.Countries.Toggle(Country.Austria, false);
+        Assert.DoesNotContain(Country.Austria, sut.Countries.Items);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class NewsSubscriptionCardViewModelTests
     }
 
     /// <summary>
-    /// Tests that a cleared time field is empty (F17). The previous time used to stay, although the user could not see it.
+    /// Tests that a cleared time field is empty. The previous time used to stay, although the user could not see it.
     /// </summary>
     [Theory]
     [InlineData("")]
@@ -221,7 +221,7 @@ public sealed class NewsSubscriptionCardViewModelTests
     }
 
     /// <summary>
-    /// Tests that the form knows whether there are unsaved changes (F17), for every input. Undoing a change counts as well,
+    /// Tests that the form knows whether there are unsaved changes, for every input. Undoing a change counts as well,
     /// and the order of the selected items does not matter.
     /// </summary>
     [Fact]
@@ -241,9 +241,9 @@ public sealed class NewsSubscriptionCardViewModelTests
 
         // Act & Assert
         AssertChange(() => sut.KeywordsRaw = "Wetter", () => sut.KeywordsRaw = " Klima ");
-        AssertChange(() => sut.ToggleCategory(NewsCategory.Sports, true), () => sut.ToggleCategory(NewsCategory.Sports, false));
-        AssertChange(() => sut.ToggleLanguage(Language.German, true), () => sut.ToggleLanguage(Language.German, false));
-        AssertChange(() => sut.ToggleCountry(Country.Austria, true), () => sut.ToggleCountry(Country.Austria, false));
+        AssertChange(() => sut.Categories.Toggle(NewsCategory.Sports, true), () => sut.Categories.Toggle(NewsCategory.Sports, false));
+        AssertChange(() => sut.Languages.Toggle(Language.German, true), () => sut.Languages.Toggle(Language.German, false));
+        AssertChange(() => sut.Countries.Toggle(Country.Austria, true), () => sut.Countries.Toggle(Country.Austria, false));
         AssertChange(() => sut.ToggleDay(Weekdays.Monday), () => sut.ToggleDay(Weekdays.Monday));
         AssertChange(() => sut.SetSharedTime(0, "09:00"), () => sut.SetSharedTime(0, "08:00"));
         AssertChange(sut.AddSharedTimeSlot, () => sut.RemoveSharedTimeSlot(1));
@@ -251,14 +251,14 @@ public sealed class NewsSubscriptionCardViewModelTests
 
         // Act & Assert: the set now contains both in the opposite order
         AssertChange(
-            () => sut.ToggleCategory(NewsCategory.Business, false),
+            () => sut.Categories.Toggle(NewsCategory.Business, false),
             () =>
             {
-                sut.ToggleCategory(NewsCategory.Health, false);
-                sut.ToggleCategory(NewsCategory.Business, true);
-                sut.ToggleCategory(NewsCategory.Health, true);
+                sut.Categories.Toggle(NewsCategory.Health, false);
+                sut.Categories.Toggle(NewsCategory.Business, true);
+                sut.Categories.Toggle(NewsCategory.Health, true);
             });
-        Assert.Equal([NewsCategory.Health, NewsCategory.Business], sut.SelectedCategories);
+        Assert.Equal([NewsCategory.Health, NewsCategory.Business], sut.Categories.Items);
 
         void AssertChange(Action change, Action undo)
         {
@@ -355,7 +355,7 @@ public sealed class NewsSubscriptionCardViewModelTests
     }
 
     /// <summary>
-    /// Tests that the user learns why saving failed and can try again. The form used to show raw texts (F16).
+    /// Tests that the user learns why saving failed and can try again. The form used to show raw texts.
     /// </summary>
     [Theory]
     [InlineData(false, "offline", "Hermes ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.")]

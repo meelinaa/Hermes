@@ -14,7 +14,7 @@ public sealed class JobContractTests
     private const string NOTIFICATIONS = "Hermes.Application.Services.NotificationLogs.NotificationJobService, Hermes.Application";
 
     /// <summary>The jobs that the API queues.</summary>
-    private static readonly string[] QueuedJobs =
+    private static readonly string[] _queuedJobs =
     [
         $"{NOTIFICATIONS}: SendNewsDigestAsync(UserId, NewsletterId, DateTime, CancellationToken)",
         $"{NOTIFICATIONS}: SendPasswordResetMailAsync(UserId, CancellationToken)",
@@ -22,7 +22,7 @@ public sealed class JobContractTests
     ];
 
     /// <summary>The jobs that the worker runs regularly, with their ID.</summary>
-    private static readonly string[] RecurringJobs =
+    private static readonly string[] _recurringJobs =
     [
         "newsletter-scheduler = Hermes.Application.Ports.Inbound.INewsletterSchedulerRunner, Hermes.Application: RunAsync(CancellationToken)",
         "old-data-cleanup = Hermes.Application.Ports.Inbound.IOldDataCleanup, Hermes.Application: RunAsync(CancellationToken)",
@@ -48,7 +48,7 @@ public sealed class JobContractTests
         new PasswordResetMailJobWrapper(client.Object).EnqueueSendPasswordResetMail(new UserId(1));
 
         // Assert
-        Assert.Equal(QueuedJobs, jobs.Select(Describe).Order(StringComparer.Ordinal));
+        Assert.Equal(_queuedJobs, jobs.Select(Describe).Order(StringComparer.Ordinal));
         Assert.All(jobs, AssertWorkerFindsMethod);
     }
 
@@ -69,7 +69,7 @@ public sealed class JobContractTests
         host.AddHermesRecurringJobs();
 
         // Assert
-        Assert.Equal(RecurringJobs, jobs.Select(job => $"{job.Key} = {Describe(job.Value)}").Order(StringComparer.Ordinal));
+        Assert.Equal(_recurringJobs, jobs.Select(job => $"{job.Key} = {Describe(job.Value)}").Order(StringComparer.Ordinal));
         Assert.All(jobs.Values, AssertWorkerFindsMethod);
     }
 

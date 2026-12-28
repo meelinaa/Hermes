@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Architecture;
 public sealed partial class WorkflowTests
 {
     /// <summary>
-    /// Tests that all actions have a fixed commit (M29). Branches and tags can be moved to other code. In March 2026,
+    /// Tests that all actions have a fixed commit. Branches and tags can be moved to other code. In March 2026,
     /// attackers did this with trivy-action. The comment shows the version.
     /// </summary>
     [Fact]

@@ -35,7 +35,7 @@ public sealed class ToastContainerTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that screen readers read each message once and do not interrupt the user (A11Y-6). Each message used to be an
+    /// Tests that screen readers read each message once and do not interrupt the user. Each message used to be an
     /// alert inside another live region, so it was read twice.
     /// </summary>
     [Fact]

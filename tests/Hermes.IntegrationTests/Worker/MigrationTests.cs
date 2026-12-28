@@ -45,7 +45,7 @@ public sealed class MigrationTests(WorkerContainersFixture containers)
     }
 
     /// <summary>
-    /// Tests that users can still sign in if their address was stored with capital letters (L39). Since then, the database
+    /// Tests that users can still sign in if their address was stored with capital letters. Since then, the database
     /// distinguishes them, and Hermes always searches for small letters.
     /// </summary>
     [Fact]

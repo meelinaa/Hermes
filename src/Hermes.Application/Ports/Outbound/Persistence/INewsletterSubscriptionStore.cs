@@ -17,7 +17,7 @@ public interface INewsletterSubscriptionStore
 
     /// <summary>
     /// Starts a change of a newsletter subscription. Others cannot change it until the change ends, so no change gets lost,
-    /// e.g. when the user unsubscribes or the worker plans the next newsletter (L7).
+    /// e.g. when the user unsubscribes or the worker plans the next newsletter.
     /// </summary>
     /// <param name="userId">The owner user ID.</param>
     /// <param name="id">The newsletter subscription ID.</param>

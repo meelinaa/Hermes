@@ -28,7 +28,7 @@ public sealed class PasswordRuleListTests : BunitContext
     }
 
     /// <summary>
-    /// Tests that the maximum length of 72 bytes only appears when it is exceeded (M5). An umlaut has two bytes.
+    /// Tests that the maximum length of 72 bytes only appears when it is exceeded. An umlaut has two bytes.
     /// </summary>
     [Theory]
     [InlineData(68, 0, true)]

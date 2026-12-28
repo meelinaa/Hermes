@@ -6,9 +6,9 @@ namespace Hermes.UnitTests.Application.Services.Newsletter;
 /// </summary>
 public sealed class NewsletterDigestMetricsTests : IDisposable
 {
-    private static readonly DateTime Slot = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _slot = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeTimeProvider _time = new(new DateTimeOffset(Slot.AddSeconds(5)));
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(_slot.AddSeconds(5)));
     private readonly Mock<INotificationLogRepository> _logs = new();
     private readonly Mock<INewsletterPorts> _subscriptions = new();
     private readonly Mock<INewsletterDigestService> _digest = new();
@@ -20,7 +20,7 @@ public sealed class NewsletterDigestMetricsTests : IDisposable
             .ReturnsAsync(NewsletterSubscription.CreateForUser(new UserId(1)));
         _logs.Setup(logs => logs.TryReserveSlotAsync(It.IsAny<NotificationLog>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(SlotReservationResult.NewReservation(
-                NotificationLog.Create(new UserId(1), DeliveryChannel.Email, Slot, new NewsletterId(2), Slot)));
+                NotificationLog.Create(new UserId(1), DeliveryChannel.Email, _slot, new NewsletterId(2), _slot)));
     }
 
     /// <summary>
@@ -40,7 +40,7 @@ public sealed class NewsletterDigestMetricsTests : IDisposable
         });
 
         // Act
-        await CreateSut().SendAsync(new UserId(1), new NewsletterId(2), Slot);
+        await CreateSut().SendAsync(new UserId(1), new NewsletterId(2), _slot);
 
         // Assert
         Assert.Equal([$"1 result={expected}"], _recorder.Get("hermes.newsletters"));
@@ -74,7 +74,7 @@ public sealed class NewsletterDigestMetricsTests : IDisposable
         // Act
         try
         {
-            await CreateSut().SendAsync(new UserId(1), new NewsletterId(2), Slot);
+            await CreateSut().SendAsync(new UserId(1), new NewsletterId(2), _slot);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
@@ -108,7 +108,7 @@ public sealed class NewsletterDigestMetricsTests : IDisposable
         }
 
         // Act
-        await CreateSut().SendAsync(new UserId(1), new NewsletterId(2), Slot);
+        await CreateSut().SendAsync(new UserId(1), new NewsletterId(2), _slot);
 
         // Assert
         Assert.Empty(_recorder.Get("hermes.newsletters"));

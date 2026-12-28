@@ -9,7 +9,7 @@ public static class ApiProxyExtensions
     /// <summary>
     /// The API stops after 30 seconds and returns an error with a description, so the website waits a bit longer.
     /// </summary>
-    internal static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(40);
+    internal static TimeSpan ApiTimeout { get; } = TimeSpan.FromSeconds(40);
 
     private static readonly ForwarderRequestConfig _requestConfig = new() { ActivityTimeout = ApiTimeout };
 

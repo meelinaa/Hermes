@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Worker;
 public sealed class SmtpSettingsLogTests
 {
     /// <summary>
-    /// Tests that the worker warns if it would send the password without encryption (M14), but never logs the password.
+    /// Tests that the worker warns if it would send the password without encryption, but never logs the password.
     /// Local mail servers like MailHog need neither.
     /// </summary>
     [Theory]

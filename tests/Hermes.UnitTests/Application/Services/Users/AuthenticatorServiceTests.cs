@@ -6,7 +6,7 @@ namespace Hermes.UnitTests.Application.Services.Users;
 public sealed class AuthenticatorServiceTests
 {
     private const string PASSWORD = "right password";
-    private static readonly UserId UserId = new(42);
+    private static readonly UserId _userId = new(42);
 
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 3, 12, 0, 10, TimeSpan.Zero));
     private readonly FakeStore _store = new();
@@ -16,8 +16,8 @@ public sealed class AuthenticatorServiceTests
     public AuthenticatorServiceTests()
     {
         Mock<IUserAuthStore> users = new();
-        users.Setup(store => store.GetUserEntityForAuthenticationByIdAsync(UserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = UserId, Name = "Erika", Email = Email.Parse("erika@example.test"), PasswordHash = "hash" });
+        users.Setup(store => store.GetUserEntityForAuthenticationByIdAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User { Id = _userId, Name = "Erika", Email = Email.Parse("erika@example.test"), PasswordHash = "hash" });
         Mock<IPasswordHasher> hasher = new();
         hasher.Setup(passwords => passwords.VerifyPassword(PASSWORD, "hash")).Returns(true);
         _sut = new AuthenticatorService(_store, users.Object, hasher.Object, _protector, _time);
@@ -31,8 +31,8 @@ public sealed class AuthenticatorServiceTests
     public async Task StartSetup_Should_ReturnSecretAndAddress_ButNotTurnOn()
     {
         // Act
-        Result<AuthenticatorSetupDto> wrongPassword = await _sut.StartSetupAsync(UserId, "wrong");
-        Result<AuthenticatorSetupDto> setup = await _sut.StartSetupAsync(UserId, PASSWORD);
+        Result<AuthenticatorSetupDto> wrongPassword = await _sut.StartSetupAsync(_userId, "wrong");
+        Result<AuthenticatorSetupDto> setup = await _sut.StartSetupAsync(_userId, PASSWORD);
 
         // Assert
         Assert.IsType<InvalidCurrentPasswordError>(Assert.Single(wrongPassword.Errors));
@@ -41,8 +41,8 @@ public sealed class AuthenticatorServiceTests
         Assert.Equal(
             $"otpauth://totp/Hermes:erika%40example.test?secret={setup.Value.Secret}&issuer=Hermes&algorithm=SHA1&digits=6&period=30",
             setup.Value.Uri);
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, code: null)).IsSuccess);
-        Assert.False((await _sut.GetStatusAsync(UserId)).Value.IsEnabled);
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, code: null)).IsSuccess);
+        Assert.False((await _sut.GetStatusAsync(_userId)).Value.IsEnabled);
     }
 
     /// <summary>
@@ -53,31 +53,31 @@ public sealed class AuthenticatorServiceTests
     public async Task Enable_Should_TurnOnWithFirstCode()
     {
         // Arrange
-        await _sut.StartSetupAsync(UserId, PASSWORD);
+        await _sut.StartSetupAsync(_userId, PASSWORD);
         string code = CurrentCode();
 
         // Act
-        Result<IReadOnlyList<string>> wrong = await _sut.EnableAsync(UserId, OtherCode(code));
-        Result<IReadOnlyList<string>> enabled = await _sut.EnableAsync(UserId, code[..3] + " " + code[3..]);
+        Result<IReadOnlyList<string>> wrong = await _sut.EnableAsync(_userId, OtherCode(code));
+        Result<IReadOnlyList<string>> enabled = await _sut.EnableAsync(_userId, code[..3] + " " + code[3..]);
 
         // Assert
         Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single(wrong.Errors));
         Assert.Equal(RecoveryCodes.COUNT, enabled.Value.Count);
-        Assert.Equal(new AuthenticatorStatusDto(true, RecoveryCodes.COUNT), (await _sut.GetStatusAsync(UserId)).Value);
-        Assert.IsType<TwoFactorRequiredError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, code: " ")).Errors));
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, code)).Errors));
+        Assert.Equal(new AuthenticatorStatusDto(true, RecoveryCodes.COUNT), (await _sut.GetStatusAsync(_userId)).Value);
+        Assert.IsType<TwoFactorRequiredError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, code: " ")).Errors));
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, code)).Errors));
         Assert.Null(_store.State!.PendingSecret);
     }
 
     [Fact]
     public async Task Enable_Should_NeedSetup_AndOnlyWorkOnce()
     {
-        Assert.IsType<AuthenticatorNotEnabledError>(Assert.Single((await _sut.EnableAsync(UserId, "123456")).Errors));
+        Assert.IsType<AuthenticatorNotEnabledError>(Assert.Single((await _sut.EnableAsync(_userId, "123456")).Errors));
 
         await EnableAsync();
 
-        Assert.IsType<AuthenticatorAlreadyEnabledError>(Assert.Single((await _sut.EnableAsync(UserId, CurrentCode())).Errors));
-        Assert.IsType<AuthenticatorAlreadyEnabledError>(Assert.Single((await _sut.StartSetupAsync(UserId, PASSWORD)).Errors));
+        Assert.IsType<AuthenticatorAlreadyEnabledError>(Assert.Single((await _sut.EnableAsync(_userId, CurrentCode())).Errors));
+        Assert.IsType<AuthenticatorAlreadyEnabledError>(Assert.Single((await _sut.StartSetupAsync(_userId, PASSWORD)).Errors));
     }
 
     /// <summary>
@@ -92,11 +92,11 @@ public sealed class AuthenticatorServiceTests
         string code = CurrentCode();
 
         // Act & Assert
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, code)).IsSuccess);
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, code)).Errors));
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, code)).IsSuccess);
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, code)).Errors));
         string next = CurrentCode(periods: 1);
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, next)).IsSuccess);
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, CurrentCode())).Errors));
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, next)).IsSuccess);
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, CurrentCode())).Errors));
     }
 
     /// <summary>
@@ -109,11 +109,11 @@ public sealed class AuthenticatorServiceTests
         IReadOnlyList<string> codes = await EnableAsync();
 
         // Act & Assert
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, codes[3].ToLowerInvariant().Replace("-", ""))).IsSuccess);
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, codes[3])).Errors));
-        Assert.Equal(RecoveryCodes.COUNT - 1, (await _sut.GetStatusAsync(UserId)).Value.RecoveryCodesLeft);
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, codes[3].ToLowerInvariant().Replace("-", ""))).IsSuccess);
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, codes[3])).Errors));
+        Assert.Equal(RecoveryCodes.COUNT - 1, (await _sut.GetStatusAsync(_userId)).Value.RecoveryCodesLeft);
         (IReadOnlyList<string> otherCodes, _) = RecoveryCodes.Create(new UserId(7));
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, otherCodes[0])).Errors));
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, otherCodes[0])).Errors));
     }
 
     /// <summary>
@@ -129,22 +129,22 @@ public sealed class AuthenticatorServiceTests
 
         // Act & Assert
         for (int attempt = 1; attempt < AuthenticatorService.MAX_FAILED_ATTEMPTS; attempt++)
-            Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, OtherCode(CurrentCode()))).Errors));
+            Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, OtherCode(CurrentCode()))).Errors));
         TwoFactorLockedError locked = Assert.IsType<TwoFactorLockedError>(
-            Assert.Single((await _sut.CheckSignInCodeAsync(UserId, OtherCode(CurrentCode()))).Errors));
+            Assert.Single((await _sut.CheckSignInCodeAsync(_userId, OtherCode(CurrentCode()))).Errors));
         Assert.Equal(TimeSpan.FromMinutes(15), locked.RetryAfter);
 
         _time.Advance(TimeSpan.FromMinutes(14));
         TwoFactorLockedError stillLocked = Assert.IsType<TwoFactorLockedError>(
-            Assert.Single((await _sut.CheckSignInCodeAsync(UserId, CurrentCode())).Errors));
+            Assert.Single((await _sut.CheckSignInCodeAsync(_userId, CurrentCode())).Errors));
         Assert.Equal(TimeSpan.FromMinutes(1), stillLocked.RetryAfter);
 
         _time.Advance(TimeSpan.FromMinutes(1));
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, CurrentCode())).IsSuccess);
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, CurrentCode())).IsSuccess);
         for (int attempt = 1; attempt < AuthenticatorService.MAX_FAILED_ATTEMPTS; attempt++)
-            Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, OtherCode(CurrentCode()))).Errors));
+            Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, OtherCode(CurrentCode()))).Errors));
         _time.Advance(TimeSpan.FromSeconds(30));
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, CurrentCode())).IsSuccess);
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, CurrentCode())).IsSuccess);
         Assert.Equal(0, _store.State!.FailedAttempts);
     }
 
@@ -166,7 +166,7 @@ public sealed class AuthenticatorServiceTests
         };
 
         // Act
-        Result result = await _sut.CheckSignInCodeAsync(UserId, code);
+        Result result = await _sut.CheckSignInCodeAsync(_userId, code);
 
         // Assert
         Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single(result.Errors));
@@ -183,8 +183,8 @@ public sealed class AuthenticatorServiceTests
         _time.Advance(TimeSpan.FromSeconds(30));
         _protector.IsKeyChanged = true;
 
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, CurrentCode())).Errors));
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, codes[0])).IsSuccess);
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, CurrentCode())).Errors));
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, codes[0])).IsSuccess);
     }
 
     /// <summary>
@@ -197,18 +197,18 @@ public sealed class AuthenticatorServiceTests
         IReadOnlyList<string> codes = await EnableAsync();
 
         // Act & Assert
-        Assert.IsType<InvalidCurrentPasswordError>(Assert.Single((await _sut.DisableAsync(UserId, "wrong", codes[0])).Errors));
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.DisableAsync(UserId, PASSWORD, "000000")).Errors));
-        Assert.True((await _sut.DisableAsync(UserId, PASSWORD, codes[0])).IsSuccess);
+        Assert.IsType<InvalidCurrentPasswordError>(Assert.Single((await _sut.DisableAsync(_userId, "wrong", codes[0])).Errors));
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.DisableAsync(_userId, PASSWORD, "000000")).Errors));
+        Assert.True((await _sut.DisableAsync(_userId, PASSWORD, codes[0])).IsSuccess);
 
-        Assert.Equal(new AuthenticatorStatusDto(false, 0), (await _sut.GetStatusAsync(UserId)).Value);
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, code: null)).IsSuccess);
+        Assert.Equal(new AuthenticatorStatusDto(false, 0), (await _sut.GetStatusAsync(_userId)).Value);
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, code: null)).IsSuccess);
         AuthenticatorState state = _store.State!;
         Assert.Null(state.Secret);
         Assert.Null(state.PendingSecret);
         Assert.Null(state.LastTimeStep);
         Assert.Empty(state.RecoveryCodeHashes);
-        Assert.IsType<AuthenticatorNotEnabledError>(Assert.Single((await _sut.DisableAsync(UserId, PASSWORD, codes[1])).Errors));
+        Assert.IsType<AuthenticatorNotEnabledError>(Assert.Single((await _sut.DisableAsync(_userId, PASSWORD, codes[1])).Errors));
     }
 
     /// <summary>
@@ -221,16 +221,16 @@ public sealed class AuthenticatorServiceTests
         IReadOnlyList<string> old = await EnableAsync();
 
         // Act
-        Result<IReadOnlyList<string>> wrongPassword = await _sut.ReplaceRecoveryCodesAsync(UserId, "wrong", old[0]);
-        Result<IReadOnlyList<string>> replaced = await _sut.ReplaceRecoveryCodesAsync(UserId, PASSWORD, old[0]);
+        Result<IReadOnlyList<string>> wrongPassword = await _sut.ReplaceRecoveryCodesAsync(_userId, "wrong", old[0]);
+        Result<IReadOnlyList<string>> replaced = await _sut.ReplaceRecoveryCodesAsync(_userId, PASSWORD, old[0]);
 
         // Assert
         Assert.IsType<InvalidCurrentPasswordError>(Assert.Single(wrongPassword.Errors));
         Assert.Equal(RecoveryCodes.COUNT, replaced.Value.Count);
         Assert.Empty(replaced.Value.Intersect(old));
-        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, old[1])).Errors));
-        Assert.True((await _sut.CheckSignInCodeAsync(UserId, replaced.Value[0])).IsSuccess);
-        Assert.Equal(RecoveryCodes.COUNT - 1, (await _sut.GetStatusAsync(UserId)).Value.RecoveryCodesLeft);
+        Assert.IsType<InvalidTwoFactorCodeError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, old[1])).Errors));
+        Assert.True((await _sut.CheckSignInCodeAsync(_userId, replaced.Value[0])).IsSuccess);
+        Assert.Equal(RecoveryCodes.COUNT - 1, (await _sut.GetStatusAsync(_userId)).Value.RecoveryCodesLeft);
     }
 
     /// <summary>
@@ -241,8 +241,8 @@ public sealed class AuthenticatorServiceTests
     {
         _store.State = null;
 
-        Assert.IsType<InvalidCredentialsError>(Assert.Single((await _sut.CheckSignInCodeAsync(UserId, "123456")).Errors));
-        Assert.IsType<UserNotFoundError>(Assert.Single((await _sut.GetStatusAsync(UserId)).Errors));
+        Assert.IsType<InvalidCredentialsError>(Assert.Single((await _sut.CheckSignInCodeAsync(_userId, "123456")).Errors));
+        Assert.IsType<UserNotFoundError>(Assert.Single((await _sut.GetStatusAsync(_userId)).Errors));
     }
 
     /// <summary>
@@ -256,14 +256,14 @@ public sealed class AuthenticatorServiceTests
         int conflicts = 0;
         _store.KeepChanging = () => conflicts++;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.CheckSignInCodeAsync(UserId, "000000"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.CheckSignInCodeAsync(_userId, "000000"));
         Assert.Equal(20, conflicts);
     }
 
     private async Task<IReadOnlyList<string>> EnableAsync()
     {
-        Assert.True((await _sut.StartSetupAsync(UserId, PASSWORD)).IsSuccess);
-        return (await _sut.EnableAsync(UserId, CurrentCode())).Value;
+        Assert.True((await _sut.StartSetupAsync(_userId, PASSWORD)).IsSuccess);
+        return (await _sut.EnableAsync(_userId, CurrentCode())).Value;
     }
 
     /// <summary>The code that the app shows now, or in some periods.</summary>
@@ -292,7 +292,7 @@ public sealed class AuthenticatorServiceTests
         public Action? KeepChanging { get; set; }
 
         public Task<AuthenticatorState?> GetAsync(UserId userId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(userId == UserId ? State : null);
+            Task.FromResult(userId == _userId ? State : null);
 
         public Task<bool> TryUpdateAsync(UserId userId, int expectedVersion, AuthenticatorState state, CancellationToken cancellationToken = default)
         {
@@ -305,7 +305,7 @@ public sealed class AuthenticatorServiceTests
             Action? before = BeforeNextUpdate;
             BeforeNextUpdate = null;
             before?.Invoke();
-            if (userId != UserId || State is null || State.Version != expectedVersion)
+            if (userId != _userId || State is null || State.Version != expectedVersion)
                 return Task.FromResult(false);
 
             State = state with { Version = expectedVersion + 1 };

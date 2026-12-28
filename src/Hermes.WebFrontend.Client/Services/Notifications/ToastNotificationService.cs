@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Services.Notifications;
 
 /// <summary>
-/// Keeps the messages in memory, and removes them in time. Errors stay until the user closes them (A11Y-6), so people who
+/// Keeps the messages in memory, and removes them in time. Errors stay until the user closes them, so people who
 /// need more time for reading do not miss them.
 /// </summary>
 public sealed class ToastNotificationService(TimeProvider timeProvider) : IToastNotificationService, IDisposable

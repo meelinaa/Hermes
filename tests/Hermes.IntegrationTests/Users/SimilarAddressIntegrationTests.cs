@@ -1,7 +1,7 @@
 namespace Hermes.IntegrationTests.Users;
 
 /// <summary>
-/// Tests with the real API that different addresses can belong to different users, even if they are very similar (L39).
+/// Tests with the real API that different addresses can belong to different users, even if they are very similar.
 /// By default, MySQL ignores accents, treats "ß" like "ss", and treats wide letters like normal ones.
 /// </summary>
 [Trait("Integration", "Docker")]

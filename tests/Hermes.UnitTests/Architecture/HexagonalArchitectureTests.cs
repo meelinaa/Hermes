@@ -19,7 +19,7 @@ public sealed class HexagonalArchitectureTests
     private const string PERSISTENCE_PORTS = "Hermes.Application.Ports.Outbound.Persistence";
 
     /// <summary>Technical frameworks that must never leak into the hexagon core (Domain + Application).</summary>
-    private static readonly string[] TechnicalFrameworks =
+    private static readonly string[] _technicalFrameworks =
     [
         "Microsoft.EntityFrameworkCore",
         "Microsoft.AspNetCore",
@@ -31,19 +31,19 @@ public sealed class HexagonalArchitectureTests
         "System.Data",
     ];
 
-    private static readonly Assembly DomainAssembly = typeof(User).Assembly;
-    private static readonly Assembly ApplicationAssembly = typeof(Hermes.Application.Ports.Inbound.IUserService).Assembly;
-    private static readonly Assembly InfrastructureAssembly = typeof(Hermes.Infrastructure.Adapters.Outbound.Persistence.Data.HermesDbContext).Assembly;
-    private static readonly Assembly NotificationsAssembly = typeof(Hermes.Notifications.Adapters.Outbound.Email.SmtpEmailClient).Assembly;
-    private static readonly Assembly ApiAssembly = typeof(Hermes.Api.Controllers.Users.UsersController).Assembly;
-    private static readonly Assembly WorkerAssembly = typeof(Hermes.Worker.Hosting.WorkerServiceCollectionExtensions).Assembly;
+    private static readonly Assembly _domainAssembly = typeof(User).Assembly;
+    private static readonly Assembly _applicationAssembly = typeof(Hermes.Application.Ports.Inbound.Users.IUserService).Assembly;
+    private static readonly Assembly _infrastructureAssembly = typeof(Hermes.Infrastructure.Adapters.Outbound.Persistence.Data.HermesDbContext).Assembly;
+    private static readonly Assembly _notificationsAssembly = typeof(Hermes.Notifications.Adapters.Outbound.Email.SmtpEmailClient).Assembly;
+    private static readonly Assembly _apiAssembly = typeof(Hermes.Api.Controllers.Users.UsersController).Assembly;
+    private static readonly Assembly _workerAssembly = typeof(Hermes.Worker.Hosting.WorkerServiceCollectionExtensions).Assembly;
 
-    private static readonly Assembly[] AdapterAssemblies =
+    private static readonly Assembly[] _adapterAssemblies =
     [
-        InfrastructureAssembly,
-        NotificationsAssembly,
-        ApiAssembly,
-        WorkerAssembly,
+        _infrastructureAssembly,
+        _notificationsAssembly,
+        _apiAssembly,
+        _workerAssembly,
     ];
 
     /// <summary>
@@ -54,7 +54,7 @@ public sealed class HexagonalArchitectureTests
     public void Domain_Should_Not_Have_Dependency_On_Outer_Layers()
     {
         // Act
-        TestResult result = Types.InAssembly(DomainAssembly)
+        TestResult result = Types.InAssembly(_domainAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(APPLICATION, INFRASTRUCTURE, NOTIFICATIONS, API, WORKER, WEB_FRONTEND)
             .GetResult();
@@ -70,9 +70,9 @@ public sealed class HexagonalArchitectureTests
     public void Domain_Should_Not_Have_Dependency_On_Technical_Frameworks()
     {
         // Act
-        TestResult result = Types.InAssembly(DomainAssembly)
+        TestResult result = Types.InAssembly(_domainAssembly)
             .ShouldNot()
-            .HaveDependencyOnAny([.. TechnicalFrameworks, "Microsoft.Extensions"])
+            .HaveDependencyOnAny([.. _technicalFrameworks, "Microsoft.Extensions"])
             .GetResult();
 
         // Assert
@@ -87,7 +87,7 @@ public sealed class HexagonalArchitectureTests
     public void Application_Should_Not_Have_Dependency_On_Adapters()
     {
         // Act
-        TestResult result = Types.InAssembly(ApplicationAssembly)
+        TestResult result = Types.InAssembly(_applicationAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(INFRASTRUCTURE, NOTIFICATIONS, API, WORKER, WEB_FRONTEND)
             .GetResult();
@@ -104,9 +104,9 @@ public sealed class HexagonalArchitectureTests
     public void Application_Should_Not_Have_Dependency_On_Technical_Frameworks()
     {
         // Act
-        TestResult result = Types.InAssembly(ApplicationAssembly)
+        TestResult result = Types.InAssembly(_applicationAssembly)
             .ShouldNot()
-            .HaveDependencyOnAny(TechnicalFrameworks)
+            .HaveDependencyOnAny(_technicalFrameworks)
             .GetResult();
 
         // Assert
@@ -120,7 +120,7 @@ public sealed class HexagonalArchitectureTests
     public void Infrastructure_Should_Not_Have_Dependency_On_Hosts_Or_Other_Adapters()
     {
         // Act
-        TestResult result = Types.InAssembly(InfrastructureAssembly)
+        TestResult result = Types.InAssembly(_infrastructureAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(NOTIFICATIONS, API, WORKER, WEB_FRONTEND)
             .GetResult();
@@ -136,7 +136,7 @@ public sealed class HexagonalArchitectureTests
     public void Notifications_Should_Not_Have_Dependency_On_Hosts_Or_Other_Adapters()
     {
         // Act
-        TestResult result = Types.InAssembly(NotificationsAssembly)
+        TestResult result = Types.InAssembly(_notificationsAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(INFRASTRUCTURE, API, WORKER, WEB_FRONTEND)
             .GetResult();
@@ -153,14 +153,14 @@ public sealed class HexagonalArchitectureTests
     public void Api_Should_Not_Have_Dependency_On_Worker_Or_Notifications()
     {
         // Act
-        TestResult result = Types.InAssembly(ApiAssembly)
+        TestResult result = Types.InAssembly(_apiAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(WORKER, NOTIFICATIONS, WEB_FRONTEND)
             .GetResult();
 
         // Assert
         AssertSuccessful(result, "Hermes.Api must not depend on Hermes.Worker or Hermes.Notifications.");
-        Assert.DoesNotContain(ApiAssembly.GetReferencedAssemblies(), name => name.Name is WORKER or NOTIFICATIONS);
+        Assert.DoesNotContain(_apiAssembly.GetReferencedAssemblies(), name => name.Name is WORKER or NOTIFICATIONS);
     }
 
     /// <summary>
@@ -170,7 +170,7 @@ public sealed class HexagonalArchitectureTests
     public void Worker_Should_Not_Have_Dependency_On_Api()
     {
         // Act
-        TestResult result = Types.InAssembly(WorkerAssembly)
+        TestResult result = Types.InAssembly(_workerAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(API, WEB_FRONTEND)
             .GetResult();
@@ -187,7 +187,7 @@ public sealed class HexagonalArchitectureTests
     public void Controllers_Should_Only_Depend_On_Inbound_Ports()
     {
         // Act
-        TestResult result = Types.InAssembly(ApiAssembly)
+        TestResult result = Types.InAssembly(_apiAssembly)
             .That()
             .ResideInNamespace("Hermes.Api.Controllers")
             .ShouldNot()
@@ -206,7 +206,7 @@ public sealed class HexagonalArchitectureTests
     public void InboundPorts_Should_Only_Be_Implemented_In_Application()
     {
         // Act
-        string[] violations = AdapterAssemblies
+        string[] violations = _adapterAssemblies
             .SelectMany(GetLoadableTypes)
             .Where(type => type is { IsClass: true, IsAbstract: false })
             .SelectMany(type => type.GetInterfaces()
@@ -225,7 +225,7 @@ public sealed class HexagonalArchitectureTests
     public void OutboundPorts_Should_Not_Be_Implemented_In_Application()
     {
         // Act
-        string[] violations = GetLoadableTypes(ApplicationAssembly)
+        string[] violations = GetLoadableTypes(_applicationAssembly)
             .Where(type => type is { IsClass: true, IsAbstract: false })
             .SelectMany(type => type.GetInterfaces()
                 .Where(contract => IsInNamespace(contract, OUTBOUND_PORTS))
@@ -243,7 +243,7 @@ public sealed class HexagonalArchitectureTests
     public void Ports_Should_Be_Classified_As_Inbound_Or_Outbound()
     {
         // Act
-        string[] unclassified = GetLoadableTypes(ApplicationAssembly)
+        string[] unclassified = GetLoadableTypes(_applicationAssembly)
             .Where(type => type.IsInterface && IsInNamespace(type, "Hermes.Application.Ports"))
             .Where(type => !IsInNamespace(type, INBOUND_PORTS) && !IsInNamespace(type, OUTBOUND_PORTS))
             .Select(type => type.FullName!)
@@ -260,7 +260,7 @@ public sealed class HexagonalArchitectureTests
     public void DomainEvents_Should_Have_Event_Suffix()
     {
         // Act
-        TestResult result = Types.InAssembly(DomainAssembly)
+        TestResult result = Types.InAssembly(_domainAssembly)
             .That()
             .ResideInNamespace("Hermes.Domain.Events")
             .And()
@@ -280,7 +280,7 @@ public sealed class HexagonalArchitectureTests
     public void AggregateRoots_Should_Inherit_From_AggregateRoot_Base()
     {
         // Act
-        TestResult result = Types.InAssembly(DomainAssembly)
+        TestResult result = Types.InAssembly(_domainAssembly)
             .That()
             .HaveName("User")
             .Should()
@@ -299,7 +299,7 @@ public sealed class HexagonalArchitectureTests
     public void Hangfire_Should_Only_Be_Used_In_Its_Adapter_And_The_Hosts()
     {
         // Act
-        TestResult result = Types.InAssemblies(AdapterAssemblies)
+        TestResult result = Types.InAssemblies(_adapterAssemblies)
             .That().DoNotResideInNamespace("Hermes.Infrastructure.Adapters.Outbound.Messaging.Hangfire")
             .And().DoNotResideInNamespace("Hermes.Worker.Filters.Hangfire")
             .And().DoNotResideInNamespace("Hermes.Worker.Hosting")
@@ -319,7 +319,7 @@ public sealed class HexagonalArchitectureTests
     public void Repositories_Should_Be_Internal()
     {
         // Act
-        TestResult result = Types.InAssembly(InfrastructureAssembly)
+        TestResult result = Types.InAssembly(_infrastructureAssembly)
             .That().ResideInNamespace("Hermes.Infrastructure.Adapters.Outbound.Persistence.Repositories")
             .Or().ResideInNamespace("Hermes.Infrastructure.Adapters.Outbound.Persistence.Outbox")
             .ShouldNot()
@@ -389,10 +389,10 @@ public sealed class HexagonalArchitectureTests
     public void Persistence_ports_Should_EachHaveOneSmallRepository()
     {
         // Arrange
-        Type[] ports = [.. GetLoadableTypes(ApplicationAssembly).Where(type => type.IsInterface && type.Namespace == PERSISTENCE_PORTS)];
+        Type[] ports = [.. GetLoadableTypes(_applicationAssembly).Where(type => type.IsInterface && type.Namespace == PERSISTENCE_PORTS)];
         Type[] repositories =
         [
-            .. GetLoadableTypes(InfrastructureAssembly)
+            .. GetLoadableTypes(_infrastructureAssembly)
                 .Where(type => type.IsClass && !type.IsAbstract && type.GetInterfaces().Any(port => ports.Contains(port)))
         ];
 

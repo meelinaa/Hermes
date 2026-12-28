@@ -1,7 +1,7 @@
 namespace Hermes.WebFrontend.Client.Tests.ViewModels;
 
 /// <summary>
-/// Unit tests verifying profile state manipulation, validation, and modal workflows in <see cref="UserSettingsViewModel"/>.
+/// Unit tests verifying in <see cref="UserSettingsViewModel"/> how the profile is loaded, checked, and saved.
 /// </summary>
 public sealed class UserSettingsViewModelTests
 {
@@ -12,7 +12,12 @@ public sealed class UserSettingsViewModelTests
     private readonly FakeTimeProvider _time = new();
 
     private UserSettingsViewModel CreateSut() =>
-        new(_userApiMock.Object, _website.Session, _profileRefresh, _toastMock.Object, _time);
+        new(
+            _userApiMock.Object,
+            _website.Session,
+            _profileRefresh,
+            _toastMock.Object,
+            new EmailVerificationViewModel(_userApiMock.Object, _profileRefresh, _toastMock.Object, _time));
 
     /// <summary>Loads Erika's profile.</summary>
     private async Task<UserSettingsViewModel> CreateLoadedSutAsync(string email = "erika@test.de")
@@ -25,7 +30,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the profile only counts as loaded if it was (F17). While loading, it used to say that the address was not
+    /// Tests that the profile only counts as loaded if it was. While loading, it used to say that the address was not
     /// verified, also to users with a verified one.
     /// </summary>
     [Fact]
@@ -83,7 +88,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the page knows whether there are unsaved changes (F17). The current password is not one.
+    /// Tests that the page knows whether there are unsaved changes. The current password is not one.
     /// </summary>
     [Fact]
     public async Task HasChanges_Should_NoticeAllInputs()
@@ -114,7 +119,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that the app notices typos in a new address right away (M32). An address that has not been changed may be
+    /// Tests that the app notices typos in a new address right away. An address that has not been changed may be
     /// unusual, because the account still works.
     /// </summary>
     [Theory]
@@ -163,7 +168,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that a new password that breaks the rules is never ignored or sent (M5), even if it only consists of spaces.
+    /// Tests that a new password that breaks the rules is never ignored or sent, even if it only consists of spaces.
     /// </summary>
     [Theory]
     [InlineData("          ")]
@@ -189,7 +194,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that passwords are sent exactly as entered, including spaces (M5).
+    /// Tests that passwords are sent exactly as entered, including spaces.
     /// </summary>
     [Fact]
     public async Task UpdateProfileAsync_Should_SendPasswordsAsEntered()
@@ -244,7 +249,7 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that a new email address needs the password (M27), but the same address with other capital letters does not.
+    /// Tests that a new email address needs the password, but the same address with other capital letters does not.
     /// After saving, the new address is the current one.
     /// </summary>
     [Theory]
@@ -301,80 +306,32 @@ public sealed class UserSettingsViewModelTests
     }
 
     /// <summary>
-    /// Tests that opening the dialog sends a code, but that users have to wait for another one, also after closing the
-    /// dialog. The countdown follows the clock instead of counting (F17). It used to stop when the browser paused the page,
-    /// e.g. while the user opened the mail on a phone. It also took three times as long as the API requires.
+    /// Tests that the dialog uses the saved address, because codes are not sent to a new one before it is saved, and that the
+    /// page shows right away that the address is verified.
     /// </summary>
     [Fact]
-    public async Task OpenEmailVerificationModalAsync_Should_SendOneCodePerMinute()
+    public async Task Verification_Should_UseSavedEmail_AndUpdateProfile()
     {
         // Arrange
         UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
+        SetupCodes();
+        _userApiMock.Setup(api => api.ConfirmEmailVerificationCodeAsync(42, "123456", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResult<UserScopeDto>.Success(
+                new UserScopeDto { UserId = 42, Name = "Erika", Email = "erika@test.de", IsEmailVerified = true }));
+        sut.ProfileEmail = "new@test.de";
 
-        // Act & Assert: the first code
-        await sut.OpenEmailVerificationModalAsync();
-        Assert.Equal((true, 60, "Neuer Code in 1:00"), (sut.ShowVerificationModal, sut.SecondsUntilNextCode, sut.GetSendCodeText()));
+        // Act
+        await sut.OpenVerificationAsync();
+        string email = sut.Verification.Email;
+        sut.Verification.Code = "123456";
+        await sut.Verification.ConfirmAsync();
 
-        // Act & Assert: no second code yet
-        sut.CloseEmailVerificationModal();
-        _time.Advance(TimeSpan.FromSeconds(59.5));
-        await sut.OpenEmailVerificationModalAsync();
-        Assert.Equal((null, "Neuer Code in 0:01"), (sut.VerificationSendError, sut.GetSendCodeText()));
-        VerifyCodes(1);
-
-        // Act & Assert: the second code
-        _time.Advance(TimeSpan.FromSeconds(0.5));
-        Assert.Equal((0, "Neuen Code senden"), (sut.SecondsUntilNextCode, sut.GetSendCodeText()));
-        await sut.SendVerificationCodeAsync();
-        VerifyCodes(2);
-
-        void VerifyCodes(int count) =>
-            _userApiMock.Verify(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()), Times.Exactly(count));
+        // Assert
+        Assert.Equal(("erika@test.de", true), (email, sut.ProfileEmailVerified));
     }
 
     /// <summary>
-    /// Tests that the countdown is shown every second, but only while the dialog is open. It continues when the dialog opens
-    /// again.
-    /// </summary>
-    [Fact]
-    public async Task Countdown_Should_OnlyUpdatePage_While_DialogIsOpen()
-    {
-        // Arrange
-        UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
-        await sut.OpenEmailVerificationModalAsync();
-        int updates = 0;
-        sut.StateChanged += () => updates++;
-
-        // Act & Assert: open
-        _time.Advance(TimeSpan.FromSeconds(3));
-        Assert.Equal(3, updates);
-
-        // Act & Assert: the last update shows that the countdown has ended
-        _time.Advance(TimeSpan.FromSeconds(57));
-        Assert.Equal((4, 0), (updates, sut.SecondsUntilNextCode));
-        _time.Advance(TimeSpan.FromSeconds(10));
-        Assert.Equal(4, updates);
-
-        // Act & Assert: closed
-        await sut.SendVerificationCodeAsync();
-        sut.CloseEmailVerificationModal();
-        updates = 0;
-        _time.Advance(TimeSpan.FromSeconds(10));
-        Assert.Equal(0, updates);
-
-        // Act & Assert: open again
-        await sut.OpenEmailVerificationModalAsync();
-        updates = 0;
-        _time.Advance(TimeSpan.FromSeconds(3));
-        Assert.Equal((3, 47), (updates, sut.SecondsUntilNextCode));
-    }
-
-    /// <summary>
-    /// Tests that nothing of the last visit is left when the page is opened again (F17). The countdown does not update a page
+    /// Tests that nothing of the last visit is left when the page is opened again. The countdown does not update a page
     /// that is closed.
     /// </summary>
     [Fact]
@@ -382,234 +339,25 @@ public sealed class UserSettingsViewModelTests
     {
         // Arrange
         UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
+        SetupCodes();
         sut.ProfileName = "";
         await sut.UpdateProfileAsync();
         Assert.NotNull(sut.SaveError);
         sut.CurrentPasswordError = "Reason";
-        await sut.OpenEmailVerificationModalAsync();
-        int updates = 0;
-        sut.StateChanged += () => updates++;
+        await sut.OpenVerificationAsync();
+        Assert.True(sut.Verification.IsOpen);
 
         // Act
         sut.Close();
+        int updates = 0;
+        sut.StateChanged += () => updates++;
         _time.Advance(TimeSpan.FromSeconds(10));
 
         // Assert
-        Assert.Equal((null, null, false, 0), (sut.SaveError, sut.CurrentPasswordError, sut.ShowVerificationModal, updates));
+        Assert.Equal((null, null, false, 0), (sut.SaveError, sut.CurrentPasswordError, sut.Verification.IsOpen, updates));
     }
 
-    /// <summary>
-    /// Tests that it is not an error if a code has just been sent (F17), e.g. automatically after registering. Users only see
-    /// the countdown. If they have to wait for hours, a message is easier to understand.
-    /// </summary>
-    [Theory]
-    [InlineData(45, null, "Neuer Code in 0:45")]
-    [InlineData(7_200, "Reason", "Neuen Code senden")]
-    public async Task SendVerificationCodeAsync_Should_OnlyShowCountdown_When_CodeWasJustSent(
-        int retryAfterSeconds, string? expectedError, string expectedText)
-    {
-        // Arrange
-        UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        SetupFailure(HermesProblemTypeConstants.VERIFICATION_MAIL_LIMIT_REACHED, TimeSpan.FromSeconds(retryAfterSeconds));
-
-        // Act
-        await sut.OpenEmailVerificationModalAsync();
-
-        // Assert
-        Assert.Equal(
-            (expectedError, expectedText, retryAfterSeconds, false),
-            (sut.VerificationSendError, sut.GetSendCodeText(), sut.SecondsUntilNextCode, sut.IsSendingCode));
-    }
-
-    /// <summary>
-    /// Tests that other errors are shown, and that the user can try again right away.
-    /// </summary>
-    [Fact]
-    public async Task SendVerificationCodeAsync_Should_ShowOtherErrors()
-    {
-        // Arrange
-        UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        SetupFailure(problemType: null, retryAfter: null);
-
-        // Act
-        await sut.OpenEmailVerificationModalAsync();
-
-        // Assert
-        Assert.Equal(("Reason", 0, "Neuen Code senden"), (sut.VerificationSendError, sut.SecondsUntilNextCode, sut.GetSendCodeText()));
-    }
-
-    /// <summary>
-    /// Tests that only one code is sent at a time, e.g. after clicking twice. The test also ends if this does not work.
-    /// </summary>
-    [Fact]
-    public async Task SendVerificationCodeAsync_Should_IgnoreSecondCall_While_Running()
-    {
-        // Arrange
-        UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        TaskCompletionSource<ApiResult<SendVerificationMailResponseDto>> response = new();
-        _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>())).Returns(response.Task);
-
-        // Act
-        Task send = sut.SendVerificationCodeAsync();
-        string text = sut.GetSendCodeText();
-        Task sendAgain = sut.SendVerificationCodeAsync();
-        response.SetResult(ApiResult<SendVerificationMailResponseDto>.Failure("Reason"));
-        await Task.WhenAll(send, sendAgain);
-
-        // Assert
-        Assert.Equal("Wird gesendet…", text);
-        _userApiMock.Verify(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    private void SetupFailure(string? problemType, TimeSpan? retryAfter) =>
+    private void SetupCodes() =>
         _userApiMock.Setup(api => api.SendEmailVerificationCodeAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Failure("Reason", problemType) with { RetryAfter = retryAfter });
-
-    /// <summary>
-    /// Tests that the code can contain spaces, e.g. after copying it from the mail.
-    /// </summary>
-    [Fact]
-    public async Task ConfirmVerificationCodeAsync_Should_VerifyEmail_AndCloseModal()
-    {
-        // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
-        sut.ShowVerificationModal = true;
-        sut.VerificationCodeInput = " 123 456 ";
-
-        UserScopeDto verifiedScope = new() { UserId = 5, Email = "verified@test.de", Name = "Name", IsEmailVerified = true };
-        _userApiMock.Setup(u => u.ConfirmEmailVerificationCodeAsync(5, "123456", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<UserScopeDto>.Success(verifiedScope));
-
-        // Act
-        bool success = await sut.ConfirmVerificationCodeAsync();
-
-        // Assert
-        Assert.True(success);
-        Assert.False(sut.ShowVerificationModal);
-        Assert.True(sut.ProfileEmailVerified);
-        _toastMock.Verify(t => t.ShowSuccess("E-Mail-Adresse wurde erfolgreich verifiziert.", "E-Mail"), Times.Once);
-    }
-
-    /// <summary>
-    /// Tests that the user learns what to do if the code is missing or wrong, and can try again.
-    /// </summary>
-    [Theory]
-    [InlineData(" ", "Gib den Code aus der E-Mail ein.")]
-    [InlineData("654321", "Der Code ist falsch oder nicht mehr gültig. Prüfe ihn, oder fordere einen neuen an.")]
-    public async Task ConfirmVerificationCodeAsync_Should_ShowError_When_CodeIsMissingOrWrong(string code, string expectedError)
-    {
-        // Arrange
-        UserSettingsViewModel sut = await CreateLoadedSutAsync();
-        _userApiMock.Setup(api => api.ConfirmEmailVerificationCodeAsync(42, "654321", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult<UserScopeDto>.Failure("Other text", statusCode: 400));
-        sut.ShowVerificationModal = true;
-        sut.VerificationCodeInput = code;
-
-        // Act
-        bool success = await sut.ConfirmVerificationCodeAsync();
-
-        // Assert
-        Assert.Equal(
-            (false, true, false, expectedError),
-            (success, sut.ShowVerificationModal, sut.ConfirmCodeBusy, sut.VerificationCodeError));
-    }
-
-    [Fact]
-    public async Task ConfirmDeleteAccountAsync_Should_DeleteAccount_AndSignOut()
-    {
-        // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
-        sut.OpenDeleteAccountModal();
-        sut.DeleteAccountPassword = "secret";
-
-        _userApiMock.Setup(u => u.DeleteAccountAsync(5, "secret", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult.Success());
-
-        // Act
-        bool success = await sut.ConfirmDeleteAccountAsync();
-
-        // Assert
-        Assert.True(success);
-        Assert.Equal((false, ""), (sut.ShowDeleteAccountModal, sut.DeleteAccountPassword));
-        _userApiMock.Verify(u => u.DeleteAccountAsync(5, "secret", It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal(["DELETE /session"], _website.Requests);
-    }
-
-    /// <summary>
-    /// Tests that the account is not deleted without the correct password (F12), and that the user can try again.
-    /// </summary>
-    [Theory]
-    [InlineData("", "Gib dein Passwort ein.")]
-    [InlineData("wrong", "Das Passwort ist falsch.")]
-    public async Task ConfirmDeleteAccountAsync_Should_ShowError_When_PasswordIsMissingOrWrong(string password, string expectedError)
-    {
-        // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
-        sut.OpenDeleteAccountModal();
-        sut.DeleteAccountPassword = password;
-        _userApiMock.Setup(api => api.DeleteAccountAsync(5, "wrong", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ApiResult.Failure("Das Passwort ist falsch."));
-
-        // Act
-        bool isDeleted = await sut.ConfirmDeleteAccountAsync();
-
-        // Assert
-        Assert.Equal((false, true, false), (isDeleted, sut.ShowDeleteAccountModal, sut.DeleteAccountBusy));
-        Assert.Equal(expectedError, sut.DeleteAccountError);
-        _userApiMock.Verify(
-            api => api.DeleteAccountAsync(5, password, It.IsAny<CancellationToken>()), password.Length == 0 ? Times.Never : Times.Once);
-        Assert.Empty(_website.Requests);
-    }
-
-    /// <summary>
-    /// Tests that the account is only deleted once, e.g. if the user presses Enter twice, and that the dialog stays open
-    /// meanwhile.
-    /// </summary>
-    [Fact]
-    public async Task ConfirmDeleteAccountAsync_Should_IgnoreOtherActions_While_Running()
-    {
-        // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        typeof(UserSettingsViewModel).GetProperty("ProfileUserId")!.SetValue(sut, 5);
-        sut.OpenDeleteAccountModal();
-        sut.DeleteAccountPassword = "secret";
-        TaskCompletionSource<ApiResult> response = new();
-        _userApiMock.Setup(api => api.DeleteAccountAsync(5, "secret", It.IsAny<CancellationToken>())).Returns(response.Task);
-
-        // Act
-        Task<bool> delete = sut.ConfirmDeleteAccountAsync();
-        Task<bool> deleteAgain = sut.ConfirmDeleteAccountAsync();
-        sut.CloseDeleteAccountModal();
-
-        // Assert
-        Assert.Equal((true, "secret"), (sut.ShowDeleteAccountModal, sut.DeleteAccountPassword));
-        response.SetResult(ApiResult.Success());
-        bool[] results = await Task.WhenAll(delete, deleteAgain);
-        Assert.Equal([true, false], results);
-        _userApiMock.Verify(api => api.DeleteAccountAsync(5, "secret", It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    /// <summary>
-    /// Tests that the entered password is forgotten when the dialog is closed. Otherwise, it would still be there when
-    /// somebody else opens the dialog.
-    /// </summary>
-    [Fact]
-    public void CloseDeleteAccountModal_Should_ForgetPassword()
-    {
-        // Arrange
-        UserSettingsViewModel sut = CreateSut();
-        sut.OpenDeleteAccountModal();
-        sut.DeleteAccountPassword = "secret";
-
-        // Act
-        sut.CloseDeleteAccountModal();
-
-        // Assert
-        Assert.Equal("", sut.DeleteAccountPassword);
-    }
+            .ReturnsAsync(ApiResult<SendVerificationMailResponseDto>.Success(new SendVerificationMailResponseDto(42, "erika@test.de")));
 }
